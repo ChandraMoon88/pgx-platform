@@ -1,0 +1,758 @@
+/* ==========================================================================
+   Pharmacogenomic Drug Monographs Page (Enterprise Clinical Design)
+   ========================================================================== */
+
+.pgx-monographs-page {
+  padding: 24px 32px 64px;
+  max-width: 1600px;
+  margin: 0 auto;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #1e293b;
+}
+
+/* Header */
+.pgx-mono-header {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.pgx-mono-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  gap: 20px;
+}
+
+.pgx-mono-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ecfdf5;
+  color: #059669;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 4px 10px;
+  border-radius: 20px;
+  margin-bottom: 8px;
+  border: 1px solid #a7f3d0;
+}
+
+.pgx-mono-title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 6px 0;
+  letter-spacing: -0.02em;
+}
+
+.pgx-mono-subtitle {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0;
+}
+
+.pgx-mono-stats-card {
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 20px;
+  gap: 20px;
+}
+
+.mono-stat-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.mono-stat-val {
+  font-size: 22px;
+  font-weight: 800;
+  color: #059669;
+  line-height: 1.1;
+}
+
+.mono-stat-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.mono-stat-divider {
+  width: 1px;
+  height: 32px;
+  background: #e2e8f0;
+}
+
+/* Toolbar */
+.pgx-mono-toolbar {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.pgx-mono-search-box {
+  flex: 1;
+  min-width: 300px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pgx-mono-search-box .search-icon {
+  position: absolute;
+  left: 14px;
+  color: #94a3b8;
+}
+
+.pgx-mono-search-input {
+  width: 100%;
+  padding: 11px 40px 11px 42px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #1e293b;
+  background: #ffffff;
+  transition: all 0.2s ease;
+}
+
+.pgx-mono-search-input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+}
+
+.clear-btn {
+  position: absolute;
+  right: 12px;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.clear-btn:hover {
+  color: #475569;
+}
+
+.pgx-mono-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.filter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.cpic-pills {
+  display: flex;
+  gap: 6px;
+}
+
+.cpic-pill {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cpic-pill:hover {
+  background: #e2e8f0;
+}
+
+.cpic-pill.active {
+  background: #059669;
+  color: #ffffff;
+  border-color: #059669;
+}
+
+/* Clinical Filters Card from Indications.docx */
+.pgx-clinical-filters-card {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+
+.clinical-filter-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.clinical-filter-item label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.clinical-filter-select {
+  height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid #94a3b8;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 13.5px;
+  outline: none;
+  transition: all 0.15s ease;
+}
+
+.clinical-filter-select:focus {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+}
+
+/* Quick Chips */
+.pgx-chips-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.chips-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.chips-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+  min-width: 120px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.chips-list {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.quick-chip {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.quick-chip:hover {
+  background: #e0f2fe;
+  border-color: #d1fae5;
+  color: #047857;
+}
+
+.quick-chip.active {
+  background: #047857;
+  color: #ffffff;
+  border-color: #047857;
+}
+
+.gene-chip {
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+  color: #6d28d9;
+}
+
+.gene-chip:hover {
+  background: #ede9fe;
+  border-color: #c4b5fd;
+  color: #5b21b6;
+}
+
+.gene-chip.active {
+  background: #6d28d9;
+  color: #ffffff;
+  border-color: #6d28d9;
+}
+
+/* Table */
+.pgx-mono-body {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.pgx-mono-table-wrap {
+  overflow-x: auto;
+}
+
+.pgx-mono-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13.5px;
+}
+
+.pgx-mono-table th {
+  background: #ffffff;
+  color: #475569;
+  font-weight: 700;
+  padding: 14px 18px;
+  border-bottom: 2px solid #e2e8f0;
+  text-transform: uppercase;
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.pgx-mono-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.mono-row {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.mono-row:hover {
+  background: #ffffff;
+}
+
+.mono-drug-name {
+  font-weight: 700;
+  color: #0f172a;
+  font-size: 14.5px;
+}
+
+.mono-drug-class {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.mono-gene-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  color: #6d28d9;
+  background: #f5f3ff;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid #ddd6fe;
+  font-size: 12px;
+}
+
+.mono-variant-cell {
+  font-weight: 600;
+  color: #334155;
+}
+
+.mono-rsid {
+  font-size: 11px;
+  color: #64748b;
+  font-family: monospace;
+}
+
+.mono-pheno-pill {
+  display: inline-block;
+  background: #e0f2fe;
+  color: #047857;
+  font-weight: 600;
+  font-size: 11.5px;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.mono-rec-text {
+  color: #334155;
+  font-size: 12.5px;
+  line-height: 1.4;
+  max-width: 480px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* CPIC Badges */
+.cpic-badge {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.cpic-a {
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+}
+
+.cpic-b {
+  background: #fef3c7;
+  color: #d97706;
+  border: 1px solid #fcd34d;
+}
+
+.cpic-c {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.mono-view-btn {
+  background: #ffffff;
+  border: 1px solid #059669;
+  color: #059669;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mono-view-btn:hover {
+  background: #059669;
+  color: #ffffff;
+}
+
+/* Pagination */
+.pgx-mono-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  border-top: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.pgx-page-info {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.pgx-page-btns {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pgx-page-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pgx-page-btn:hover:not(:disabled) {
+  border-color: #059669;
+  color: #059669;
+}
+
+.pgx-page-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pgx-current-page {
+  font-weight: 700;
+  color: #0f172a;
+  font-size: 13.5px;
+}
+
+/* Empty & Loading */
+.pgx-mono-loading,
+.pgx-mono-empty {
+  padding: 64px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.spin-icon {
+  animation: spin 1s linear infinite;
+  color: #059669;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.reset-btn {
+  margin-top: 8px;
+  background: #059669;
+  color: #ffffff;
+  border: none;
+  padding: 8px 18px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Modal */
+.mono-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.mono-modal-card {
+  background: #ffffff;
+  border-radius: 14px;
+  max-width: 780px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+}
+
+.mono-modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.mono-modal-title-group h2 {
+  margin: 6px 0 2px 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.mono-modal-class {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.mono-close-btn {
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.mono-modal-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.mono-genomic-banner {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 14px;
+  gap: 12px;
+}
+
+.banner-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.banner-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.banner-val {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mono-action-box {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-left: 4px solid #dc2626;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.action-box-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.action-box-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #991b1b;
+}
+
+.action-box-body {
+  margin: 0;
+  font-size: 13.5px;
+  color: #7f1d1d;
+  line-height: 1.5;
+}
+
+.mono-section h4 {
+  font-size: 13px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0 0 8px 0;
+}
+
+.mono-section p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.mono-pk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.pk-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pk-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.pk-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.adr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.adr-chip {
+  background: #fff1f2;
+  border: 1px solid #ffe4e6;
+  color: #be123c;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mono-refs {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 14px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.pharmgkb-link {
+  color: #059669;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pharmgkb-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+  .pgx-mono-title-row {
+    flex-direction: column;
+  }
+  .mono-genomic-banner,
+  .mono-pk-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

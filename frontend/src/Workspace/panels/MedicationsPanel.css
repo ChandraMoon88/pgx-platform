@@ -1,0 +1,156 @@
+.meds-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.panel-header h2 {
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+
+.panel-header p {
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 60ch;
+}
+
+.muted { color: var(--muted); }
+
+.scan-card {
+  padding: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.scan-card-head h3 { font-size: 17px; margin-bottom: 4px; }
+.scan-card-head p { font-size: 13.5px; max-width: 56ch; }
+
+.scan-dropzone {
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  cursor: pointer;
+  min-height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-4);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.scan-dropzone:hover {
+  border-color: var(--brand);
+  background: var(--brand-tint);
+}
+
+.scan-placeholder {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.scan-placeholder-icon {
+  font-size: 26px;
+  color: var(--brand);
+  margin-bottom: 6px;
+}
+
+.scan-placeholder p {
+  font-size: 14px;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.scan-preview {
+  max-height: 220px;
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}
+
+.scan-actions {
+  display: flex;
+  gap: var(--sp-3);
+}
+
+.scan-results {
+  background: var(--brand-tint);
+  border-radius: var(--radius-md);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.scan-results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.scan-results-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--brand-dark);
+}
+
+.scan-med-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scan-med-list li {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.scan-meta {
+  font-size: 12.5px;
+  border-top: 1px solid rgba(20,99,86,0.15);
+  padding-top: var(--sp-2);
+}
+
+.manual-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+}
+
+.manual-card {
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.manual-card h3 { font-size: 15px; }
+.manual-card p { font-size: 13px; margin-bottom: 4px; }
+
+.meds-next-actions {
+  border-top: 1px solid var(--line);
+  padding-top: var(--sp-4);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.meds-next-buttons {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .manual-grid { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,22 @@
+[run]
+source = app
+omit =
+    app/__init__.py
+    app/middleware/__init__.py
+    app/routers/__init__.py
+    app/services/__init__.py
+
+[report]
+fail_under = 80
+show_missing = true
+skip_covered = false
+exclude_lines =
+    pragma: no cover
+    def __repr__
+    raise NotImplementedError
+    if TYPE_CHECKING:
+    pass
+
+[html]
+directory = htmlcov
+title = Pharma API Coverage Report

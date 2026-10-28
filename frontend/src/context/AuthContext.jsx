@@ -1,0 +1,212 @@
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import BASE_URL from "../api";
+
+const AuthContext = createContext(null);
+
+const AUTH_KEY = "pharmasafe:auth:v3";
+const REG_KEY = "pharmasafe:registration:v3";
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(() => {
+    try {
+      const raw = localStorage.getItem(AUTH_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [registration, setRegistration] = useState(() => {
+    try {
+      const raw = localStorage.getItem(REG_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(AUTH_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(AUTH_KEY);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (registration) {
+      localStorage.setItem(REG_KEY, JSON.stringify(registration));
+    } else {
+      localStorage.removeItem(REG_KEY);
+    }
+  }, [registration]);
+
+  // Signup with full contact details: name, email, password, mobile, address
+  const signup = async ({ name, email, password, mobile = "", address = "", userType = "patient" }) => {
+    const res = await fetch(`${BASE_URL}/api/auth/signup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+        mobile: mobile.trim(),
+        address: address.trim(),
+        user_type: userType,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || "Signup failed.");
+    }
+
+    // Default modules for new users: ["gene_to_drug"]
+    const newUser = {
+      ...data.user,
+      role: data.user.role || "user",
+      allowed_modules: data.user.allowed_modules || ["gene_to_drug"],
+    };
+
+    setUser(newUser);
+    return newUser;
+  };
+
+  // Login
+  const login = async (email, password, userType = "patient") => {
+    const res = await fetch(`${BASE_URL}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        password,
+        user_type: userType,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || "Login failed.");
+    }
+
+    const loggedUser = {
+      ...data.user,
+      role: data.user.role || "user",
+      allowed_modules: data.user.allowed_modules || ["gene_to_drug"],
+    };
+
+    setUser(loggedUser);
+    if (data.registration) {
+      setRegistration(data.registration);
+    }
+    return loggedUser;
+  };
+
+  // Check if current user has access to a specific module
+  const hasAccess = useCallback((moduleKey) => {
+    // If not authenticated, no one is logged in -> no access to internal clinical modules
+    if (!user) {
+      return false;
+    }
+    // Admins have unrestricted access to all modules
+    if (user.role === "admin" || (Array.isArray(user.allowed_modules) && user.allowed_modules.includes("all"))) {
+      return true;
+    }
+    // Check specific module permission granted to this user
+    if (Array.isArray(user.allowed_modules)) {
+      return user.allowed_modules.includes(moduleKey);
+    }
+    // Default fallback for logged in users: strictly gene_to_drug only
+    return moduleKey === "gene_to_drug";
+  }, [user]);
+
+  // Admin updates permissions for a user
+  const updateUserPermissions = async (userId, allowedModules) => {
+    const res = await fetch(`${BASE_URL}/api/admin/users/${userId}/permissions`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ allowed_modules: allowedModules }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || "Failed to update user permissions.");
+    }
+
+    // If currently logged in user was modified, update local state
+    if (user && user.id === userId) {
+      setUser((prev) => ({
+        ...prev,
+        allowed_modules: allowedModules,
+      }));
+    }
+
+    return data;
+  };
+
+  // 1-Click quick login for review testing
+  const loginAsAdmin = async () => {
+    return login("admin@pharmasafe.com", "admin123");
+  };
+
+  const loginAsStandardUser = async () => {
+    return login("user@pharmasafe.com", "user123");
+  };
+
+  const logout = () => {
+    setUser(null);
+    setRegistration(null);
+    localStorage.removeItem(AUTH_KEY);
+    localStorage.removeItem(REG_KEY);
+  };
+
+  const updateAnalysisCount = (count) => {
+    setUser((prev) => (prev ? { ...prev, analysis_count: count } : prev));
+  };
+
+  const refreshQuota = async () => {
+    if (!user?.id) return;
+    try {
+      const res = await fetch(`${BASE_URL}/api/auth/quota?user_id=${user.id}`);
+      if (res.ok) {
+        const data = await res.json();
+        setUser((prev) => (prev ? { ...prev, analysis_count: data.analysis_count } : prev));
+      }
+    } catch {
+      // best-effort
+    }
+  };
+
+  const isAuthenticated = Boolean(user);
+  const isAdmin = user?.role === "admin";
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        registration,
+        isAuthenticated,
+        isAdmin,
+        signup,
+        login,
+        hasAccess,
+        updateUserPermissions,
+        updateAnalysisCount,
+        refreshQuota,
+        loginAsAdmin,
+        loginAsStandardUser,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return ctx;
+}

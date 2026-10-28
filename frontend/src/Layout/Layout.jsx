@@ -1,0 +1,441 @@
+import React, { useState, useEffect } from "react";
+import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
+import {
+  Activity,
+  AlertTriangle,
+  BookOpen,
+  Camera,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Database,
+  Dna,
+  FileCheck2,
+  FileText,
+  History,
+  Home as HomeIcon,
+  Layers,
+  LogIn,
+  LogOut,
+  Menu,
+  Pill,
+  Search,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Stethoscope,
+  User,
+  UserCheck,
+  UserPlus,
+  UtensilsCrossed,
+  X
+} from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { useMedications } from "../context/MedicationContext";
+import "./Layout.css";
+
+// Real production healthcare clinical modules with strict RBAC moduleKey bindings
+const CLINICAL_NAV_GROUPS = [
+  {
+    group: "Patient Demographics & Intake",
+    items: [
+      {
+        path: "/register",
+        label: "Patient Demographics & Intake",
+        icon: UserCheck,
+        badge: "Step 1",
+        moduleKey: "demographics",
+      },
+      {
+        path: "/clinical-cds?stage=census",
+        label: "Patient Caseload Census",
+        icon: Activity,
+        moduleKey: "census",
+      },
+    ],
+  },
+  {
+    group: "Pharmacogenomics",
+    items: [
+      {
+        path: "/pgx-monographs",
+        label: "Drug-to-Gene Monographs",
+        icon: BookOpen,
+        badge: "Indications & Levels",
+        moduleKey: "drug_to_gene",
+      },
+      {
+        path: "/pgx-report",
+        label: "Gene-to-Drug Profile Analyzer",
+        icon: Dna,
+        badge: "Genomic Risk",
+        moduleKey: "gene_to_drug",
+      },
+      {
+        path: "/clinical-cds?stage=cds",
+        label: "Clinical Decision Support",
+        icon: ShieldAlert,
+        badge: "Flagship CDS",
+        moduleKey: "clinical_cds",
+      },
+      {
+        path: "/clinical-cds?stage=signoff",
+        label: "Prescriber Sign-Off & Verification",
+        icon: FileCheck2,
+        moduleKey: "signoff",
+      },
+      {
+        path: "/clinical-cds?stage=reports",
+        label: "Consult Note & Wallet Card",
+        icon: FileText,
+        moduleKey: "consult_note",
+      },
+    ],
+  },
+  {
+    group: "Medication Safety & Screening",
+    items: [
+      {
+        path: "/workspace?tab=meds",
+        label: "Prescription Screening (OCR)",
+        icon: Camera,
+        moduleKey: "prescription",
+      },
+      {
+        path: "/workspace?tab=interactions",
+        label: "Multi-Drug Interactions (DDI)",
+        icon: Layers,
+        moduleKey: "ddi",
+      },
+      {
+        path: "/workspace?tab=food",
+        label: "Food & Dietary Interactions",
+        icon: UtensilsCrossed,
+        moduleKey: "food_interactions",
+      },
+      {
+        path: "/workspace?tab=symptoms",
+        label: "Adverse Reaction (ADR) Checker",
+        icon: AlertTriangle,
+        moduleKey: "adr_checker",
+      },
+    ],
+  },
+];
+
+export default function Layout() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, registration, isAuthenticated, isAdmin, hasAccess, logout } = useAuth();
+  const { clearAll } = useMedications();
+
+  // Collapsible sidebar state (persisted)
+  const [collapsed, setCollapsed] = useState(() => {
+    return localStorage.getItem("pgx_sidebar_collapsed") === "true";
+  });
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem("pgx_sidebar_collapsed", collapsed);
+  }, [collapsed]);
+
+  // Close mobile drawer on route change
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname, location.search]);
+
+  const endSession = () => {
+    logout();
+    clearAll();
+    navigate("/");
+  };
+
+  const isItemActive = (path) => {
+    const [targetPath, targetQuery] = path.split("?");
+    const currentPath = location.pathname;
+    const currentQuery = location.search.replace("?", "");
+
+    if (targetQuery) {
+      return currentPath === targetPath && currentQuery.includes(targetQuery);
+    }
+    return currentPath === targetPath && (!currentQuery || currentPath !== "/clinical-cds");
+  };
+
+  const displayName = registration?.name || user?.name || user?.email || "Attending Physician";
+
+  // Filter clinical navigation items strictly based on permissions:
+  // Before signup/login AND for standard clinicians, only authorized modules (Prescription & Gene-to-Drug) are visible!
+  // ONLY Admin (role === 'admin') can see all modules and grant rights to other users.
+  const accessibleGroups = isAdmin
+    ? CLINICAL_NAV_GROUPS
+    : CLINICAL_NAV_GROUPS.map((groupObj) => ({
+        ...groupObj,
+        items: groupObj.items.filter((item) => hasAccess(item.moduleKey)),
+      })).filter((groupObj) => groupObj.items.length > 0);
+
+  // Administrative section only for Admin role
+  const adminGroup = isAdmin
+    ? [
+        {
+          group: "Platform Administration",
+          items: [
+            {
+              path: "/admin/users",
+              label: "User Access Control",
+              icon: ShieldCheck,
+              badge: "Admin",
+              moduleKey: "admin",
+            },
+          ],
+        },
+      ]
+    : [];
+
+  const allNavGroups = [...accessibleGroups, ...adminGroup];
+
+  // Clean, production-grade breadcrumb title logic
+  const getBreadcrumbTitle = () => {
+    const p = location.pathname;
+    const q = location.search;
+
+    if (p === "/admin/users") return "User Role & Module Access Rights";
+    if (p === "/clinical-cds") {
+      if (q.includes("stage=census")) return "Patient Caseload Census";
+      if (q.includes("stage=intake")) return "Patient Intake & Consent";
+      if (q.includes("stage=protocol")) return "Diagnostic & PGx Protocol";
+      if (q.includes("stage=labs")) return "Laboratory Biomarkers";
+      if (q.includes("stage=cds")) return "CDS Phenoconversion Engine";
+      if (q.includes("stage=signoff")) return "Prescriber Sign-Off & Verification";
+      if (q.includes("stage=reports")) return "Clinical Consult Note & Wallet Card";
+      if (q.includes("stage=audit")) return "Surveillance & Regulatory Audit";
+      return "Clinical Decision Support Suite";
+    }
+    if (p === "/pgx-monographs") return "Drug-to-Gene Monographs (62,918 Rules)";
+    if (p === "/register") return "Patient Demographics & Intake";
+    if (p === "/workspace") {
+      if (q.includes("tab=meds")) return "Prescription OCR & Reconciliation";
+      if (q.includes("tab=interactions")) return "Multi-Drug DDI Safety Analysis";
+      if (q.includes("tab=food")) return "Drug-Food & Dietary Safety";
+      if (q.includes("tab=symptoms")) return "Symptoms & ADR Detection";
+      return "Medication Safety Workspace";
+    }
+    if (p === "/pgx-report") return "Gene-to-Drug Profile Analyzer";
+    if (p === "/find-drugs" || p === "/results") return "Formulary Directory (644,177 Products)";
+    return "Clinical Portal Home";
+  };
+
+  return (
+    <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
+      {/* Mobile Backdrop */}
+      {mobileOpen && (
+        <div className="mobile-overlay" onClick={() => setMobileOpen(false)} />
+      )}
+
+      {/* =========================================================================
+          Enterprise Left Sidebar Navigation (Pure White Background + Clean Green Accents)
+          ========================================================================= */}
+      <aside className={`app-sidebar ${mobileOpen ? "mobile-open" : ""}`}>
+        {/* Brand Header */}
+        <div className="sidebar-brand-box">
+          <Link to="/" className="sidebar-brand-link">
+            <div className="brand-logo-icon">
+              <Stethoscope size={20} className="logo-svg" />
+            </div>
+            {!collapsed && (
+              <div className="brand-text-wrap">
+                <span className="brand-main">PharmaSafe PGx™</span>
+                <span className="brand-sub">Medication Safety CDS</span>
+              </div>
+            )}
+          </Link>
+          <button
+            className="sidebar-collapse-btn"
+            onClick={() => setCollapsed(!collapsed)}
+            title={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          >
+            {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          </button>
+        </div>
+
+        {/* Navigation Sections */}
+        <div className="sidebar-nav-scroll">
+
+          {/* Authentication Prompt for Unauthenticated Visitors */}
+          {!isAuthenticated && !collapsed && (
+            <div style={{
+              margin: "12px 14px",
+              padding: "16px 14px",
+              background: "#ffffff",
+              border: "1.5px solid #cbd5e1",
+              borderRadius: "10px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "10px",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.03)"
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <ShieldAlert size={14} color="#059669" />
+                <span style={{ fontSize: "11px", fontWeight: 700, color: "#047857", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                  Clinical Authentication
+                </span>
+              </div>
+              <p style={{ margin: 0, fontSize: "12px", color: "#475569", lineHeight: 1.45 }}>
+                Clinical modules are protected. Sign in or register to access your authorized modules.
+              </p>
+              <button
+                onClick={() => navigate("/login")}
+                style={{
+                  background: "#059669",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: "6px",
+                  padding: "8px 12px",
+                  fontSize: "12.5px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "6px"
+                }}
+              >
+                <LogIn size={13} />
+                <span>Clinician Sign In</span>
+              </button>
+              <button
+                onClick={() => navigate("/signup")}
+                style={{
+                  background: "#ffffff",
+                  color: "#059669",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "6px",
+                  padding: "7px 12px",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "6px"
+                }}
+              >
+                <UserPlus size={13} />
+                <span>Create Account</span>
+              </button>
+            </div>
+          )}
+
+          {allNavGroups.map((groupObj, gIdx) => (
+            <div key={gIdx} className="nav-group">
+              {!collapsed && <div className="nav-group-header">{groupObj.group}</div>}
+              {collapsed && <div className="nav-group-divider" />}
+
+              {groupObj.items.map((item, iIdx) => {
+                const IconComponent = item.icon;
+                const active = isItemActive(item.path);
+
+                return (
+                  <Link
+                    key={iIdx}
+                    to={item.path}
+                    className={`nav-link ${active ? "active" : ""}`}
+                    title={collapsed ? item.label : undefined}
+                  >
+                    <IconComponent size={18} className="nav-icon" />
+                    {!collapsed && (
+                      <div className="nav-label-wrap">
+                        <div className="nav-title-row">
+                          <span className="nav-label">{item.label}</span>
+                          {item.badge && <span className="nav-badge">{item.badge}</span>}
+                        </div>
+                      </div>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+
+        {/* Sidebar Footer */}
+        <div className="sidebar-footer">
+
+          {isAuthenticated ? (
+            <div className="sidebar-user-card">
+              <div className="user-avatar">
+                {isAdmin ? <Shield size={15} /> : <User size={15} />}
+              </div>
+              {!collapsed && (
+                <div className="user-info">
+                  <span className="user-name" title={displayName}>{displayName}</span>
+                  <span className="user-role">{isAdmin ? "System Administrator" : "Clinical Prescriber"}</span>
+                </div>
+              )}
+              <button className="user-logout-btn" onClick={endSession} title="Sign Out">
+                <LogOut size={15} />
+              </button>
+            </div>
+          ) : (
+            <button className="sidebar-login-btn" onClick={() => navigate("/login")}>
+              <LogIn size={15} />
+              {!collapsed && <span>Clinician Sign In</span>}
+            </button>
+          )}
+        </div>
+      </aside>
+
+      {/* =========================================================================
+          Main Content Column with Top Utility Bar
+          ========================================================================= */}
+      <div className="app-main-wrap">
+        {/* Top Header */}
+        <header className="app-top-header">
+          <div className="header-left">
+            <button
+              className="mobile-menu-trigger"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+            >
+              <Menu size={20} />
+            </button>
+
+            {/* Clinical Breadcrumb */}
+            <div className="header-breadcrumbs">
+              <span className="breadcrumb-hospital">PharmaSafe Hospital Network</span>
+              <span className="breadcrumb-sep">/</span>
+              <span className="breadcrumb-active">{getBreadcrumbTitle()}</span>
+            </div>
+          </div>
+
+          <div className="header-right">
+            {/* Quick Action Button */}
+            {!isAuthenticated ? (
+              <button
+                className="header-cds-btn"
+                onClick={() => navigate("/login")}
+              >
+                <LogIn size={15} />
+                <span>Clinician Sign In</span>
+              </button>
+            ) : hasAccess("clinical_cds") ? (
+              <button
+                className="header-cds-btn"
+                onClick={() => navigate("/clinical-cds")}
+              >
+                <ShieldAlert size={15} />
+                <span>Launch CDS Suite</span>
+              </button>
+            ) : null}
+          </div>
+        </header>
+
+        {/* Routed Page Content */}
+        <main className="app-content-body">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

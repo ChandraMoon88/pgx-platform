@@ -1,0 +1,191 @@
+import React, { useRef, useState } from "react";
+import BASE_URL from "../../api";
+import { useMedications } from "../../context/MedicationContext";
+import { useToast } from "../../context/ToastContext";
+import MedInput from "../../components/MedInput";
+import { Button, Card, ErrorNote, Spinner } from "../../components/ui/Primitives";
+import "./MedicationsPanel.css";
+
+const MAX_FILE_MB = 10;
+const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
+
+export default function MedicationsPanel({ goToTab }) {
+  const { chronic, current, add, remove, bulkAddCurrent, maxItems } = useMedications();
+  const toast = useToast();
+
+  const [file, setFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState("");
+  const [extracted, setExtracted] = useState(null); // { Patient, Prescription, Doctor, Diagnosis }
+  const inputRef = useRef(null);
+
+  const extractedNames = extracted?.medicine_names || [];
+
+  const handleFile = (selected) => {
+    setScanError("");
+    setExtracted(null);
+    if (!selected) {
+      setFile(null);
+      setPreviewUrl("");
+      return;
+    }
+    if (!ACCEPTED_TYPES.includes(selected.type)) {
+      setScanError("Use a JPEG, PNG, WEBP, or HEIC image of the prescription.");
+      return;
+    }
+    if (selected.size > MAX_FILE_MB * 1024 * 1024) {
+      setScanError(`That image is over ${MAX_FILE_MB}MB. Use a smaller photo or a tighter crop.`);
+      return;
+    }
+    setFile(selected);
+    setPreviewUrl(URL.createObjectURL(selected));
+  };
+
+  const runScan = async () => {
+    if (!file) return;
+    setScanning(true);
+    setScanError("");
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch(`${BASE_URL}/api/prescription/analyze`, { method: "POST", body: formData });
+      const data = await res.json();
+
+      if (!res.ok) {
+        const message = Array.isArray(data?.detail)
+          ? data.detail.map((d) => d.msg).join(" ")
+          : data?.detail || "Couldn't read that prescription. Try a clearer, well-lit photo.";
+        setScanError(message);
+        return;
+      }
+      if (data?.error) {
+        setScanError(data.error);
+        return;
+      }
+
+      setExtracted(data);
+      const names = (data.Prescription || []).map((item) => item.MedicineName).filter(Boolean);
+      if (names.length === 0) {
+        setScanError("No medicines were recognized on that image. You can still add them manually below.");
+      }
+    } catch (err) {
+      console.error(err);
+      setScanError("Unable to reach the server. Check your connection and try again.");
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const addAllExtracted = () => {
+    const added = bulkAddCurrent(extractedNames, "scan");
+    if (added.length === 0) {
+      toast.info("Those medicines are already on your chart.");
+    } else {
+      toast.success(
+        `Added ${added.length} medicine${added.length === 1 ? "" : "s"} to your chart.`
+      );
+    }
+  };
+
+  const handleAdd = (kind, name) => {
+    const result = add(kind, name);
+    if (!result.ok) {
+      const messages = {
+        duplicate: `"${name}" is already on this list.`,
+        duplicate_other_list: `"${name}" is already on your other list.`,
+        limit: `You've reached the ${maxItems}-item limit for this list.`,
+        too_long: "That name is too long.",
+      };
+      toast.error(messages[result.reason] || "Couldn't add that item.");
+    }
+  };
+
+  return (
+    <div className="meds-panel">
+      {/* ---------------- Prescription scan ---------------- */}
+      <Card className="scan-card">
+        <div className="scan-card-head">
+          <div>
+            <h3>Scan a prescription</h3>
+            <p className="muted">
+              Photograph a prescription and we'll read the medicine names straight onto your chart —
+              faster than typing each one in.
+            </p>
+          </div>
+        </div>
+
+        <div
+          className="scan-dropzone"
+          onClick={() => inputRef.current?.click()}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            handleFile(e.dataTransfer.files?.[0]);
+          }}
+        >
+          {previewUrl ? (
+            <img src={previewUrl} alt="Prescription preview" className="scan-preview" />
+          ) : (
+            <div className="scan-placeholder">
+              <span className="scan-placeholder-icon" aria-hidden="true">⎙</span>
+              <p>Drop a photo here, or click to choose one</p>
+              <p className="muted">JPEG, PNG, WEBP, or HEIC · up to {MAX_FILE_MB}MB</p>
+            </div>
+          )}
+          <input
+            ref={inputRef}
+            type="file"
+            accept={ACCEPTED_TYPES.join(",")}
+            hidden
+            onChange={(e) => handleFile(e.target.files?.[0])}
+          />
+        </div>
+
+        <div className="scan-actions">
+          <Button variant="primary" onClick={runScan} disabled={!file} loading={scanning}>
+            {scanning ? "Reading prescription…" : "Scan & extract medicines"}
+          </Button>
+          {file && (
+            <Button variant="ghost" onClick={() => handleFile(null)} disabled={scanning}>
+              Clear photo
+            </Button>
+          )}
+        </div>
+
+        <ErrorNote>{scanError}</ErrorNote>
+
+        {extracted && extractedNames.length > 0 && (
+          <div className="scan-results">
+            <div className="scan-results-head">
+              <p className="scan-results-title">
+                Found {extractedNames.length} medicine{extractedNames.length === 1 ? "" : "s"}
+              </p>
+              <Button variant="signal" size="sm" onClick={addAllExtracted}>
+                Add all to my chart
+              </Button>
+            </div>
+            <ul className="scan-med-list">
+              {extracted.Prescription.map((item, i) => (
+                <li key={`${item.MedicineName}-${i}`}>
+                  <span className="mono">{item.MedicineName}</span>
+                  {(item.Dosage || item.Frequency) && (
+                    <span className="muted"> — {[item.Dosage, item.Frequency].filter(Boolean).join(", ")}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {(extracted.Doctor?.Name || extracted.Patient?.Name) && (
+              <p className="scan-meta muted">
+                {extracted.Patient?.Name && <>Patient: {extracted.Patient.Name} </>}
+                {extracted.Doctor?.Name && <>· Prescribed by: {extracted.Doctor.Name}</>}
+              </p>
+            )}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

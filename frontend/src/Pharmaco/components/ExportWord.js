@@ -1,0 +1,1020 @@
+import {
+  Document,
+  Packer,
+  Paragraph,
+  TextRun,
+  Table,
+  TableRow,
+  TableCell,
+  HeadingLevel,
+  WidthType,
+  ShadingType,
+  BorderStyle,
+  AlignmentType,
+} from "docx";
+import { saveAs } from "file-saver";
+import { SPECIALTIES_ORDER, PHARMACOGENES_PANEL_TABLE } from "./pgxPanelData";
+
+const FONT_FAMILY = "Segoe UI";
+
+// Theme Palette matching Pharmacogenomic_Report_chandra.docx
+const COLORS = {
+  purplePrimary: "5638B7",
+  purpleDark: "4A2DA3",
+  textDark: "0F172A",
+  textMuted: "64748B",
+  textSecondary: "475569",
+  alertRed: "DC2626",
+  alertOrange: "EA580C",
+  standardGreen: "16A34A",
+  borderLight: "E2E8F0",
+  bgSubtle: "F8FAFC",
+  bgHeader: "F1F5F9",
+};
+
+const NO_BORDER = { style: BorderStyle.NONE, size: 0, color: "auto" };
+const LIGHT_BORDER = { style: BorderStyle.SINGLE, size: 4, color: COLORS.borderLight };
+const ALL_LIGHT_BORDERS = {
+  top: LIGHT_BORDER,
+  bottom: LIGHT_BORDER,
+  left: LIGHT_BORDER,
+  right: LIGHT_BORDER,
+};
+
+function createCell(children, widthPct, opts = {}) {
+  return new TableCell({
+    width: { size: widthPct, type: WidthType.PERCENTAGE },
+    shading: opts.fill ? { type: ShadingType.CLEAR, fill: opts.fill } : undefined,
+    columnSpan: opts.columnSpan,
+    margins: {
+      top: opts.paddingTop ?? 100,
+      bottom: opts.paddingBottom ?? 100,
+      left: opts.paddingLeft ?? 140,
+      right: opts.paddingRight ?? 140,
+    },
+    borders: opts.borders || ALL_LIGHT_BORDERS,
+    children: Array.isArray(children) ? children : [children],
+  });
+}
+
+function fieldCell(label, value, widthPct) {
+  return createCell(
+    [
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: label,
+            bold: true,
+            size: 13, // 6.5pt
+            color: COLORS.textMuted,
+            font: FONT_FAMILY,
+          }),
+        ],
+        spacing: { after: 30 },
+      }),
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: value || "—",
+            bold: true,
+            size: 18, // 9pt
+            color: COLORS.textDark,
+            font: FONT_FAMILY,
+          }),
+        ],
+      }),
+    ],
+    widthPct,
+    { fill: COLORS.bgSubtle }
+  );
+}
+
+// ── Table 0: Top Header Table ───────────────────────────────────────────────
+function buildTopHeaderTable(patientName) {
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: {
+      top: NO_BORDER,
+      left: NO_BORDER,
+      right: NO_BORDER,
+      bottom: { style: BorderStyle.SINGLE, size: 12, color: COLORS.purplePrimary },
+    },
+    rows: [
+      new TableRow({
+        children: [
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: "Pharmacogenetics",
+                  bold: true,
+                  size: 34, // 17pt
+                  color: COLORS.purplePrimary,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            50,
+            { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+          ),
+          createCell(
+            new Paragraph({
+              alignment: AlignmentType.RIGHT,
+              children: [
+                new TextRun({
+                  text: `👤  ${patientName || "chandra"}`,
+                  bold: true,
+                  size: 20, // 10pt
+                  color: COLORS.textDark,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            50,
+            { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+          ),
+        ],
+      }),
+    ],
+  });
+}
+
+// ── Table 1: Demographics Information Table ─────────────────────────────────
+function buildDemographicsTable(patientInfo, analysis) {
+  const pName = patientInfo?.patientName || "chandra";
+  const ageStr = patientInfo?.age ? `${patientInfo.age} years` : "10 years";
+  const genderStr = patientInfo?.gender || patientInfo?.sex || "Male";
+  const heightStr = patientInfo?.height ? `${patientInfo.height} cm` : "120 cm";
+  const weightStr = patientInfo?.weight ? `${patientInfo.weight} kg` : "13 kg";
+  const dobStr = patientInfo?.dob || "2016-06-14";
+  const bpStr = patientInfo?.blood_pressure || patientInfo?.bloodPressure || "120/80";
+  const sugarStr = patientInfo?.sugar_levels || patientInfo?.sugarLevels || "89";
+  const lipidStr = patientInfo?.lipid_profile || patientInfo?.lipidProfile || "cholestral";
+  const tempStr = patientInfo?.temperature ? `${patientInfo.temperature}` : "97.9";
+  const formatStr = analysis?.format_label?.split(" - ")[0] || "Format 2";
+  const snpsStr = `${analysis?.variants_detected || 99}/${analysis?.panel_size || 2501}`;
+
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      // Row 0: Banner
+      new TableRow({
+        children: [
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: "👤  1. DEMOGRAPHIC INFORMATION & FILE ANALYSIS",
+                  bold: true,
+                  size: 20, // 10pt
+                  color: COLORS.textDark,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            100,
+            { columnSpan: 3, fill: "F1F5F9" }
+          ),
+        ],
+      }),
+      // Row 1
+      new TableRow({
+        children: [
+          fieldCell("PATIENT / CLINIC NAME", pName, 34),
+          fieldCell("AGE", ageStr, 33),
+          fieldCell("GENDER", genderStr, 33),
+        ],
+      }),
+      // Row 2
+      new TableRow({
+        children: [
+          fieldCell("HEIGHT", heightStr, 34),
+          fieldCell("WEIGHT", weightStr, 33),
+          fieldCell("DATE OF BIRTH", dobStr, 33),
+        ],
+      }),
+      // Row 3
+      new TableRow({
+        children: [
+          fieldCell("BLOOD PRESSURE", bpStr, 34),
+          fieldCell("SUGAR LEVELS", sugarStr, 33),
+          fieldCell("LIPID PROFILE", lipidStr, 33),
+        ],
+      }),
+      // Row 4
+      new TableRow({
+        children: [
+          fieldCell("TEMPERATURE / GENES ANALYZED", `${tempStr} · 74 Genes Analyzed`, 34),
+          fieldCell("DETECTED FORMAT", formatStr, 33),
+          fieldCell("PANEL SNPS FOUND IN FILE", snpsStr, 33),
+        ],
+      }),
+    ],
+  });
+}
+
+// ── Table 2: Summary Stats Cards (2x2) ──────────────────────────────────────
+function buildStatsCardsTable(analysis, totalMedicines, alertsCount, specialtiesAffected) {
+  const cardCell = (value, subtitle, isAlert = false) => {
+    return createCell(
+      [
+        new Paragraph({
+          children: [
+            new TextRun({
+              text: String(value),
+              bold: true,
+              size: 32, // 16pt
+              color: isAlert ? COLORS.alertRed : COLORS.textDark,
+              font: FONT_FAMILY,
+            }),
+          ],
+        }),
+        new Paragraph({
+          children: [
+            new TextRun({
+              text: subtitle,
+              bold: true,
+              size: 15, // 7.5pt
+              color: COLORS.textSecondary,
+              font: FONT_FAMILY,
+            }),
+          ],
+        }),
+      ],
+      50,
+      { fill: COLORS.bgSubtle }
+    );
+  };
+
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        children: [
+          cardCell(analysis?.variants_detected || 628, "PATIENT VARIANTS"),
+          cardCell(totalMedicines || 189, "MEDICINES MATCHED"),
+        ],
+      }),
+      new TableRow({
+        children: [
+          cardCell(specialtiesAffected || 12, "SPECIALTIES AFFECTED"),
+          cardCell(alertsCount, "NON-STANDARD ALERTS", alertsCount > 0),
+        ],
+      }),
+    ],
+  });
+}
+
+// ── Table 3: Recommendation Key Banner ──────────────────────────────────────
+function buildKeyBannerTable() {
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        children: [
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: "RECOMMENDATION KEY:    ",
+                  bold: true,
+                  size: 14, // 7pt
+                  color: COLORS.textSecondary,
+                  font: FONT_FAMILY,
+                }),
+                new TextRun({
+                  text: "[ ✔ STANDARD ]   ",
+                  bold: true,
+                  size: 14,
+                  color: COLORS.standardGreen,
+                  font: FONT_FAMILY,
+                }),
+                new TextRun({
+                  text: "[ ❌ LACK OF EFFICACY ]   ",
+                  bold: true,
+                  size: 14,
+                  color: COLORS.alertRed,
+                  font: FONT_FAMILY,
+                }),
+                new TextRun({
+                  text: "[ ⚠ TOXICITY ]   ",
+                  bold: true,
+                  size: 14,
+                  color: COLORS.alertRed,
+                  font: FONT_FAMILY,
+                }),
+                new TextRun({
+                  text: "[ ⬇ REDUCED ]   ",
+                  bold: true,
+                  size: 14,
+                  color: COLORS.alertOrange,
+                  font: FONT_FAMILY,
+                }),
+                new TextRun({
+                  text: "[ ⬆ INCREASED ]",
+                  bold: true,
+                  size: 14,
+                  color: COLORS.alertOrange,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            100,
+            { fill: COLORS.bgSubtle }
+          ),
+        ],
+      }),
+    ],
+  });
+}
+
+// ── Specialty Tables (Section 2) ────────────────────────────────────────────
+function buildSpecialtyBanner(specialtyIndex, specialtyName, medicineCount, alertCount) {
+  const alertText = alertCount > 0 ? `, ${alertCount} alert${alertCount > 1 ? "s" : ""}` : "";
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        children: [
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: `${specialtyIndex}. ${specialtyName}`,
+                  bold: true,
+                  size: 24, // 12pt
+                  color: COLORS.textDark,
+                  font: FONT_FAMILY,
+                }),
+                new TextRun({
+                  text: `  —  ${medicineCount} medicines${alertText}`,
+                  size: 16, // 8pt
+                  color: alertCount > 0 ? COLORS.alertRed : COLORS.textMuted,
+                  bold: alertCount > 0,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            100,
+            { fill: "F1F5F9" }
+          ),
+        ],
+      }),
+    ],
+  });
+}
+
+function buildSpecialtyTable(rows) {
+  const headerCell = (text, width) =>
+    createCell(
+      new Paragraph({
+        children: [
+          new TextRun({
+            text,
+            bold: true,
+            size: 13, // 6.5pt
+            color: COLORS.textSecondary,
+            font: FONT_FAMILY,
+          }),
+        ],
+      }),
+      width,
+      { fill: COLORS.bgHeader }
+    );
+
+  const tableRows = [
+    new TableRow({
+      children: [
+        headerCell("MEDICINE", 25),
+        headerCell("DRUG CLASS", 25),
+        headerCell("SEVERITY", 15),
+        headerCell("RECOMMENDATION", 20),
+        headerCell("TIER", 15),
+      ],
+    }),
+  ];
+
+  rows.forEach((r) => {
+    const isMajor = r.severity === "Major";
+    const isModerate = r.severity === "Moderate";
+    const isAlert = isMajor || isModerate;
+
+    const sevColor = isMajor ? COLORS.alertRed : isModerate ? COLORS.alertOrange : COLORS.textMuted;
+    const recColor = isMajor ? COLORS.alertRed : isModerate ? COLORS.alertOrange : COLORS.standardGreen;
+    const tierColor = isMajor ? COLORS.alertRed : isModerate ? COLORS.alertOrange : COLORS.standardGreen;
+
+    tableRows.push(
+      new TableRow({
+        children: [
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: r.medicine,
+                  bold: true,
+                  size: 16, // 8pt
+                  color: COLORS.textDark,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            25,
+            { fill: isAlert ? "FEF2F2" : undefined }
+          ),
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: r.drug_class,
+                  size: 15, // 7.5pt
+                  color: COLORS.textSecondary,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            25,
+            { fill: isAlert ? "FEF2F2" : undefined }
+          ),
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: r.severity || "Minimal",
+                  bold: isAlert,
+                  size: 15,
+                  color: sevColor,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            15,
+            { fill: isAlert ? "FEF2F2" : undefined }
+          ),
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: r.recommendation,
+                  bold: true,
+                  size: 15,
+                  color: recColor,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            20,
+            { fill: isAlert ? "FEF2F2" : undefined }
+          ),
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: r.tier || "Preferred",
+                  bold: isAlert,
+                  size: 15,
+                  color: tierColor,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            15,
+            { fill: isAlert ? "FEF2F2" : undefined }
+          ),
+        ],
+      })
+    );
+  });
+
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: tableRows,
+  });
+}
+
+// ── Table 28: Summary of Non-Standard Recommendations ───────────────────────
+function buildNonStandardSummaryTable(alertRows) {
+  const headerCell = (text, width) =>
+    createCell(
+      new Paragraph({
+        children: [
+          new TextRun({
+            text,
+            bold: true,
+            size: 13,
+            color: COLORS.textSecondary,
+            font: FONT_FAMILY,
+          }),
+        ],
+      }),
+      width,
+      { fill: COLORS.bgHeader }
+    );
+
+  const rows = [
+    new TableRow({
+      children: [
+        headerCell("SPECIALTY", 25),
+        headerCell("MEDICINE", 25),
+        headerCell("RECOMMENDATION", 25),
+        headerCell("SEVERITY", 25),
+      ],
+    }),
+  ];
+
+  alertRows.forEach((r) => {
+    const isMajor = r.severity === "Major";
+    const color = isMajor ? COLORS.alertRed : COLORS.alertOrange;
+
+    rows.push(
+      new TableRow({
+        children: [
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: r.specialty,
+                  bold: true,
+                  size: 16,
+                  color: COLORS.textDark,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            25
+          ),
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: r.medicine,
+                  size: 16,
+                  color: COLORS.textDark,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            25
+          ),
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: r.recommendation,
+                  bold: true,
+                  size: 15,
+                  color: color,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            25
+          ),
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: r.severity,
+                  bold: true,
+                  size: 15,
+                  color: color,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            25
+          ),
+        ],
+      })
+    );
+  });
+
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows,
+  });
+}
+
+// ── Table 29: Key Message Callout Box ───────────────────────────────────────
+function buildKeyMessageBox() {
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        children: [
+          createCell(
+            [
+              new Paragraph({
+                children: [
+                  new TextRun({
+                    text: "The Key Message",
+                    bold: true,
+                    size: 18, // 9pt
+                    color: COLORS.purpleDark,
+                    font: FONT_FAMILY,
+                  }),
+                ],
+                spacing: { after: 60 },
+              }),
+              new Paragraph({
+                children: [
+                  new TextRun({
+                    text: "“Your DNA does not choose your medicine. It helps your doctor understand how your body may respond to different medicines and whether a different dose or extra care may be needed.” ",
+                    bold: true,
+                    size: 17,
+                    color: COLORS.textDark,
+                    font: FONT_FAMILY,
+                  }),
+                  new TextRun({
+                    text: "This report should be viewed as a clinical decision-support tool, rather than a prescription or a diagnosis.",
+                    size: 17,
+                    color: COLORS.textSecondary,
+                    font: FONT_FAMILY,
+                  }),
+                ],
+              }),
+            ],
+            100,
+            {
+              fill: "F5F3FF",
+              borders: {
+                top: LIGHT_BORDER,
+                bottom: LIGHT_BORDER,
+                right: LIGHT_BORDER,
+                left: { style: BorderStyle.SINGLE, size: 24, color: COLORS.purplePrimary },
+              },
+            }
+          ),
+        ],
+      }),
+    ],
+  });
+}
+
+// ── Table 30: Associated Gene List & Pharmacogene Panel ─────────────────────
+function buildPharmacogenesTable() {
+  const headerCell = (text, width) =>
+    createCell(
+      new Paragraph({
+        children: [
+          new TextRun({
+            text,
+            bold: true,
+            size: 13,
+            color: COLORS.textSecondary,
+            font: FONT_FAMILY,
+          }),
+        ],
+      }),
+      width,
+      { fill: COLORS.bgHeader }
+    );
+
+  const rows = [
+    new TableRow({
+      children: [
+        headerCell("GENE", 14),
+        headerCell("FUNCTIONAL ROLE", 22),
+        headerCell("SPECIALTIES & KEY MEDICATIONS", 24),
+        headerCell("CLINICAL SIGNIFICANCE", 24),
+        headerCell("GUIDELINES", 16),
+      ],
+    }),
+  ];
+
+  PHARMACOGENES_PANEL_TABLE.forEach((item) => {
+    rows.push(
+      new TableRow({
+        children: [
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: item.gene,
+                  bold: true,
+                  size: 15,
+                  color: COLORS.purpleDark,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            14
+          ),
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: item.role,
+                  size: 13,
+                  color: COLORS.textSecondary,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            22
+          ),
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: item.medications,
+                  size: 13,
+                  color: COLORS.purpleDark,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            24
+          ),
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: item.significance,
+                  size: 13,
+                  color: COLORS.textDark,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            24
+          ),
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: item.guidelines,
+                  size: 13,
+                  color: COLORS.textMuted,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            16
+          ),
+        ],
+      })
+    );
+  });
+
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows,
+  });
+}
+
+// ── Main Word Document Exporter ─────────────────────────────────────────────
+export async function exportReportToWord(analysis, patientInfo, fileName) {
+  const children = [];
+  const pName = patientInfo?.patientName || "chandra";
+
+  // 1. Top Header Table (Table 0)
+  children.push(buildTopHeaderTable(pName));
+  children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+
+  // 2. Demographic Information & File Analysis (Table 1)
+  children.push(buildDemographicsTable(patientInfo, analysis));
+  children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+
+  // Group full recommendation table by specialty
+  const fullRows = analysis.full_recommendation_table || [];
+  const rowsBySpecialty = new Map();
+  SPECIALTIES_ORDER.forEach((spec) => rowsBySpecialty.set(spec, []));
+
+  fullRows.forEach((r) => {
+    const spec = r.specialty || "Other";
+    if (!rowsBySpecialty.has(spec)) {
+      rowsBySpecialty.set(spec, []);
+    }
+    rowsBySpecialty.get(spec).push(r);
+  });
+
+  const alertRows = fullRows.filter((r) => r.severity && r.severity !== "Minimal");
+  const specialtiesAffected = [...rowsBySpecialty.entries()].filter(
+    ([, rows]) => rows.some((r) => r.severity && r.severity !== "Minimal")
+  ).length;
+
+  // 3. Stats Cards Table (Table 2)
+  children.push(buildStatsCardsTable(analysis, fullRows.length, alertRows.length, specialtiesAffected));
+  children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+
+  // 4. Recommendation Key Banner (Table 3)
+  children.push(buildKeyBannerTable());
+  children.push(new Paragraph({ text: "", spacing: { after: 200 } }));
+
+  // 5. Section 2: Pharmacogenomics Clinical Report
+  children.push(
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "2. Pharmacogenomics Clinical Report",
+          bold: true,
+          size: 26, // 13pt
+          color: COLORS.textDark,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { after: 60 },
+    }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "The pharmacogenomics clinical findings for all evaluated medications are detailed below. Every evaluated medicine is presented with its associated gene, clinical severity, tier recommendation, actionable guidance, and genomic evidence.",
+          size: 17, // 8.5pt
+          color: COLORS.textMuted,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { after: 160 },
+    })
+  );
+
+  // Render the 12 Specialties
+  let specIndex = 1;
+  SPECIALTIES_ORDER.forEach((specName) => {
+    const specRows = rowsBySpecialty.get(specName) || [];
+    if (specRows.length === 0) return;
+
+    const alertCount = specRows.filter((r) => r.severity && r.severity !== "Minimal").length;
+    children.push(buildSpecialtyBanner(specIndex, specName, specRows.length, alertCount));
+    children.push(new Paragraph({ text: "", spacing: { after: 40 } }));
+    children.push(buildSpecialtyTable(specRows));
+    children.push(new Paragraph({ text: "", spacing: { after: 180 } }));
+    specIndex++;
+  });
+
+  // 6. Section 3: Summary of Non-Standard Recommendations (Cross-Reference)
+  if (alertRows.length > 0) {
+    children.push(
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: "3. Summary of Non-Standard Recommendations (Cross-Reference)",
+            bold: true,
+            size: 26,
+            color: COLORS.textDark,
+            font: FONT_FAMILY,
+          }),
+        ],
+        spacing: { after: 60 },
+      }),
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: "The summary below lists only the medicines with non-standard recommendations, their severity, and clinical specialty for rapid review.",
+            size: 17,
+            color: COLORS.textMuted,
+            font: FONT_FAMILY,
+          }),
+        ],
+        spacing: { after: 140 },
+      }),
+      buildNonStandardSummaryTable(alertRows),
+      new Paragraph({ text: "", spacing: { after: 200 } })
+    );
+  }
+
+  // 7. Section 4: A Patient Guide to Your Personalized Medicine
+  children.push(
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "4. A Patient Guide to Your Personalized Medicine",
+          bold: true,
+          size: 26,
+          color: COLORS.textDark,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { after: 100 },
+    }),
+    buildKeyMessageBox(),
+    new Paragraph({ text: "", spacing: { after: 140 } }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "What Should the Patient Do With This Information?",
+          bold: true,
+          size: 20, // 10pt
+          color: COLORS.textDark,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { after: 60 },
+    }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "Do not start, stop, or change a medicine solely on the basis of this report. Instead:",
+          size: 18,
+          color: COLORS.textSecondary,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { after: 60 },
+    })
+  );
+
+  const bulletPoints = [
+    "Show the report to your treating doctor.",
+    "Tell the doctor which medicines you are currently taking.",
+    "The doctor can compare your genetic result with your medical condition and current treatment.",
+    "For a medicine marked Toxicity, the doctor may consider an alternative, dose adjustment, or additional monitoring.",
+    "For Lack of Efficacy, the doctor may consider whether another medicine would be more appropriate.",
+    "For Increased/Reduced, the doctor can determine whether a dose adjustment is clinically appropriate.",
+    "A Standard result means that no special PGx adjustment is identified — not that the medicine is necessarily appropriate for every patient.",
+  ];
+
+  bulletPoints.forEach((bp) => {
+    children.push(
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: `•  ${bp}`,
+            size: 17,
+            color: COLORS.textDark,
+            font: FONT_FAMILY,
+          }),
+        ],
+        spacing: { after: 40 },
+      })
+    );
+  });
+
+  children.push(
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "NOTE: “Standard” does not mean risk-free or guaranteed to work; it means no special genetic adjustment is indicated.",
+          bold: true,
+          size: 16,
+          color: COLORS.textSecondary,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { before: 80, after: 80 },
+    }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "Disclaimer: Medication decisions should always be made by a qualified healthcare professional based on your complete medical history and clinical condition. This is not a prescription. Show this to your doctor.",
+          italics: true,
+          size: 15,
+          color: COLORS.textMuted,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { after: 200 },
+    })
+  );
+
+  // 8. Section 5: Associated Gene List & Pharmacogene Panel
+  children.push(
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "5. Associated Gene List & Pharmacogene Panel",
+          bold: true,
+          size: 26,
+          color: COLORS.textDark,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { after: 60 },
+    }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "The table below details the primary pharmacogenes evaluated on the comprehensive PGx panel, their functional metabolic roles, key drug associations, and established clinical guidelines.",
+          size: 17,
+          color: COLORS.textMuted,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { after: 140 },
+    }),
+    buildPharmacogenesTable(),
+    new Paragraph({ text: "", spacing: { after: 200 } })
+  );
+
+  const doc = new Document({
+    sections: [
+      {
+        properties: {
+          page: {
+            margin: {
+              top: 600,
+              bottom: 600,
+              left: 600,
+              right: 600,
+            },
+          },
+        },
+        children,
+      },
+    ],
+  });
+
+  const blob = await Packer.toBlob(doc);
+  const safeName = (patientInfo?.patientName || "patient").replace(/[^a-z0-9]+/gi, "_").toLowerCase();
+  saveAs(blob, `Pharmacogenomic_Report_${safeName}.docx`);
+}

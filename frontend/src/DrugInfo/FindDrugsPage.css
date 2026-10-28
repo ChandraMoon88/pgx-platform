@@ -1,0 +1,365 @@
+.find-drugs-page {
+  width: 100%;
+  min-height: 100vh;
+  background: #ffffff;
+  padding-bottom: 60px;
+}
+
+/* ---- Hero Section ---- */
+.find-drugs-hero {
+  background: #ffffff;
+  color: #0f172a;
+  padding: 36px 20px 24px;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.find-drugs-hero-container {
+  max-width: 1480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.find-drugs-title {
+  font-family: var(--font-display, "Segoe UI", sans-serif);
+  font-size: clamp(24px, 3.2vw, 32px);
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+}
+
+/* Subtitle text directly above search bar */
+.find-drugs-subtitle {
+  font-size: 14.5px;
+  color: #64748b;
+  max-width: 720px;
+  margin: 0;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+/* ---- Search Form ---- */
+.find-drugs-search-form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 780px;
+  margin-top: 6px;
+}
+
+.search-input-group {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.search-input-icon {
+  position: absolute;
+  left: 16px;
+  color: #059669;
+}
+
+.find-drugs-search-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 44px 0 48px;
+  font-size: 15.5px;
+  border: 1.5px solid #94a3b8;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1e293b;
+  outline: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+}
+
+.find-drugs-search-input:focus {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+}
+
+.clear-search-btn {
+  position: absolute;
+  right: 14px;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+}
+.clear-search-btn:hover {
+  color: #059669;
+}
+
+.find-drugs-search-btn {
+  height: 48px;
+  padding: 0 32px;
+  background: #059669;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+  transition: all 0.15s ease;
+}
+
+.find-drugs-search-btn:hover {
+  background: #047857;
+  transform: translateY(-1px);
+}
+
+/* ---- Suggestions Dropdown ---- */
+.suggestions-dropdown {
+  position: absolute;
+  top: 56px;
+  left: 0;
+  right: 120px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  max-height: 280px;
+  overflow-y: auto;
+  z-index: 100;
+}
+
+.suggestion-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 14.5px;
+  color: #1e293b;
+}
+
+.suggestion-item:hover {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.suggestion-text {
+  font-weight: 600;
+}
+
+.suggestion-type {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.no-suggestion {
+  padding: 14px;
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+}
+
+/* ---- Main Container ---- */
+.find-drugs-body-container {
+  max-width: 1480px;
+  margin: 32px auto 0;
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.section-header h3 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+  border-left: 4px solid #059669;
+  padding-left: 12px;
+  margin: 0;
+}
+
+/* ---- 1. A-Z Classification Section: ALL IN 1 SINGLE LINE ---- */
+.az-letters-single-line {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.az-letter-btn {
+  flex: 1 1 0px;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  color: #1e293b;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.az-letter-btn:hover {
+  background: #059669;
+  color: #ffffff;
+  border-color: #059669;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+}
+
+/* ---- 2. Classifications Section: 1 COLUMN ROWS LAYOUT ---- */
+.dept-single-col-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.dept-row-card {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dept-row-card:hover {
+  border-color: #d1fae5;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.06);
+}
+
+.dept-row-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  cursor: pointer;
+  background: #ffffff;
+  transition: background 0.15s ease;
+}
+
+.dept-row-header:hover {
+  background: #f0fdf4;
+}
+
+.dept-row-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dept-number {
+  font-weight: 800;
+  color: #059669;
+  font-size: 15px;
+}
+
+.dept-title {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.dept-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.dept-toggle-icon {
+  color: #64748b;
+  display: flex;
+  align-items: center;
+}
+
+/* 1-Column Sub-Classifications Rows */
+.dept-subclass-rows-container {
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.dept-subclass-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px 12px 48px;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  font-size: 14px;
+  color: #334155;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.dept-subclass-row:last-child {
+  border-bottom: none;
+}
+
+.dept-subclass-row:hover {
+  background: #ecfdf5;
+  color: #059669;
+  font-weight: 600;
+}
+
+.dept-subclass-row.all-in-class {
+  background: #f0fdf4;
+  font-weight: 700;
+  color: #047857;
+}
+
+.subclass-name {
+  font-weight: 600;
+}
+
+.subclass-arrow {
+  font-size: 13px;
+  font-weight: 700;
+  color: #059669;
+}
+
+@media (max-width: 768px) {
+  .az-letter-btn {
+    min-width: 28px;
+    font-size: 12px;
+  }
+  .dept-row-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .dept-subclass-row {
+    padding: 10px 16px 10px 24px;
+  }
+}

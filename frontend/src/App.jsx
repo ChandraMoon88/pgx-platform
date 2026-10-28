@@ -1,0 +1,96 @@
+import React from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+
+import { AuthProvider } from "./context/AuthContext";
+import { MedicationProvider } from "./context/MedicationContext";
+import { ToastProvider } from "./context/ToastContext";
+import { PatientProvider } from "./context/PatientContext";
+
+import Layout from "./Layout/Layout";
+import Home from "./Home/Home";
+import Login from "./Home/Login";
+import Signup from "./Home/Signup";
+import Workspace from "./Workspace/Workspace";
+import PharmacoPage from "./Pharmaco/PharmacoPage";
+import FindDrugsPage from "./DrugInfo/FindDrugsPage";
+import DrugResultsPage from "./DrugInfo/DrugResultsPage";
+import PatientRegistration from "./Registration/PatientRegistration";
+import RequireAuth from "./Registration/RequireAuth";
+import ClinicalCDSPage from "./ClinicalCDS/ClinicalCDSPage";
+import PgxMonographsPage from "./Pharmaco/PgxMonographsPage";
+import UserAccessManagement from "./Admin/UserAccessManagement";
+
+import { useAuth } from "./context/AuthContext";
+
+const LEGACY_REDIRECTS = {
+  "/home": "/",
+  "/cds": "/clinical-cds",
+  "/pharmaspec": "/clinical-cds",
+  "/dashboard": "/clinical-cds",
+  "/monographs": "/pgx-monographs",
+  "/prescription": "/workspace?tab=meds",
+  "/drug-interaction": "/workspace?tab=interactions",
+  "/drug-drug": "/workspace?tab=interactions",
+  "/chronic": "/workspace?tab=interactions",
+  "/current": "/workspace?tab=interactions",
+  "/drug-food": "/workspace?tab=food",
+  "/food-before-medication": "/workspace?tab=food",
+  "/dietary-suggestions": "/workspace?tab=food",
+  "/symptoms": "/workspace?tab=symptoms",
+  "/drug-info": "/find-drugs",
+};
+
+function RootRoute() {
+  const { isAuthenticated, isAdmin } = useAuth();
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  if (isAdmin) {
+    return <Home />;
+  }
+  return <Navigate to="/pgx-report" replace />;
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <ToastProvider>
+        <PatientProvider>
+          <MedicationProvider>
+            <Routes>
+              {/* Standalone Authentication Pages (ZERO SIDEBAR) */}
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Signup />} />
+
+              {/* Main Clinical Application Shell (With Sidebar & Top Bar) */}
+              <Route element={<Layout />}>
+                <Route path="/" element={<RootRoute />} />
+                <Route path="/register" element={<RequireAuth moduleKey="demographics"><PatientRegistration /></RequireAuth>} />
+
+                {/* Protected Features: Requires Login and Module Authorization */}
+                <Route path="/workspace" element={<RequireAuth moduleKey="prescription"><Workspace /></RequireAuth>} />
+                <Route path="/pgx-monographs" element={<RequireAuth moduleKey="drug_to_gene"><PgxMonographsPage /></RequireAuth>} />
+                <Route path="/clinical-cds" element={<RequireAuth moduleKey="clinical_cds"><ClinicalCDSPage /></RequireAuth>} />
+                <Route path="/pgx-report" element={<RequireAuth moduleKey="gene_to_drug"><PharmacoPage /></RequireAuth>} />
+                <Route path="/pharmaco" element={<RequireAuth moduleKey="gene_to_drug"><PharmacoPage /></RequireAuth>} />
+                <Route path="/find-drugs" element={<RequireAuth moduleKey="prescription"><FindDrugsPage /></RequireAuth>} />
+                <Route path="/results" element={<RequireAuth moduleKey="prescription"><DrugResultsPage /></RequireAuth>} />
+
+                {/* Administration: Unlocked exclusively for role === 'admin' */}
+                <Route path="/admin/users" element={<RequireAuth adminOnly><UserAccessManagement /></RequireAuth>} />
+
+                {Object.entries(LEGACY_REDIRECTS).map(([from, to]) => (
+                  <Route key={from} path={from} element={<Navigate to={to} replace />} />
+                ))}
+
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Route>
+            </Routes>
+          </MedicationProvider>
+        </PatientProvider>
+      </ToastProvider>
+    </AuthProvider>
+  );
+}
+
+export default App;

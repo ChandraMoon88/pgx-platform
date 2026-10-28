@@ -1,0 +1,163 @@
+/* DrugFood.css */
+
+/* PAGE */
+.df-container {
+  min-height: 100vh;
+  background: #ffffff;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  padding: 40px 20px;
+
+  font-family: "Segoe UI", Inter, Arial, sans-serif;
+}
+
+/* TITLE */
+.df-title {
+  text-align: center;
+
+  font-size: 32px;
+  font-weight: 700;
+
+  color: black;
+
+  margin-bottom: 30px;
+}
+
+/* CARD WRAPPER */
+.df-card-wrapper {
+  width: 100%;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+
+  gap: 18px;
+}
+
+/* CARD */
+.df-card {
+  width: 85%;
+
+  background: white;
+
+  padding: 18px 24px;
+
+  border-radius: 12px;
+
+  border: 1px solid #dbe4f0;
+
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+
+  transition: all 0.3s ease;
+}
+
+/* HOVER */
+.df-card:hover {
+  transform: translateY(-2px);
+
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.1);
+}
+
+/* HEADER */
+.df-header {
+  display: flex;
+  align-items: center;
+}
+
+/* HEADING */
+.df-card h3 {
+  font-size: 19px;
+  color: #1f2937;
+
+  margin: 0;
+
+  text-align: left;
+
+  cursor: pointer;
+}
+
+/* DROPDOWN */
+.df-dropdown {
+  margin-top: 12px;
+
+  animation: fadeIn 0.3s ease;
+}
+
+/* DESCRIPTION */
+.df-dropdown p {
+  font-size: 15px;
+  line-height: 1.5;
+
+  text-align: left;
+
+  color: #4b5563;
+
+  margin-top: 12px;
+  margin-bottom: 10px;
+}
+
+/* BUTTON */
+.explore-btn {
+  display: inline-block;
+
+  margin-top: 6px;
+
+  padding: 9px 22px;
+
+  border: none;
+  border-radius: 8px;
+
+  background: #059669;
+  color: white;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: all 0.3s ease;
+}
+
+/* BUTTON HOVER */
+.explore-btn:hover {
+  background: #047857;
+
+  transform: scale(1.03);
+}
+
+/* ANIMATION */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* MOBILE */
+@media (max-width: 768px) {
+  .df-card {
+    width: 100%;
+  }
+
+  .df-header {
+    text-align: center;
+    justify-content: center;
+  }
+
+  .df-dropdown {
+    text-align: center;
+  }
+
+  .df-dropdown p {
+    text-align: center;
+  }
+}

@@ -1,0 +1,586 @@
+import React, { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  Users,
+  Shield,
+  ShieldCheck,
+  Check,
+  X,
+  Search,
+  RefreshCw,
+  Save,
+  CheckCircle2,
+  AlertCircle,
+  Lock,
+  Unlock,
+  Sliders,
+  Mail,
+  Phone,
+  MapPin,
+  Calendar,
+  Layers,
+  ArrowRight,
+  UserCheck
+} from "lucide-react";
+import BASE_URL from "../api";
+import { useAuth } from "../context/AuthContext";
+import "./UserAccessManagement.css";
+
+// All configurable platform modules
+export const ALL_PLATFORM_MODULES = [
+  {
+    key: "prescription",
+    label: "Prescription Screening (OCR)",
+    category: "Medication Safety",
+    description: "Scan & parse prescription camera captures, dosage & safety verification",
+    path: "/workspace?tab=meds",
+    defaultForNewUsers: false,
+  },
+  {
+    key: "drug_to_gene",
+    label: "Drug-to-Gene Monographs",
+    category: "Pharmacogenomics",
+    description: "62,918 CPIC/DPWG drug-gene clinical guidelines, indications & levels",
+    path: "/pgx-monographs",
+    defaultForNewUsers: false,
+  },
+  {
+    key: "gene_to_drug",
+    label: "Gene-to-Drug Profile Analyzer",
+    category: "Pharmacogenomics",
+    description: "Patient genotype/diplotype analyzer with metabolizer phenotypes & CPIC drug risk",
+    path: "/pgx-report",
+    defaultForNewUsers: true,
+  },
+  {
+    key: "demographics",
+    label: "Patient Demographics & Intake",
+    category: "Clinical Onboarding",
+    description: "Clinical demographics intake, baseline vitals, specialization & indications",
+    path: "/register",
+    defaultForNewUsers: false,
+  },
+  {
+    key: "census",
+    label: "Patient Caseload Census",
+    category: "Clinical CDS",
+    description: "Active inpatient caseload, risk stratification & screening queue",
+    path: "/clinical-cds?stage=census",
+    defaultForNewUsers: false,
+  },
+  {
+    key: "clinical_cds",
+    label: "Clinical Decision Support",
+    category: "Clinical CDS",
+    description: "Flagship phenoconversion engine & CPIC drug-gene risk contraindications",
+    path: "/clinical-cds?stage=cds",
+    defaultForNewUsers: false,
+  },
+  {
+    key: "signoff",
+    label: "Prescriber Sign-Off & Verification",
+    category: "Governance",
+    description: "21 CFR Part 11 compliant electronic signature & attestation",
+    path: "/clinical-cds?stage=signoff",
+    defaultForNewUsers: false,
+  },
+  {
+    key: "consult_note",
+    label: "Consult Note & Wallet Card",
+    category: "Reporting",
+    description: "Patient PGx wallet passport card & clinical consult notes",
+    path: "/clinical-cds?stage=reports",
+    defaultForNewUsers: false,
+  },
+  {
+    key: "ddi",
+    label: "Multi-Drug Interactions (DDI)",
+    category: "Medication Safety",
+    description: "CYP450 inhibitor/inducer competitive interaction analysis",
+    path: "/workspace?tab=interactions",
+    defaultForNewUsers: false,
+  },
+  {
+    key: "food_interactions",
+    label: "Food & Dietary Interactions",
+    category: "Medication Safety",
+    description: "Grapefruit, tyramine, dairy, and dietary kinetic warnings",
+    path: "/workspace?tab=food",
+    defaultForNewUsers: false,
+  },
+  {
+    key: "adr_checker",
+    label: "Adverse Reaction (ADR) Checker",
+    category: "Medication Safety",
+    description: "Post-marketing pharmacovigilance adverse reaction screening",
+    path: "/workspace?tab=symptoms",
+    defaultForNewUsers: false,
+  },
+];
+
+export default function UserAccessManagement() {
+  const { user: currentAdmin, isAdmin, updateUserPermissions } = useAuth();
+  const navigate = useNavigate();
+
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [workingPermissions, setWorkingPermissions] = useState([]);
+  const [savingUserId, setSavingUserId] = useState(null);
+  const [saveSuccessMsg, setSaveSuccessMsg] = useState("");
+
+  // Load all users from backend
+  const fetchUsers = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch(`${BASE_URL}/api/admin/users`);
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || "Failed to load users list.");
+      }
+      setUsers(data.users || []);
+      if (data.users && data.users.length > 0 && !selectedUser) {
+        // Select first standard user or first user by default
+        const defaultUser = data.users.find((u) => u.role !== "admin") || data.users[0];
+        setSelectedUser(defaultUser);
+        setWorkingPermissions(defaultUser.allowed_modules || ["gene_to_drug"]);
+      }
+    } catch (err) {
+      setError(err.message || "Could not retrieve users from database.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const handleSelectUser = (u) => {
+    setSelectedUser(u);
+    setWorkingPermissions(Array.isArray(u.allowed_modules) ? [...u.allowed_modules] : []);
+    setSaveSuccessMsg("");
+  };
+
+  const handleToggleModule = (moduleKey) => {
+    if (selectedUser?.role === "admin") {
+      return; // Admins have permanent global access
+    }
+
+    setWorkingPermissions((prev) => {
+      if (prev.includes(moduleKey)) {
+        return prev.filter((k) => k !== moduleKey);
+      } else {
+        return [...prev, moduleKey];
+      }
+    });
+  };
+
+  const handleGrantStandardOnly = () => {
+    setWorkingPermissions(["prescription", "gene_to_drug"]);
+  };
+
+  const handleGrantAllModules = () => {
+    setWorkingPermissions(ALL_PLATFORM_MODULES.map((m) => m.key));
+  };
+
+  const handleSavePermissions = async () => {
+    if (!selectedUser) return;
+    setSavingUserId(selectedUser.id);
+    setSaveSuccessMsg("");
+    setError("");
+
+    try {
+      await updateUserPermissions(selectedUser.id, workingPermissions);
+      // Update local state in users array
+      setUsers((prev) =>
+        prev.map((u) => (u.id === selectedUser.id ? { ...u, allowed_modules: workingPermissions } : u))
+      );
+      setSelectedUser((prev) => ({ ...prev, allowed_modules: workingPermissions }));
+      setSaveSuccessMsg(`Access permissions saved for ${selectedUser.name || selectedUser.email}.`);
+      setTimeout(() => setSaveSuccessMsg(""), 4000);
+    } catch (err) {
+      setError(err.message || "Failed to update permissions.");
+    } finally {
+      setSavingUserId(null);
+    }
+  };
+
+  const handleResetQuota = async (userId) => {
+    try {
+      const res = await fetch(`${BASE_URL}/api/admin/users/${userId}/reset-quota`, {
+        method: "POST",
+      });
+      if (res.ok) {
+        setUsers((prev) =>
+          prev.map((u) => (u.id === userId ? { ...u, analysis_count: 0 } : u))
+        );
+        if (selectedUser?.id === userId) {
+          setSelectedUser((prev) => ({ ...prev, analysis_count: 0 }));
+        }
+        setSaveSuccessMsg("Analysis quota has been reset to 0 (10 analyses available).");
+        setTimeout(() => setSaveSuccessMsg(""), 4000);
+      }
+    } catch {
+      setError("Failed to reset quota.");
+    }
+  };
+
+  const filteredUsers = users.filter((u) => {
+    const q = searchQuery.toLowerCase();
+    const nameMatch = (u.name || "").toLowerCase().includes(q);
+    const emailMatch = (u.email || "").toLowerCase().includes(q);
+    const mobileMatch = (u.mobile || "").toLowerCase().includes(q);
+    return nameMatch || emailMatch || mobileMatch;
+  });
+
+  return (
+    <div className="uam-page-container">
+      {/* Enterprise Header */}
+      <div className="uam-header-card">
+        <div className="uam-header-left">
+          <div className="uam-header-icon-box">
+            <ShieldCheck size={28} className="uam-header-icon" />
+          </div>
+          <div>
+            <div className="uam-header-badge">Governance & Security Control</div>
+            <h1 className="uam-title">User Role & Module Access Rights</h1>
+            <p className="uam-subtitle">
+              Manage clinical user authorization. Newly registered users are strictly restricted to
+              <strong> Prescription Screening</strong> and <strong>Drug-to-Gene Monographs</strong> by default.
+              Grant additional clinical modules below with real-time PostgreSQL persistence.
+            </p>
+          </div>
+        </div>
+
+        <div className="uam-header-actions">
+          <button className="uam-refresh-btn" onClick={fetchUsers} disabled={loading}>
+            <RefreshCw size={15} className={loading ? "spin" : ""} />
+            <span>Refresh Users</span>
+          </button>
+        </div>
+      </div>
+
+      {saveSuccessMsg && (
+        <div className="uam-toast-success">
+          <CheckCircle2 size={18} />
+          <span>{saveSuccessMsg}</span>
+        </div>
+      )}
+
+      {error && (
+        <div className="uam-toast-error">
+          <AlertCircle size={18} />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {/* Main 2-Column Split: User Directory & Module Access Matrix */}
+      <div className="uam-split-grid">
+        {/* Left Column: User Directory List */}
+        <div className="uam-user-list-card">
+          <div className="uam-card-header">
+            <div className="uam-card-title-group">
+              <Users size={18} color="#059669" />
+              <h3>Clinical User Directory ({users.length})</h3>
+            </div>
+            <span className="uam-tag-count">{filteredUsers.length} shown</span>
+          </div>
+
+          <div className="uam-search-box">
+            <Search size={16} className="uam-search-icon" />
+            <input
+              type="text"
+              placeholder="Search by name, email, or phone..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="uam-search-input"
+            />
+            {searchQuery && (
+              <button className="uam-clear-search" onClick={() => setSearchQuery("")}>
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          {loading ? (
+            <div className="uam-loading-state">
+              <RefreshCw size={24} className="spin" />
+              <p>Loading users from database...</p>
+            </div>
+          ) : filteredUsers.length === 0 ? (
+            <div className="uam-empty-state">
+              <p>No registered users found matching "{searchQuery}"</p>
+            </div>
+          ) : (
+            <div className="uam-users-scroll-list">
+              {filteredUsers.map((u) => {
+                const isSelected = selectedUser?.id === u.id;
+                const isAdminUser = u.role === "admin";
+                const activeCount = isAdminUser
+                  ? ALL_PLATFORM_MODULES.length
+                  : Array.isArray(u.allowed_modules)
+                  ? u.allowed_modules.length
+                  : 2;
+
+                return (
+                  <div
+                    key={u.id}
+                    className={`uam-user-item ${isSelected ? "selected" : ""} ${isAdminUser ? "is-admin" : ""}`}
+                    onClick={() => handleSelectUser(u)}
+                  >
+                    <div className="uam-user-item-top">
+                      <div className="uam-avatar-circle">
+                        {isAdminUser ? <Shield size={16} color="#059669" /> : <UserCheck size={16} color="#059669" />}
+                      </div>
+                      <div className="uam-user-item-info">
+                        <div className="uam-user-name-row">
+                          <span className="uam-user-name">{u.name || "Clinician"}</span>
+                          {isAdminUser ? (
+                            <span className="uam-role-badge admin">Administrator</span>
+                          ) : (
+                            <span className="uam-role-badge standard">Standard User</span>
+                          )}
+                        </div>
+                        <div className="uam-user-email">{u.email}</div>
+                      </div>
+                    </div>
+
+                    <div className="uam-user-meta-footer">
+                      <div className="uam-user-modules-count">
+                        <Layers size={13} />
+                        <span>
+                          {isAdminUser ? "All Modules (Unrestricted)" : `${activeCount} / ${ALL_PLATFORM_MODULES.length} Modules Allowed`}
+                        </span>
+                      </div>
+                      {!isAdminUser && (
+                        <div style={{
+                          fontSize: "0.75rem",
+                          fontWeight: 600,
+                          color: (u.analysis_count || 0) >= 10 ? "#dc2626" : "#475569",
+                          padding: "0.15rem 0.45rem",
+                          borderRadius: "4px",
+                          background: (u.analysis_count || 0) >= 10 ? "rgba(220, 38, 38, 0.1)" : "#f1f5f9",
+                        }}>
+                          Uploads: {u.analysis_count || 0} / 10
+                        </div>
+                      )}
+                      {u.mobile && (
+                        <div className="uam-user-phone">
+                          <Phone size={12} />
+                          <span>{u.mobile}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Right Column: Permission Matrix for Selected User */}
+        <div className="uam-permissions-card">
+          {selectedUser ? (
+            <>
+              {/* Selected User Profile Header */}
+              <div className="uam-selected-user-header">
+                <div className="uam-selected-info-left">
+                  <div className="uam-big-avatar">
+                    {selectedUser.role === "admin" ? <Shield size={24} /> : <UserCheck size={24} />}
+                  </div>
+                  <div>
+                    <div className="uam-selected-name-row">
+                      <h2>{selectedUser.name || "Clinician"}</h2>
+                      <span className={`uam-role-chip ${selectedUser.role === "admin" ? "admin" : "standard"}`}>
+                        {selectedUser.role === "admin" ? "Platform Administrator" : "Standard Registered Clinician"}
+                      </span>
+                    </div>
+                    <div className="uam-contact-pills-row">
+                      <div className="uam-contact-pill">
+                        <Mail size={13} />
+                        <span>{selectedUser.email}</span>
+                      </div>
+                      {selectedUser.mobile && (
+                        <div className="uam-contact-pill">
+                          <Phone size={13} />
+                          <span>{selectedUser.mobile}</span>
+                        </div>
+                      )}
+                      {selectedUser.address && (
+                        <div className="uam-contact-pill">
+                          <MapPin size={13} />
+                          <span>{selectedUser.address}</span>
+                        </div>
+                      )}
+                      {selectedUser.role !== "admin" && (
+                        <div className="uam-contact-pill" style={{
+                          color: (selectedUser.analysis_count || 0) >= 10 ? "#dc2626" : "#16a34a",
+                          fontWeight: 600,
+                        }}>
+                          📊 PGx Uploads: {selectedUser.analysis_count || 0} / 10 Used
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="uam-selected-actions">
+                  {selectedUser.role !== "admin" && (
+                    <button
+                      type="button"
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.4rem",
+                        padding: "0.55rem 0.85rem",
+                        borderRadius: "8px",
+                        fontSize: "0.82rem",
+                        fontWeight: 600,
+                        border: "1px solid #CBD5E1",
+                        background: "#fff",
+                        color: "#1e293b",
+                        cursor: "pointer",
+                      }}
+                      onClick={() => handleResetQuota(selectedUser.id)}
+                      title="Reset uploaded genotype analysis quota back to 0"
+                    >
+                      <RefreshCw size={14} />
+                      <span>Reset Quota</span>
+                    </button>
+                  )}
+                  {selectedUser.role !== "admin" && (
+                    <button
+                      className="uam-save-btn"
+                      onClick={handleSavePermissions}
+                      disabled={savingUserId === selectedUser.id}
+                    >
+                      <Save size={16} />
+                      <span>{savingUserId === selectedUser.id ? "Saving..." : "Save Access Rights"}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Notice Banner */}
+              {selectedUser.role === "admin" ? (
+                <div className="uam-admin-notice-box">
+                  <ShieldCheck size={20} color="#059669" />
+                  <div>
+                    <strong>Full Institutional Administrative Access:</strong> This user has global supervisor
+                    permissions. All modules, configuration settings, and audit logs are permanently unlocked.
+                  </div>
+                </div>
+              ) : (
+                <div className="uam-control-toolbar">
+                  <div className="uam-toolbar-left">
+                    <Sliders size={16} color="#059669" />
+                    <span className="uam-toolbar-title">Configure Page & Module Visibility</span>
+                  </div>
+                  <div className="uam-quick-presets">
+                    <button
+                      type="button"
+                      className="uam-preset-btn"
+                      onClick={handleGrantStandardOnly}
+                      title="Set to Default: Only Prescription & Gene-to-Drug"
+                    >
+                      <Lock size={13} />
+                      <span>Default Access Only (2)</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="uam-preset-btn primary"
+                      onClick={handleGrantAllModules}
+                      title="Unlock all platform modules for this clinician"
+                    >
+                      <Unlock size={13} />
+                      <span>Grant All Modules (11)</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Module Checkbox Grid */}
+              <div className="uam-modules-grid">
+                {ALL_PLATFORM_MODULES.map((mod) => {
+                  const isChecked =
+                    selectedUser.role === "admin" || workingPermissions.includes(mod.key);
+                  const isDefault = mod.defaultForNewUsers;
+                  const isDisabled = selectedUser.role === "admin";
+
+                  return (
+                    <div
+                      key={mod.key}
+                      className={`uam-module-card ${isChecked ? "active" : "inactive"} ${
+                        isDisabled ? "locked-admin" : ""
+                      }`}
+                      onClick={() => !isDisabled && handleToggleModule(mod.key)}
+                    >
+                      <div className="uam-mod-card-top">
+                        <div className="uam-mod-checkbox-wrap">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            disabled={isDisabled}
+                            onChange={() => !isDisabled && handleToggleModule(mod.key)}
+                            className="uam-checkbox-input"
+                            id={`mod_${mod.key}`}
+                          />
+                          <label htmlFor={`mod_${mod.key}`} className="uam-checkbox-label">
+                            <span className="uam-mod-name">{mod.label}</span>
+                          </label>
+                        </div>
+                        {isDefault && <span className="uam-default-tag">Standard Access</span>}
+                      </div>
+
+                      <p className="uam-mod-desc">{mod.description}</p>
+
+                      <div className="uam-mod-footer">
+                        <span className="uam-mod-cat">{mod.category}</span>
+                        <span className="uam-mod-path">{mod.path}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Bottom Sticky Action Bar */}
+              {selectedUser.role !== "admin" && (
+                <div className="uam-bottom-save-bar">
+                  <div className="uam-status-summary">
+                    <span>
+                      <strong>{workingPermissions.length}</strong> of {ALL_PLATFORM_MODULES.length} modules granted
+                    </span>
+                    {workingPermissions.length === 2 && (
+                      <span className="uam-status-pill">Strict Default</span>
+                    )}
+                    {workingPermissions.length === ALL_PLATFORM_MODULES.length && (
+                      <span className="uam-status-pill full">Full Access</span>
+                    )}
+                  </div>
+                  <button
+                    className="uam-save-btn"
+                    onClick={handleSavePermissions}
+                    disabled={savingUserId === selectedUser.id}
+                  >
+                    <Save size={16} />
+                    <span>{savingUserId === selectedUser.id ? "Saving to Database..." : "Save Access Rights"}</span>
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="uam-no-selection">
+              <Users size={48} color="#94a3b8" />
+              <h3>Select a user to inspect and configure access rights</h3>
+              <p>Choose a clinician from the directory on the left to edit their allowed modules.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

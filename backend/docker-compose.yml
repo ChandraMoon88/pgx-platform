@@ -1,0 +1,68 @@
+version: "3.9"
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+      - "8443:443"
+    volumes:
+      - ../frontend/dist:/usr/share/nginx/html:ro
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password        # change this in production
+      POSTGRES_DB: pgx_platform
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pgx_platform"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---- FastAPI app --------------------------------------
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Override DB URLs to point at the compose service name
+      DATABASE_URL: postgresql+asyncpg://postgres:password@db:5432/pgx_platform
+      DATABASE_URL_SYNC: postgresql://postgres:password@db:5432/pgx_platform
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ---- Seed / Migrate job (one-shot container) ---------
+  # Run with: docker compose run --rm seed
+  seed:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL_SYNC: postgresql://postgres:password@db:5432/pgx_platform
+    command: >
+      sh -c "
+        alembic upgrade head &&
+        python -m scripts.seed_postgres_clinical &&
+        python -m scripts.validate
+      "
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles:
+      - seed
+
+volumes:
+  postgres_data:

@@ -1,0 +1,71 @@
+.med-input {
+  position: relative;
+}
+
+.med-input-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 10px;
+  background: var(--surface-sunken);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s ease;
+}
+
+.med-input-box:focus-within {
+  border-color: var(--brand);
+  background: var(--surface);
+}
+
+.med-input-disabled {
+  opacity: 0.75;
+}
+
+.med-input-box input {
+  flex: 1 1 120px;
+  min-width: 120px;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  color: var(--ink);
+  padding: 6px 4px;
+}
+
+.med-input-box input::placeholder {
+  color: var(--muted-2);
+}
+
+.med-input-suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.med-input-suggestions li {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.med-input-suggestions li.highlighted,
+.med-input-suggestions li:hover {
+  background: var(--brand-tint);
+  color: var(--brand-dark);
+}

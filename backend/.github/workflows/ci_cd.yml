@@ -1,0 +1,320 @@
+name: CI / CD Pipeline
+
+# ── Triggers ──────────────────────────────────────────────────────────────────
+#
+#  Any branch push  → run tests
+#  develop branch   → tests pass → deploy to DEV
+#  staging branch   → tests pass → deploy to QA
+#  main branch      → tests pass → manual approval → deploy to PROD
+#
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main, staging, develop]
+
+# Cancel in-progress runs for the same branch (saves CI minutes)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# ── Environment variables ─────────────────────────────────────────────────────
+
+env:
+  PYTHON_VERSION: "3.12"
+  IMAGE_NAME: pharma-api
+
+# ── Jobs ──────────────────────────────────────────────────────────────────────
+
+jobs:
+
+  # ── 1. Lint + type check ─────────────────────────────────────────────────────
+  lint:
+    name: Lint & Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install lint tools
+        working-directory: unified_backend
+        run: pip install ruff mypy types-redis
+
+      - name: Ruff lint
+        working-directory: unified_backend
+        run: ruff check app/ tests/
+
+      - name: Ruff format check
+        working-directory: unified_backend
+        run: ruff format --check app/ tests/
+
+  # ── 2. Test suite ────────────────────────────────────────────────────────────
+  test:
+    name: Test Suite (>80% coverage)
+    runs-on: ubuntu-latest
+    needs: lint
+
+    # Start a real Postgres so integration tests work exactly like production
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: testpassword
+          POSTGRES_DB: pharma_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 5432:5432
+
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:testpassword@localhost:5432/pharma_test
+      DATABASE_URL: postgresql+asyncpg://postgres:testpassword@localhost:5432/pharma_test
+      DATABASE_URL_SYNC: postgresql://postgres:testpassword@localhost:5432/pharma_test
+      REDIS_URL: ""                    # disabled in tests
+      GEMINI_API_KEY: test-not-real    # mocked in tests
+      ENVIRONMENT: test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        working-directory: unified_backend
+        run: pip install -r requirements.txt pytest-asyncio pytest-cov ruff
+
+      - name: Apply DB schema
+        working-directory: unified_backend
+        run: |
+          pip install alembic psycopg2-binary
+          alembic upgrade head
+
+      - name: Run tests with coverage
+        working-directory: unified_backend
+        run: |
+          pytest \
+            --cov=app \
+            --cov-report=xml:coverage.xml \
+            --cov-report=term-missing \
+            --cov-fail-under=80 \
+            -v \
+            --tb=short
+
+      - name: Upload coverage to Codecov
+        if: always()
+        uses: codecov/codecov-action@v4
+        with:
+          file: unified_backend/coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+
+      - name: Upload coverage report as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: unified_backend/htmlcov/
+          retention-days: 7
+
+  # ── 3. Security scan ─────────────────────────────────────────────────────────
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Bandit (Python security linter)
+        run: pip install bandit
+
+      - name: Run Bandit security scan
+        working-directory: unified_backend
+        run: |
+          bandit -r app/ \
+            -x app/tests \
+            --severity-level medium \
+            --confidence-level medium \
+            -f json -o bandit-report.json || true
+          # Show results even if bandit exits non-zero (finding issues)
+          cat bandit-report.json | python3 -c "
+          import json,sys
+          r = json.load(sys.stdin)
+          issues = r.get('results', [])
+          highs = [i for i in issues if i['issue_severity']=='HIGH']
+          print(f'Total issues: {len(issues)}, HIGH severity: {len(highs)}')
+          if highs:
+              for h in highs: print(f'  {h[\"filename\"]}:{h[\"line_number\"]} - {h[\"issue_text\"]}')
+              sys.exit(1)
+          "
+
+      - name: Scan for hardcoded secrets (detect-secrets)
+        run: |
+          pip install detect-secrets
+          detect-secrets scan unified_backend/ \
+            --exclude-files ".*\.env\.example" \
+            --exclude-files ".*\.gitignore" \
+            --exclude-files ".*/alembic/.*" \
+            --exclude-files ".*/tests/.*" \
+            > .secrets.baseline 2>&1 || true
+          # Fail if any high-confidence secrets found
+          python3 -c "
+          import json,sys
+          try:
+              data = json.load(open('.secrets.baseline'))
+              results = data.get('results', {})
+              all_secrets = [s for f in results.values() for s in f
+                             if s.get('type') not in ('Hex High Entropy String',)]
+              if all_secrets:
+                  print(f'Potential secrets found: {len(all_secrets)}')
+                  sys.exit(1)
+          except: pass
+          "
+
+  # ── 4. Build Docker image ─────────────────────────────────────────────────────
+  build:
+    name: Build & Push Docker Image
+    runs-on: ubuntu-latest
+    needs: [test, security]
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/develop'
+
+    permissions:
+      contents: read
+      packages: write
+
+    outputs:
+      image_tag: ${{ steps.meta.outputs.tags }}
+      image_digest: ${{ steps.push.outputs.digest }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha,prefix=,suffix=,format=short
+            type=ref,event=branch
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build and push
+        id: push
+        uses: docker/build-push-action@v5
+        with:
+          context: unified_backend
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ── 5. Deploy to DEV ─────────────────────────────────────────────────────────
+  deploy-dev:
+    name: Deploy → DEV
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/develop'
+    environment:
+      name: development
+      url: ${{ vars.DEV_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to DEV server
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEV_HOST }}
+          username: ${{ secrets.DEV_USER }}
+          key: ${{ secrets.DEV_SSH_KEY }}
+          script: |
+            cd /app/unified_backend
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker compose -f docker-compose.prod.yml pull api
+            docker compose -f docker-compose.prod.yml up -d --no-build api
+            docker compose -f docker-compose.prod.yml run --rm etl alembic upgrade head
+            echo "DEV deployment complete: $(date)"
+
+  # ── 6. Deploy to QA ──────────────────────────────────────────────────────────
+  deploy-qa:
+    name: Deploy → QA
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/staging'
+    environment:
+      name: qa
+      url: ${{ vars.QA_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to QA server
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.QA_HOST }}
+          username: ${{ secrets.QA_USER }}
+          key: ${{ secrets.QA_SSH_KEY }}
+          script: |
+            cd /app/unified_backend
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker compose -f docker-compose.prod.yml pull api
+            docker compose -f docker-compose.prod.yml up -d --no-build api
+            docker compose -f docker-compose.prod.yml run --rm etl alembic upgrade head
+            echo "QA deployment complete: $(date)"
+
+  # ── 7. Deploy to PRODUCTION (manual approval required) ───────────────────────
+  deploy-prod:
+    name: Deploy → PRODUCTION
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: production          # requires manual approval in GitHub → Environments settings
+      url: ${{ vars.PROD_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to PRODUCTION server
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USER }}
+          key: ${{ secrets.PROD_SSH_KEY }}
+          script: |
+            cd /app/unified_backend
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            # Zero-downtime: pull new image, rolling restart
+            docker compose -f docker-compose.prod.yml pull api
+            docker compose -f docker-compose.prod.yml up -d --no-build --scale api=2 api
+            # Run migrations (Alembic is idempotent -- safe to run every deploy)
+            docker compose -f docker-compose.prod.yml run --rm etl alembic upgrade head
+            # Verify health
+            sleep 10
+            curl -sf http://localhost/api/health | python3 -c "
+            import json,sys
+            d=json.load(sys.stdin)
+            assert d['status']=='ok', f'Health check failed: {d}'
+            print('Health check passed:', d)
+            "
+            echo "PRODUCTION deployment complete: $(date)"

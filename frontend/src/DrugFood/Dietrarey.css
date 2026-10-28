@@ -1,0 +1,575 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+/* ===================================
+   GLOBAL CONTAINER
+=================================== */
+.diet-container {
+  min-height: 100vh;
+  padding: 60px 20px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  background: #ffffff;
+
+  font-family: "Segoe UI", Inter, Arial, sans-serif;
+}
+
+/* ===================================
+   TITLE
+=================================== */
+.diet-title {
+  font-size: 30px;
+  font-weight: 600;
+  color: #000000;
+
+  margin-bottom: 35px;
+
+  text-align: center;
+}
+
+/* ===================================
+   MAIN CARD
+=================================== */
+.diet-card {
+  width: 95%;
+
+  background: white;
+
+  padding: 35px;
+
+  border-radius: 12px !important;
+
+  border: 1.5px solid #cbd5e1;
+
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+
+  overflow: visible;
+
+  position: relative;
+}
+
+/* ===================================
+   SECTION
+=================================== */
+.diet-section {
+  margin-bottom: 28px;
+  position: relative;
+}
+
+.diet-section h3 {
+  margin-bottom: 12px;
+
+  color: #1f2937;
+
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* ===================================
+   INPUT WRAPPER
+=================================== */
+.input-box {
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  width: 100%;
+
+  position: relative;
+
+  overflow: visible;
+}
+
+/* ===================================
+   INPUT
+=================================== */
+.input-box input {
+  flex: 1;
+
+  padding: 14px;
+
+  border-radius: 0 !important;
+
+  border: 1px solid #cbd5e1;
+
+  background: white;
+
+  font-size: 15px;
+
+  transition: 0.3s ease;
+}
+
+.input-box input:focus {
+  border-color: #059669;
+
+  outline: none;
+
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+}
+
+.input-box input::placeholder {
+  color: #94a3b8;
+}
+
+/* ===================================
+   ADD BUTTON
+=================================== */
+.add-small {
+  width: 48px !important;
+  height: 48px !important;
+
+  min-width: 48px;
+  max-width: 48px;
+
+  padding: 0 !important;
+
+  flex-shrink: 0;
+
+  border: none !important;
+
+  border-radius: 0 !important;
+
+  background: #059669 !important;
+
+  background-image: none !important;
+
+  color: #ffffff !important;
+
+  font-size: 28px;
+  font-weight: 700;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+
+  transition: 0.3s ease;
+
+  box-sizing: border-box;
+}
+
+.add-small:hover {
+  background: #047857 !important;
+
+  color: #ffffff !important;
+
+  transform: scale(1.03);
+}
+
+/* ===================================
+   DROPDOWN
+=================================== */
+.dropdown {
+  position: absolute;
+
+  top: 58px;
+
+  left: 0;
+
+  width: calc(100% - 58px);
+
+  background: white;
+
+  border-radius: 0 !important;
+
+  border: 1px solid #dbe4f0;
+
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+
+  max-height: 220px;
+
+  overflow-y: auto;
+
+  z-index: 99999;
+}
+
+.dropdown-item,
+.dropdown li {
+  padding: 12px;
+
+  cursor: pointer;
+
+  transition: 0.2s ease;
+
+  font-size: 14px;
+
+  color: #334155;
+}
+
+.dropdown-item:hover,
+.dropdown li:hover {
+  background: #eef4ff;
+
+  color: #059669;
+}
+
+/* ===================================
+   TAG LIST
+=================================== */
+.list {
+  margin-top: 12px;
+
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 8px;
+}
+
+/* ===================================
+   TAG
+=================================== */
+.list-item {
+  background: #e8f1fb;
+
+  color: #1f2937;
+
+  padding: 7px 12px;
+
+  border-radius: 0 !important;
+
+  font-size: 13px;
+
+  display: flex;
+  align-items: center;
+
+  gap: 6px;
+
+  border: 1px solid #bfdbfe;
+}
+
+/* ===================================
+   TAG CLOSE BUTTON
+=================================== */
+.list-item span {
+  cursor: pointer;
+
+  font-size: 14px;
+  font-weight: 700;
+
+  color: #000000 !important;
+}
+
+/* ===================================
+   ANALYZE BUTTON
+=================================== */
+.analyze-btn {
+  width: 100%;
+
+  padding: 14px;
+
+  border: none !important;
+
+  border-radius: 0 !important;
+
+  background: #059669 !important;
+
+  background-image: none !important;
+
+  color: #ffffff !important;
+
+  font-size: 16px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  margin-top: 10px;
+
+  transition: 0.3s ease;
+}
+
+.analyze-btn:hover {
+  background: #047857 !important;
+
+  background-image: none !important;
+
+  color: #ffffff !important;
+
+  transform: translateY(-2px);
+}
+
+/* ===================================
+   RESULT CONTAINER
+=================================== */
+.info-section {
+  width: 95%;
+
+  margin-top: 35px;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 24px;
+}
+
+/* ===================================
+   RESULT CARD
+=================================== */
+.info-card {
+  width: 100%;
+
+  background: #ffffff;
+
+  padding: 30px;
+
+  border-radius: 0 !important;
+
+  border: 1px solid #dbe4f0;
+
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+
+  animation: fadeInUp 0.4s ease;
+
+  overflow: hidden;
+}
+
+/* ===================================
+   RESULT TITLE
+=================================== */
+.info-card h3 {
+  font-size: 24px;
+
+  font-weight: 700;
+
+  color: #059669;
+
+  margin-bottom: 22px;
+
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+}
+
+/* ===================================
+   RESULT CONTENT
+=================================== */
+.info-card div,
+.info-card p,
+.info-card li {
+  color: #475569;
+
+  font-size: 15px;
+
+  line-height: 1.9;
+}
+
+/* ===================================
+   HEADINGS INSIDE RESULT
+=================================== */
+.info-card h1,
+.info-card h2,
+.info-card h3,
+.info-card h4,
+.info-card strong {
+  color: #0f172a;
+
+  font-weight: 700;
+}
+
+/* ===================================
+   ORDERED LIST
+=================================== */
+.info-card ol {
+  padding-left: 22px;
+
+  margin-top: 18px;
+  margin-bottom: 18px;
+}
+
+.info-card ol li {
+  margin-bottom: 16px;
+
+  padding: 16px;
+
+  background: #f8fbff;
+
+  border: 1px solid #dbeafe;
+
+  border-radius: 0 !important;
+
+  color: #334155;
+
+  line-height: 1.8;
+}
+
+/* ===================================
+   UNORDERED LIST
+=================================== */
+.info-card ul {
+  padding-left: 22px;
+
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+
+.info-card ul li {
+  margin-bottom: 12px;
+
+  color: #475569;
+
+  line-height: 1.8;
+}
+
+/* ===================================
+   WARNING BOX
+=================================== */
+.warning-box {
+  margin-top: 22px;
+
+  padding: 18px;
+
+  border-radius: 0 !important;
+
+  background: #fff7ed;
+
+  border: 1px solid #fdba74;
+
+  color: #9a3412;
+
+  line-height: 1.8;
+}
+
+/* ===================================
+   DRUG INFO ITEM
+=================================== */
+.drug-info-item {
+  padding: 16px;
+
+  border-radius: 0 !important;
+
+  background: #f8fbff;
+
+  border: 1px solid #dbeafe;
+
+  margin-bottom: 14px;
+
+  line-height: 1.7;
+}
+
+.drug-info-item strong {
+  color: #059669;
+}
+
+/* ===================================
+   SUMMARY CARD
+=================================== */
+.summary-card {
+  margin-top: 15px;
+
+  background: white;
+
+  padding: 18px;
+
+  border-radius: 0 !important;
+
+  border: 1px solid #dbe4f0;
+
+  font-size: 14px;
+
+  color: #374151;
+}
+
+/* ===================================
+   CLEAN RESULT CARDS
+=================================== */
+.clean-cards {
+  margin-top: 20px;
+
+  display: grid;
+
+  gap: 18px;
+}
+
+.clean-card {
+  background: white;
+
+  padding: 22px;
+
+  border-radius: 0 !important;
+
+  border: 1px solid #dbe4f0;
+
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+
+  transition: 0.3s ease;
+
+  animation: fadeInUp 0.5s ease;
+}
+
+.clean-card:hover {
+  transform: translateY(-3px);
+}
+
+.clean-card h3 {
+  margin-bottom: 12px;
+
+  color: #059669;
+
+  font-size: 20px;
+}
+
+.clean-card li {
+  margin-bottom: 10px;
+
+  font-size: 14px;
+
+  color: #475569;
+
+  line-height: 1.7;
+}
+
+/* ===================================
+   SCROLLBAR
+=================================== */
+.info-card::-webkit-scrollbar {
+  width: 6px;
+}
+
+.info-card::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+
+  border-radius: 999px;
+}
+
+/* ===================================
+   ANIMATION
+=================================== */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===================================
+   MOBILE
+=================================== */
+@media (max-width: 768px) {
+
+  .info-section {
+    width: 100%;
+  }
+
+  .info-card {
+    padding: 22px;
+  }
+
+  .info-card h3 {
+    font-size: 20px;
+  }
+
+  .info-card p,
+  .info-card li {
+    font-size: 14px;
+  }
+}

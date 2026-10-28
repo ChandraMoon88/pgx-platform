@@ -1,0 +1,138 @@
+/*
+  PharmaSafe design tokens.
+
+  Direction: a clinical "patient chart" — not a generic SaaS dashboard.
+  Cool clinical paper + deep pharmacopeia teal + a saffron caution accent
+  (a nod to the Indian pharmacy/hazard-label context of the catalog data),
+  set in a technical grotesque + a legible clinical sans, with monospaced
+  figures for anything dosage/price/data-like (the way a drug label sets
+  its numbers). Deliberately not the cream+terracotta or dark+neon defaults.
+*/
+
+:root {
+  /* ---- Medical Green & Crisp White Palette (PGx Medication Safety) ---- */
+  --ink: #064e3b;           /* primary headings: deep clinical forest green */
+  --ink-body: #1e293b;      /* high-legibility dark slate for body text */
+  --ink-soft: #334155;      /* secondary headings */
+  --muted: #64748b;         /* secondary text, captions */
+  --muted-2: #64748b;       /* visible placeholders, high-contrast labels */
+
+  --paper: #ffffff;         /* pure white background */
+  --surface: #ffffff;       /* pure white cards, panels */
+  --surface-sunken: #ffffff;/* pure white wells, inputs, chips */
+  --surface-mint: #ffffff;  /* pure white surface */
+
+  --line: #cbd5e1;          /* visible crisp clinical borders */
+  --line-strong: #94a3b8;   /* high-contrast input and card borders */
+  --line-green: #d1fae5;    /* subtle clinical green border */
+  --line-green-strong: #a7f3d0;
+
+  --brand: #059669;         /* primary clinical emerald green */
+  --brand-dark: #047857;    /* deep emerald green */
+  --brand-darker: #064e3b;  /* deep forest green */
+  --brand-light: #10b981;   /* bright emerald */
+  --brand-tint: #ecfdf5;    /* light mint wash */
+  --brand-tint-soft: #f0fdf4;/* ultra-light green wash */
+  --nav-bg: #ffffff;        /* crisp white navigation */
+
+  --signal: #059669;        /* unified green indicators */
+  --signal-tint: #ecfdf5;
+
+  --risk-high: #047857;
+  --risk-high-tint: #ecfdf5;
+  --risk-moderate: #059669;
+  --risk-moderate-tint: #f0fdf4;
+  --risk-low: #10b981;
+  --risk-low-tint: #ecfdf5;
+
+  /* ---- Type ---- */
+  --font-display: "Space Grotesk", "Segoe UI", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+
+  /* ---- Spacing (4px base) ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+
+  /* ---- Shape / elevation ---- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 18px;
+  --shadow-sm: 0 1px 2px rgba(14, 42, 38, 0.06), 0 1px 1px rgba(14, 42, 38, 0.04);
+  --shadow-md: 0 6px 20px rgba(14, 42, 38, 0.10), 0 2px 6px rgba(14, 42, 38, 0.06);
+  --shadow-lg: 0 16px 40px rgba(14, 42, 38, 0.16), 0 4px 12px rgba(14, 42, 38, 0.08);
+
+  --focus-ring: 0 0 0 3px rgba(20, 99, 86, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-width: 320px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  color: var(--ink);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+/* Numeric/data figures (prices, dosages, counts, ids) read like a label */
+.mono, .data-figure {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visible keyboard focus everywhere, per accessibility floor */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+::selection {
+  background: var(--brand-tint);
+  color: var(--brand-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
