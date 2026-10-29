@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState, useMemo } from "react";
-import { UploadCloud, Loader2, AlertTriangle, RotateCcw, Dna, User } from "lucide-react";
+import { UploadCloud, Loader2, AlertTriangle, RotateCcw, Dna, User, ChevronLeft } from "lucide-react";
 
 import "./Pharmaco.css";
 import BASE_URL from "../api";
@@ -21,7 +21,10 @@ function PharmacoPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [fileName, setFileName] = useState("");
   const [analysis, setAnalysis] = useState(null);
-  const [flowStep, setFlowStep] = useState("choose"); // choose | demographics | upload
+  const [flowStep, setFlowStep] = useState("choose"); // choose | patients | demographics | upload
+  const [savedPatients, setSavedPatients] = useState([]);
+  const [patientsLoading, setPatientsLoading] = useState(false);
+  const [patientsError, setPatientsError] = useState("");
   const [reportCounter, setReportCounter] = useState(() => {
     try {
       const auth = JSON.parse(window.localStorage.getItem("pharmasafe:auth:v3") || "null");
@@ -189,24 +192,31 @@ function PharmacoPage() {
     setFlowStep("choose");
   };
 
-  const choosePatient = (mode) => {
+  const choosePatient = async (mode) => {
     if (mode === "existing") {
-      const source = registration || ownedPatientInfo;
-      if (source) {
-        setPatientForm((previous) => ({
-          ...previous,
-          patientName: source.patientName || source.name || previous.patientName,
-          age: source.age != null ? String(source.age) : previous.age,
-          gender: source.gender || source.sex || previous.gender,
-          dob: source.dob || previous.dob,
-          height: source.height != null ? String(source.height) : previous.height,
-          weight: source.weight != null ? String(source.weight) : previous.weight,
-          bloodPressure: source.blood_pressure || source.bloodPressure || previous.bloodPressure,
-          sugarLevels: source.sugar_levels || source.sugarLevels || previous.sugarLevels,
-          lipidProfile: source.lipid_profile || source.lipidProfile || previous.lipidProfile,
-          temperature: source.temperature || previous.temperature,
-          currentMedications: source.currentMedications || previous.currentMedications,
-        }));
+      setPatientsLoading(true);
+      setPatientsError("");
+      try {
+        const response = await fetch(`${BASE_URL}/api/auth/patient-list?user_id=${user?.id}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Unable to load your patient profiles.");
+        const localPatient = ownedPatientInfo ? [{
+          ...ownedPatientInfo,
+          id: `local-${ownedPatientInfo.registeredAt || Date.now()}`,
+          name: ownedPatientInfo.patientName,
+        }] : [];
+        setSavedPatients(data.patients?.length ? data.patients : localPatient);
+        setFlowStep("patients");
+      } catch (error) {
+        setPatientsError(error.message || "Unable to load your patient profiles.");
+        setSavedPatients(ownedPatientInfo ? [{
+          ...ownedPatientInfo,
+          id: `local-${ownedPatientInfo.registeredAt || Date.now()}`,
+          name: ownedPatientInfo.patientName,
+        }] : []);
+        setFlowStep("patients");
+      } finally {
+        setPatientsLoading(false);
       }
     } else {
       setPatientForm((previous) => ({
@@ -223,6 +233,24 @@ function PharmacoPage() {
         currentMedications: "",
       }));
     }
+    setFlowStep("demographics");
+  };
+
+  const selectPatient = (source) => {
+    setPatientForm((previous) => ({
+      ...previous,
+      patientName: source.patientName || source.name || "",
+      age: source.age != null ? String(source.age) : "",
+      gender: source.gender || source.sex || "Male",
+      dob: source.dob || "",
+      height: source.height != null ? String(source.height) : "",
+      weight: source.weight != null ? String(source.weight) : "",
+      bloodPressure: source.blood_pressure || source.bloodPressure || "",
+      sugarLevels: source.sugar_levels || source.sugarLevels || "",
+      lipidProfile: source.lipid_profile || source.lipidProfile || "",
+      temperature: source.temperature || "",
+      currentMedications: source.currentMedications || "",
+    }));
     setFlowStep("demographics");
   };
 
@@ -266,9 +294,43 @@ function PharmacoPage() {
     );
   }
 
+  if (flowStep === "patients") {
+    return (
+      <div className="pharmaco-scope pgx-page">
+        <div className="pgx-upload-shell pgx-patient-choice">
+          <button type="button" className="pgx-back-link" onClick={() => setFlowStep("choose")}>
+            <ChevronLeft size={16} /> Back to patient profile options
+          </button>
+          <div className="pgx-upload-header">
+            <div className="pgx-eyebrow"><Dna size={16} /><span>Your patient profiles</span></div>
+            <h1>Select a patient</h1>
+            <p>Choose one saved patient profile from your account. Profiles belonging to other accounts are never shown here.</p>
+          </div>
+          {patientsLoading && <div className="pgx-profile-state">Loading your patient profiles...</div>}
+          {patientsError && <div className="pgx-alert pgx-alert-error">{patientsError}</div>}
+          {!patientsLoading && savedPatients.length === 0 && (
+            <div className="pgx-profile-state">No saved patient profiles found. Go back and create a new patient profile.</div>
+          )}
+          <div className="pgx-patient-list">
+            {savedPatients.map((patient) => (
+              <button type="button" className="pgx-profile-card" key={patient.id} onClick={() => selectPatient(patient)}>
+                <User size={22} />
+                <span>
+                  <strong>{patient.name || patient.patientName || "Unnamed patient"}</strong>
+                  <small>{patient.age ? `${patient.age} years` : "Age not recorded"}{patient.gender ? ` · ${patient.gender}` : ""}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="pharmaco-scope pgx-page">
       <div className="pgx-upload-shell">
+        {flowStep === "upload" && (
         <div className="pgx-upload-header">
           <div className="pgx-eyebrow">
             <Dna size={16} />
@@ -315,8 +377,9 @@ function PharmacoPage() {
             then pharmacogenomics-relevant variants are evaluated for medication response and safety.
           </p>
         </div>
+        )}
 
-        {isQuotaExceeded && (
+        {flowStep === "upload" && isQuotaExceeded && (
           <div className="pgx-alert pgx-alert-error" style={{ marginBottom: "1.25rem" }}>
             <AlertTriangle size={18} />
             <div>

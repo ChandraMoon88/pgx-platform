@@ -95,6 +95,70 @@
   max-width: 760px;
 }
 
+.pgx-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  color: #2563eb;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.pgx-patient-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.pgx-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 92px;
+  padding: 18px 20px;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: #fff;
+  color: #1e3a8a;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pgx-profile-card:hover,
+.pgx-profile-card:focus-visible {
+  border-color: #2563eb;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.12);
+}
+
+.pgx-profile-card span {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pgx-profile-card strong {
+  color: #0f172a;
+  font-size: 16px;
+}
+
+.pgx-profile-card small {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.pgx-profile-state {
+  padding: 24px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  color: #64748b;
+  text-align: center;
+}
+
 @media (max-width: 700px) {
   .pgx-upload-shell {
     padding: 24px 18px 40px;

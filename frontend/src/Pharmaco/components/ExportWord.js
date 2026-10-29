@@ -11,6 +11,7 @@ import {
   ShadingType,
   BorderStyle,
   AlignmentType,
+  PageBreak,
 } from "docx";
 import { saveAs } from "file-saver";
 import { SPECIALTIES_ORDER, PHARMACOGENES_PANEL_TABLE } from "./pgxPanelData";
@@ -283,14 +284,14 @@ function buildKeyBannerTable() {
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
-                  text: "[ ✔ STANDARD ]   ",
+                  text: "[ ★ STANDARD ]   ",
                   bold: true,
                   size: 14,
                   color: COLORS.standardGreen,
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
-                  text: "[ ❌ LACK OF EFFICACY ]   ",
+                  text: "[ Ø LACK OF EFFICACY ]   ",
                   bold: true,
                   size: 14,
                   color: COLORS.alertRed,
@@ -304,14 +305,14 @@ function buildKeyBannerTable() {
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
-                  text: "[ ⬇ REDUCED ]   ",
+                  text: "[ ↓ REDUCED ]   ",
                   bold: true,
                   size: 14,
                   color: COLORS.alertOrange,
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
-                  text: "[ ⬆ INCREASED ]",
+                  text: "[ ↑ INCREASED ]",
                   bold: true,
                   size: 14,
                   color: COLORS.alertOrange,
@@ -803,6 +804,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
 
   // 5. Section 2: Pharmacogenomics Clinical Report
   children.push(
+    new Paragraph({ children: [new PageBreak()] }),
     new Paragraph({
       children: [
         new TextRun({
@@ -845,6 +847,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
   // 6. Section 3: Summary of Non-Standard Recommendations (Cross-Reference)
   if (alertRows.length > 0) {
     children.push(
+      new Paragraph({ children: [new PageBreak()] }),
       new Paragraph({
         children: [
           new TextRun({
@@ -875,6 +878,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
 
   // 7. Section 4: A Patient Guide to Your Personalized Medicine
   children.push(
+    new Paragraph({ children: [new PageBreak()] }),
     new Paragraph({
       children: [
         new TextRun({
@@ -969,6 +973,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
 
   // 8. Section 5: Associated Gene List & Pharmacogene Panel
   children.push(
+    new Paragraph({ children: [new PageBreak()] }),
     new Paragraph({
       children: [
         new TextRun({

@@ -366,3 +366,24 @@ async def get_patient_info(user_id: int = Query(...), session: AsyncSession = De
         "success": True,
         "registration": dict(reg_row),
     }
+
+
+@router.get("/patient-list")
+async def get_patient_list(user_id: int = Query(...), session: AsyncSession = Depends(get_db)):
+    """Return every saved patient profile belonging to the requested account."""
+    rows = (
+        await session.execute(
+            text(
+                """
+                SELECT id, user_id, registration_type, name, dob, age, gender,
+                       height, weight, address, blood_pressure, lipid_profile,
+                       sugar_levels, temperature, created_at
+                FROM patient_registrations
+                WHERE user_id = :uid
+                ORDER BY created_at DESC, id DESC
+                """
+            ),
+            {"uid": user_id},
+        )
+    ).mappings().all()
+    return {"success": True, "patients": [dict(row) for row in rows]}
