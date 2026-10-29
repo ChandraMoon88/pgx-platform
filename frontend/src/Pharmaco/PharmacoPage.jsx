@@ -200,24 +200,16 @@ function PharmacoPage() {
         const response = await fetch(`${BASE_URL}/api/auth/patient-list?user_id=${user?.id}`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.detail || "Unable to load your patient profiles.");
-        const localPatient = ownedPatientInfo ? [{
-          ...ownedPatientInfo,
-          id: `local-${ownedPatientInfo.registeredAt || Date.now()}`,
-          name: ownedPatientInfo.patientName,
-        }] : [];
-        setSavedPatients(data.patients?.length ? data.patients : localPatient);
+        setSavedPatients(Array.isArray(data.patients) ? data.patients : []);
         setFlowStep("patients");
       } catch (error) {
         setPatientsError(error.message || "Unable to load your patient profiles.");
-        setSavedPatients(ownedPatientInfo ? [{
-          ...ownedPatientInfo,
-          id: `local-${ownedPatientInfo.registeredAt || Date.now()}`,
-          name: ownedPatientInfo.patientName,
-        }] : []);
+        setSavedPatients([]);
         setFlowStep("patients");
       } finally {
         setPatientsLoading(false);
       }
+      return;
     } else {
       setPatientForm((previous) => ({
         ...previous,
@@ -281,7 +273,7 @@ function PharmacoPage() {
             <button type="button" className="pgx-choice-card" onClick={() => choosePatient("existing")}>
               <Dna size={28} />
               <strong>Use an existing patient</strong>
-              <span>{registration || ownedPatientInfo ? "Use your saved patient demographics" : "No saved patient profile yet"}</span>
+              <span>View and select from your saved patient profiles</span>
             </button>
             <button type="button" className="pgx-choice-card" onClick={() => choosePatient("new")}>
               <User size={28} />

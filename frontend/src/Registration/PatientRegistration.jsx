@@ -14,6 +14,8 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { usePatient } from "../context/PatientContext";
+import { useAuth } from "../context/AuthContext";
+import BASE_URL from "../api";
 import {
   CLINICAL_SPECIALIZATIONS,
   SAMPLE_PGX_DEMO_CASES,
@@ -23,6 +25,7 @@ import "./PatientRegistration.css";
 export default function PatientRegistration() {
   const navigate = useNavigate();
   const { setPatientInfo } = usePatient();
+  const { user } = useAuth();
 
   // Form state matching frame_10s.png walkthrough
   const [patientId, setPatientId] = useState("TECTUM-DEMO-001");
@@ -102,17 +105,16 @@ export default function PatientRegistration() {
 
     // Sync to PostgreSQL backend if available
     try {
-      await fetch("http://127.0.0.1:8000/api/cds/patients", {
+      await fetch(`${BASE_URL}/api/auth/register-patient`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          user_id: user?.id,
+          registration_type: "patient",
           name: patientData.name,
           age: patientData.age,
           gender: patientData.sex,
-          current_drug: patientData.primaryDrug,
-          indication: patientData.indicationName,
-          urgency_tier: "STAT",
-          comorbidities: patientData.comorbidities,
+          address: patientData.comorbidities.join(", "),
         }),
       });
     } catch {

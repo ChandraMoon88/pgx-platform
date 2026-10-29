@@ -12,6 +12,7 @@ import {
   BorderStyle,
   AlignmentType,
   PageBreak,
+  ImageRun,
 } from "docx";
 import { saveAs } from "file-saver";
 import { SPECIALTIES_ORDER, PHARMACOGENES_PANEL_TABLE } from "./pgxPanelData";
@@ -41,6 +42,26 @@ const ALL_LIGHT_BORDERS = {
   left: LIGHT_BORDER,
   right: LIGHT_BORDER,
 };
+
+async function loadReferencePage(path) {
+  const response = await fetch(path);
+  if (!response.ok) {
+    throw new Error(`Unable to load report reference page: ${path}`);
+  }
+  return response.arrayBuffer();
+}
+
+function referencePage(data) {
+  return new Paragraph({
+    alignment: AlignmentType.CENTER,
+    children: [
+      new ImageRun({
+        data,
+        transformation: { width: 500, height: 707 },
+      }),
+    ],
+  });
+}
 
 function createCell(children, widthPct, opts = {}) {
   return new TableCell({
@@ -767,8 +788,19 @@ function buildPharmacogenesTable() {
 export async function exportReportToWord(analysis, patientInfo, fileName) {
   const children = [];
   const pName = patientInfo?.patientName || "chandra";
+  const referencePages = await Promise.all([
+    loadReferencePage("/report-reference-page-1.jpg"),
+    loadReferencePage("/report-reference-page-2.jpg"),
+  ]);
 
-  // 1. Top Header Table (Table 0)
+  children.push(
+    referencePage(referencePages[0]),
+    new Paragraph({ children: [new PageBreak()] }),
+    referencePage(referencePages[1]),
+    new Paragraph({ children: [new PageBreak()] })
+  );
+
+  // 1. Top Header Table (Table 0), beginning on page 3 after the references.
   children.push(buildTopHeaderTable(pName));
   children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
 
