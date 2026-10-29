@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import BASE_URL from "../../api";
+import { apiFetch } from "../../api";
 import { useMedications } from "../../context/MedicationContext";
 import { useToast } from "../../context/ToastContext";
 import { Button, Card, EmptyState, ErrorNote, Spinner } from "../../components/ui/Primitives";
@@ -45,7 +45,7 @@ export default function CatalogPanel() {
         page: String(page),
         page_size: String(PAGE_SIZE),
       });
-      const res = await fetch(`${BASE_URL}/api/products/meta?${params.toString()}`);
+      const res = await apiFetch(`/api/products/meta?${params.toString()}`);
       const data = await res.json();
       if (!res.ok) {
         setError(data?.detail || "Unable to load the catalog. Please try again.");

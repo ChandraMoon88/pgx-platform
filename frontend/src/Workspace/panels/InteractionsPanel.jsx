@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import BASE_URL from "../../api";
+import { apiFetch } from "../../api";
 import { useMedications } from "../../context/MedicationContext";
 import { Button, Card, ErrorNote, RiskBadge } from "../../components/ui/Primitives";
 import DrugDetailList from "../components/DrugDetailList";
@@ -21,7 +21,7 @@ const AutocompleteRow = ({ value, onChange, onRemove, placeholder }) => {
 
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`${BASE_URL}/api/autocomplete?q=${encodeURIComponent(value.trim())}`);
+        const res = await apiFetch(`/api/autocomplete?q=${encodeURIComponent(value.trim())}`);
         if (res.ok) {
           const data = await res.json();
           setSuggestions(Array.isArray(data) ? data : []);
@@ -166,7 +166,7 @@ export default function InteractionsPanel() {
 
     setLoading(true);
     try {
-      const res = await fetch(`${BASE_URL}/api/analyze-interactions`, {
+      const res = await apiFetch("/api/analyze-interactions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ chronic: validChronic, current: validCurrent }),
@@ -195,7 +195,7 @@ export default function InteractionsPanel() {
 
     setLoading(true);
     try {
-      const res = await fetch(`${BASE_URL}/api/analyze-interactions`, {
+      const res = await apiFetch("/api/analyze-interactions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ chronic: [], current: validCurrent }),
@@ -224,7 +224,7 @@ export default function InteractionsPanel() {
 
     setLoading(true);
     try {
-      const res = await fetch(`${BASE_URL}/api/analyze-food`, {
+      const res = await apiFetch("/api/analyze-food", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ food: validFoods, drugs: validDrugs }),
@@ -252,7 +252,7 @@ export default function InteractionsPanel() {
 
     setLoading(true);
     try {
-      const res = await fetch(`${BASE_URL}/api/dietary-suggestions`, {
+      const res = await apiFetch("/api/dietary-suggestions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ drugs: validDrugs }),
@@ -280,7 +280,7 @@ export default function InteractionsPanel() {
 
     setLoading(true);
     try {
-      const res = await fetch(`${BASE_URL}/api/search-symptoms`, {
+      const res = await apiFetch("/api/search-symptoms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ symptoms: validSymptoms }),

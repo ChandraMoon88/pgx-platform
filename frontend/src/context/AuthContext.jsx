@@ -73,11 +73,10 @@ export function AuthProvider({ children }) {
       throw new Error(data.detail || "Signup failed.");
     }
 
-    // Default modules for new users: ["gene_to_drug"]
     const newUser = {
       ...data.user,
       role: data.user.role || "user",
-      allowed_modules: data.user.allowed_modules || ["gene_to_drug"],
+      allowed_modules: data.user.allowed_modules || ["prescription", "gene_to_drug"],
     };
 
     const nextToken = data.access_token || data.token || "";
@@ -106,7 +105,7 @@ export function AuthProvider({ children }) {
     const loggedUser = {
       ...data.user,
       role: data.user.role || "user",
-      allowed_modules: data.user.allowed_modules || ["gene_to_drug"],
+      allowed_modules: data.user.allowed_modules || ["prescription", "gene_to_drug"],
     };
 
     const nextToken = data.access_token || data.token || "";

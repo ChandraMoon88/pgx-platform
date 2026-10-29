@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
-import BASE_URL from "../../api";
+import { apiFetch } from "../../api";
+import { useAuth } from "../../context/AuthContext";
 import { useMedications } from "../../context/MedicationContext";
 import { useToast } from "../../context/ToastContext";
 import MedInput from "../../components/MedInput";
@@ -10,6 +11,7 @@ const MAX_FILE_MB = 10;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
 
 export default function MedicationsPanel({ goToTab }) {
+  const { token } = useAuth();
   const { chronic, current, add, remove, bulkAddCurrent, maxItems } = useMedications();
   const toast = useToast();
 
@@ -51,7 +53,7 @@ export default function MedicationsPanel({ goToTab }) {
     formData.append("file", file);
 
     try {
-      const res = await fetch(`${BASE_URL}/api/prescription/analyze`, { method: "POST", body: formData });
+      const res = await apiFetch("/api/prescription/analyze", { method: "POST", body: formData }, token);
       const data = await res.json();
 
       if (!res.ok) {

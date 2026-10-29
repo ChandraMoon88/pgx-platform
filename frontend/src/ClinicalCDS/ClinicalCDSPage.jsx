@@ -181,10 +181,14 @@ export default function ClinicalCDSPage() {
       }
 
       // 5. Get Audit Logs
-      const auditRes = await apiFetch(`/api/cds/audit-logs?patient_id=${patientId}`, {}, token);
-      if (auditRes.ok) {
-        const logs = await auditRes.json();
-        setAuditLogs(logs);
+      if (token) {
+        const auditRes = await apiFetch(`/api/cds/audit-logs?patient_id=${encodeURIComponent(patientId)}`, {}, token);
+        if (auditRes.ok) {
+          const logs = await auditRes.json();
+          setAuditLogs(logs);
+        } else if (auditRes.status === 403) {
+          setAuditLogs([]);
+        }
       }
 
       // 6. Get Wallet Card Data

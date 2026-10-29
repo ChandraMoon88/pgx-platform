@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { usePatient } from "../context/PatientContext";
 import { useAuth } from "../context/AuthContext";
-import BASE_URL, { authHeaders } from "../api";
+import { apiFetch } from "../api";
 import {
   CLINICAL_SPECIALIZATIONS,
   SAMPLE_PGX_DEMO_CASES,
@@ -105,9 +105,9 @@ export default function PatientRegistration() {
 
     // Sync to PostgreSQL backend if available
     try {
-      await fetch(`${BASE_URL}/api/auth/register-patient`, {
+      await apiFetch("/api/auth/register-patient", {
         method: "POST",
-        headers: authHeaders(token, { "Content-Type": "application/json" }),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           user_id: user?.id,
           registration_type: "patient",
@@ -116,7 +116,7 @@ export default function PatientRegistration() {
           gender: patientData.sex,
           address: patientData.comorbidities.join(", "),
         }),
-      });
+      }, token);
     } catch {
       // Graceful fallback to context storage
     }

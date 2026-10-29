@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import BASE_URL from "../../api";
+import { apiFetch } from "../../api";
+import { useAuth } from "../../context/AuthContext";
 import { useMedications } from "../../context/MedicationContext";
 import { Button, Card, ErrorNote } from "../../components/ui/Primitives";
 import DrugDetailList from "../components/DrugDetailList";
@@ -8,6 +9,7 @@ import { Plus, X, FileText, Dna } from "lucide-react";
 import "./ResultPanels.css";
 
 export default function SymptomsPanel({ goToTab }) {
+  const { token } = useAuth();
   const { add } = useMedications();
   const [symptomList, setSymptomList] = useState([""]);
   const [activeOutputTab, setActiveOutputTab] = useState("clinical");
@@ -49,11 +51,11 @@ export default function SymptomsPanel({ goToTab }) {
 
     setLoading(true);
     try {
-      const res = await fetch(`${BASE_URL}/api/search-symptoms`, {
+      const res = await apiFetch("/api/search-symptoms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ symptoms: validSymptoms }),
-      });
+      }, token);
       const data = await res.json();
 
       if (!res.ok) {

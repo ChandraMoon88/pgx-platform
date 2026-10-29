@@ -14,7 +14,8 @@ import {
   RefreshCw,
   X
 } from "lucide-react";
-import BASE_URL from "../api";
+import { apiFetch } from "../api";
+import { useAuth } from "../context/AuthContext";
 import {
   CLINICAL_SPECIALIZATIONS,
   EVIDENCE_LEVELS,
@@ -27,6 +28,7 @@ const QUICK_DRUGS = ["Warfarin", "Clopidogrel", "Capecitabine", "Codeine", "Abac
 const CPIC_LEVELS = ["ALL", "Level A", "Level B", "Level B/C", "Level C"];
 
 export default function PgxMonographsPage() {
+  const { token } = useAuth();
   const [monographs, setMonographs] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -54,7 +56,7 @@ export default function PgxMonographsPage() {
       if (selectedGene !== "ALL") params.append("gene", selectedGene);
       if (selectedCpic !== "ALL") params.append("cpic_level", selectedCpic);
 
-      const res = await fetch(`${BASE_URL}/api/pgx/monographs?${params.toString()}`);
+      const res = await apiFetch(`/api/pgx/monographs?${params.toString()}`, {}, token);
       if (res.ok) {
         const data = await res.json();
         setMonographs(data.results || []);
@@ -66,7 +68,7 @@ export default function PgxMonographsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, searchQuery, selectedGene, selectedCpic]);
+  }, [page, searchQuery, selectedGene, selectedCpic, token]);
 
   useEffect(() => {
     const handler = setTimeout(() => {

@@ -44,14 +44,14 @@ def _parse_allowed_modules(raw_val: Optional[str], role: str) -> list[str]:
     if role == "admin":
         return ["all"]
     if not raw_val:
-        return ["gene_to_drug"]
+        return ["prescription", "gene_to_drug"]
     try:
         parsed = json.loads(raw_val)
         if isinstance(parsed, list):
             return parsed
-        return ["gene_to_drug"]
+        return ["prescription", "gene_to_drug"]
     except Exception:
-        return ["gene_to_drug"]
+        return ["prescription", "gene_to_drug"]
 
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED)
@@ -466,7 +466,7 @@ async def admin_health(session: AsyncSession = Depends(get_db)):
     settings = get_settings()
     return {
         "success": True,
-        "gemini_configured": bool(settings.GEMINI_API_KEY),
+        "gemini_configured": bool(settings.gemini_key),
         "db_ok": True,
         **metrics,
     }

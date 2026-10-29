@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import BASE_URL from "../../api";
+import { apiFetch } from "../../api";
 import { useMedications } from "../../context/MedicationContext";
 import { Button, Card, ErrorNote } from "../../components/ui/Primitives";
 import DrugDetailList from "../components/DrugDetailList";
@@ -21,7 +21,7 @@ const AutocompleteRow = ({ value, onChange, onRemove, placeholder }) => {
 
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`${BASE_URL}/api/autocomplete?q=${encodeURIComponent(value.trim())}`);
+        const res = await apiFetch(`/api/autocomplete?q=${encodeURIComponent(value.trim())}`);
         if (res.ok) {
           const data = await res.json();
           setSuggestions(Array.isArray(data) ? data : []);
@@ -155,7 +155,7 @@ export default function FoodPanel({ goToTab }) {
 
     setLoading(true);
     try {
-      const res = await fetch(`${BASE_URL}/api/analyze-food`, {
+      const res = await apiFetch("/api/analyze-food", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ food: validFoods, drugs: validDrugs }),

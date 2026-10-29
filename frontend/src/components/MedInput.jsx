@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import BASE_URL from "../api";
+import { apiFetch } from "../api";
 import { Chip } from "./ui/Primitives";
 import "./MedInput.css";
 
@@ -41,7 +41,7 @@ export default function MedInput({
     if (trimmed.length < 2) return; // short-query clearing happens in onChange instead
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`${BASE_URL}/api/autocomplete?q=${encodeURIComponent(trimmed)}`);
+        const res = await apiFetch(`/api/autocomplete?q=${encodeURIComponent(trimmed)}`);
         const data = await res.json();
         setSuggestions(Array.isArray(data) ? data.slice(0, 8) : []);
         setOpen(true);

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState, useMemo } from "react"
 import { UploadCloud, Loader2, AlertTriangle, RotateCcw, Dna, User, ChevronLeft } from "lucide-react";
 
 import "./Pharmaco.css";
-import BASE_URL, { apiFetch } from "../api";
+import { apiFetch } from "../api";
 import { usePatient } from "../context/PatientContext";
 import { useAuth } from "../context/AuthContext";
 import ReportDashboard from "./components/ReportDashboard";
@@ -154,11 +154,10 @@ function PharmacoPage() {
         formData.append("patient_age", effectivePatient.age);
       }
 
-      const response = await fetch(`${BASE_URL}/api/pgx/analyze`, {
+      const response = await apiFetch("/api/pgx/analyze", {
         method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,
-      });
+      }, token);
 
       if (!response.ok) {
         let detail = `Analysis failed (HTTP ${response.status}).`;
@@ -177,7 +176,7 @@ function PharmacoPage() {
       }
       setAnalysis(data);
       setReportCounter((count) => {
-        const next = Math.min(5, count + 1);
+        const next = count + 1;
         try {
           window.sessionStorage.setItem(`pharmasafe:report-counter:${user?.id || "guest"}`, String(next));
         } catch {
@@ -190,7 +189,7 @@ function PharmacoPage() {
       setStatus("error");
       setErrorMessage(err.message || "Something went wrong while analyzing this file.");
     }
-  }, [effectivePatient, isQuotaExceeded, user?.id, updateAnalysisCount]);
+  }, [effectivePatient, isQuotaExceeded, token, user?.id, updateAnalysisCount]);
 
   const handleDrop = useCallback(
     (e) => {
