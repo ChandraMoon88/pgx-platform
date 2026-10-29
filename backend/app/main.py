@@ -13,7 +13,11 @@ Run (production — use gunicorn.conf.py):
     gunicorn app.main:app -c gunicorn.conf.py
 """
 import logging
+import subprocess
+import sys
 import time
+from pathlib import Path
+import asyncio
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,6 +32,31 @@ from app.routers import auth, catalog, cds_workflow, pharma, pgx, prescription, 
 from app.schemas import HealthResponse
 
 settings = get_settings()
+
+
+def _apply_development_migrations() -> None:
+    """Keep direct Uvicorn development runs aligned with the database schema."""
+    root = Path(__file__).resolve().parents[1]
+    commands = [
+        [sys.executable, "scripts/prepare_migrations.py"],
+        ["alembic", "upgrade", "head"],
+    ]
+    for command in commands:
+        result = subprocess.run(
+            command,
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        if result.stdout:
+            logger.info("Migration output:\n%s", result.stdout.strip())
+        if result.returncode != 0:
+            logger.error("Migration command failed: %s\n%s", " ".join(command), result.stderr.strip())
+            raise RuntimeError(
+                "Database schema migration failed. Run `alembic upgrade head` "
+                "from the backend directory and restart the API."
+            )
 
 if settings.ENVIRONMENT == "production":
     if not settings.gemini_key:
@@ -80,6 +109,8 @@ app.add_middleware(RateLimitMiddleware)
 @app.on_event("startup")
 async def startup():
     logger.info("Starting %s (env=%s)", settings.APP_NAME, settings.ENVIRONMENT)
+    if settings.ENVIRONMENT == "development" and settings.AUTO_MIGRATE:
+        await asyncio.to_thread(_apply_development_migrations)
     db_ok = await check_db_connection()
     if not db_ok:
         logger.error("Database connection failed at startup!")

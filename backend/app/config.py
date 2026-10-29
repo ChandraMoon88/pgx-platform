@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "Pharma Intelligence Unified API"
     PORT: int = 8000
     ENVIRONMENT: str = "development"  # development | production
+    AUTO_MIGRATE: bool = True
 
     # --- Database (PostgreSQL ONLY) ---
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/pgx_platform"
