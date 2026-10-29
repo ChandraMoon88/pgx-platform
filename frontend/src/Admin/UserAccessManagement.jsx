@@ -165,8 +165,9 @@ export default function UserAccessManagement() {
   };
 
   useEffect(() => {
+    if (!token) return;
     fetchUsers();
-  }, []);
+  }, [token]);
 
   const handleSelectUser = (u) => {
     setSelectedUser(u);
@@ -445,6 +446,10 @@ export default function UserAccessManagement() {
                           <span>{u.mobile}</span>
                         </div>
                       )}
+                      <div className="uam-user-phone">
+                        <UserCheck size={12} />
+                        <span>Patients: {u.patient_count ?? u.patients?.length ?? 0}</span>
+                      </div>
                     </div>
                   </div>
                 );
@@ -495,6 +500,10 @@ export default function UserAccessManagement() {
                           📊 PGx Reports: {selectedUser.analysis_count || 0} / 5 Used
                         </div>
                       )}
+                      <div className="uam-contact-pill">
+                        <UserCheck size={13} />
+                        <span>Patients: {selectedUser.patient_count ?? selectedUser.patients?.length ?? 0}</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -561,6 +570,46 @@ export default function UserAccessManagement() {
                       <div className="uam-modal-actions"><button type="button" className="uam-refresh-btn" onClick={() => setShowCreateUser(false)}>Cancel</button><button type="submit" className="uam-save-btn">Create User</button></div>
                     </form>
                   </div>
+                )}
+              </div>
+
+              <div className="uam-patients-panel">
+                <div className="uam-patients-panel-header">
+                  <div>
+                    <h3>Registered Patients</h3>
+                    <p>Patient demographics saved under this user account.</p>
+                  </div>
+                  <span className="uam-tag-count">
+                    {selectedUser.patient_count ?? selectedUser.patients?.length ?? 0} recorded
+                  </span>
+                </div>
+                {selectedUser.patients?.length ? (
+                  <div className="uam-patients-table-wrap">
+                    <table className="uam-patients-table">
+                      <thead>
+                        <tr>
+                          <th>Name</th>
+                          <th>Date of birth</th>
+                          <th>Age</th>
+                          <th>Gender</th>
+                          <th>Contact address</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {selectedUser.patients.map((patient) => (
+                          <tr key={patient.id}>
+                            <td><strong>{patient.name || "Unnamed patient"}</strong></td>
+                            <td>{patient.dob || "Not recorded"}</td>
+                            <td>{patient.age ?? "Not recorded"}</td>
+                            <td>{patient.gender || "Not recorded"}</td>
+                            <td>{patient.address || "Not recorded"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="uam-patients-empty">No patient demographics have been registered for this account.</div>
                 )}
               </div>
 

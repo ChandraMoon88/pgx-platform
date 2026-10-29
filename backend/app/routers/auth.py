@@ -231,9 +231,41 @@ async def get_user_quota(
 
 @admin_router.get("/users")
 async def list_users(session: AsyncSession = Depends(get_db)):
-    """List all registered users with their contact details, roles, allowed modules, and analysis counts."""
+    """List registered users together with their account-owned patient profiles."""
     res = await session.execute(
-        text("SELECT id, name, email, mobile, address, role, allowed_modules, analysis_count, analysis_limit, is_active, created_at FROM users ORDER BY id ASC")
+        text(
+            """
+            SELECT
+                u.id, u.name, u.email, u.mobile, u.address, u.role,
+                u.allowed_modules, u.analysis_count, u.analysis_limit,
+                u.is_active, u.created_at,
+                COALESCE(
+                    json_agg(
+                        json_build_object(
+                            'id', p.id,
+                            'name', p.name,
+                            'registration_type', p.registration_type,
+                            'dob', p.dob,
+                            'age', p.age,
+                            'gender', p.gender,
+                            'height', p.height,
+                            'weight', p.weight,
+                            'address', p.address,
+                            'blood_pressure', p.blood_pressure,
+                            'lipid_profile', p.lipid_profile,
+                            'sugar_levels', p.sugar_levels,
+                            'temperature', p.temperature,
+                            'created_at', p.created_at
+                        ) ORDER BY p.created_at DESC, p.id DESC
+                    ) FILTER (WHERE p.id IS NOT NULL),
+                    '[]'::json
+                ) AS patients
+            FROM users AS u
+            LEFT JOIN patient_registrations AS p ON p.user_id = u.id
+            GROUP BY u.id
+            ORDER BY u.id ASC
+            """
+        )
     )
     users = []
     for r in res.mappings().all():
@@ -242,6 +274,8 @@ async def list_users(session: AsyncSession = Depends(get_db)):
         u["allowed_modules"] = _parse_allowed_modules(u.get("allowed_modules"), role)
         u["analysis_count"] = u.get("analysis_count") or 0
         u["analysis_limit"] = u.get("analysis_limit") or REPORT_LIMIT
+        u["patients"] = u.get("patients") or []
+        u["patient_count"] = len(u["patients"])
         users.append(u)
 
     return {
