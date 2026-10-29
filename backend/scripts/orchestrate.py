@@ -150,13 +150,17 @@ def run_server(workers: int = 0) -> None:
         ok(f"Production mode: starting Gunicorn on port {port}")
         cmd = ["gunicorn", "app.main:app", "-c", "gunicorn.conf.py"]
     else:
-        ok(f"Development mode: starting Uvicorn with auto-reload on port {port}")
+        ok(f"Development mode: starting Uvicorn with app-only auto-reload on port {port}")
         cmd = [
             sys.executable, "-m", "uvicorn",
             "app.main:app",
             "--host", "0.0.0.0",
             "--port", port,
             "--reload",
+            "--reload-dir", str(ROOT / "app"),
+            "--reload-exclude", "*.pyc",
+            "--reload-exclude", "__pycache__",
+            "--log-level", "info",
         ]
 
     os.execvp(cmd[0], cmd)   # replace current process (clean signal handling)

@@ -131,7 +131,8 @@ python -m scripts.seed_postgres_clinical
 python -m scripts.validate
 
 # Start backend server:
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload \
+  --reload-dir app --reload-exclude "*.pyc" --reload-exclude "__pycache__"
 ```
 
 ### 2. Frontend Setup
