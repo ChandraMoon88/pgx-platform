@@ -113,7 +113,7 @@ def get_cds_db() -> PGConnectionWrapper:
     STRICTLY PostgreSQL ONLY.
     """
     pg_dsn = settings.DATABASE_URL_SYNC.replace("postgresql+psycopg2://", "postgresql://").replace("postgresql+asyncpg://", "postgresql://")
-    if not pg_dsn or "localhost" not in pg_dsn:
+    if not pg_dsn:
         pg_dsn = "postgresql://postgres:postgres@localhost:5432/pgx_platform"
 
     try:

@@ -21,8 +21,7 @@ import {
   UserCheck,
   Stethoscope
 } from "lucide-react";
-import BASE_URL from "../api";
-import { authHeaders } from "../api";
+import { apiFetch } from "../api";
 import { useAuth } from "../context/AuthContext";
 import "./ClinicalCDS.css";
 
@@ -128,7 +127,7 @@ export default function ClinicalCDSPage() {
   const fetchPatients = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`${BASE_URL}/api/cds/patients`);
+      const res = await apiFetch("/api/cds/patients", {}, token);
       if (!res.ok) throw new Error("Failed to load clinical cases");
       const data = await res.json();
       setPatients(data);
@@ -148,28 +147,28 @@ export default function ClinicalCDSPage() {
       setErrorMsg("");
 
       // 1. Get Patient Details
-      const pRes = await fetch(`${BASE_URL}/api/cds/patients/${patientId}`);
+      const pRes = await apiFetch(`/api/cds/patients/${patientId}`, {}, token);
       if (pRes.ok) {
         const pData = await pRes.json();
         setActivePatient(pData);
       }
 
       // 2. Get Protocol
-      const protoRes = await fetch(`${BASE_URL}/api/cds/patients/${patientId}/protocol`);
+      const protoRes = await apiFetch(`/api/cds/patients/${patientId}/protocol`, {}, token);
       if (protoRes.ok) {
         const protoData = await protoRes.json();
         setProtocol(protoData);
       }
 
       // 3. Get Labs
-      const labsRes = await fetch(`${BASE_URL}/api/cds/patients/${patientId}/labs`);
+      const labsRes = await apiFetch(`/api/cds/patients/${patientId}/labs`, {}, token);
       if (labsRes.ok) {
         const labsData = await labsRes.json();
         setLabResults(labsData);
       }
 
       // 4. Get Latest Evaluation
-      const evalRes = await fetch(`${BASE_URL}/api/cds/patients/${patientId}/evaluations`);
+      const evalRes = await apiFetch(`/api/cds/patients/${patientId}/evaluations`, {}, token);
       if (evalRes.ok) {
         const evals = await evalRes.json();
         if (evals && evals.length > 0) {
@@ -180,23 +179,21 @@ export default function ClinicalCDSPage() {
       }
 
       // 5. Get Audit Logs
-      const auditRes = await fetch(`${BASE_URL}/api/cds/audit-logs?patient_id=${patientId}`, {
-        headers: authHeaders(token),
-      });
+      const auditRes = await apiFetch(`/api/cds/audit-logs?patient_id=${patientId}`, {}, token);
       if (auditRes.ok) {
         const logs = await auditRes.json();
         setAuditLogs(logs);
       }
 
       // 6. Get Wallet Card Data
-      const walletRes = await fetch(`${BASE_URL}/api/cds/patients/${patientId}/wallet-card`);
+      const walletRes = await apiFetch(`/api/cds/patients/${patientId}/wallet-card`, {}, token);
       if (walletRes.ok) {
         const wData = await walletRes.json();
         setWalletCardData(wData);
       }
 
       // 7. Get Consult Report Note Text
-      const noteRes = await fetch(`${BASE_URL}/api/cds/patients/${patientId}/consult-report`);
+      const noteRes = await apiFetch(`/api/cds/patients/${patientId}/consult-report`, {}, token);
       if (noteRes.ok) {
         const noteData = await noteRes.json();
         setConsultNoteText(noteData.reportText);
@@ -216,9 +213,9 @@ export default function ClinicalCDSPage() {
       setErrorMsg("");
       setSuccessMsg("");
 
-      const res = await fetch(`${BASE_URL}/api/cds/patients/${activePatientId}/evaluate-cds`, {
+      const res = await apiFetch(`/api/cds/patients/${activePatientId}/evaluate-cds`, {
         method: "POST"
-      });
+      }, token);
 
       if (!res.ok) {
         const err = await res.json();
@@ -267,11 +264,11 @@ export default function ClinicalCDSPage() {
         }))
       };
 
-      const res = await fetch(`${BASE_URL}/api/cds/patients/${activePatientId}/labs`, {
+      const res = await apiFetch(`/api/cds/patients/${activePatientId}/labs`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
-      });
+      }, token);
 
       if (!res.ok) throw new Error("Failed to save lab biomarkers");
       const updated = await res.json();
@@ -295,14 +292,14 @@ export default function ClinicalCDSPage() {
 
     try {
       setLoading(true);
-      const res = await fetch(`${BASE_URL}/api/cds/patients/${activePatientId}/protocol`, {
+      const res = await apiFetch(`/api/cds/patients/${activePatientId}/protocol`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           specialty_id: activePatient?.specialty_id || "diabetes",
           selected_test_ids: nextList
         })
-      });
+      }, token);
       if (!res.ok) throw new Error("Failed to update protocol");
       const updated = await res.json();
       setProtocol(updated);
@@ -320,11 +317,11 @@ export default function ClinicalCDSPage() {
     try {
       setLoading(true);
       setErrorMsg("");
-      const res = await fetch(`${BASE_URL}/api/cds/patients/${activePatientId}/decision`, {
+      const res = await apiFetch(`/api/cds/patients/${activePatientId}/decision`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(decisionPayload)
-      });
+      }, token);
 
       if (!res.ok) throw new Error("Failed to record sign-off decision");
       const updated = await res.json();
@@ -346,11 +343,11 @@ export default function ClinicalCDSPage() {
       setLoading(true);
       setErrorMsg("");
 
-      const res = await fetch(`${BASE_URL}/api/cds/patients`, {
+      const res = await apiFetch("/api/cds/patients", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newPatient)
-      });
+      }, token);
 
       if (!res.ok) {
         const err = await res.json();

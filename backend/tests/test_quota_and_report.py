@@ -7,6 +7,7 @@ from sqlalchemy.pool import NullPool
 from app.config import get_settings
 from app.database import get_db
 from app.main import app
+from app.security import create_access_token
 
 SAMPLE_GENOME = (
     b"rsid\tchromosome\tposition\tgenotype\n"
@@ -35,16 +36,21 @@ async def test_quota_limit_and_reset():
             assert login_resp.status_code == 200
             user_data = login_resp.json()["user"]
             user_id = user_data["id"]
-            assert user_data["analysis_limit"] == 10
+            user_token = login_resp.json()["access_token"]
+            user_headers = {"Authorization": f"Bearer {user_token}"}
+            admin_headers = {
+                "Authorization": f"Bearer {create_access_token(user_id=1, role='admin')}",
+            }
+            assert user_data["analysis_limit"] == 5
 
             # Reset count first to ensure clean state
-            await client.post(f"/api/admin/users/{user_id}/reset-quota")
+            await client.post(f"/api/admin/users/{user_id}/reset-quota", headers=admin_headers)
 
             # 2. Upload file five times
             for i in range(5):
                 files = {"file": (f"test_{i}.txt", io.BytesIO(SAMPLE_GENOME), "text/plain")}
                 data = {"user_id": str(user_id)}
-                resp = await client.post("/api/pgx/analyze", files=files, data=data)
+                resp = await client.post("/api/pgx/analyze", files=files, data=data, headers=user_headers)
                 assert resp.status_code == 200
                 res_json = resp.json()
                 assert res_json["analysis_count"] == i + 1
@@ -54,31 +60,31 @@ async def test_quota_limit_and_reset():
             # 3. Sixth upload must be blocked with HTTP 429
             files = {"file": ("test_6.txt", io.BytesIO(SAMPLE_GENOME), "text/plain")}
             data = {"user_id": str(user_id)}
-            blocked_resp = await client.post("/api/pgx/analyze", files=files, data=data)
+            blocked_resp = await client.post("/api/pgx/analyze", files=files, data=data, headers=user_headers)
             assert blocked_resp.status_code == 429
             assert "Report limit reached" in blocked_resp.json()["detail"]
 
             # 4. Check quota endpoint
-            quota_resp = await client.get(f"/api/auth/quota?user_id={user_id}")
+            quota_resp = await client.get(f"/api/auth/quota?user_id={user_id}", headers=user_headers)
             assert quota_resp.status_code == 200
             quota_data = quota_resp.json()
             assert quota_data["analysis_count"] == 5
             assert quota_data["remaining"] == 0
 
             # 5. Admin resets quota
-            reset_resp = await client.post(f"/api/admin/users/{user_id}/reset-quota")
+            reset_resp = await client.post(f"/api/admin/users/{user_id}/reset-quota", headers=admin_headers)
             assert reset_resp.status_code == 200
             assert reset_resp.json()["analysis_count"] == 0
 
             # 6. Upload can now proceed again!
             files = {"file": ("test_after_reset.txt", io.BytesIO(SAMPLE_GENOME), "text/plain")}
             data = {"user_id": str(user_id)}
-            success_resp = await client.post("/api/pgx/analyze", files=files, data=data)
+            success_resp = await client.post("/api/pgx/analyze", files=files, data=data, headers=user_headers)
             assert success_resp.status_code == 200
             assert success_resp.json()["analysis_count"] == 1
 
             # Cleanup: reset quota back to 0
-            await client.post(f"/api/admin/users/{user_id}/reset-quota")
+            await client.post(f"/api/admin/users/{user_id}/reset-quota", headers=admin_headers)
     finally:
         app.dependency_overrides.clear()
         await engine.dispose()

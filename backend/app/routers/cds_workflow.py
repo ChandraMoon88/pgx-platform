@@ -29,9 +29,13 @@ from app.schemas import (
     CDSHooksResponse, CDSHooksCard, CDSHooksSuggestion
 )
 from app.services.cds_engine_service import evaluate_patient_cds
-from app.security import require_admin
+from app.security import require_admin, require_user
 
-router = APIRouter(prefix="/api", tags=["clinical-cds"])
+router = APIRouter(
+    prefix="/api",
+    tags=["clinical-cds"],
+    dependencies=[Depends(require_user)],
+)
 settings = get_settings()
 
 
@@ -1128,4 +1132,3 @@ def get_audit_logs(
     results = [ClinicalAuditLogResponse(**dict(r)) for r in rows]
     conn.close()
     return results
-from app.security import require_admin

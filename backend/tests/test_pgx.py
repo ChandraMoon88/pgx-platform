@@ -12,6 +12,13 @@ from app.services.pgx_engine_service import analyze, build_summary_grid, call_ge
 from app.services.pgx_parser_service import (
     GenomeFileParseError, detect_format, parse_genome_file,
 )
+from app.security import create_access_token
+
+
+def _auth_headers() -> dict[str, str]:
+    return {
+        "Authorization": f"Bearer {create_access_token(user_id=999999, role='user')}",
+    }
 
 
 # ── Reference data sanity ──────────────────────────────────────────────────
@@ -529,7 +536,7 @@ async def test_analyze_endpoint_returns_full_report(async_client: AsyncClient):
         b"rs4244285\t10\t94781859\tAA\n"  # CYP2C19 *2/*2, poor metabolizer
     )
     files = {"file": ("patient.txt", io.BytesIO(content), "text/plain")}
-    resp = await async_client.post("/api/pgx/analyze", files=files)
+    resp = await async_client.post("/api/pgx/analyze", files=files, headers=_auth_headers())
     assert resp.status_code == 200
     data = resp.json()
     assert data["format_id"] == 1
@@ -542,14 +549,14 @@ async def test_analyze_endpoint_returns_full_report(async_client: AsyncClient):
 @pytest.mark.integration
 async def test_analyze_endpoint_rejects_bad_extension(async_client: AsyncClient):
     files = {"file": ("patient.exe", io.BytesIO(b"whatever"), "application/octet-stream")}
-    resp = await async_client.post("/api/pgx/analyze", files=files)
+    resp = await async_client.post("/api/pgx/analyze", files=files, headers=_auth_headers())
     assert resp.status_code == 415
 
 
 @pytest.mark.integration
 async def test_analyze_endpoint_rejects_empty_file(async_client: AsyncClient):
     files = {"file": ("patient.txt", io.BytesIO(b""), "text/plain")}
-    resp = await async_client.post("/api/pgx/analyze", files=files)
+    resp = await async_client.post("/api/pgx/analyze", files=files, headers=_auth_headers())
     assert resp.status_code == 400
 
 
@@ -567,7 +574,7 @@ async def test_analyze_endpoint_accepts_medications_and_age(async_client: AsyncC
     content = b"rsid\tchromosome\tposition\tgenotype\nrs4244285\t10\t94781859\tGG\n"
     files = {"file": ("patient.txt", io.BytesIO(content), "text/plain")}
     data = {"current_medications": "Fluoxetine\nOmeprazole", "patient_age": "10"}
-    resp = await async_client.post("/api/pgx/analyze", files=files, data=data)
+    resp = await async_client.post("/api/pgx/analyze", files=files, data=data, headers=_auth_headers())
     assert resp.status_code == 200
     body = resp.json()
     assert body["current_medications"] == ["Fluoxetine", "Omeprazole"]
