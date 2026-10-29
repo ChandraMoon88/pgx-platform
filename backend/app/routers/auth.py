@@ -311,36 +311,63 @@ async def register_patient(payload: PatientRegistrationRequest, session: AsyncSe
 
     user_id = payload.user_id
 
-    res = await session.execute(
+    existing_res = await session.execute(
         text(
             """
-            INSERT INTO patient_registrations (
-                user_id, registration_type, name, dob, age, gender, height, weight,
-                address, blood_pressure, lipid_profile, sugar_levels, temperature
-            )
-            VALUES (
-                :uid, :rt, :n, :dob, :age, :g, :h, :w,
-                :addr, :bp, :lp, :sl, :temp
-            )
-            RETURNING *
+            SELECT id FROM patient_registrations
+            WHERE user_id = :uid AND LOWER(name) = LOWER(:n)
+            ORDER BY id DESC LIMIT 1
             """
         ),
-        {
-            "uid": user_id,
-            "rt": payload.registration_type,
-            "n": payload.name.strip(),
-            "dob": payload.dob,
-            "age": payload.age,
-            "g": payload.gender,
-            "h": payload.height,
-            "w": payload.weight,
-            "addr": payload.address,
-            "bp": payload.blood_pressure,
-            "lp": payload.lipid_profile,
-            "sl": payload.sugar_levels,
-            "temp": payload.temperature,
-        },
+        {"uid": user_id, "n": payload.name.strip()},
     )
+    existing = existing_res.mappings().first()
+    values = {
+        "uid": user_id,
+        "rt": payload.registration_type,
+        "n": payload.name.strip(),
+        "dob": payload.dob,
+        "age": payload.age,
+        "g": payload.gender,
+        "h": payload.height,
+        "w": payload.weight,
+        "addr": payload.address,
+        "bp": payload.blood_pressure,
+        "lp": payload.lipid_profile,
+        "sl": payload.sugar_levels,
+        "temp": payload.temperature,
+    }
+    if existing:
+        res = await session.execute(
+            text(
+                """
+                UPDATE patient_registrations
+                SET registration_type = :rt, dob = :dob, age = :age, gender = :g,
+                    height = :h, weight = :w, address = :addr, blood_pressure = :bp,
+                    lipid_profile = :lp, sugar_levels = :sl, temperature = :temp
+                WHERE id = :id
+                RETURNING *
+                """
+            ),
+            {**values, "id": existing["id"]},
+        )
+    else:
+        res = await session.execute(
+            text(
+                """
+                INSERT INTO patient_registrations (
+                    user_id, registration_type, name, dob, age, gender, height, weight,
+                    address, blood_pressure, lipid_profile, sugar_levels, temperature
+                )
+                VALUES (
+                    :uid, :rt, :n, :dob, :age, :g, :h, :w,
+                    :addr, :bp, :lp, :sl, :temp
+                )
+                RETURNING *
+                """
+            ),
+            values,
+        )
     reg_row = res.mappings().first()
     await session.commit()
 

@@ -49,6 +49,41 @@ function PharmacoPage() {
     ? patientInfo
     : null;
 
+  const patientProfilesKey = user?.id ? `pharmasafe:patient-profiles:${user.id}` : null;
+
+  const loadLocalPatientProfiles = useCallback(() => {
+    if (!patientProfilesKey) return [];
+    try {
+      const parsed = JSON.parse(window.localStorage.getItem(patientProfilesKey) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }, [patientProfilesKey]);
+
+  const savePatientProfile = useCallback((profile) => {
+    if (!patientProfilesKey || !user?.id) return;
+    const profiles = loadLocalPatientProfiles();
+    const normalizedName = (profile.patientName || "").trim().toLowerCase();
+    const existing = profiles.findIndex((item) =>
+      normalizedName && (item.patientName || "").trim().toLowerCase() === normalizedName
+    );
+    const saved = {
+      ...profile,
+      ownerUserId: user.id,
+      profileId: existing >= 0 ? profiles[existing].profileId : `local-${Date.now()}`,
+      updatedAt: Date.now(),
+    };
+    const next = [...profiles];
+    if (existing >= 0) next[existing] = saved;
+    else next.unshift(saved);
+    try {
+      window.localStorage.setItem(patientProfilesKey, JSON.stringify(next));
+    } catch {
+      // The selected profile remains usable for the current report.
+    }
+  }, [loadLocalPatientProfiles, patientProfilesKey, user?.id]);
+
   // Patient demographics input state before upload, matching Table 1 of docx
   const [patientForm, setPatientForm] = useState({
     patientName: user?.name || registration?.name || ownedPatientInfo?.patientName || "",
@@ -200,7 +235,22 @@ function PharmacoPage() {
         const response = await fetch(`${BASE_URL}/api/auth/patient-list?user_id=${user?.id}`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.detail || "Unable to load your patient profiles.");
-        setSavedPatients(Array.isArray(data.patients) ? data.patients : []);
+        const remotePatients = Array.isArray(data.patients) ? data.patients : [];
+        const localPatients = loadLocalPatientProfiles();
+        const accountRegistration = registration?.name ? [{
+          ...registration,
+          patientName: registration.name,
+          profileId: `registration-${registration.id || registration.name}`,
+        }] : [];
+        const merged = [...remotePatients];
+        [...accountRegistration, ...localPatients].forEach((local) => {
+          if (!merged.some((remote) =>
+            (remote.name || "").trim().toLowerCase() === (local.patientName || "").trim().toLowerCase()
+          )) {
+            merged.push({ ...local, id: local.profileId, name: local.patientName });
+          }
+        });
+        setSavedPatients(merged);
         setFlowStep("patients");
       } catch (error) {
         setPatientsError(error.message || "Unable to load your patient profiles.");
@@ -243,11 +293,47 @@ function PharmacoPage() {
       temperature: source.temperature || "",
       currentMedications: source.currentMedications || "",
     }));
+    savePatientProfile({
+      patientName: source.patientName || source.name || "",
+      age: source.age,
+      gender: source.gender || source.sex,
+      dob: source.dob,
+      height: source.height,
+      weight: source.weight,
+      blood_pressure: source.blood_pressure || source.bloodPressure,
+      sugar_levels: source.sugar_levels || source.sugarLevels,
+      lipid_profile: source.lipid_profile || source.lipidProfile,
+      temperature: source.temperature,
+      currentMedications: source.currentMedications || "",
+    });
     setFlowStep("demographics");
   };
 
-  const continueToUpload = () => {
+  const continueToUpload = async () => {
     setPatientInfo(effectivePatient);
+    savePatientProfile(effectivePatient);
+    try {
+      await fetch(`${BASE_URL}/api/auth/register-patient`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user.id,
+          registration_type: "patient",
+          name: effectivePatient.patientName,
+          dob: effectivePatient.dob,
+          age: Number(effectivePatient.age) || null,
+          gender: effectivePatient.gender,
+          height: Number(effectivePatient.height) || null,
+          weight: Number(effectivePatient.weight) || null,
+          blood_pressure: effectivePatient.blood_pressure,
+          lipid_profile: effectivePatient.lipid_profile,
+          sugar_levels: effectivePatient.sugar_levels,
+          temperature: effectivePatient.temperature,
+        }),
+      });
+    } catch {
+      // Local account-scoped storage still keeps the profile available.
+    }
     setFlowStep("upload");
   };
 
