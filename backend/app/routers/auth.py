@@ -27,6 +27,7 @@ from app.schemas import (
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 admin_router = APIRouter(prefix="/api/admin", tags=["admin"])
 logger = logging.getLogger(__name__)
+REPORT_LIMIT = 5
 
 
 def _parse_allowed_modules(raw_val: Optional[str], role: str) -> list[str]:
@@ -107,7 +108,7 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
             "role": user_dict["role"],
             "allowed_modules": default_modules,
             "analysis_count": 0,
-            "analysis_limit": 10,
+            "analysis_limit": REPORT_LIMIT,
         },
     }
 
@@ -184,7 +185,7 @@ async def login(payload: LoginRequest, session: AsyncSession = Depends(get_db)):
             "role": role,
             "allowed_modules": allowed_modules,
             "analysis_count": user_dict.get("analysis_count") or 0,
-            "analysis_limit": 10,
+            "analysis_limit": REPORT_LIMIT,
         },
         "registration": reg_dict,
     }
@@ -209,8 +210,8 @@ async def get_user_quota(user_id: int = Query(...), session: AsyncSession = Depe
         "user_id": user_id,
         "role": role,
         "analysis_count": count,
-        "analysis_limit": 10,
-        "remaining": max(0, 10 - count) if role != "admin" else 999999,
+        "analysis_limit": REPORT_LIMIT,
+        "remaining": max(0, REPORT_LIMIT - count) if role != "admin" else 999999,
     }
 
 
@@ -230,7 +231,7 @@ async def list_users(session: AsyncSession = Depends(get_db)):
         role = u.get("role") or "user"
         u["allowed_modules"] = _parse_allowed_modules(u.get("allowed_modules"), role)
         u["analysis_count"] = u.get("analysis_count") or 0
-        u["analysis_limit"] = 10
+        u["analysis_limit"] = REPORT_LIMIT
         users.append(u)
 
     return {

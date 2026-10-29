@@ -221,7 +221,7 @@ export default function UserAccessManagement() {
         if (selectedUser?.id === userId) {
           setSelectedUser((prev) => ({ ...prev, analysis_count: 0 }));
         }
-        setSaveSuccessMsg("Analysis quota has been reset to 0 (10 analyses available).");
+        setSaveSuccessMsg("Report quota has been reset to 0 (5 reports available).");
         setTimeout(() => setSaveSuccessMsg(""), 4000);
       }
     } catch {
@@ -360,12 +360,12 @@ export default function UserAccessManagement() {
                         <div style={{
                           fontSize: "0.75rem",
                           fontWeight: 600,
-                          color: (u.analysis_count || 0) >= 10 ? "#dc2626" : "#475569",
+                          color: (u.analysis_count || 0) >= 5 ? "#dc2626" : "#475569",
                           padding: "0.15rem 0.45rem",
                           borderRadius: "4px",
-                          background: (u.analysis_count || 0) >= 10 ? "rgba(220, 38, 38, 0.1)" : "#f1f5f9",
+                          background: (u.analysis_count || 0) >= 5 ? "rgba(220, 38, 38, 0.1)" : "#f1f5f9",
                         }}>
-                          Uploads: {u.analysis_count || 0} / 10
+                          Reports: {u.analysis_count || 0} / 5
                         </div>
                       )}
                       {u.mobile && (
@@ -418,10 +418,10 @@ export default function UserAccessManagement() {
                       )}
                       {selectedUser.role !== "admin" && (
                         <div className="uam-contact-pill" style={{
-                          color: (selectedUser.analysis_count || 0) >= 10 ? "#dc2626" : "#16a34a",
+                          color: (selectedUser.analysis_count || 0) >= 5 ? "#dc2626" : "#16a34a",
                           fontWeight: 600,
                         }}>
-                          📊 PGx Uploads: {selectedUser.analysis_count || 0} / 10 Used
+                          📊 PGx Reports: {selectedUser.analysis_count || 0} / 5 Used
                         </div>
                       )}
                     </div>

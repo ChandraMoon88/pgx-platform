@@ -252,12 +252,12 @@ export default function Home() {
 
         <div className="section-divider" aria-hidden="true" />
 
-        {/* Section 2: About Pharmacogenetics */}
+        {/* Section 2: About Pharmacogenomics */}
         <section className="info-text-section">
-          <h2 className="info-heading">About Pharmacogenetics</h2>
+          <h2 className="info-heading">About Pharmacogenomics</h2>
           <div className="info-body">
             <p>
-              Pharmacogenetics is the science of how genes influence drug response, enabling truly personalized medicine. Traditional prescribing often relies on population averages, but genetic variability means that one drug may work well for some patients and poorly for others.
+              Pharmacogenomics is the science of how genes influence drug response, enabling truly personalized medicine. Traditional prescribing often relies on population averages, but genetic variability means that one drug may work well for some patients and poorly for others.
             </p>
             <p>
               Our AI-powered pharmacogenomic platform transforms genetic test data into clinically actionable insights — guiding drug selection, dosage, and therapy optimization. This reduces adverse drug reactions, improves treatment efficacy, and supports clinicians with real-time decision support integrated into existing workflows.

@@ -40,29 +40,29 @@ async def test_quota_limit_and_reset():
             # Reset count first to ensure clean state
             await client.post(f"/api/admin/users/{user_id}/reset-quota")
 
-            # 2. Upload file 10 times
-            for i in range(10):
+            # 2. Upload file five times
+            for i in range(5):
                 files = {"file": (f"test_{i}.txt", io.BytesIO(SAMPLE_GENOME), "text/plain")}
                 data = {"user_id": str(user_id)}
                 resp = await client.post("/api/pgx/analyze", files=files, data=data)
                 assert resp.status_code == 200
                 res_json = resp.json()
                 assert res_json["analysis_count"] == i + 1
-                assert res_json["analysis_limit"] == 10
+                assert res_json["analysis_limit"] == 5
                 assert len(res_json["full_recommendation_table"]) >= 189
 
-            # 3. 11th upload must be blocked with HTTP 429
-            files = {"file": ("test_11.txt", io.BytesIO(SAMPLE_GENOME), "text/plain")}
+            # 3. Sixth upload must be blocked with HTTP 429
+            files = {"file": ("test_6.txt", io.BytesIO(SAMPLE_GENOME), "text/plain")}
             data = {"user_id": str(user_id)}
             blocked_resp = await client.post("/api/pgx/analyze", files=files, data=data)
             assert blocked_resp.status_code == 429
-            assert "Upload limit reached" in blocked_resp.json()["detail"]
+            assert "Report limit reached" in blocked_resp.json()["detail"]
 
             # 4. Check quota endpoint
             quota_resp = await client.get(f"/api/auth/quota?user_id={user_id}")
             assert quota_resp.status_code == 200
             quota_data = quota_resp.json()
-            assert quota_data["analysis_count"] == 10
+            assert quota_data["analysis_count"] == 5
             assert quota_data["remaining"] == 0
 
             # 5. Admin resets quota

@@ -63,12 +63,10 @@ export async function exportReportToPDF(analysis, patientInfo) {
   ]);
   referencePages.forEach((page) => {
     doc.addImage(page, "JPEG", 0, 0, pageWidth, pageHeight);
-    doc.setDrawColor(30, 93, 168);
-    doc.setLineWidth(1);
-    doc.rect(0.5, 0.5, pageWidth - 1, pageHeight - 1);
     doc.addPage();
   });
   doc.deletePage(doc.internal.getNumberOfPages());
+  doc.addPage();
 
   // Helper to ensure next block doesn't start at extreme bottom of page
   function getNextStartY(neededSpace = 30) {
@@ -404,6 +402,10 @@ export async function exportReportToPDF(analysis, patientInfo) {
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
 
+    if (i <= referencePages.length) {
+      continue;
+    }
+
     // Running Header (Pages 2+)
     if (i > 1) {
       doc.setFont("helvetica", "normal");
@@ -417,10 +419,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
       doc.line(margin, 10, pageWidth - margin, 10);
     }
 
-    // Running Footer and required full-page border (all pages).
-    doc.setDrawColor(30, 93, 168);
-    doc.setLineWidth(1);
-    doc.rect(0.5, 0.5, pageWidth - 1, pageHeight - 1);
+    // Keep the content area aligned to the report's table margins.
     doc.setDrawColor(226, 232, 240);
     doc.setLineWidth(0.2);
     doc.line(margin, 288, pageWidth - margin, 288);

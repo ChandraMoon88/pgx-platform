@@ -33,7 +33,8 @@ function PharmacoPage() {
 
   const analysisCount = user?.analysis_count || 0;
   const isAdmin = user?.role === "admin";
-  const isQuotaExceeded = !isAdmin && analysisCount >= 10;
+  const REPORT_LIMIT = 5;
+  const isQuotaExceeded = !isAdmin && analysisCount >= REPORT_LIMIT;
 
   // Patient demographics input state before upload, matching Table 1 of docx
   const [patientForm, setPatientForm] = useState({
@@ -76,7 +77,7 @@ function PharmacoPage() {
     if (isQuotaExceeded) {
       setStatus("error");
       setErrorMessage(
-        "Upload limit reached: You have completed 10/10 allowed pharmacogenomic analyses. Please contact your clinical administrator to reset or upgrade your quota."
+        `Upload limit reached: You have completed ${REPORT_LIMIT}/${REPORT_LIMIT} allowed pharmacogenomic reports. Please contact your clinical administrator to reset or upgrade your quota.`
       );
       return;
     }
@@ -293,7 +294,7 @@ function PharmacoPage() {
                 color: isQuotaExceeded ? "#dc2626" : "#16a34a",
                 border: `1px solid ${isQuotaExceeded ? "rgba(220, 38, 38, 0.3)" : "rgba(22, 163, 74, 0.3)"}`
               }}>
-                📊 Analysis Quota: {analysisCount} / 10 Used ({Math.max(0, 10 - analysisCount)} Remaining)
+                📊 Report Quota: {analysisCount} / {REPORT_LIMIT} Used ({Math.max(0, REPORT_LIMIT - analysisCount)} Remaining)
               </span>
             )}
           </div>
@@ -309,9 +310,9 @@ function PharmacoPage() {
           <div className="pgx-alert pgx-alert-error" style={{ marginBottom: "1.25rem" }}>
             <AlertTriangle size={18} />
             <div>
-              <strong>Upload Limit Reached (10 / 10 Used)</strong>
+              <strong>Report Limit Reached ({REPORT_LIMIT} / {REPORT_LIMIT} Used)</strong>
               <p>
-                You have reached your limit of 10 pharmacogenomic analyses.
+                You have reached your limit of {REPORT_LIMIT} pharmacogenomic reports.
                 Please contact your clinical administrator to reset or upgrade your user quota.
               </p>
             </div>
@@ -361,7 +362,7 @@ function PharmacoPage() {
               color: "#16A34A",
               border: "1px solid #BBF7D0"
             }}>
-              ✓ Complete
+              Review ready
             </span>
           </div>
 
@@ -536,7 +537,7 @@ function PharmacoPage() {
           onDragLeave={handleDragLeave}
           onClick={() => {
             if (isQuotaExceeded) {
-              setErrorMessage("Upload limit reached: 10/10 analyses used. Please contact your administrator.");
+              setErrorMessage(`Upload limit reached: ${REPORT_LIMIT}/${REPORT_LIMIT} reports used. Please contact your administrator.`);
               setStatus("error");
               return;
             }
@@ -569,7 +570,7 @@ function PharmacoPage() {
             <>
               <AlertTriangle size={40} color="#dc2626" />
               <p className="pgx-dropzone-title" style={{ color: "#dc2626" }}>Quota Limit Reached</p>
-              <p className="pgx-dropzone-sub">Maximum 10/10 file uploads completed for this user</p>
+              <p className="pgx-dropzone-sub">Maximum {REPORT_LIMIT}/{REPORT_LIMIT} reports reached for this user</p>
             </>
           ) : (
             <>

@@ -375,7 +375,7 @@ class PgxAnalysisResponse(BaseModel):
     current_medications: list[str] = Field(default_factory=list)
     full_recommendation_table: list[PgxRecommendationRow] = Field(default_factory=list)
     analysis_count: Optional[int] = 0
-    analysis_limit: Optional[int] = 10
+    analysis_limit: Optional[int] = 5
     disclaimer: str = (
         "This report is for research and educational purposes only. Not for clinical use "
         "without professional validation."
@@ -682,7 +682,6 @@ class CDSHooksCard(BaseModel):
 
 class CDSHooksResponse(BaseModel):
     cards: list[CDSHooksCard] = Field(default_factory=list)
-
 
 
 

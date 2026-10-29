@@ -40,6 +40,7 @@ MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024  # 50 MB -- raw 23andMe-style exports can
 ALLOWED_EXTENSIONS = {".txt", ".csv", ".tsv"}
 MAX_MEDICATIONS = 50
 MAX_MEDICATION_NAME_LENGTH = 200
+REPORT_LIMIT = 5
 
 
 def _parse_current_medications(raw: str) -> list[str]:
@@ -91,7 +92,7 @@ async def analyze_genome_file(
     user_id: Optional[int] = Form(None),
     session: AsyncSession = Depends(get_db),
 ):
-    # ── Upload Quota Enforcement (Strictly Max 10 Analyses per Non-Admin User) ──
+    # ── Report quota enforcement (maximum five reports per non-admin user). ──
     user_row = None
     user_analysis_count = 0
     if user_id is not None:
@@ -104,10 +105,10 @@ async def analyze_genome_file(
             current_count = user_row.get("analysis_count") or 0
             user_role = user_row.get("role") or "user"
             user_analysis_count = current_count
-            if user_role != "admin" and current_count >= 10:
+            if user_role != "admin" and current_count >= REPORT_LIMIT:
                 raise HTTPException(
                     status_code=429,
-                    detail="Upload limit reached: You have completed 10 of 10 allowed pharmacogenomic analyses. Please contact your administrator to reset or upgrade your quota.",
+                    detail=f"Report limit reached: You have completed {REPORT_LIMIT} of {REPORT_LIMIT} allowed pharmacogenomic reports. Please contact your administrator to reset or upgrade your quota.",
                 )
 
     filename = file.filename or ""
@@ -198,7 +199,7 @@ async def analyze_genome_file(
             for r in analysis.full_recommendation_table
         ],
         analysis_count=user_analysis_count,
-        analysis_limit=10,
+        analysis_limit=REPORT_LIMIT,
     )
 
 
@@ -305,4 +306,3 @@ async def get_pgx_monographs(
             for r in rows
         ],
     }
-
