@@ -9,7 +9,12 @@ function loadInitial() {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : null;
+    const auth = JSON.parse(window.localStorage.getItem("pharmasafe:auth:v3") || "null");
+    if (!parsed || typeof parsed !== "object") return null;
+    if (parsed.ownerUserId == null || String(parsed.ownerUserId) !== String(auth?.id)) {
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -19,7 +24,13 @@ export function PatientProvider({ children }) {
   const [patientInfo, setPatientInfoState] = useState(loadInitial);
 
   const setPatientInfo = useCallback((info) => {
-    const withMeta = { ...info, registeredAt: Date.now() };
+    let ownerUserId = null;
+    try {
+      ownerUserId = JSON.parse(window.localStorage.getItem("pharmasafe:auth:v3") || "null")?.id || null;
+    } catch {
+      ownerUserId = null;
+    }
+    const withMeta = { ...info, ownerUserId, registeredAt: Date.now() };
     setPatientInfoState(withMeta);
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(withMeta));

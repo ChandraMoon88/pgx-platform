@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState, useMemo } from "react";
+import React, { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { UploadCloud, Loader2, AlertTriangle, RotateCcw, Dna, User } from "lucide-react";
 
 import "./Pharmaco.css";
@@ -16,7 +16,7 @@ function isAcceptedFile(file) {
 
 function PharmacoPage() {
   const { patientInfo, setPatientInfo } = usePatient();
-  const { user, registration, updateAnalysisCount } = useAuth();
+  const { user, registration, updateAnalysisCount, refreshQuota } = useAuth();
   const [status, setStatus] = useState("idle"); // idle | dragging | loading | error | ready
   const [errorMessage, setErrorMessage] = useState("");
   const [fileName, setFileName] = useState("");
@@ -24,7 +24,8 @@ function PharmacoPage() {
   const [flowStep, setFlowStep] = useState("choose"); // choose | demographics | upload
   const [reportCounter, setReportCounter] = useState(() => {
     try {
-      return Number(window.sessionStorage.getItem("pharmasafe:report-counter") || 0);
+      const auth = JSON.parse(window.localStorage.getItem("pharmasafe:auth:v3") || "null");
+      return Number(window.sessionStorage.getItem(`pharmasafe:report-counter:${auth?.id || "guest"}`) || 0);
     } catch {
       return 0;
     }
@@ -36,19 +37,28 @@ function PharmacoPage() {
   const REPORT_LIMIT = 5;
   const isQuotaExceeded = !isAdmin && analysisCount >= REPORT_LIMIT;
 
+  useEffect(() => {
+    refreshQuota();
+  }, [refreshQuota, user?.id]);
+
+  const ownedPatientInfo = patientInfo?.ownerUserId != null
+    && String(patientInfo.ownerUserId) === String(user?.id)
+    ? patientInfo
+    : null;
+
   // Patient demographics input state before upload, matching Table 1 of docx
   const [patientForm, setPatientForm] = useState({
-    patientName: user?.name || registration?.name || patientInfo?.patientName || "chandra",
-    age: patientInfo?.age ? String(patientInfo.age) : "10",
-    gender: patientInfo?.gender || "Male",
-    dob: patientInfo?.dob || "2016-06-14",
-    height: patientInfo?.height ? String(patientInfo.height) : "120",
-    weight: patientInfo?.weight ? String(patientInfo.weight) : "13",
-    bloodPressure: patientInfo?.blood_pressure || patientInfo?.bloodPressure || "120/80",
-    sugarLevels: patientInfo?.sugar_levels || patientInfo?.sugarLevels || "89",
-    lipidProfile: patientInfo?.lipid_profile || patientInfo?.lipidProfile || "cholestral",
-    temperature: patientInfo?.temperature ? String(patientInfo.temperature) : "97.9",
-    currentMedications: patientInfo?.currentMedications || registration?.current_medications || "Warfarin, Clopidogrel",
+    patientName: user?.name || registration?.name || ownedPatientInfo?.patientName || "",
+    age: ownedPatientInfo?.age ? String(ownedPatientInfo.age) : "",
+    gender: ownedPatientInfo?.gender || "Male",
+    dob: ownedPatientInfo?.dob || "",
+    height: ownedPatientInfo?.height ? String(ownedPatientInfo.height) : "",
+    weight: ownedPatientInfo?.weight ? String(ownedPatientInfo.weight) : "",
+    bloodPressure: ownedPatientInfo?.blood_pressure || ownedPatientInfo?.bloodPressure || "",
+    sugarLevels: ownedPatientInfo?.sugar_levels || ownedPatientInfo?.sugarLevels || "",
+    lipidProfile: ownedPatientInfo?.lipid_profile || ownedPatientInfo?.lipidProfile || "",
+    temperature: ownedPatientInfo?.temperature ? String(ownedPatientInfo.temperature) : "",
+    currentMedications: ownedPatientInfo?.currentMedications || registration?.current_medications || "",
   });
 
   const handleDemographicChange = (field, value) => {
@@ -130,7 +140,7 @@ function PharmacoPage() {
       setReportCounter((count) => {
         const next = Math.min(5, count + 1);
         try {
-          window.sessionStorage.setItem("pharmasafe:report-counter", String(next));
+          window.sessionStorage.setItem(`pharmasafe:report-counter:${user?.id || "guest"}`, String(next));
         } catch {
           // The visible counter remains valid for this session.
         }
@@ -181,7 +191,7 @@ function PharmacoPage() {
 
   const choosePatient = (mode) => {
     if (mode === "existing") {
-      const source = patientInfo || registration;
+      const source = registration || ownedPatientInfo;
       if (source) {
         setPatientForm((previous) => ({
           ...previous,
@@ -235,20 +245,20 @@ function PharmacoPage() {
         <div className="pgx-upload-shell pgx-patient-choice">
           <div className="pgx-upload-header">
             <div className="pgx-eyebrow"><Dna size={16} /><span>Pharmacogenomics Report</span></div>
-            <h1>Choose the patient for this report</h1>
-            <p>Select an existing patient to review saved demographics, or create a new patient profile before uploading genomic data.</p>
-            <div className="pgx-report-counter">Reports in this session: <strong>{reportCounter} / 5</strong></div>
+            <h1>Select a patient profile</h1>
+            <p>Choose a profile from your account or create a new one. The selected demographics will be attached to this pharmacogenomics report.</p>
+            <div className="pgx-report-counter">Reports for this account: <strong>{Math.max(reportCounter, analysisCount)} / {REPORT_LIMIT}</strong></div>
           </div>
           <div className="pgx-choice-grid">
             <button type="button" className="pgx-choice-card" onClick={() => choosePatient("existing")}>
               <Dna size={28} />
-              <strong>Existing patient</strong>
-              <span>{patientInfo || registration ? "Use the available patient demographics" : "No saved patient selected yet"}</span>
+              <strong>Use an existing patient</strong>
+              <span>{registration || ownedPatientInfo ? "Use your saved patient demographics" : "No saved patient profile yet"}</span>
             </button>
             <button type="button" className="pgx-choice-card" onClick={() => choosePatient("new")}>
               <User size={28} />
-              <strong>New patient</strong>
-              <span>Enter new patient demographics</span>
+              <strong>Create a new patient</strong>
+              <span>Enter demographics for a new patient profile</span>
             </button>
           </div>
         </div>
@@ -299,10 +309,10 @@ function PharmacoPage() {
             )}
           </div>
 
-          <h1>Upload a raw genotype file</h1>
+          <h1>Upload genomic data</h1>
           <p>
-            Drag in a 23andMe-style export, a numeric-coded CSV, or a Plus/Minus allele CSV — the format is
-            auto-detected. We extract pharmacogenomics-relevant positions to evaluate safe and contra-indicated drugs.
+            Add a 23andMe-style text export or a numeric/allele CSV. The file format is detected automatically,
+            then pharmacogenomics-relevant variants are evaluated for medication response and safety.
           </p>
         </div>
 
@@ -346,10 +356,10 @@ function PharmacoPage() {
               </div>
               <div>
                 <h3 style={{ margin: 0, fontSize: "1.08rem", fontWeight: 700, color: "#0F172A" }}>
-                  Patient Demographics & Clinical Profile
+                  Patient demographics and clinical profile
                 </h3>
                 <p style={{ margin: 0, fontSize: "0.84rem", color: "#64748B" }}>
-                  Verify or edit patient demographics below before uploading your genomic file. All details will populate Table 1 of the report.
+                  Review the patient details before continuing. These values will appear in the demographic section of the final report.
                 </p>
               </div>
             </div>

@@ -19,7 +19,12 @@ export function AuthProvider({ children }) {
   const [registration, setRegistration] = useState(() => {
     try {
       const raw = localStorage.getItem(REG_KEY);
-      return raw ? JSON.parse(raw) : null;
+      const saved = raw ? JSON.parse(raw) : null;
+      const auth = JSON.parse(localStorage.getItem(AUTH_KEY) || "null");
+      if (!saved || saved.user_id == null || String(saved.user_id) !== String(auth?.id)) {
+        return null;
+      }
+      return saved;
     } catch {
       return null;
     }
@@ -96,9 +101,7 @@ export function AuthProvider({ children }) {
     };
 
     setUser(loggedUser);
-    if (data.registration) {
-      setRegistration(data.registration);
-    }
+    setRegistration(data.registration || null);
     return loggedUser;
   };
 
@@ -164,7 +167,7 @@ export function AuthProvider({ children }) {
     setUser((prev) => (prev ? { ...prev, analysis_count: count } : prev));
   };
 
-  const refreshQuota = async () => {
+  const refreshQuota = useCallback(async () => {
     if (!user?.id) return;
     try {
       const res = await fetch(`${BASE_URL}/api/auth/quota?user_id=${user.id}`);
@@ -175,7 +178,7 @@ export function AuthProvider({ children }) {
     } catch {
       // best-effort
     }
-  };
+  }, [user?.id]);
 
   const isAuthenticated = Boolean(user);
   const isAdmin = user?.role === "admin";

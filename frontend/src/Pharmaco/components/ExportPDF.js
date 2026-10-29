@@ -135,7 +135,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
         { content: `PANEL SNPS FOUND IN FILE\n${snpsStr}`, styles: { fillColor: [248, 250, 252] } }
       ]
     ],
-    styles: { fontSize: 7.2, cellPadding: 2, lineColor: [226, 232, 240], lineWidth: 0.15 },
+    styles: { fontSize: 7.8, cellPadding: 2.4, lineColor: [226, 232, 240], lineWidth: 0.15 },
     columnStyles: {
       0: { cellWidth: contentWidth * 0.34 },
       1: { cellWidth: contentWidth * 0.33 },
@@ -154,7 +154,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
       { content: `${specialtiesAffected}\nSPECIALTIES AFFECTED`, styles: { halign: "center", fontStyle: "bold", textColor: [15, 23, 42], fillColor: [248, 250, 252] } },
       { content: `${alertsCount}\nNON-STANDARD ALERTS`, styles: { halign: "center", fontStyle: "bold", textColor: [220, 38, 38], fillColor: [254, 242, 242] } }
     ]],
-    styles: { fontSize: 7.5, cellPadding: 2.5, lineColor: [203, 213, 225], lineWidth: 0.2 },
+    styles: { fontSize: 8, cellPadding: 2.8, lineColor: [203, 213, 225], lineWidth: 0.2 },
     columnStyles: {
       0: { cellWidth: contentWidth * 0.25 },
       1: { cellWidth: contentWidth * 0.25 },
@@ -220,8 +220,8 @@ export async function exportReportToPDF(analysis, patientInfo) {
         ["MEDICINE", "DRUG CLASS", "SEVERITY", "RECOMMENDATION", "TIER"]
       ],
       body: bodyData,
-      headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 7.2 },
-      styles: { fontSize: 7.2, cellPadding: 1.8, lineColor: [226, 232, 240], lineWidth: 0.15 },
+      headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 7.8 },
+      styles: { fontSize: 7.8, cellPadding: 2.1, lineColor: [226, 232, 240], lineWidth: 0.15 },
       columnStyles: {
         0: { cellWidth: 42, fontStyle: "bold", textColor: [15, 23, 42] },
         1: { cellWidth: 48, textColor: [71, 85, 105] },
@@ -293,8 +293,8 @@ export async function exportReportToPDF(analysis, patientInfo) {
         ["SPECIALTY", "MEDICINE", "RECOMMENDATION", "SEVERITY"]
       ],
       body: alertBody,
-      headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 7.2 },
-      styles: { fontSize: 7.2, cellPadding: 2, lineColor: [226, 232, 240], lineWidth: 0.15 },
+      headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 7.8 },
+      styles: { fontSize: 7.8, cellPadding: 2.3, lineColor: [226, 232, 240], lineWidth: 0.15 },
       columnStyles: {
         0: { cellWidth: 46, fontStyle: "bold", textColor: [15, 23, 42] },
         1: { cellWidth: 46, textColor: [15, 23, 42] },
@@ -359,7 +359,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
     ],
     body: geneBody,
     headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 7 },
-    styles: { fontSize: 6.8, cellPadding: 1.8, lineColor: [226, 232, 240], lineWidth: 0.15 },
+    styles: { fontSize: 7.4, cellPadding: 2.1, lineColor: [226, 232, 240], lineWidth: 0.15 },
     columnStyles: {
       0: { cellWidth: 22, fontStyle: "bold", textColor: [86, 56, 183] },
       1: { cellWidth: 38, textColor: [71, 85, 105] },

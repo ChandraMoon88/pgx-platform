@@ -58,7 +58,8 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  padding: 28px;
+  min-height: 168px;
+  padding: 30px;
   border: 2px solid #dbeafe;
   border-radius: 14px;
   background: #fff;
@@ -77,13 +78,31 @@
 
 .pgx-choice-card strong {
   color: #0f172a;
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .pgx-choice-card span {
   color: #64748b;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.pgx-patient-choice .pgx-upload-header {
+  max-width: 920px;
+}
+
+.pgx-patient-choice .pgx-upload-header p {
+  max-width: 760px;
+}
+
+@media (max-width: 700px) {
+  .pgx-upload-shell {
+    padding: 24px 18px 40px;
+  }
+
+  .pgx-upload-header h1 {
+    font-size: 30px;
+  }
 }
 
 .pgx-upload-step {
@@ -120,9 +139,9 @@
 
 .pgx-upload-shell {
   width: 100%;
-  max-width: 100%;
-  margin: 0;
-  padding: 24px 32px 48px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px 32px 56px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -135,18 +154,20 @@
 
 .pgx-upload-header h1 {
   font-family: var(--pgx-font-display);
-  font-size: 32px;
+  font-size: clamp(30px, 3vw, 42px);
   font-weight: 700;
   color: var(--pgx-ink);
-  margin: 10px 0 10px;
-  letter-spacing: -0.01em;
+  margin: 18px 0 12px;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
 }
 
 .pgx-upload-header p {
   color: var(--pgx-muted);
-  font-size: 15px;
-  line-height: 1.6;
-  max-width: 100%;
+  font-size: 16px;
+  line-height: 1.65;
+  max-width: 920px;
+  margin: 0;
 }
 
 .pgx-upload-patient {
