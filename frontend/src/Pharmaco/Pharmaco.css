@@ -31,6 +31,73 @@
   padding: 0 0 64px;
 }
 
+.pgx-patient-choice {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.pgx-report-counter {
+  display: inline-flex;
+  margin-top: 16px;
+  padding: 8px 12px;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+}
+
+.pgx-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.pgx-choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 28px;
+  border: 2px solid #dbeafe;
+  border-radius: 14px;
+  background: #fff;
+  color: #1e3a8a;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.pgx-choice-card:hover,
+.pgx-choice-card:focus-visible {
+  border-color: #2563eb;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.12);
+  transform: translateY(-2px);
+}
+
+.pgx-choice-card strong {
+  color: #0f172a;
+  font-size: 18px;
+}
+
+.pgx-choice-card span {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.pgx-upload-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (max-width: 700px) {
+  .pgx-choice-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .mono {
   font-family: var(--pgx-font-mono);
   font-variant-numeric: tabular-nums;

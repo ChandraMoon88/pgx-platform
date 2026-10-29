@@ -27,6 +27,7 @@ frontend/dist/
 pgx_backup.sql
 *.mp4
 *.docx
+Pharmacogenomic - Report-1-2.pdf
 
 # OS / IDE
 .DS_Store

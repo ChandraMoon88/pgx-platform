@@ -106,7 +106,7 @@ function buildTopHeaderTable(patientName) {
             new Paragraph({
               children: [
                 new TextRun({
-                  text: "Pharmacogenetics",
+                  text: "PHARMACOGENOMICS REPORT",
                   bold: true,
                   size: 34, // 17pt
                   color: COLORS.purplePrimary,

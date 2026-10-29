@@ -146,6 +146,18 @@ export default function Layout() {
     setMobileOpen(false);
   }, [location.pathname, location.search]);
 
+  useEffect(() => {
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    window.history.replaceState({ pgxApp: true }, "", currentUrl);
+    const keepNavigationInApp = () => {
+      if (!window.history.state?.pgxApp) {
+        window.history.pushState({ pgxApp: true }, "", window.location.href);
+      }
+    };
+    window.addEventListener("popstate", keepNavigationInApp);
+    return () => window.removeEventListener("popstate", keepNavigationInApp);
+  }, []);
+
   const endSession = () => {
     logout();
     clearAll();

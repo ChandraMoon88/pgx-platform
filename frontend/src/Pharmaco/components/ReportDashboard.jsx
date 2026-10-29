@@ -88,7 +88,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#5638B7", fontWeight: 700 }}>
           <Dna size={20} />
-          <span style={{ fontSize: "1.1rem" }}>Gene-to-Drug Clinical Report</span>
+          <span style={{ fontSize: "1.1rem" }}>Pharmacogenomics Clinical Report</span>
         </div>
         <div className="pgx-report-actions" style={{ display: "flex", gap: "0.6rem" }}>
           <button className="pgx-ghost-btn" onClick={onReset} type="button">
@@ -104,7 +104,13 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </button>
           <button
             className="pgx-primary-btn"
-            onClick={() => exportReportToPDF(analysis, patientInfo, fileName)}
+            onClick={async () => {
+              try {
+                await exportReportToPDF(analysis, patientInfo);
+              } catch (error) {
+                toast.error(error.message || "Unable to export the PDF report.");
+              }
+            }}
             type="button"
             style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: 600, background: "#5638B7", color: "#FFFFFF" }}
           >
@@ -125,10 +131,10 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
         }}>
           <div>
             <span style={{ fontSize: "1.75rem", fontWeight: 800, color: "#5638B7", letterSpacing: "-0.02em" }}>
-              Pharmacogenetics
+              PHARMACOGENOMICS REPORT
             </span>
             <div style={{ fontSize: "0.85rem", color: "#64748B", marginTop: "0.2rem" }}>
-              Comprehensive Star-Allele Clinical Pharmacogenomic Evaluation
+              Comprehensive Star-Allele Clinical Evaluation
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", background: "#F8FAFC", padding: "0.5rem 1rem", borderRadius: "8px", border: "1px solid #E2E8F0" }}>

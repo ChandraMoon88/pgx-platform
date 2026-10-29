@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState, useMemo } from "react";
-import { UploadCloud, Loader2, AlertTriangle, RotateCcw, Dna } from "lucide-react";
+import { UploadCloud, Loader2, AlertTriangle, RotateCcw, Dna, User } from "lucide-react";
 
 import "./Pharmaco.css";
 import BASE_URL from "../api";
@@ -15,12 +15,20 @@ function isAcceptedFile(file) {
 }
 
 function PharmacoPage() {
-  const { patientInfo } = usePatient();
-  const { user, registration, updateAnalysisCount, refreshQuota } = useAuth();
+  const { patientInfo, setPatientInfo } = usePatient();
+  const { user, registration, updateAnalysisCount } = useAuth();
   const [status, setStatus] = useState("idle"); // idle | dragging | loading | error | ready
   const [errorMessage, setErrorMessage] = useState("");
   const [fileName, setFileName] = useState("");
   const [analysis, setAnalysis] = useState(null);
+  const [flowStep, setFlowStep] = useState("choose"); // choose | demographics | upload
+  const [reportCounter, setReportCounter] = useState(() => {
+    try {
+      return Number(window.sessionStorage.getItem("pharmasafe:report-counter") || 0);
+    } catch {
+      return 0;
+    }
+  });
   const inputRef = useRef(null);
 
   const analysisCount = user?.analysis_count || 0;
@@ -118,6 +126,15 @@ function PharmacoPage() {
         updateAnalysisCount(data.analysis_count);
       }
       setAnalysis(data);
+      setReportCounter((count) => {
+        const next = Math.min(5, count + 1);
+        try {
+          window.sessionStorage.setItem("pharmasafe:report-counter", String(next));
+        } catch {
+          // The visible counter remains valid for this session.
+        }
+        return next;
+      });
       setStatus("ready");
     } catch (err) {
       setStatus("error");
@@ -158,6 +175,49 @@ function PharmacoPage() {
     setErrorMessage("");
     setFileName("");
     setAnalysis(null);
+    setFlowStep("choose");
+  };
+
+  const choosePatient = (mode) => {
+    if (mode === "existing") {
+      const source = patientInfo || registration;
+      if (source) {
+        setPatientForm((previous) => ({
+          ...previous,
+          patientName: source.patientName || source.name || previous.patientName,
+          age: source.age != null ? String(source.age) : previous.age,
+          gender: source.gender || source.sex || previous.gender,
+          dob: source.dob || previous.dob,
+          height: source.height != null ? String(source.height) : previous.height,
+          weight: source.weight != null ? String(source.weight) : previous.weight,
+          bloodPressure: source.blood_pressure || source.bloodPressure || previous.bloodPressure,
+          sugarLevels: source.sugar_levels || source.sugarLevels || previous.sugarLevels,
+          lipidProfile: source.lipid_profile || source.lipidProfile || previous.lipidProfile,
+          temperature: source.temperature || previous.temperature,
+          currentMedications: source.currentMedications || previous.currentMedications,
+        }));
+      }
+    } else {
+      setPatientForm((previous) => ({
+        ...previous,
+        patientName: "",
+        age: "",
+        dob: "",
+        height: "",
+        weight: "",
+        bloodPressure: "",
+        sugarLevels: "",
+        lipidProfile: "",
+        temperature: "",
+        currentMedications: "",
+      }));
+    }
+    setFlowStep("demographics");
+  };
+
+  const continueToUpload = () => {
+    setPatientInfo(effectivePatient);
+    setFlowStep("upload");
   };
 
   if (status === "ready" && analysis) {
@@ -168,13 +228,40 @@ function PharmacoPage() {
     );
   }
 
+  if (flowStep === "choose") {
+    return (
+      <div className="pharmaco-scope pgx-page">
+        <div className="pgx-upload-shell pgx-patient-choice">
+          <div className="pgx-upload-header">
+            <div className="pgx-eyebrow"><Dna size={16} /><span>Pharmacogenomics Report</span></div>
+            <h1>Choose the patient for this report</h1>
+            <p>Select an existing patient to review saved demographics, or create a new patient profile before uploading genomic data.</p>
+            <div className="pgx-report-counter">Reports in this session: <strong>{reportCounter} / 5</strong></div>
+          </div>
+          <div className="pgx-choice-grid">
+            <button type="button" className="pgx-choice-card" onClick={() => choosePatient("existing")}>
+              <Dna size={28} />
+              <strong>Existing patient</strong>
+              <span>{patientInfo || registration ? "Use the available patient demographics" : "No saved patient selected yet"}</span>
+            </button>
+            <button type="button" className="pgx-choice-card" onClick={() => choosePatient("new")}>
+              <User size={28} />
+              <strong>New patient</strong>
+              <span>Enter new patient demographics</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="pharmaco-scope pgx-page">
       <div className="pgx-upload-shell">
         <div className="pgx-upload-header">
           <div className="pgx-eyebrow">
             <Dna size={16} />
-            <span>Gene-to-Drug Pharmacogenomics</span>
+            <span>Pharmacogenomics Report Upload</span>
           </div>
 
           <div style={{ marginTop: "0.75rem", display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
@@ -231,7 +318,8 @@ function PharmacoPage() {
           </div>
         )}
 
-        {/* Patient Demographics Input Form (Before File Upload) */}
+        {flowStep === "demographics" && (
+        /* Patient Demographics Input Form */
         <div style={{
           background: "#FFFFFF",
           border: "1px solid #E2E8F0",
@@ -427,8 +515,17 @@ function PharmacoPage() {
               />
             </div>
           </div>
+          <button type="button" className="pgx-primary-btn" onClick={continueToUpload} style={{ marginTop: "1.25rem" }}>
+            Continue to genomic file upload <Dna size={16} />
+          </button>
         </div>
+        )}
 
+        {flowStep === "upload" && <div className="pgx-upload-step">
+          <button type="button" className="pgx-ghost-btn" onClick={() => setFlowStep("demographics")}>
+            ← Back to patient demographics
+          </button>
+          <p className="pgx-upload-patient">Patient: <strong>{effectivePatient.patientName}</strong></p>
         <div
           className={`pgx-dropzone ${status === "dragging" ? "is-dragging" : ""} ${
             status === "loading" ? "is-loading" : ""
@@ -482,6 +579,7 @@ function PharmacoPage() {
             </>
           )}
         </div>
+        </div>}
 
         {status === "error" && (
           <div className="pgx-alert pgx-alert-error">

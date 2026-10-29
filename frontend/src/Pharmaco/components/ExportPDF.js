@@ -9,7 +9,21 @@ import { SPECIALTIES_ORDER, PHARMACOGENES_PANEL_TABLE } from "./pgxPanelData";
  * Directly saves as a .pdf file download (like Word download) with ZERO browser print popups
  * and ZERO blank pages.
  */
-export function exportReportToPDF(analysis, patientInfo, fileName) {
+async function loadImageDataUrl(path) {
+  const response = await fetch(path);
+  if (!response.ok) {
+    throw new Error(`Unable to load report reference page: ${path}`);
+  }
+  const blob = await response.blob();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error(`Unable to read report reference page: ${path}`));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function exportReportToPDF(analysis, patientInfo) {
   const pName = patientInfo?.patientName || "chandra";
   const ageStr = patientInfo?.age ? `${patientInfo.age} years` : "10 years";
   const genderStr = patientInfo?.gender || patientInfo?.sex || "Male";
@@ -43,6 +57,19 @@ export function exportReportToPDF(analysis, patientInfo, fileName) {
   const margin = 12;
   const contentWidth = pageWidth - margin * 2; // 186mm
 
+  const referencePages = await Promise.all([
+    loadImageDataUrl("/report-reference-page-1.jpg"),
+    loadImageDataUrl("/report-reference-page-2.jpg"),
+  ]);
+  referencePages.forEach((page) => {
+    doc.addImage(page, "JPEG", 0, 0, pageWidth, pageHeight);
+    doc.setDrawColor(30, 93, 168);
+    doc.setLineWidth(1);
+    doc.rect(0.5, 0.5, pageWidth - 1, pageHeight - 1);
+    doc.addPage();
+  });
+  doc.deletePage(doc.internal.getNumberOfPages());
+
   // Helper to ensure next block doesn't start at extreme bottom of page
   function getNextStartY(neededSpace = 30) {
     const lastY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 16;
@@ -57,7 +84,7 @@ export function exportReportToPDF(analysis, patientInfo, fileName) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
   doc.setTextColor(86, 56, 183);
-  doc.text("Pharmacogenetics", margin, 16);
+  doc.text("PHARMACOGENOMICS REPORT", margin, 16);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
@@ -145,7 +172,7 @@ export function exportReportToPDF(analysis, patientInfo, fileName) {
     theme: "plain",
     body: [[
       {
-        content: "RECOMMENDATION KEY:    [ STANDARD ]    [ LACK OF EFFICACY ]    [ TOXICITY ]    [ REDUCED ]    [ INCREASED ]",
+        content: "KEY:  ★ STANDARD    Ø LACK OF EFFICACY    ⚠ TOXICITY    ↓ REDUCED    ↑ INCREASED",
         styles: { halign: "center", fontStyle: "bold", fontSize: 6.8, textColor: [51, 65, 85], fillColor: [241, 245, 249] }
       }
     ]],
@@ -170,12 +197,12 @@ export function exportReportToPDF(analysis, patientInfo, fileName) {
       let recBadge = `[ ${r.recommendation.toUpperCase()} ]`;
       if (isMajor) {
         const u = r.recommendation.toUpperCase();
-        recBadge = u.includes("LACK") ? "[ LACK OF EFFICACY ]" : "[ TOXICITY RISK ]";
+        recBadge = u.includes("LACK") ? "Ø LACK OF EFFICACY" : "⚠ TOXICITY RISK";
       } else if (isMod) {
         const u = r.recommendation.toUpperCase();
-        recBadge = u.includes("REDUCED") ? "[ REDUCED DOSE ]" : "[ INCREASED DOSE ]";
+        recBadge = u.includes("REDUCED") ? "↓ REDUCED DOSE" : "↑ INCREASED DOSE";
       } else {
-        recBadge = "[ STANDARD ]";
+        recBadge = "★ STANDARD";
       }
 
       return [
@@ -324,8 +351,9 @@ export function exportReportToPDF(analysis, patientInfo, fileName) {
     g.guidelines
   ]);
 
+  doc.addPage();
   autoTable(doc, {
-    startY: getNextStartY(35),
+    startY: 16,
     showHead: "everyPage",
     head: [
       [{ content: "4. Associated Gene List & Pharmacogene Panel (Primary Metabolic Pathways)", colSpan: 5, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8.5 } }],
@@ -381,7 +409,7 @@ export function exportReportToPDF(analysis, patientInfo, fileName) {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.5);
       doc.setTextColor(100, 116, 139);
-      doc.text("Pharmacogenetics · Star-Allele Clinical Evaluation", margin, 8);
+      doc.text("PHARMACOGENOMICS REPORT · Star-Allele Clinical Evaluation", margin, 8);
       doc.text(`Patient: ${pName}`, pageWidth - margin, 8, { align: "right" });
 
       doc.setDrawColor(226, 232, 240);
@@ -389,7 +417,10 @@ export function exportReportToPDF(analysis, patientInfo, fileName) {
       doc.line(margin, 10, pageWidth - margin, 10);
     }
 
-    // Running Footer (All Pages)
+    // Running Footer and required full-page border (all pages).
+    doc.setDrawColor(30, 93, 168);
+    doc.setLineWidth(1);
+    doc.rect(0.5, 0.5, pageWidth - 1, pageHeight - 1);
     doc.setDrawColor(226, 232, 240);
     doc.setLineWidth(0.2);
     doc.line(margin, 288, pageWidth - margin, 288);
