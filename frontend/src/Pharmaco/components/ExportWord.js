@@ -869,6 +869,9 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
     if (specRows.length === 0) return;
 
     const alertCount = specRows.filter((r) => r.severity && r.severity !== "Minimal").length;
+    if (specIndex > 1) {
+      children.push(new Paragraph({ children: [new PageBreak()] }));
+    }
     children.push(buildSpecialtyBanner(specIndex, specName, specRows.length, alertCount));
     children.push(new Paragraph({ text: "", spacing: { after: 40 } }));
     children.push(buildSpecialtyTable(specRows));

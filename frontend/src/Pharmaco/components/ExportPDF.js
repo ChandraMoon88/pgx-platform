@@ -178,10 +178,28 @@ export async function exportReportToPDF(analysis, patientInfo) {
     margin: { left: margin, right: margin }
   });
 
+  // Keep the demographic summary page clean; clinical tables begin on a
+  // dedicated page with the same section rhythm used by the Word export.
+  doc.addPage();
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.setTextColor(15, 23, 42);
+  doc.text("2. Pharmacogenomics Clinical Report", margin, 18);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text("Clinical findings for evaluated medicines are grouped by specialty below.", margin, 24);
+  let specialtyStartY = 30;
+  let renderedSpecialties = 0;
+
   // ── Section 2: Specialty Groups (Tables 4 to 27) ──────────────────────────
   SPECIALTIES_ORDER.forEach((specialty, idx) => {
     const specialtyRows = fullRows.filter((r) => r.specialty === specialty);
     if (!specialtyRows.length) return;
+    if (renderedSpecialties > 0) {
+      doc.addPage();
+      specialtyStartY = 16;
+    }
 
     const specAlerts = specialtyRows.filter((r) => r.severity && r.severity !== "Minimal").length;
     const bannerTitle = `${idx + 1}. ${specialty}  —  ${specialtyRows.length} medicine${specialtyRows.length === 1 ? "" : "s"}${
@@ -213,7 +231,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
     });
 
     autoTable(doc, {
-      startY: getNextStartY(28),
+      startY: specialtyStartY,
       showHead: "everyPage",
       head: [
         [{ content: bannerTitle, colSpan: 5, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8.5 } }],
@@ -274,10 +292,21 @@ export async function exportReportToPDF(analysis, patientInfo) {
         }
       }
     });
+    specialtyStartY = null;
+    renderedSpecialties += 1;
   });
 
   // ── Table 28: Summary of Non-Standard Recommendations ─────────────────────
   if (alertRows.length > 0) {
+    doc.addPage();
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    doc.setTextColor(15, 23, 42);
+    doc.text("3. Summary of Non-Standard Recommendations", margin, 18);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text("Medicines requiring additional clinical review are summarized below.", margin, 24);
     const alertBody = alertRows.map((r) => [
       r.specialty || "—",
       r.medicine,
@@ -286,7 +315,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
     ]);
 
     autoTable(doc, {
-      startY: getNextStartY(30),
+      startY: 28,
       showHead: "everyPage",
       head: [
         [{ content: "3. Clinical Summary of Non-Standard Findings", colSpan: 4, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8.5 } }],
@@ -321,8 +350,17 @@ export async function exportReportToPDF(analysis, patientInfo) {
   }
 
   // ── Table 29: Key Message Callout Box ─────────────────────────────────────
+  doc.addPage();
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.setTextColor(15, 23, 42);
+  doc.text("4. A Patient Guide to Your Personalized Medicine", margin, 18);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text("Use this report with your treating healthcare professional.", margin, 24);
   autoTable(doc, {
-    startY: getNextStartY(25),
+    startY: 30,
     theme: "plain",
     body: [[
       {
