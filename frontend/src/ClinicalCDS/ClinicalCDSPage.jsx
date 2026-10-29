@@ -8,6 +8,7 @@ import {
   ClipboardList,
   CreditCard,
   Dna,
+  Download,
   FileText,
   Filter,
   History,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "../api";
 import { useAuth } from "../context/AuthContext";
+import { QRCodeSVG } from "qrcode.react";
 import "./ClinicalCDS.css";
 
 // Clinical Workflow Stepper definitions
@@ -334,6 +336,18 @@ export default function ClinicalCDSPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleExportFHIR = async () => {
+    const res = await apiFetch(`/api/cds/patients/${activePatientId}/fhir-report`, {}, token);
+    if (!res.ok) return;
+    const blob = new Blob([JSON.stringify(await res.json(), null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `fhir-pgx-${activePatientId}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
   };
 
   // Handle New Patient Creation
@@ -1344,6 +1358,10 @@ export default function ClinicalCDSPage() {
             >
               <ClipboardList size={15} /> Copy Note Text
             </button>
+            <button className="cds-action-btn" onClick={handleExportFHIR}>
+              <Download size={15} />
+              <span>Export FHIR Bundle</span>
+            </button>
           </div>
 
           {/* Interactive Patient PGx Wallet Card */}
@@ -1376,12 +1394,7 @@ export default function ClinicalCDSPage() {
                 Verification ID: <strong>{walletCardData?.verificationHash || "SEC-09827361"}</strong>
               </span>
               <div className="cds-qr-block">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#0f172a" strokeWidth="2.5">
-                  <rect x="3" y="3" width="7" height="7"></rect>
-                  <rect x="14" y="3" width="7" height="7"></rect>
-                  <rect x="14" y="14" width="7" height="7"></rect>
-                  <rect x="3" y="14" width="7" height="7"></rect>
-                </svg>
+                <QRCodeSVG value={walletCardData?.qrPayload || walletCardData?.verificationHash || "PHARMASAFE-PGX"} size={80} level="M" />
               </div>
             </div>
           </div>

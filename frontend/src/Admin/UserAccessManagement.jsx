@@ -21,6 +21,7 @@ import {
   Layers,
   ArrowRight,
   UserCheck
+  ,Plus
 } from "lucide-react";
 import { apiFetch } from "../api";
 import { useAuth } from "../context/AuthContext";
@@ -130,6 +131,8 @@ export default function UserAccessManagement() {
   const [workingPermissions, setWorkingPermissions] = useState([]);
   const [savingUserId, setSavingUserId] = useState(null);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState("");
+  const [showCreateUser, setShowCreateUser] = useState(false);
+  const [newUser, setNewUser] = useState({ name: "", email: "", password: "", role: "user", analysis_limit: 5 });
 
   // Load all users from backend
   const fetchUsers = async () => {
@@ -142,7 +145,13 @@ export default function UserAccessManagement() {
         throw new Error(data.detail || "Failed to load users list.");
       }
       setUsers(data.users || []);
-      if (data.users && data.users.length > 0 && !selectedUser) {
+      if (data.users && data.users.length > 0 && selectedUser) {
+        const refreshed = data.users.find((u) => u.id === selectedUser.id);
+        if (refreshed) {
+          setSelectedUser(refreshed);
+          setWorkingPermissions(refreshed.allowed_modules || ["gene_to_drug"]);
+        }
+      } else if (data.users && data.users.length > 0) {
         // Select first standard user or first user by default
         const defaultUser = data.users.find((u) => u.role !== "admin") || data.users[0];
         setSelectedUser(defaultUser);
@@ -229,6 +238,65 @@ export default function UserAccessManagement() {
     }
   };
 
+  const handleCreateUser = async (event) => {
+    event.preventDefault();
+    setError("");
+    try {
+      const response = await apiFetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...newUser, analysis_limit: Number(newUser.analysis_limit) }),
+      }, token);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "Unable to create user.");
+      setShowCreateUser(false);
+      setNewUser({ name: "", email: "", password: "", role: "user", analysis_limit: 5 });
+      await fetchUsers();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const updateSelectedUser = async (path, options, success) => {
+    if (!selectedUser) return;
+    const endpoint = path
+      ? `/api/admin/users/${selectedUser.id}/${path}`
+      : `/api/admin/users/${selectedUser.id}`;
+    const response = await apiFetch(endpoint, options, token);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Unable to update user.");
+    setSaveSuccessMsg(success);
+    await fetchUsers();
+  };
+
+  const handleToggleStatus = async () => {
+    if (!window.confirm(`${selectedUser.is_active === false ? "Activate" : "Deactivate"} this user?`)) return;
+    try {
+      await updateSelectedUser("status", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: selectedUser.is_active === false }),
+      }, "User status updated.");
+    } catch (err) { setError(err.message); }
+  };
+
+  const handleToggleRole = async () => {
+    const role = selectedUser.role === "admin" ? "user" : "admin";
+    if (!window.confirm(`Change this user's role to ${role}?`)) return;
+    try {
+      await updateSelectedUser("role", {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role }),
+      }, "User role updated.");
+    } catch (err) { setError(err.message); }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!window.confirm("Delete this user permanently?")) return;
+    try {
+      await updateSelectedUser("", { method: "DELETE" }, "User deleted.");
+      setSelectedUser(null);
+    } catch (err) { setError(err.message); }
+  };
+
   const filteredUsers = users.filter((u) => {
     const q = searchQuery.toLowerCase();
     const nameMatch = (u.name || "").toLowerCase().includes(q);
@@ -257,6 +325,9 @@ export default function UserAccessManagement() {
         </div>
 
         <div className="uam-header-actions">
+          <button className="uam-refresh-btn" onClick={() => setShowCreateUser(true)}>
+            <Plus size={15} /> <span>Create User</span>
+          </button>
           <button className="uam-refresh-btn" onClick={fetchUsers} disabled={loading}>
             <RefreshCw size={15} className={loading ? "spin" : ""} />
             <span>Refresh Users</span>
@@ -429,6 +500,19 @@ export default function UserAccessManagement() {
                 </div>
 
                 <div className="uam-selected-actions">
+                  {selectedUser.id !== currentAdmin?.id && (
+                    <>
+                      <button className="uam-refresh-btn" onClick={handleToggleStatus}>
+                        {selectedUser.is_active === false ? "Activate" : "Deactivate"}
+                      </button>
+                      <button className="uam-refresh-btn" onClick={handleToggleRole}>
+                        {selectedUser.role === "admin" ? "Remove Admin" : "Make Admin"}
+                      </button>
+                      <button className="uam-refresh-btn" style={{ color: "#b91c1c" }} onClick={handleDeleteUser}>
+                        Delete User
+                      </button>
+                    </>
+                  )}
                   {selectedUser.role !== "admin" && (
                     <button
                       type="button"
@@ -463,6 +547,21 @@ export default function UserAccessManagement() {
                     </button>
                   )}
                 </div>
+                {showCreateUser && (
+                  <div className="uam-modal-backdrop" role="presentation" onClick={() => setShowCreateUser(false)}>
+                    <form className="uam-modal" onSubmit={handleCreateUser} onClick={(event) => event.stopPropagation()}>
+                      <h2>Create User</h2>
+                      {["name", "email", "password"].map((field) => (
+                        <label key={field}>{field[0].toUpperCase() + field.slice(1)}
+                          <input required type={field === "password" ? "password" : field} value={newUser[field]} onChange={(e) => setNewUser((prev) => ({ ...prev, [field]: e.target.value }))} />
+                        </label>
+                      ))}
+                      <label>Role<select value={newUser.role} onChange={(e) => setNewUser((prev) => ({ ...prev, role: e.target.value }))}><option value="user">User</option><option value="admin">Admin</option></select></label>
+                      <label>Analysis Limit<input required type="number" min="0" max="10000" value={newUser.analysis_limit} onChange={(e) => setNewUser((prev) => ({ ...prev, analysis_limit: e.target.value }))} /></label>
+                      <div className="uam-modal-actions"><button type="button" className="uam-refresh-btn" onClick={() => setShowCreateUser(false)}>Cancel</button><button type="submit" className="uam-save-btn">Create User</button></div>
+                    </form>
+                  </div>
+                )}
               </div>
 
               {/* Notice Banner */}

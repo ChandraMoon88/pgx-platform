@@ -12,6 +12,8 @@ import json
 import uuid
 import hashlib
 import datetime
+import asyncio
+from functools import wraps
 from typing import List, Optional, Any, Dict
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -30,6 +32,13 @@ from app.schemas import (
 )
 from app.services.cds_engine_service import evaluate_patient_cds
 from app.security import require_admin, require_user
+
+
+def async_thread_route(handler):
+    @wraps(handler)
+    async def wrapped(*args, **kwargs):
+        return await asyncio.to_thread(handler, *args, **kwargs)
+    return wrapped
 
 router = APIRouter(
     prefix="/api",
@@ -99,6 +108,7 @@ def parse_json_field(val: Any, default: Any = None) -> Any:
 # -------------------------------------------------------------
 @router.get("/patients", response_model=List[ClinicalPatientResponse])
 @router.get("/cds/patients", response_model=List[ClinicalPatientResponse])
+@async_thread_route
 def get_patients(
     search: Optional[str] = Query(None, description="Search by patient name or MRN"),
     specialty: Optional[str] = Query(None, description="Filter by specialty ID"),
@@ -145,6 +155,7 @@ def get_patients(
 
 @router.post("/patients", response_model=ClinicalPatientResponse, status_code=status.HTTP_201_CREATED)
 @router.post("/cds/patients", response_model=ClinicalPatientResponse, status_code=status.HTTP_201_CREATED)
+@async_thread_route
 def create_patient_intake(patient_in: ClinicalPatientCreate):
     """
     Stage 1 & 2 Patient Intake:
@@ -237,6 +248,7 @@ def create_patient_intake(patient_in: ClinicalPatientCreate):
 
 @router.get("/patients/{patient_id}", response_model=ClinicalPatientResponse)
 @router.get("/cds/patients/{patient_id}", response_model=ClinicalPatientResponse)
+@async_thread_route
 def get_patient_detail(patient_id: str):
     """Retrieve complete patient profile, active protocol, and lab summary"""
     conn = get_cds_db()
@@ -265,6 +277,7 @@ def get_patient_detail(patient_id: str):
 
 @router.put("/patients/{patient_id}", response_model=ClinicalPatientResponse)
 @router.put("/cds/patients/{patient_id}", response_model=ClinicalPatientResponse)
+@async_thread_route
 def update_patient_profile(patient_id: str, patient_update: ClinicalPatientUpdate):
     """Update patient demographics, vitals, or clinical presentation"""
     conn = get_cds_db()
@@ -302,6 +315,7 @@ def update_patient_profile(patient_id: str, patient_update: ClinicalPatientUpdat
 # -------------------------------------------------------------
 @router.get("/patients/{patient_id}/medications", response_model=List[ClinicalMedicationResponse])
 @router.get("/cds/patients/{patient_id}/medications", response_model=List[ClinicalMedicationResponse])
+@async_thread_route
 def get_patient_medications(patient_id: str):
     """Retrieve active medication list for Stage 3 Medication Reconciliation"""
     conn = get_cds_db()
@@ -317,6 +331,7 @@ def get_patient_medications(patient_id: str):
 
 @router.post("/patients/{patient_id}/medications", response_model=ClinicalMedicationResponse, status_code=status.HTTP_201_CREATED)
 @router.post("/cds/patients/{patient_id}/medications", response_model=ClinicalMedicationResponse, status_code=status.HTTP_201_CREATED)
+@async_thread_route
 def add_patient_medication(patient_id: str, med_in: ClinicalMedicationCreate):
     """Add a verified prescription, OTC, or herbal supplement to patient's active regimen"""
     conn = get_cds_db()
@@ -356,6 +371,7 @@ def add_patient_medication(patient_id: str, med_in: ClinicalMedicationCreate):
 
 @router.delete("/patients/{patient_id}/medications/{med_id}")
 @router.delete("/cds/patients/{patient_id}/medications/{med_id}")
+@async_thread_route
 def delete_patient_medication(patient_id: str, med_id: int):
     """Remove or discontinue a medication from patient's active profile"""
     conn = get_cds_db()
@@ -372,6 +388,7 @@ def delete_patient_medication(patient_id: str, med_id: int):
 # -------------------------------------------------------------
 @router.get("/patients/{patient_id}/protocol", response_model=ClinicalProtocolResponse)
 @router.get("/cds/patients/{patient_id}/protocol", response_model=ClinicalProtocolResponse)
+@async_thread_route
 def get_patient_protocol(patient_id: str):
     """Retrieve ordered diagnostic test protocol for the patient"""
     conn = get_cds_db()
@@ -391,6 +408,7 @@ def get_patient_protocol(patient_id: str):
 
 @router.put("/patients/{patient_id}/protocol", response_model=ClinicalProtocolResponse)
 @router.put("/cds/patients/{patient_id}/protocol", response_model=ClinicalProtocolResponse)
+@async_thread_route
 def update_patient_protocol(patient_id: str, proto_update: ClinicalProtocolUpdate):
     """
     Stage 4 Protocol Selection:
@@ -430,6 +448,7 @@ def update_patient_protocol(patient_id: str, proto_update: ClinicalProtocolUpdat
 # -------------------------------------------------------------
 @router.get("/patients/{patient_id}/labs", response_model=List[ClinicalLabResultResponse])
 @router.get("/cds/patients/{patient_id}/labs", response_model=List[ClinicalLabResultResponse])
+@async_thread_route
 def get_patient_labs(patient_id: str):
     """Retrieve all entered biomarker and genotype observations for patient"""
     conn = get_cds_db()
@@ -443,6 +462,7 @@ def get_patient_labs(patient_id: str):
 
 @router.post("/patients/{patient_id}/labs", response_model=List[ClinicalLabResultResponse])
 @router.post("/cds/patients/{patient_id}/labs", response_model=List[ClinicalLabResultResponse])
+@async_thread_route
 def batch_save_patient_labs(patient_id: str, batch: ClinicalLabBatchSave):
     """
     Stage 5 Biomarker & Genotype Entry:
@@ -496,6 +516,7 @@ def batch_save_patient_labs(patient_id: str, batch: ClinicalLabBatchSave):
 # -------------------------------------------------------------
 @router.post("/patients/{patient_id}/evaluate-cds", response_model=ClinicalCDSEvaluationResponse)
 @router.post("/cds/patients/{patient_id}/evaluate-cds", response_model=ClinicalCDSEvaluationResponse)
+@async_thread_route
 def run_cds_evaluation(patient_id: str):
     """
     Executes Clinical Decision Support algorithm:
@@ -588,6 +609,7 @@ def run_cds_evaluation(patient_id: str):
 
 @router.get("/patients/{patient_id}/evaluations", response_model=List[ClinicalCDSEvaluationResponse])
 @router.get("/cds/patients/{patient_id}/evaluations", response_model=List[ClinicalCDSEvaluationResponse])
+@async_thread_route
 def get_evaluations_history(patient_id: str):
     """Fetch past CDS evaluations for this patient"""
     conn = get_cds_db()
@@ -614,6 +636,7 @@ def get_evaluations_history(patient_id: str):
 # -------------------------------------------------------------
 @router.post("/patients/{patient_id}/decision", response_model=ClinicalCDSEvaluationResponse)
 @router.post("/cds/patients/{patient_id}/decision", response_model=ClinicalCDSEvaluationResponse)
+@async_thread_route
 def record_physician_decision(patient_id: str, decision_in: ClinicalDecisionUpdate):
     """
     Record prescriber clinical sign-off, prescription, or decision override
@@ -674,6 +697,7 @@ def record_physician_decision(patient_id: str, decision_in: ClinicalDecisionUpda
 # -------------------------------------------------------------
 @router.get("/patients/{patient_id}/consult-report")
 @router.get("/cds/patients/{patient_id}/consult-report")
+@async_thread_route
 def generate_ehr_consult_note(patient_id: str):
     """Generate comprehensive EHR consultation note from database records"""
     conn = get_cds_db()
@@ -805,6 +829,7 @@ GOVERNANCE: CPIC / DPWG / FDA PHARMACOGENOMICS DIRECTORY COMPLIANT
 
 @router.post("/patients/{patient_id}/consult-report", response_model=ClinicalConsultReportResponse)
 @router.post("/cds/patients/{patient_id}/consult-report", response_model=ClinicalConsultReportResponse)
+@async_thread_route
 def save_consult_report(patient_id: str, report_in: ClinicalConsultReportCreate):
     """Save an electronic EHR consult report document to PostgreSQL"""
     conn = get_cds_db()
@@ -836,6 +861,7 @@ def save_consult_report(patient_id: str, report_in: ClinicalConsultReportCreate)
 # -------------------------------------------------------------
 @router.get("/patients/{patient_id}/wallet-card")
 @router.get("/cds/patients/{patient_id}/wallet-card")
+@async_thread_route
 def get_patient_wallet_card(patient_id: str):
     """
     Generates minimal, privacy-preserving PGx Wallet Card data with QR payload
@@ -891,6 +917,7 @@ def get_patient_wallet_card(patient_id: str):
 
 @router.get("/patients/{patient_id}/fhir-report")
 @router.get("/cds/patients/{patient_id}/fhir-report")
+@async_thread_route
 def get_fhir_genomics_report(patient_id: str):
     """
     HL7 FHIR Genomics Reporting Implementation Guide (STU3) Export:
@@ -1032,6 +1059,7 @@ def get_fhir_genomics_report(patient_id: str):
 # 9. CDS HOOKS INTEROPERABILITY (medication-prescribe)
 # -------------------------------------------------------------
 @router.get("/cds-hooks/discovery")
+@async_thread_route
 def cds_hooks_discovery():
     """CDS Hooks discovery endpoint exposing available precision safety services"""
     return {
@@ -1051,6 +1079,7 @@ def cds_hooks_discovery():
 
 
 @router.post("/cds-hooks/medication-prescribe", response_model=CDSHooksResponse)
+@async_thread_route
 def cds_hooks_medication_prescribe(payload: Dict[str, Any]):
     """
     CDS Hooks endpoint for 'medication-prescribe':
@@ -1108,12 +1137,9 @@ def cds_hooks_medication_prescribe(payload: Dict[str, Any]):
 # -------------------------------------------------------------
 # 10. AUDIT LOG & COMPLIANCE (Stage 10)
 # -------------------------------------------------------------
-@router.get("/audit-logs", response_model=List[ClinicalAuditLogResponse])
-@router.get("/cds/audit-logs", response_model=List[ClinicalAuditLogResponse])
-def get_audit_logs(
+def _get_audit_logs_sync(
     patient_id: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=500),
-    _: dict = Depends(require_admin),
 ):
     """Retrieve 21 CFR Part 11 system audit logs for medical record and regulatory compliance"""
     conn = get_cds_db()
@@ -1132,3 +1158,13 @@ def get_audit_logs(
     results = [ClinicalAuditLogResponse(**dict(r)) for r in rows]
     conn.close()
     return results
+
+
+@router.get("/audit-logs", response_model=List[ClinicalAuditLogResponse])
+@router.get("/cds/audit-logs", response_model=List[ClinicalAuditLogResponse])
+async def get_audit_logs(
+    patient_id: Optional[str] = Query(None),
+    limit: int = Query(50, ge=1, le=500),
+    _: dict = Depends(require_admin),
+):
+    return await asyncio.to_thread(_get_audit_logs_sync, patient_id, limit)

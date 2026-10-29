@@ -17,6 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.config import get_settings
 from app.security import create_access_token, hash_password, require_admin, require_user, verify_password
 from app.schemas import (
     LoginRequest,
@@ -79,8 +80,7 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
             detail="An account with this email address already exists. Please log in.",
         )
 
-    # Standard users default strictly to only seeing "gene_to_drug"
-    default_modules = ["gene_to_drug"]
+    default_modules = ["prescription", "gene_to_drug"]
     default_modules_json = json.dumps(default_modules)
 
     insert_res = await session.execute(
@@ -105,9 +105,12 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
     await session.commit()
 
     user_dict = dict(user_row)
+    access_token = create_access_token(user_id=user_dict["id"], role="user")
     return {
         "success": True,
         "message": "User registered successfully with standard clinical access.",
+        "access_token": access_token,
+        "token_type": "bearer",
         "user": {
             "id": user_dict["id"],
             "name": user_dict["name"],
@@ -418,12 +421,21 @@ async def admin_health(session: AsyncSession = Depends(get_db)):
     result = await session.execute(text(
         """
         SELECT
-          (SELECT COUNT(*) FROM users) AS users,
+          (SELECT COUNT(*) FROM users) AS total_users,
+          (SELECT COUNT(*) FROM users WHERE analysis_count >= analysis_limit) AS quota_saturated_users,
           (SELECT COUNT(*) FROM users WHERE is_active = TRUE) AS active_users,
-          (SELECT COUNT(*) FROM file_uploads) AS uploads
+          (SELECT COUNT(*) FROM file_uploads) AS total_uploads,
+          (SELECT COUNT(*) FROM file_uploads WHERE status = 'failed') AS failed_uploads
         """
     ))
-    return {"success": True, "database": True, "metrics": dict(result.mappings().first())}
+    metrics = dict(result.mappings().first())
+    settings = get_settings()
+    return {
+        "success": True,
+        "gemini_configured": bool(settings.GEMINI_API_KEY),
+        "db_ok": True,
+        **metrics,
+    }
 
 
 # ---------------------------------------------------------------------------
