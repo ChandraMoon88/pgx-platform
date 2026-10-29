@@ -22,7 +22,7 @@ import {
   ArrowRight,
   UserCheck
 } from "lucide-react";
-import BASE_URL from "../api";
+import { apiFetch } from "../api";
 import { useAuth } from "../context/AuthContext";
 import "./UserAccessManagement.css";
 
@@ -119,7 +119,7 @@ export const ALL_PLATFORM_MODULES = [
 ];
 
 export default function UserAccessManagement() {
-  const { user: currentAdmin, isAdmin, updateUserPermissions } = useAuth();
+  const { user: currentAdmin, isAdmin, token, updateUserPermissions } = useAuth();
   const navigate = useNavigate();
 
   const [users, setUsers] = useState([]);
@@ -136,7 +136,7 @@ export default function UserAccessManagement() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch(`${BASE_URL}/api/admin/users`);
+      const res = await apiFetch("/api/admin/users", {}, token);
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.detail || "Failed to load users list.");
@@ -211,9 +211,9 @@ export default function UserAccessManagement() {
 
   const handleResetQuota = async (userId) => {
     try {
-      const res = await fetch(`${BASE_URL}/api/admin/users/${userId}/reset-quota`, {
+      const res = await apiFetch(`/api/admin/users/${userId}/reset-quota`, {
         method: "POST",
-      });
+      }, token);
       if (res.ok) {
         setUsers((prev) =>
           prev.map((u) => (u.id === userId ? { ...u, analysis_count: 0 } : u))

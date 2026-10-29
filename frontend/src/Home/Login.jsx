@@ -42,7 +42,7 @@ export default function Login() {
       if (redirectUrl) {
         navigate(redirectUrl, { replace: true });
       } else if (loggedUser.role === "admin") {
-        navigate("/admin/users", { replace: true });
+        navigate("/admin", { replace: true });
       } else {
         navigate("/pgx-report", { replace: true });
       }

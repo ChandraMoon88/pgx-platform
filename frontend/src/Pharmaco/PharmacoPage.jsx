@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState, useMemo } from "react"
 import { UploadCloud, Loader2, AlertTriangle, RotateCcw, Dna, User, ChevronLeft } from "lucide-react";
 
 import "./Pharmaco.css";
-import BASE_URL from "../api";
+import BASE_URL, { apiFetch } from "../api";
 import { usePatient } from "../context/PatientContext";
 import { useAuth } from "../context/AuthContext";
 import ReportDashboard from "./components/ReportDashboard";
@@ -16,7 +16,7 @@ function isAcceptedFile(file) {
 
 function PharmacoPage() {
   const { patientInfo, setPatientInfo } = usePatient();
-  const { user, registration, updateAnalysisCount, refreshQuota } = useAuth();
+  const { user, token, registration, updateAnalysisCount, refreshQuota } = useAuth();
   const [status, setStatus] = useState("idle"); // idle | dragging | loading | error | ready
   const [errorMessage, setErrorMessage] = useState("");
   const [fileName, setFileName] = useState("");
@@ -37,7 +37,7 @@ function PharmacoPage() {
 
   const analysisCount = user?.analysis_count || 0;
   const isAdmin = user?.role === "admin";
-  const REPORT_LIMIT = 5;
+  const REPORT_LIMIT = user?.analysis_limit || 5;
   const isQuotaExceeded = !isAdmin && analysisCount >= REPORT_LIMIT;
 
   useEffect(() => {
@@ -156,6 +156,7 @@ function PharmacoPage() {
 
       const response = await fetch(`${BASE_URL}/api/pgx/analyze`, {
         method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,
       });
 
@@ -232,7 +233,7 @@ function PharmacoPage() {
       setPatientsLoading(true);
       setPatientsError("");
       try {
-        const response = await fetch(`${BASE_URL}/api/auth/patient-list?user_id=${user?.id}`);
+        const response = await apiFetch(`/api/auth/patient-list?user_id=${user?.id}`, {}, token);
         const data = await response.json();
         if (!response.ok) throw new Error(data.detail || "Unable to load your patient profiles.");
         const remotePatients = Array.isArray(data.patients) ? data.patients : [];
@@ -313,7 +314,7 @@ function PharmacoPage() {
     setPatientInfo(effectivePatient);
     savePatientProfile(effectivePatient);
     try {
-      await fetch(`${BASE_URL}/api/auth/register-patient`, {
+      await apiFetch("/api/auth/register-patient", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -330,7 +331,7 @@ function PharmacoPage() {
           sugar_levels: effectivePatient.sugar_levels,
           temperature: effectivePatient.temperature,
         }),
-      });
+      }, token);
     } catch {
       // Local account-scoped storage still keeps the profile available.
     }

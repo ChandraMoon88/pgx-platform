@@ -19,6 +19,9 @@ import RequireAuth from "./Registration/RequireAuth";
 import ClinicalCDSPage from "./ClinicalCDS/ClinicalCDSPage";
 import PgxMonographsPage from "./Pharmaco/PgxMonographsPage";
 import UserAccessManagement from "./Admin/UserAccessManagement";
+import AdminOverview from "./Admin/AdminOverview";
+import UploadHistory from "./Admin/UploadHistory";
+import AuditLog from "./Admin/AuditLog";
 
 import { useAuth } from "./context/AuthContext";
 
@@ -77,7 +80,10 @@ function App() {
                 <Route path="/results" element={<RequireAuth moduleKey="prescription"><DrugResultsPage /></RequireAuth>} />
 
                 {/* Administration: Unlocked exclusively for role === 'admin' */}
+                <Route path="/admin" element={<RequireAuth adminOnly><AdminOverview /></RequireAuth>} />
                 <Route path="/admin/users" element={<RequireAuth adminOnly><UserAccessManagement /></RequireAuth>} />
+                <Route path="/admin/uploads" element={<RequireAuth adminOnly><UploadHistory /></RequireAuth>} />
+                <Route path="/admin/audit" element={<RequireAuth adminOnly><AuditLog /></RequireAuth>} />
 
                 {Object.entries(LEGACY_REDIRECTS).map(([from, to]) => (
                   <Route key={from} path={from} element={<Navigate to={to} replace />} />

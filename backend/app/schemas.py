@@ -389,13 +389,13 @@ class PgxAnalysisResponse(BaseModel):
 class LoginRequest(BaseModel):
     user_type: Optional[str] = Field(default="patient")  # "patient" | "hospital"
     email: str = Field(..., min_length=3, max_length=255)
-    password: str = Field(..., min_length=1)
+    password: str = Field(..., min_length=1, max_length=72)
 
 
 class SignupRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     email: str = Field(..., min_length=3, max_length=255)
-    password: str = Field(..., min_length=4)
+    password: str = Field(..., min_length=4, max_length=72)
     mobile: Optional[str] = Field(default="")
     address: Optional[str] = Field(default="")
     user_type: Optional[str] = Field(default="patient")
@@ -403,6 +403,26 @@ class SignupRequest(BaseModel):
 
 class UserPermissionUpdate(BaseModel):
     allowed_modules: list[str] = Field(...)
+
+
+class UserQuotaUpdate(BaseModel):
+    analysis_limit: int = Field(..., ge=0, le=10000)
+
+
+class UserRoleUpdate(BaseModel):
+    role: str = Field(..., pattern="^(user|admin)$")
+
+
+class UserStatusUpdate(BaseModel):
+    is_active: bool
+
+
+class UserCreateRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=255)
+    email: str = Field(..., min_length=3, max_length=255)
+    password: str = Field(..., min_length=4, max_length=72)
+    role: str = Field(default="user", pattern="^(user|admin)$")
+    analysis_limit: int = Field(default=5, ge=0, le=10000)
 
 
 class PatientRegistrationRequest(BaseModel):
@@ -682,6 +702,4 @@ class CDSHooksCard(BaseModel):
 
 class CDSHooksResponse(BaseModel):
     cards: list[CDSHooksCard] = Field(default_factory=list)
-
-
 

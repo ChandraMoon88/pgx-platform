@@ -30,6 +30,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.security import require_admin
 from app.schemas import (
     UploadConfirmRequest,
     UploadConfirmResponse,
@@ -278,7 +279,7 @@ async def get_upload_status(upload_id: str, session: AsyncSession = Depends(get_
     return _row_to_status(dict(row))
 
 
-@router.get("/history", response_model=list[UploadStatusResponse])
+@router.get("/history", response_model=list[UploadStatusResponse], dependencies=[Depends(require_admin)])
 async def upload_history(
     limit: int = 20,
     session: AsyncSession = Depends(get_db),

@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GOOGLE_API_KEY: str = ""
 
+    # --- Authentication ---
+    SECRET_KEY: str = "change_this_to_a_random_secret_in_production"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+
     # --- Redis (caching + rate limiting) ---
     # Set to empty string "" to disable Redis entirely (falls back to no-cache mode)
     REDIS_URL: str = "redis://redis:6379/0"

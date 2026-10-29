@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { usePatient } from "../context/PatientContext";
 import { useAuth } from "../context/AuthContext";
-import BASE_URL from "../api";
+import BASE_URL, { authHeaders } from "../api";
 import {
   CLINICAL_SPECIALIZATIONS,
   SAMPLE_PGX_DEMO_CASES,
@@ -25,7 +25,7 @@ import "./PatientRegistration.css";
 export default function PatientRegistration() {
   const navigate = useNavigate();
   const { setPatientInfo } = usePatient();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
 
   // Form state matching frame_10s.png walkthrough
   const [patientId, setPatientId] = useState("TECTUM-DEMO-001");
@@ -107,7 +107,7 @@ export default function PatientRegistration() {
     try {
       await fetch(`${BASE_URL}/api/auth/register-patient`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders(token, { "Content-Type": "application/json" }),
         body: JSON.stringify({
           user_id: user?.id,
           registration_type: "patient",

@@ -156,6 +156,7 @@ requires secrets instead of using defaults, and exposes only the frontend.
 cp .env.production.example .env
 # Replace every placeholder. URL-encode special characters in database passwords.
 docker compose config --quiet
+docker compose run --rm backend alembic upgrade head
 docker compose up -d --build
 docker compose ps
 curl -fsS http://localhost/api/health
@@ -169,6 +170,7 @@ volume before upgrades:
 ```bash
 docker compose exec -T db pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB" > backup.sql
 docker compose pull
+docker compose run --rm backend alembic upgrade head
 docker compose up -d --build
 ```
 

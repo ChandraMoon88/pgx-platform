@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import BASE_URL from "../api";
+import BASE_URL, { authHeaders } from "../api";
 
 const AuthContext = createContext(null);
 
 const AUTH_KEY = "pharmasafe:auth:v3";
 const REG_KEY = "pharmasafe:registration:v3";
+const TOKEN_KEY = "pharmasafe:access-token:v1";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
@@ -15,6 +16,7 @@ export function AuthProvider({ children }) {
       return null;
     }
   });
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || "");
 
   const [registration, setRegistration] = useState(() => {
     try {
@@ -46,11 +48,16 @@ export function AuthProvider({ children }) {
     }
   }, [registration]);
 
+  useEffect(() => {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  }, [token]);
+
   // Signup with full contact details: name, email, password, mobile, address
   const signup = async ({ name, email, password, mobile = "", address = "", userType = "patient" }) => {
     const res = await fetch(`${BASE_URL}/api/auth/signup`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(token, { "Content-Type": "application/json" }),
       body: JSON.stringify({
         name: name.trim(),
         email: email.trim().toLowerCase(),
@@ -73,6 +80,8 @@ export function AuthProvider({ children }) {
       allowed_modules: data.user.allowed_modules || ["gene_to_drug"],
     };
 
+    const nextToken = data.access_token || data.token || "";
+    setToken(nextToken);
     setUser(newUser);
     return newUser;
   };
@@ -100,6 +109,8 @@ export function AuthProvider({ children }) {
       allowed_modules: data.user.allowed_modules || ["gene_to_drug"],
     };
 
+    const nextToken = data.access_token || data.token || "";
+    setToken(nextToken);
     setUser(loggedUser);
     setRegistration(data.registration || null);
     return loggedUser;
@@ -127,7 +138,7 @@ export function AuthProvider({ children }) {
   const updateUserPermissions = async (userId, allowedModules) => {
     const res = await fetch(`${BASE_URL}/api/admin/users/${userId}/permissions`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(token, { "Content-Type": "application/json" }),
       body: JSON.stringify({ allowed_modules: allowedModules }),
     });
 
@@ -158,9 +169,11 @@ export function AuthProvider({ children }) {
 
   const logout = () => {
     setUser(null);
+    setToken("");
     setRegistration(null);
     localStorage.removeItem(AUTH_KEY);
     localStorage.removeItem(REG_KEY);
+    localStorage.removeItem(TOKEN_KEY);
   };
 
   const updateAnalysisCount = (count) => {
@@ -170,7 +183,9 @@ export function AuthProvider({ children }) {
   const refreshQuota = useCallback(async () => {
     if (!user?.id) return;
     try {
-      const res = await fetch(`${BASE_URL}/api/auth/quota?user_id=${user.id}`);
+      const res = await fetch(`${BASE_URL}/api/auth/quota?user_id=${user.id}`, {
+        headers: authHeaders(token),
+      });
       if (res.ok) {
         const data = await res.json();
         setUser((prev) => (prev ? { ...prev, analysis_count: data.analysis_count } : prev));
@@ -178,7 +193,7 @@ export function AuthProvider({ children }) {
     } catch {
       // best-effort
     }
-  }, [user?.id]);
+  }, [user?.id, token]);
 
   const isAuthenticated = Boolean(user);
   const isAdmin = user?.role === "admin";
@@ -187,6 +202,8 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{
         user,
+        token,
+        authHeaders: (headers = {}) => authHeaders(token, headers),
         registration,
         isAuthenticated,
         isAdmin,

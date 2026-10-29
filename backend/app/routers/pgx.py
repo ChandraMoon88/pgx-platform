@@ -31,6 +31,7 @@ from app.services.pgx_parser_service import GenomeFileParseError, parse_genome_f
 from app.services.pgx_reference_data import (
     EVIDENCE_LEVELS, GENE_META, RECOMMENDATION_TYPES, SNP_PANEL,
 )
+from app.security import require_user
 
 logger = logging.getLogger(__name__)
 
@@ -90,25 +91,33 @@ async def analyze_genome_file(
     current_medications: str = Form(""),
     patient_age: str = Form(""),
     user_id: Optional[int] = Form(None),
+    claims: dict = Depends(require_user),
     session: AsyncSession = Depends(get_db),
 ):
     # ── Report quota enforcement (maximum five reports per non-admin user). ──
     user_row = None
     user_analysis_count = 0
+    token_user_id = int(claims["sub"])
+    if user_id is not None and user_id != token_user_id and claims.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="You may only create reports for your own account.")
+    user_id = token_user_id if user_id is None else user_id
     if user_id is not None:
         user_res = await session.execute(
-            text("SELECT id, role, analysis_count FROM users WHERE id = :uid LIMIT 1"),
+            text("SELECT id, role, analysis_count, analysis_limit, is_active FROM users WHERE id = :uid LIMIT 1"),
             {"uid": user_id},
         )
         user_row = user_res.mappings().first()
         if user_row:
+            if user_row.get("is_active") is False:
+                raise HTTPException(status_code=403, detail="This account is deactivated.")
             current_count = user_row.get("analysis_count") or 0
             user_role = user_row.get("role") or "user"
+            analysis_limit = user_row.get("analysis_limit") or REPORT_LIMIT
             user_analysis_count = current_count
-            if user_role != "admin" and current_count >= REPORT_LIMIT:
+            if user_role != "admin" and current_count >= analysis_limit:
                 raise HTTPException(
                     status_code=429,
-                    detail=f"Report limit reached: You have completed {REPORT_LIMIT} of {REPORT_LIMIT} allowed pharmacogenomic reports. Please contact your administrator to reset or upgrade your quota.",
+                    detail=f"Report limit reached: You have completed {current_count} of {analysis_limit} allowed pharmacogenomic reports. Please contact your administrator to reset or upgrade your quota.",
                 )
 
     filename = file.filename or ""
@@ -199,7 +208,7 @@ async def analyze_genome_file(
             for r in analysis.full_recommendation_table
         ],
         analysis_count=user_analysis_count,
-        analysis_limit=REPORT_LIMIT,
+        analysis_limit=(user_row.get("analysis_limit") or REPORT_LIMIT) if user_row else REPORT_LIMIT,
     )
 
 

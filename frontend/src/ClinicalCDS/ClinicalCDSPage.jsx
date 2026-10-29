@@ -22,6 +22,8 @@ import {
   Stethoscope
 } from "lucide-react";
 import BASE_URL from "../api";
+import { authHeaders } from "../api";
+import { useAuth } from "../context/AuthContext";
 import "./ClinicalCDS.css";
 
 // Clinical Workflow Stepper definitions
@@ -39,6 +41,7 @@ const STAGES = [
 export default function ClinicalCDSPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { token } = useAuth();
 
   // State
   const [patients, setPatients] = useState([]);
@@ -177,7 +180,9 @@ export default function ClinicalCDSPage() {
       }
 
       // 5. Get Audit Logs
-      const auditRes = await fetch(`${BASE_URL}/api/cds/audit-logs?patient_id=${patientId}`);
+      const auditRes = await fetch(`${BASE_URL}/api/cds/audit-logs?patient_id=${patientId}`, {
+        headers: authHeaders(token),
+      });
       if (auditRes.ok) {
         const logs = await auditRes.json();
         setAuditLogs(logs);

@@ -29,8 +29,14 @@ from app.schemas import HealthResponse
 
 settings = get_settings()
 
-if settings.ENVIRONMENT == "production" and not settings.gemini_key:
-    raise RuntimeError("GEMINI_API_KEY or GOOGLE_API_KEY must be configured in production.")
+if settings.ENVIRONMENT == "production":
+    if not settings.gemini_key:
+        raise RuntimeError("GEMINI_API_KEY or GOOGLE_API_KEY must be configured in production.")
+    if not settings.SECRET_KEY or settings.SECRET_KEY in {
+        "change-this-development-secret",
+        "change_this_to_a_random_secret_in_production",
+    }:
+        raise RuntimeError("A unique SECRET_KEY must be configured in production.")
 
 logging.basicConfig(
     level=logging.INFO if settings.ENVIRONMENT == "production" else logging.DEBUG,

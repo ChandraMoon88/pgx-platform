@@ -14,7 +14,7 @@ import hashlib
 import datetime
 from typing import List, Optional, Any, Dict
 
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from app.config import get_settings
 from app.db.cds_db import get_cds_db
@@ -29,6 +29,7 @@ from app.schemas import (
     CDSHooksResponse, CDSHooksCard, CDSHooksSuggestion
 )
 from app.services.cds_engine_service import evaluate_patient_cds
+from app.security import require_admin
 
 router = APIRouter(prefix="/api", tags=["clinical-cds"])
 settings = get_settings()
@@ -1105,12 +1106,26 @@ def cds_hooks_medication_prescribe(payload: Dict[str, Any]):
 # -------------------------------------------------------------
 @router.get("/audit-logs", response_model=List[ClinicalAuditLogResponse])
 @router.get("/cds/audit-logs", response_model=List[ClinicalAuditLogResponse])
-def get_audit_logs(limit: int = 50):
+def get_audit_logs(
+    patient_id: Optional[str] = Query(None),
+    limit: int = Query(50, ge=1, le=500),
+    _: dict = Depends(require_admin),
+):
     """Retrieve 21 CFR Part 11 system audit logs for medical record and regulatory compliance"""
     conn = get_cds_db()
     cur = conn.cursor()
 
-    rows = cur.execute("SELECT * FROM clinical_audit_logs ORDER BY timestamp DESC LIMIT ?", (limit,)).fetchall()
+    if patient_id:
+        rows = cur.execute(
+            "SELECT * FROM clinical_audit_logs WHERE patient_id = ? ORDER BY timestamp DESC LIMIT ?",
+            (patient_id, limit),
+        ).fetchall()
+    else:
+        rows = cur.execute(
+            "SELECT * FROM clinical_audit_logs ORDER BY timestamp DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
     results = [ClinicalAuditLogResponse(**dict(r)) for r in rows]
     conn.close()
     return results
+from app.security import require_admin

@@ -200,6 +200,20 @@ export default function Layout() {
               badge: "Admin",
               moduleKey: "admin",
             },
+            {
+              path: "/admin/uploads",
+              label: "Upload History",
+              icon: Database,
+              badge: "Admin",
+              moduleKey: "admin",
+            },
+            {
+              path: "/admin/audit",
+              label: "Clinical Audit Trail",
+              icon: History,
+              badge: "Admin",
+              moduleKey: "admin",
+            },
           ],
         },
       ]
@@ -213,6 +227,9 @@ export default function Layout() {
     const q = location.search;
 
     if (p === "/admin/users") return "User Role & Module Access Rights";
+    if (p === "/admin") return "Administration Console";
+    if (p === "/admin/uploads") return "Upload History";
+    if (p === "/admin/audit") return "Clinical Audit Trail";
     if (p === "/clinical-cds") {
       if (q.includes("stage=census")) return "Patient Caseload Census";
       if (q.includes("stage=intake")) return "Patient Intake & Consent";

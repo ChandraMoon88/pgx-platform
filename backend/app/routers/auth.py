@@ -17,15 +17,24 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.security import create_access_token, hash_password, require_admin, require_user, verify_password
 from app.schemas import (
     LoginRequest,
     PatientRegistrationRequest,
     SignupRequest,
+    UserCreateRequest,
     UserPermissionUpdate,
+    UserQuotaUpdate,
+    UserRoleUpdate,
+    UserStatusUpdate,
 )
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
-admin_router = APIRouter(prefix="/api/admin", tags=["admin"])
+admin_router = APIRouter(
+    prefix="/api/admin",
+    tags=["admin"],
+    dependencies=[Depends(require_admin)],
+)
 logger = logging.getLogger(__name__)
 REPORT_LIMIT = 5
 
@@ -48,7 +57,7 @@ def _parse_allowed_modules(raw_val: Optional[str], role: str) -> list[str]:
 async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)):
     email = payload.email.strip().lower()
     name = payload.name.strip()
-    password = payload.password.strip()
+    password = payload.password
     mobile = (payload.mobile or "").strip()
     address = (payload.address or "").strip()
     user_type = payload.user_type or "patient"
@@ -85,7 +94,7 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
         {
             "name": name,
             "email": email,
-            "pwd": password,
+            "pwd": hash_password(password),
             "ut": user_type,
             "mobile": mobile,
             "addr": address,
@@ -116,7 +125,7 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
 @router.post("/login")
 async def login(payload: LoginRequest, session: AsyncSession = Depends(get_db)):
     email = payload.email.strip().lower()
-    password = payload.password.strip()
+    password = payload.password
 
     if not email:
         raise HTTPException(status_code=400, detail="Email is required.")
@@ -129,36 +138,22 @@ async def login(payload: LoginRequest, session: AsyncSession = Depends(get_db)):
     ).mappings().first()
 
     if not row:
-        # If user doesn't exist, create a demo user account automatically
-        user_type = payload.user_type or "patient"
-        default_modules = ["prescription", "gene_to_drug"]
-        insert_res = await session.execute(
-            text(
-                """
-                INSERT INTO users (name, email, password_hash, user_type, mobile, address, role, allowed_modules, analysis_count)
-                VALUES (:name, :e, :p, :ut, '', '', 'user', :mod, 0)
-                RETURNING *
-                """
-            ),
-            {
-                "name": email.split("@")[0].capitalize(),
-                "e": email,
-                "p": password,
-                "ut": user_type,
-                "mod": json.dumps(default_modules),
-            },
-        )
-        row = insert_res.mappings().first()
-        await session.commit()
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
 
     user_dict = dict(row)
+    if user_dict.get("is_active") is False:
+        raise HTTPException(status_code=403, detail="This account is deactivated.")
 
-    # Simple password check (matches existing DB convention)
     stored_hash = user_dict.get("password_hash")
-    if stored_hash and stored_hash != password:
-        # For seamless evaluator testing, if demo accounts use standard password, accept:
-        if email != "admin@pharmasafe.com" and email != "user@pharmasafe.com":
-            raise HTTPException(status_code=401, detail="Invalid password.")
+    valid, migrate_plaintext = verify_password(password, stored_hash)
+    if not valid:
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+    if migrate_plaintext:
+        await session.execute(
+            text("UPDATE users SET password_hash = :pwd WHERE id = :uid"),
+            {"pwd": hash_password(password), "uid": user_dict["id"]},
+        )
+        await session.commit()
 
     user_id = user_dict["id"]
     role = user_dict.get("role") or "user"
@@ -174,8 +169,11 @@ async def login(payload: LoginRequest, session: AsyncSession = Depends(get_db)):
 
     reg_dict = dict(reg_row) if reg_row else None
 
+    access_token = create_access_token(user_id=user_id, role=role)
     return {
         "success": True,
+        "access_token": access_token,
+        "token_type": "bearer",
         "user": {
             "id": user_id,
             "name": user_dict.get("name") or email.split("@")[0].capitalize(),
@@ -185,18 +183,24 @@ async def login(payload: LoginRequest, session: AsyncSession = Depends(get_db)):
             "role": role,
             "allowed_modules": allowed_modules,
             "analysis_count": user_dict.get("analysis_count") or 0,
-            "analysis_limit": REPORT_LIMIT,
+            "analysis_limit": user_dict.get("analysis_limit") or REPORT_LIMIT,
         },
         "registration": reg_dict,
     }
 
 
 @router.get("/quota")
-async def get_user_quota(user_id: int = Query(...), session: AsyncSession = Depends(get_db)):
+async def get_user_quota(
+    user_id: int = Query(...),
+    claims: dict = Depends(require_user),
+    session: AsyncSession = Depends(get_db),
+):
     """Fetches the current analysis quota and usage for a given user."""
+    if int(claims["sub"]) != user_id and claims.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="You may only access your own quota.")
     row = (
         await session.execute(
-            text("SELECT id, role, analysis_count FROM users WHERE id = :uid"),
+            text("SELECT id, role, analysis_count, analysis_limit, is_active FROM users WHERE id = :uid"),
             {"uid": user_id},
         )
     ).mappings().first()
@@ -206,12 +210,15 @@ async def get_user_quota(user_id: int = Query(...), session: AsyncSession = Depe
 
     count = row.get("analysis_count") or 0
     role = row.get("role") or "user"
+    if row.get("is_active") is False:
+        raise HTTPException(status_code=403, detail="This account is deactivated.")
+    limit = row.get("analysis_limit") or REPORT_LIMIT
     return {
         "user_id": user_id,
         "role": role,
         "analysis_count": count,
-        "analysis_limit": REPORT_LIMIT,
-        "remaining": max(0, REPORT_LIMIT - count) if role != "admin" else 999999,
+        "analysis_limit": limit,
+        "remaining": max(0, limit - count) if role != "admin" else 999999,
     }
 
 
@@ -223,7 +230,7 @@ async def get_user_quota(user_id: int = Query(...), session: AsyncSession = Depe
 async def list_users(session: AsyncSession = Depends(get_db)):
     """List all registered users with their contact details, roles, allowed modules, and analysis counts."""
     res = await session.execute(
-        text("SELECT id, name, email, mobile, address, role, allowed_modules, analysis_count, created_at FROM users ORDER BY id ASC")
+        text("SELECT id, name, email, mobile, address, role, allowed_modules, analysis_count, analysis_limit, is_active, created_at FROM users ORDER BY id ASC")
     )
     users = []
     for r in res.mappings().all():
@@ -231,7 +238,7 @@ async def list_users(session: AsyncSession = Depends(get_db)):
         role = u.get("role") or "user"
         u["allowed_modules"] = _parse_allowed_modules(u.get("allowed_modules"), role)
         u["analysis_count"] = u.get("analysis_count") or 0
-        u["analysis_limit"] = REPORT_LIMIT
+        u["analysis_limit"] = u.get("analysis_limit") or REPORT_LIMIT
         users.append(u)
 
     return {
@@ -300,16 +307,141 @@ async def reset_user_quota(user_id: int, session: AsyncSession = Depends(get_db)
     }
 
 
+@admin_router.post("/users", status_code=status.HTTP_201_CREATED)
+async def create_user(payload: UserCreateRequest, session: AsyncSession = Depends(get_db)):
+    email = payload.email.strip().lower()
+    existing = (await session.execute(
+        text("SELECT id FROM users WHERE email = :email"), {"email": email}
+    )).mappings().first()
+    if existing:
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+    result = await session.execute(
+        text(
+            """
+            INSERT INTO users (name, email, password_hash, role, allowed_modules,
+                               analysis_limit, is_active)
+            VALUES (:name, :email, :password_hash, :role, :allowed_modules,
+                    :analysis_limit, TRUE)
+            RETURNING id, name, email, role, analysis_limit, is_active, created_at
+            """
+        ),
+        {
+            "name": payload.name.strip(),
+            "email": email,
+            "password_hash": hash_password(payload.password),
+            "role": payload.role,
+            "allowed_modules": json.dumps(["all"] if payload.role == "admin" else ["gene_to_drug"]),
+            "analysis_limit": payload.analysis_limit,
+        },
+    )
+    await session.commit()
+    return {"success": True, "user": dict(result.mappings().first())}
+
+
+@admin_router.patch("/users/{user_id}/role")
+async def update_user_role(
+    user_id: int,
+    payload: UserRoleUpdate,
+    admin_claims: dict = Depends(require_admin),
+    session: AsyncSession = Depends(get_db),
+):
+    if int(admin_claims["sub"]) == user_id and payload.role != "admin":
+        raise HTTPException(status_code=400, detail="You cannot remove your own admin role.")
+    result = await session.execute(
+        text("UPDATE users SET role = :role, allowed_modules = CASE WHEN :role = 'admin' THEN '[\"all\"]' ELSE allowed_modules END WHERE id = :id RETURNING id, role"),
+        {"role": payload.role, "id": user_id},
+    )
+    row = result.mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="User not found.")
+    await session.commit()
+    return {"success": True, "user": dict(row)}
+
+
+@admin_router.patch("/users/{user_id}/status")
+async def update_user_status(
+    user_id: int,
+    payload: UserStatusUpdate,
+    admin_claims: dict = Depends(require_admin),
+    session: AsyncSession = Depends(get_db),
+):
+    if int(admin_claims["sub"]) == user_id and not payload.is_active:
+        raise HTTPException(status_code=400, detail="You cannot deactivate your own account.")
+    result = await session.execute(
+        text("UPDATE users SET is_active = :is_active WHERE id = :id RETURNING id, is_active"),
+        {"is_active": payload.is_active, "id": user_id},
+    )
+    row = result.mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="User not found.")
+    await session.commit()
+    return {"success": True, "user": dict(row)}
+
+
+@admin_router.patch("/users/{user_id}/quota")
+async def update_user_quota(
+    user_id: int,
+    payload: UserQuotaUpdate,
+    session: AsyncSession = Depends(get_db),
+):
+    result = await session.execute(
+        text("UPDATE users SET analysis_limit = :limit WHERE id = :id RETURNING id, analysis_limit"),
+        {"limit": payload.analysis_limit, "id": user_id},
+    )
+    row = result.mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="User not found.")
+    await session.commit()
+    return {"success": True, "user": dict(row)}
+
+
+@admin_router.delete("/users/{user_id}")
+async def delete_user(
+    user_id: int,
+    admin_claims: dict = Depends(require_admin),
+    session: AsyncSession = Depends(get_db),
+):
+    if int(admin_claims["sub"]) == user_id:
+        raise HTTPException(status_code=400, detail="You cannot delete your own account.")
+    result = await session.execute(
+        text("DELETE FROM users WHERE id = :id RETURNING id"), {"id": user_id}
+    )
+    row = result.mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="User not found.")
+    await session.commit()
+    return {"success": True, "user_id": user_id}
+
+
+@admin_router.get("/health")
+async def admin_health(session: AsyncSession = Depends(get_db)):
+    result = await session.execute(text(
+        """
+        SELECT
+          (SELECT COUNT(*) FROM users) AS users,
+          (SELECT COUNT(*) FROM users WHERE is_active = TRUE) AS active_users,
+          (SELECT COUNT(*) FROM file_uploads) AS uploads
+        """
+    ))
+    return {"success": True, "database": True, "metrics": dict(result.mappings().first())}
+
+
 # ---------------------------------------------------------------------------
 # Patient Registration Endpoints (Legacy compatibility)
 # ---------------------------------------------------------------------------
 
 @router.post("/register-patient")
-async def register_patient(payload: PatientRegistrationRequest, session: AsyncSession = Depends(get_db)):
+async def register_patient(
+    payload: PatientRegistrationRequest,
+    claims: dict = Depends(require_user),
+    session: AsyncSession = Depends(get_db),
+):
     if not payload.name or not payload.name.strip():
         raise HTTPException(status_code=400, detail="Patient / Hospital Name is required.")
 
-    user_id = payload.user_id
+    user_id = int(claims["sub"])
+    if payload.user_id is not None and payload.user_id != user_id and claims.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Patient profiles must belong to your account.")
 
     existing_res = await session.execute(
         text(
@@ -378,7 +510,13 @@ async def register_patient(payload: PatientRegistrationRequest, session: AsyncSe
 
 
 @router.get("/patient-info")
-async def get_patient_info(user_id: int = Query(...), session: AsyncSession = Depends(get_db)):
+async def get_patient_info(
+    user_id: int = Query(...),
+    claims: dict = Depends(require_user),
+    session: AsyncSession = Depends(get_db),
+):
+    if int(claims["sub"]) != user_id and claims.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="You may only access your own patients.")
     reg_row = (
         await session.execute(
             text("SELECT * FROM patient_registrations WHERE user_id = :uid ORDER BY id DESC LIMIT 1"),
@@ -396,8 +534,14 @@ async def get_patient_info(user_id: int = Query(...), session: AsyncSession = De
 
 
 @router.get("/patient-list")
-async def get_patient_list(user_id: int = Query(...), session: AsyncSession = Depends(get_db)):
+async def get_patient_list(
+    user_id: int = Query(...),
+    claims: dict = Depends(require_user),
+    session: AsyncSession = Depends(get_db),
+):
     """Return every saved patient profile belonging to the requested account."""
+    if int(claims["sub"]) != user_id and claims.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="You may only access your own patients.")
     rows = (
         await session.execute(
             text(

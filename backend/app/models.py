@@ -163,8 +163,10 @@ class User(Base):
     mobile: Mapped[str | None] = mapped_column(String(50))
     address: Mapped[str | None] = mapped_column(Text)
     role: Mapped[str] = mapped_column(String(50), default="user")
-    allowed_modules: Mapped[str] = mapped_column(Text, default='["prescription", "gene_to_drug"]')
+    allowed_modules: Mapped[str] = mapped_column(Text, default='["gene_to_drug"]')
     analysis_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    analysis_limit: Mapped[int] = mapped_column(Integer, default=5, server_default="5")
+    is_active: Mapped[bool] = mapped_column(default=True, server_default="true")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
