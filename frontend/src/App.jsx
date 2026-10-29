@@ -41,6 +41,7 @@ const LEGACY_REDIRECTS = {
   "/dietary-suggestions": "/workspace?tab=food",
   "/symptoms": "/workspace?tab=symptoms",
   "/drug-info": "/find-drugs",
+  "/pharmaco": "/pgx-report",
 };
 
 function RootRoute() {
@@ -75,7 +76,6 @@ function App() {
                 <Route path="/pgx-monographs" element={<RequireAuth moduleKey="drug_to_gene"><PgxMonographsPage /></RequireAuth>} />
                 <Route path="/clinical-cds" element={<RequireAuth moduleKey="clinical_cds"><ClinicalCDSPage /></RequireAuth>} />
                 <Route path="/pgx-report" element={<RequireAuth moduleKey="gene_to_drug"><PharmacoPage /></RequireAuth>} />
-                <Route path="/pharmaco" element={<RequireAuth moduleKey="gene_to_drug"><PharmacoPage /></RequireAuth>} />
                 <Route path="/find-drugs" element={<RequireAuth moduleKey="prescription"><FindDrugsPage /></RequireAuth>} />
                 <Route path="/results" element={<RequireAuth moduleKey="prescription"><DrugResultsPage /></RequireAuth>} />
 

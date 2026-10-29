@@ -40,9 +40,11 @@ COPY alembic ./alembic
 COPY alembic.ini .
 
 RUN addgroup --system app && adduser --system --ingroup app appuser && \
+    chmod +x /app/scripts/entrypoint.sh && \
     chown -R appuser:app /app
+
 USER appuser
 
 EXPOSE 8000
 
-CMD ["gunicorn", "app.main:app", "-c", "gunicorn.conf.py"]
+ENTRYPOINT ["/app/scripts/entrypoint.sh"]
