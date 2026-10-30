@@ -170,12 +170,8 @@ function buildDemographicsTable(patientInfo, analysis) {
   const heightStr = patientInfo?.height ? `${patientInfo.height} cm` : "120 cm";
   const weightStr = patientInfo?.weight ? `${patientInfo.weight} kg` : "13 kg";
   const dobStr = patientInfo?.dob || "2016-06-14";
-  const bpStr = patientInfo?.blood_pressure || patientInfo?.bloodPressure || "120/80";
-  const sugarStr = patientInfo?.sugar_levels || patientInfo?.sugarLevels || "89";
-  const lipidStr = patientInfo?.lipid_profile || patientInfo?.lipidProfile || "cholestral";
-  const tempStr = patientInfo?.temperature ? `${patientInfo.temperature}` : "97.9";
-  const formatStr = analysis?.format_label?.split(" - ")[0] || "Format 2";
   const snpsStr = `${analysis?.variants_detected || 99}/${analysis?.panel_size || 2501}`;
+  const medsStr = patientInfo?.currentMedications || "None documented";
 
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
@@ -219,17 +215,9 @@ function buildDemographicsTable(patientInfo, analysis) {
       // Row 3
       new TableRow({
         children: [
-          fieldCell("BLOOD PRESSURE", bpStr, 34),
-          fieldCell("SUGAR LEVELS", sugarStr, 33),
-          fieldCell("LIPID PROFILE", lipidStr, 33),
-        ],
-      }),
-      // Row 4
-      new TableRow({
-        children: [
-          fieldCell("TEMPERATURE / GENES ANALYZED", `${tempStr} · 74 Genes Analyzed`, 34),
-          fieldCell("DETECTED FORMAT", formatStr, 33),
+          fieldCell("GENES ANALYZED", "74 Pharmacogenes Analyzed", 34),
           fieldCell("PANEL SNPS FOUND IN FILE", snpsStr, 33),
+          fieldCell("CURRENT MEDICATIONS", medsStr, 33),
         ],
       }),
     ],

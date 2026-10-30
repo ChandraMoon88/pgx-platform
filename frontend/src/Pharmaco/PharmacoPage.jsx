@@ -470,7 +470,7 @@ function PharmacoPage() {
 
           <h1>Upload genomic data</h1>
           <p>
-            Add a 23andMe-style text export or a numeric/allele CSV. The file format is detected automatically,
+            Add a 23andMe-style text export or a numeric/allele CSV.
             then pharmacogenomics-relevant variants are evaluated for medication response and safety.
           </p>
         </div>
@@ -749,7 +749,7 @@ function PharmacoPage() {
             <>
               <Loader2 className="pgx-spin" size={40} />
               <p className="pgx-dropzone-title">Analyzing {fileName}…</p>
-              <p className="pgx-dropzone-sub">Detecting format, matching SNPs, calling diplotypes</p>
+              <p className="pgx-dropzone-sub">Matching SNPs, calling diplotypes, evaluating CPIC guidelines</p>
             </>
           ) : isQuotaExceeded ? (
             <>

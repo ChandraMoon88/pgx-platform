@@ -27,12 +27,8 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
   const heightStr = patientInfo?.height ? `${patientInfo.height} cm` : "120 cm";
   const weightStr = patientInfo?.weight ? `${patientInfo.weight} kg` : "13 kg";
   const dobStr = patientInfo?.dob || "2016-06-14";
-  const bpStr = patientInfo?.blood_pressure || "120/80";
-  const sugarStr = patientInfo?.sugar_levels || "89";
-  const lipidStr = patientInfo?.lipid_profile || "cholestral";
-  const tempStr = patientInfo?.temperature ? `${patientInfo.temperature}` : "97.9";
-  const formatStr = analysis?.format_label?.split(" - ")[0] || "Format 2";
   const snpsStr = `${analysis?.variants_detected || 99}/${analysis?.panel_size || 2501}`;
+  const medsStr = patientInfo?.currentMedications || "None documented";
 
   const fullRows = useMemo(() => analysis?.full_recommendation_table || [], [analysis]);
 
@@ -196,29 +192,16 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
             </div>
 
             <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
-              <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>BLOOD PRESSURE</div>
-              <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{bpStr}</div>
-            </div>
-            <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
-              <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>SUGAR LEVELS</div>
-              <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{sugarStr}</div>
-            </div>
-            <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
-              <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>LIPID PROFILE</div>
-              <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{lipidStr}</div>
-            </div>
-
-            <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
-              <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>TEMPERATURE / GENES ANALYZED</div>
-              <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{tempStr} · 74 Genes</div>
-            </div>
-            <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
-              <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>DETECTED FORMAT</div>
-              <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{formatStr}</div>
+              <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>GENES ANALYZED</div>
+              <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>74 Pharmacogenes Analyzed</div>
             </div>
             <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
               <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>PANEL SNPS FOUND IN FILE</div>
               <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{snpsStr}</div>
+            </div>
+            <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
+              <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>CURRENT MEDICATIONS</div>
+              <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{medsStr}</div>
             </div>
           </div>
         </div>

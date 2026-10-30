@@ -31,12 +31,8 @@ export async function exportReportToPDF(analysis, patientInfo) {
   const heightStr = patientInfo?.height ? `${patientInfo.height} cm` : "120 cm";
   const weightStr = patientInfo?.weight ? `${patientInfo.weight} kg` : "13 kg";
   const dobStr = patientInfo?.dob || "2016-06-14";
-  const bpStr = patientInfo?.blood_pressure || patientInfo?.bloodPressure || "120/80";
-  const sugarStr = patientInfo?.sugar_levels || patientInfo?.sugarLevels || "89";
-  const lipidStr = patientInfo?.lipid_profile || patientInfo?.lipidProfile || "cholestral";
-  const tempStr = patientInfo?.temperature ? `${patientInfo.temperature}` : "97.9";
-  const formatStr = analysis?.format_label?.split(" - ")[0] || "Format 2";
   const snpsStr = `${analysis?.variants_detected || 99}/${analysis?.panel_size || 2501}`;
+  const medsStr = patientInfo?.currentMedications || "None documented";
 
   const fullRows = analysis?.full_recommendation_table || [];
   const alertRows = fullRows.filter((r) => r.severity && r.severity !== "Minimal");
@@ -126,14 +122,9 @@ export async function exportReportToPDF(analysis, patientInfo) {
         { content: `DATE OF BIRTH\n${dobStr}`, styles: { fillColor: [248, 250, 252] } }
       ],
       [
-        { content: `BLOOD PRESSURE\n${bpStr}`, styles: { fillColor: [248, 250, 252] } },
-        { content: `SUGAR LEVELS\n${sugarStr}`, styles: { fillColor: [248, 250, 252] } },
-        { content: `LIPID PROFILE\n${lipidStr}`, styles: { fillColor: [248, 250, 252] } }
-      ],
-      [
-        { content: `TEMPERATURE / GENES ANALYZED\n${tempStr} · 74 Genes Analyzed`, styles: { fillColor: [248, 250, 252] } },
-        { content: `DETECTED FORMAT\n${formatStr}`, styles: { fillColor: [248, 250, 252] } },
-        { content: `PANEL SNPS FOUND IN FILE\n${snpsStr}`, styles: { fillColor: [248, 250, 252] } }
+        { content: `GENES ANALYZED\n74 Pharmacogenes Analyzed`, styles: { fillColor: [248, 250, 252] } },
+        { content: `PANEL SNPS FOUND IN FILE\n${snpsStr}`, styles: { fillColor: [248, 250, 252] } },
+        { content: `CURRENT MEDICATIONS\n${medsStr}`, styles: { fillColor: [248, 250, 252] } }
       ]
     ],
     styles: { fontSize: 7.8, cellPadding: 2.4, lineColor: [226, 232, 240], lineWidth: 0.15 },
