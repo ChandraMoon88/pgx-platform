@@ -10,6 +10,7 @@ Auth & User Access Control Endpoints for PostgreSQL persistence.
 """
 import json
 import logging
+import re
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -44,17 +45,17 @@ def _parse_allowed_modules(raw_val: Optional[str], role: str) -> list[str]:
     if role == "admin":
         return ["all"]
     if not raw_val:
-        return ["prescription", "gene_to_drug"]
+        return ["gene_to_drug"]
     try:
         parsed = json.loads(raw_val)
         if isinstance(parsed, list):
-            # Ensure core gene_to_drug access is always present as default for all users
+            # Strictly gene_to_drug is default for standard users
             if "gene_to_drug" not in parsed:
                 parsed.append("gene_to_drug")
             return parsed
-        return ["prescription", "gene_to_drug"]
+        return ["gene_to_drug"]
     except Exception:
-        return ["prescription", "gene_to_drug"]
+        return ["gene_to_drug"]
 
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED)
@@ -68,6 +69,19 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
 
     if not email or not password or not name:
         raise HTTPException(status_code=400, detail="Name, email, and password are required.")
+
+    # Data validation for input fields
+    if not re.match(r"^[A-Za-z\s]+$", name):
+        raise HTTPException(
+            status_code=400,
+            detail="Full Name must contain only alphabets and spaces (no numbers or special characters).",
+        )
+    if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email):
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+    if mobile and not re.match(r"^\d{10}$", mobile):
+        raise HTTPException(status_code=400, detail="Mobile number must contain exactly 10 numeric digits.")
+    if len(password) < 4:
+        raise HTTPException(status_code=400, detail="Password must be at least 4 characters.")
 
     # Check if user already exists
     existing = (
@@ -83,7 +97,8 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
             detail="An account with this email address already exists. Please log in.",
         )
 
-    default_modules = ["prescription", "gene_to_drug"]
+    # Strictly gene_to_drug ONLY as the single default module for users
+    default_modules = ["gene_to_drug"]
     default_modules_json = json.dumps(default_modules)
 
     insert_res = await session.execute(

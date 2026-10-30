@@ -83,7 +83,7 @@ export function AuthProvider({ children }) {
       const newUser = {
         ...data.user,
         role: data.user.role || "user",
-        allowed_modules: data.user.allowed_modules || ["prescription", "gene_to_drug"],
+        allowed_modules: data.user.allowed_modules || ["gene_to_drug"],
       };
 
       const nextToken = data.access_token || data.token || "";
@@ -101,7 +101,7 @@ export function AuthProvider({ children }) {
           mobile: mobile.trim(),
           address: address.trim(),
           role: "user",
-          allowed_modules: ["prescription", "gene_to_drug"],
+          allowed_modules: ["gene_to_drug"],
           is_offline: true,
         };
         setUser(offlineUser);
@@ -139,7 +139,7 @@ export function AuthProvider({ children }) {
       const loggedUser = {
         ...data.user,
         role: data.user.role || "user",
-        allowed_modules: data.user.allowed_modules || ["prescription", "gene_to_drug"],
+        allowed_modules: data.user.allowed_modules || ["gene_to_drug"],
       };
 
       const nextToken = data.access_token || data.token || "";
@@ -157,7 +157,7 @@ export function AuthProvider({ children }) {
           name: isAdminCred ? "Clinical Director (Administrator)" : (normalized.split("@")[0].replace(".", " ") || "Clinician"),
           email: normalized,
           role: isAdminCred ? "admin" : "user",
-          allowed_modules: isAdminCred ? ["all"] : ["prescription", "gene_to_drug"],
+          allowed_modules: isAdminCred ? ["all"] : ["gene_to_drug"],
           is_offline: true,
         };
         setUser(fallbackUser);
@@ -178,12 +178,12 @@ export function AuthProvider({ children }) {
     if (user.role === "admin" || (Array.isArray(user.allowed_modules) && user.allowed_modules.includes("all"))) {
       return true;
     }
-    // Core default access for all authenticated clinicians: gene_to_drug & prescription
-    // They are fully authorized right out of the box with zero admin approval hurdle
-    if (moduleKey === "gene_to_drug" || moduleKey === "prescription") {
+    // Strictly Gene-to-Drug ONLY is the single default module for standard users
+    // Prescription, CDS, and Monographs require explicit admin authorization
+    if (moduleKey === "gene_to_drug") {
       return true;
     }
-    // For other specialized modules (e.g. drug_to_gene, clinical_cds), check if admin granted access
+    // For other specialized modules, check if admin explicitly granted access to this user
     if (Array.isArray(user.allowed_modules)) {
       return user.allowed_modules.includes(moduleKey);
     }

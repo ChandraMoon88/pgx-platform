@@ -21,17 +21,39 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  const validateField = (field, value) => {
+    let err = "";
+    if (field === "email") {
+      if (!value || !value.trim()) {
+        err = "Email address is required.";
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {
+        err = "Please enter a valid email address (e.g. clinician@hospital.org).";
+      }
+    } else if (field === "password") {
+      if (!value) {
+        err = "Password is required.";
+      } else if (value.length < 4) {
+        err = "Password must be at least 4 characters.";
+      }
+    }
+    setFieldErrors((prev) => ({ ...prev, [field]: err }));
+    return err;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    if (!email.trim()) {
-      setError("Please enter your email address.");
-      return;
-    }
-    if (!password.trim()) {
-      setError("Please enter your password.");
+    const emailErr = validateField("email", email);
+    const passErr = validateField("password", password);
+
+    const errors = [emailErr, passErr].filter(Boolean);
+    if (errors.length > 0) {
+      const errText = errors.map((e) => "• " + e).join("\n");
+      setError("Please fix the validation errors below.");
+      alert("Validation Error:\n\n" + errText);
       return;
     }
 
@@ -44,6 +66,7 @@ export default function Login() {
       } else if (loggedUser.role === "admin") {
         navigate("/admin", { replace: true });
       } else {
+        // Standard users strictly route to Gene-to-Drug
         navigate("/pgx-report", { replace: true });
       }
     } catch (err) {
@@ -73,7 +96,7 @@ export default function Login() {
           <div className="login-kicker">Clinical Authentication &amp; RBAC</div>
           <h1 className="login-title">Sign In to PharmaSafe</h1>
           <p className="login-subtitle">
-            Enter your credentials to access authorized pharmacogenomics and prescription screening tools.
+            Enter your credentials to access precision medication safety and pharmacogenomic intelligence.
           </p>
         </div>
 
@@ -86,7 +109,7 @@ export default function Login() {
 
         <form onSubmit={handleSubmit} className="login-form">
           <div className="form-group">
-            <label htmlFor="login-email">Email Address</label>
+            <label htmlFor="login-email">Email Address *</label>
             <div className="input-with-icon">
               <Mail size={17} className="field-icon" />
               <input
@@ -95,14 +118,25 @@ export default function Login() {
                 className="login-input"
                 placeholder="clinician@hospital.org"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  validateField("email", e.target.value);
+                }}
+                onBlur={(e) => validateField("email", e.target.value)}
+                style={fieldErrors.email ? { borderColor: "#dc2626", background: "#fef2f2" } : {}}
                 required
               />
             </div>
+            {fieldErrors.email && (
+              <div style={{ display: "flex", alignItems: "center", gap: "5px", color: "#dc2626", fontSize: "0.78rem", marginTop: "5px", fontWeight: 600 }}>
+                <AlertCircle size={13} />
+                <span>{fieldErrors.email}</span>
+              </div>
+            )}
           </div>
 
           <div className="form-group">
-            <label htmlFor="login-password">Password</label>
+            <label htmlFor="login-password">Password *</label>
             <div className="input-with-icon">
               <Lock size={17} className="field-icon" />
               <input
@@ -111,10 +145,21 @@ export default function Login() {
                 className="login-input"
                 placeholder="Enter account password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  validateField("password", e.target.value);
+                }}
+                onBlur={(e) => validateField("password", e.target.value)}
+                style={fieldErrors.password ? { borderColor: "#dc2626", background: "#fef2f2" } : {}}
                 required
               />
             </div>
+            {fieldErrors.password && (
+              <div style={{ display: "flex", alignItems: "center", gap: "5px", color: "#dc2626", fontSize: "0.78rem", marginTop: "5px", fontWeight: 600 }}>
+                <AlertCircle size={13} />
+                <span>{fieldErrors.password}</span>
+              </div>
+            )}
           </div>
 
           <button type="submit" className="login-submit-btn" disabled={loading}>

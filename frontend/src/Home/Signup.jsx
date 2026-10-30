@@ -227,47 +227,77 @@ export default function Signup() {
 
           <div className="auth-field-group">
             <label>Password *</label>
-            <div className="auth-input-wrapper">
+            <div className="auth-input-wrapper" style={fieldErrors.password ? { borderColor: "#dc2626" } : {}}>
               <Lock size={16} className="auth-field-icon" />
               <input
                 type="password"
                 className="auth-input"
                 placeholder="Enter secure password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  validateField("password", e.target.value);
+                }}
+                onBlur={(e) => validateField("password", e.target.value)}
                 required
               />
             </div>
+            {fieldErrors.password && (
+              <div style={{ display: "flex", alignItems: "center", gap: "4px", color: "#dc2626", fontSize: "0.78rem", marginTop: "4px" }}>
+                <AlertCircle size={13} />
+                <span>{fieldErrors.password}</span>
+              </div>
+            )}
           </div>
 
           <div className="auth-field-group">
             <label>Confirm Password *</label>
-            <div className="auth-input-wrapper">
+            <div className="auth-input-wrapper" style={fieldErrors.confirmPassword ? { borderColor: "#dc2626" } : {}}>
               <Lock size={16} className="auth-field-icon" />
               <input
                 type="password"
                 className="auth-input"
                 placeholder="Re-enter password"
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  validateField("confirmPassword", e.target.value);
+                }}
+                onBlur={(e) => validateField("confirmPassword", e.target.value)}
                 required
               />
             </div>
+            {fieldErrors.confirmPassword && (
+              <div style={{ display: "flex", alignItems: "center", gap: "4px", color: "#dc2626", fontSize: "0.78rem", marginTop: "4px" }}>
+                <AlertCircle size={13} />
+                <span>{fieldErrors.confirmPassword}</span>
+              </div>
+            )}
           </div>
 
           <div className="auth-field-group span-2">
             <label>Clinic / Practice Address *</label>
-            <div className="auth-input-wrapper">
+            <div className="auth-input-wrapper" style={fieldErrors.address ? { borderColor: "#dc2626" } : {}}>
               <MapPin size={16} className="auth-field-icon" />
               <input
                 type="text"
                 className="auth-input"
                 placeholder="City Hospital, Cardiovascular Wing, Room 302"
                 value={address}
-                onChange={(e) => setAddress(e.target.value)}
+                onChange={(e) => {
+                  setAddress(e.target.value);
+                  validateField("address", e.target.value);
+                }}
+                onBlur={(e) => validateField("address", e.target.value)}
                 required
               />
             </div>
+            {fieldErrors.address && (
+              <div style={{ display: "flex", alignItems: "center", gap: "4px", color: "#dc2626", fontSize: "0.78rem", marginTop: "4px" }}>
+                <AlertCircle size={13} />
+                <span>{fieldErrors.address}</span>
+              </div>
+            )}
           </div>
 
           <button
