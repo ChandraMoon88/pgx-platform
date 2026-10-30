@@ -721,6 +721,91 @@ def update_patient_protocol(
 
 
 # -------------------------------------------------------------
+# MASTER DIAGNOSTIC TEST CATALOG (Stages 4 & 5)
+# -------------------------------------------------------------
+@router.get("/diagnostic-tests")
+@router.get("/cds/diagnostic-tests")
+@async_thread_route
+def get_diagnostic_tests(
+    specialty_id: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+    claims: dict = Depends(require_user),
+):
+    """Retrieve catalog of master diagnostic tests across clinical specialties"""
+    conn = None
+    try:
+        conn = get_cds_db()
+        cur = conn.cursor()
+        query = "SELECT * FROM master_diagnostic_tests WHERE 1=1"
+        params = []
+        if specialty_id and specialty_id.lower() != "all":
+            query += " AND LOWER(specialty_id) = ?"
+            params.append(specialty_id.strip().lower())
+        if search:
+            query += " AND (LOWER(name) LIKE ? OR LOWER(id) LIKE ? OR LOWER(loinc_code) LIKE ?)"
+            s = f"%{search.strip().lower()}%"
+            params.extend([s, s, s])
+        query += " ORDER BY specialty_id ASC, name ASC"
+        rows = cur.execute(query, params).fetchall()
+        if rows:
+            conn.close()
+            return [dict(r) for r in rows]
+    except Exception:
+        pass
+    finally:
+        if conn:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+    from pathlib import Path as SysPath
+    fixtures_path = SysPath(__file__).resolve().parent.parent / "db" / "fixtures" / "clinical_fixtures.json"
+    if fixtures_path.exists():
+        with open(fixtures_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            tests = data.get("master_diagnostic_tests", [])
+            if specialty_id and specialty_id.lower() != "all":
+                tests = [t for t in tests if (t.get("specialty_id") or "").lower() == specialty_id.strip().lower()]
+            if search:
+                s = search.strip().lower()
+                tests = [t for t in tests if s in (t.get("name") or "").lower() or s in (t.get("id") or "").lower() or s in (t.get("loinc_code") or "").lower()]
+            return tests
+    return []
+
+
+@router.get("/specialties")
+@router.get("/cds/specialties")
+@async_thread_route
+def get_specialties(claims: dict = Depends(require_user)):
+    """Retrieve all 12 master clinical specialties"""
+    conn = None
+    try:
+        conn = get_cds_db()
+        cur = conn.cursor()
+        rows = cur.execute("SELECT * FROM master_specialties ORDER BY sort_order ASC").fetchall()
+        if rows:
+            conn.close()
+            return [dict(r) for r in rows]
+    except Exception:
+        pass
+    finally:
+        if conn:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+    from pathlib import Path as SysPath
+    fixtures_path = SysPath(__file__).resolve().parent.parent / "db" / "fixtures" / "clinical_fixtures.json"
+    if fixtures_path.exists():
+        with open(fixtures_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return data.get("master_specialties", [])
+    return []
+
+
+# -------------------------------------------------------------
 # 4. BIOMARKERS & LOINC LABS (Stage 5)
 # -------------------------------------------------------------
 @router.get("/patients/{patient_id}/labs", response_model=List[ClinicalLabResultResponse])

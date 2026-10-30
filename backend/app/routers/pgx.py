@@ -239,11 +239,15 @@ async def get_pgx_monographs(
     q: str = "",
     gene: str = "",
     cpic_level: str = "",
+    specialization: str = "",
+    indication: str = "",
+    evidence: str = "",
+    guideline: str = "",
     page: int = 1,
     page_size: int = 25,
     session: AsyncSession = Depends(get_db),
 ):
-    """Searches and paginates through the 62,918 clinical pharmacogenomic drug monographs."""
+    """Searches and paginates through clinical pharmacogenomic drug monographs with multi-specialty filters."""
     from sqlalchemy import select, func, or_
     from app.models import PgxDrugMonograph
 
@@ -258,15 +262,39 @@ async def get_pgx_monographs(
                 func.lower(PgxDrugMonograph.mechanism_of_action).like(term),
             )
         )
-    if gene and gene.strip():
+    if gene and gene.strip() and gene.upper() != "ALL":
         stmt = stmt.where(
             or_(
                 func.lower(PgxDrugMonograph.pgx_gene) == gene.strip().lower(),
                 func.lower(PgxDrugMonograph.target_gene) == gene.strip().lower(),
             )
         )
-    if cpic_level and cpic_level.strip():
+    if cpic_level and cpic_level.strip() and cpic_level.upper() != "ALL":
         stmt = stmt.where(func.lower(PgxDrugMonograph.cpic_level).like(f"%{cpic_level.strip().lower()}%"))
+
+    # Multi-specialization filter
+    if specialization and specialization.strip() and specialization.upper() != "ALL":
+        specs = [s.strip().lower() for s in specialization.split(",") if s.strip() and s.strip().lower() != "all"]
+        if specs:
+            spec_filters = []
+            for sp in specs:
+                term_sp = f"%{sp}%"
+                spec_filters.extend([
+                    func.lower(PgxDrugMonograph.drug_class).like(term_sp),
+                    func.lower(PgxDrugMonograph.mechanism_of_action).like(term_sp),
+                    func.lower(PgxDrugMonograph.primary_target).like(term_sp),
+                ])
+            stmt = stmt.where(or_(*spec_filters))
+
+    if indication and indication.strip() and indication.upper() != "ALL":
+        ind_term = f"%{indication.strip().lower()}%"
+        stmt = stmt.where(
+            or_(
+                func.lower(PgxDrugMonograph.mechanism_of_action).like(ind_term),
+                func.lower(PgxDrugMonograph.drug_class).like(ind_term),
+                func.lower(PgxDrugMonograph.dose_adjustment).like(ind_term),
+            )
+        )
 
     count_stmt = select(func.count()).select_from(stmt.subquery())
     total_res = await session.execute(count_stmt)

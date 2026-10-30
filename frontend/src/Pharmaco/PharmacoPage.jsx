@@ -92,7 +92,6 @@ function PharmacoPage() {
     dob: ownedPatientInfo?.dob || "",
     height: ownedPatientInfo?.height ? String(ownedPatientInfo.height) : "",
     weight: ownedPatientInfo?.weight ? String(ownedPatientInfo.weight) : "",
-    sugarLevels: ownedPatientInfo?.sugar_levels || ownedPatientInfo?.sugarLevels || "",
     currentMedications: ownedPatientInfo?.currentMedications || registration?.current_medications || "",
   });
 
@@ -116,10 +115,6 @@ function PharmacoPage() {
       if (value && (!/^\d+(\.\d+)?$/.test(value) || Number(value) <= 0)) {
         err = "Weight must contain only positive numbers (kg).";
       }
-    } else if (field === "sugarLevels") {
-      if (value && (!/^\d+(\.\d+)?$/.test(value) || Number(value) <= 0)) {
-        err = "Sugar levels must contain only numbers (mg/dL).";
-      }
     } else if (field === "dob") {
       if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value) && !/^\d+$/.test(value.replace(/[-/]/g, ""))) {
         err = "Date of birth must contain only valid date numbers (YYYY-MM-DD).";
@@ -141,8 +136,6 @@ function PharmacoPage() {
     dob: patientForm.dob || "2016-06-14",
     height: patientForm.height?.trim() || "120",
     weight: patientForm.weight?.trim() || "13",
-    sugar_levels: patientForm.sugarLevels?.trim() || "89",
-    sugarLevels: patientForm.sugarLevels?.trim() || "89",
     currentMedications: patientForm.currentMedications?.trim() || "",
   }), [patientForm]);
 
@@ -294,7 +287,6 @@ function PharmacoPage() {
         dob: "",
         height: "",
         weight: "",
-        sugarLevels: "",
         currentMedications: "",
       }));
     }
@@ -310,7 +302,6 @@ function PharmacoPage() {
       dob: source.dob || "",
       height: source.height != null ? String(source.height) : "",
       weight: source.weight != null ? String(source.weight) : "",
-      sugarLevels: source.sugar_levels || source.sugarLevels || "",
       currentMedications: source.currentMedications || "",
     }));
     savePatientProfile({
@@ -320,7 +311,6 @@ function PharmacoPage() {
       dob: source.dob,
       height: source.height,
       weight: source.weight,
-      sugar_levels: source.sugar_levels || source.sugarLevels,
       currentMedications: source.currentMedications || "",
     });
     setFlowStep("demographics");
@@ -331,14 +321,13 @@ function PharmacoPage() {
     const ageErr = validateField("age", patientForm.age);
     const heightErr = validateField("height", patientForm.height);
     const weightErr = validateField("weight", patientForm.weight);
-    const sugarErr = validateField("sugarLevels", patientForm.sugarLevels);
     const dobErr = validateField("dob", patientForm.dob);
 
     if (!patientForm.patientName?.trim()) {
       alert("Validation Alert: Patient Name is required.");
       return;
     }
-    const errors = [nameErr, ageErr, heightErr, weightErr, sugarErr, dobErr].filter(Boolean);
+    const errors = [nameErr, ageErr, heightErr, weightErr, dobErr].filter(Boolean);
     if (errors.length > 0) {
       alert("Please correct the following data validation errors:\n• " + errors.join("\n• "));
       return;
@@ -359,7 +348,6 @@ function PharmacoPage() {
           gender: effectivePatient.gender,
           height: Number(effectivePatient.height) || null,
           weight: Number(effectivePatient.weight) || null,
-          sugar_levels: effectivePatient.sugar_levels,
         }),
       }, token);
     } catch {
@@ -698,31 +686,7 @@ function PharmacoPage() {
               )}
             </div>
 
-            <div>
-              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "#475569", marginBottom: "0.35rem" }}>
-                SUGAR LEVELS (MG/DL)
-              </label>
-              <input
-                type="text"
-                value={patientForm.sugarLevels}
-                onChange={(e) => handleDemographicChange("sugarLevels", e.target.value)}
-                placeholder="e.g. 89"
-                style={{
-                  width: "100%",
-                  padding: "0.55rem 0.75rem",
-                  borderRadius: "6px",
-                  border: formErrors.sugarLevels ? "1.5px solid #dc2626" : "1px solid #CBD5E1",
-                  fontSize: "0.88rem",
-                  color: "#0F172A",
-                  background: formErrors.sugarLevels ? "#fef2f2" : "#FFFFFF"
-                }}
-              />
-              {formErrors.sugarLevels && (
-                <div style={{ color: "#dc2626", fontSize: "0.75rem", marginTop: "0.25rem", fontWeight: 600 }}>
-                  ⚠️ {formErrors.sugarLevels}
-                </div>
-              )}
-            </div>
+
 
             <div style={{ gridColumn: "1 / -1" }}>
               <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "#475569", marginBottom: "0.35rem" }}>

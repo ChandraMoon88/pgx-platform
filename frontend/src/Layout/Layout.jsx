@@ -477,7 +477,7 @@ export default function Layout() {
               </button>
             )}
             {/* Quick Action Button */}
-            {!isAuthenticated ? (
+            {!isAuthenticated && (
               <button
                 className="header-cds-btn"
                 onClick={() => navigate("/login")}
@@ -485,15 +485,7 @@ export default function Layout() {
                 <LogIn size={15} />
                 <span>Clinician Sign In</span>
               </button>
-            ) : hasAccess("clinical_cds") ? (
-              <button
-                className="header-cds-btn"
-                onClick={() => navigate("/clinical-cds")}
-              >
-                <ShieldAlert size={15} />
-                <span>Launch CDS Suite</span>
-              </button>
-            ) : null}
+            )}
           </div>
         </header>
 

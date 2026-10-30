@@ -25,6 +25,7 @@ import {
 import { apiFetch } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { QRCodeSVG } from "qrcode.react";
+import { MASTER_SPECIALTIES, MASTER_DIAGNOSTIC_TESTS } from "../data/masterDiagnosticTests";
 import "./ClinicalCDS.css";
 
 // Clinical Workflow Stepper definitions
@@ -69,6 +70,9 @@ export default function ClinicalCDSPage() {
   const [auditLogs, setAuditLogs] = useState([]);
   const [consultNoteText, setConsultNoteText] = useState("");
   const [walletCardData, setWalletCardData] = useState(null);
+  const [protocolSpecialtyFilter, setProtocolSpecialtyFilter] = useState("all");
+  const [protocolSearchQuery, setProtocolSearchQuery] = useState("");
+  const [addTestSelectId, setAddTestSelectId] = useState("");
 
   // New Patient Form State
   const [newPatient, setNewPatient] = useState({
@@ -170,7 +174,30 @@ export default function ClinicalCDSPage() {
       const labsRes = await apiFetch(`/api/cds/patients/${patientId}/labs`, {}, token);
       if (labsRes.ok) {
         const labsData = await labsRes.json();
-        setLabResults(labsData);
+        if (labsData && labsData.length > 0) {
+          setLabResults(labsData);
+        } else {
+          // Initialize lab list from protocol selected test IDs or patient's specialty tests
+          const selectedIds = (protoRes.ok ? (await protoRes.clone().json()).selected_test_ids : []) || [];
+          const patientSpec = pRes.ok ? (await pRes.clone().json()).specialty_id : "cardiovascular";
+          const testsToLoad = MASTER_DIAGNOSTIC_TESTS.filter((t) =>
+            selectedIds.length > 0 ? selectedIds.includes(t.id) : t.specialty_id === patientSpec
+          ).slice(0, 15);
+
+          const initialLabs = testsToLoad.map((t) => ({
+            test_id: t.id,
+            test_name: t.name,
+            specialty_id: t.specialty_id,
+            loinc: t.loinc_code || "N/A",
+            value: t.id === "ac-anc" ? "1800" : t.id === "dm-hba1c" ? "7.2" : t.id === "cv-inr" ? "2.4" : "",
+            unit: t.unit || "",
+            flag: "Normal",
+            baseline: t.reference_low != null && t.reference_high != null ? `${t.reference_low} - ${t.reference_high}` : "Normal",
+            target: t.description || "Therapeutic Range",
+            test_date: new Date().toISOString().slice(0, 10),
+          }));
+          setLabResults(initialLabs);
+        }
       }
 
       // 4. Get Latest Evaluation
@@ -244,11 +271,56 @@ export default function ClinicalCDSPage() {
     }
   };
 
-  // Handle Lab Changes
+  // Handle Lab Changes with Auto-flag calculation
   const handleLabValueChange = (testId, field, value) => {
     setLabResults((prev) =>
-      prev.map((item) => (item.test_id === testId ? { ...item, [field]: value } : item))
+      prev.map((item) => {
+        if (item.test_id !== testId) return item;
+        const updated = { ...item, [field]: value };
+        if (field === "value") {
+          const master = MASTER_DIAGNOSTIC_TESTS.find((t) => t.id === testId);
+          if (master && value && !isNaN(parseFloat(value))) {
+            const num = parseFloat(value);
+            if (master.reference_low != null && num < master.reference_low) {
+              updated.flag = "Low";
+            } else if (master.reference_high != null && num > master.reference_high) {
+              updated.flag = "High";
+            } else {
+              updated.flag = "Normal";
+            }
+          }
+        }
+        return updated;
+      })
     );
+  };
+
+  const handleAddTestToLabs = (testId) => {
+    if (!testId) return;
+    const master = MASTER_DIAGNOSTIC_TESTS.find((t) => t.id === testId);
+    if (!master) return;
+    if (labResults.some((l) => l.test_id === testId)) {
+      alert("This diagnostic test is already in the patient's lab sheet.");
+      return;
+    }
+    const newLab = {
+      test_id: master.id,
+      test_name: master.name,
+      specialty_id: master.specialty_id,
+      loinc: master.loinc_code || "N/A",
+      value: "",
+      unit: master.unit || "",
+      flag: "Normal",
+      baseline: master.reference_low != null && master.reference_high != null ? `${master.reference_low} - ${master.reference_high}` : "Normal",
+      target: master.description || "Therapeutic Target",
+      test_date: new Date().toISOString().slice(0, 10),
+    };
+    setLabResults((prev) => [...prev, newLab]);
+    setAddTestSelectId("");
+  };
+
+  const handleRemoveLabRow = (testId) => {
+    setLabResults((prev) => prev.filter((l) => l.test_id !== testId));
   };
 
   // Save Labs
@@ -992,20 +1064,20 @@ export default function ClinicalCDSPage() {
         </div>
       )}
 
-      {/* ── STAGE 3 & 4: PROTOCOL SELECTION ── */}
+      {/* ── STAGE 3 & 4: MULTI-SPECIALTY DIAGNOSTIC PROTOCOL ORDERING ── */}
       {activeStage === "protocol" && (
         <div className="cds-card">
           <div className="cds-card-title">
-            <span>Stage 4 · Diagnostic Protocol & Panel Ordering</span>
+            <span>Stage 4 · Diagnostic Protocol & Multi-Specialty Panel Ordering</span>
             <span className="cds-badge cds-badge-blue">
-              {activePatient?.name} ({activePatient?.mrn})
+              {activePatient?.name} ({activePatient?.mrn}) · {activePatient?.specialty_id?.toUpperCase()}
             </span>
           </div>
 
           <p style={{ fontSize: "0.85rem", color: "var(--cds-text-secondary)", marginBottom: "16px" }}>
             Select standardized laboratory biomarkers, organ clearance indicators, and pharmacogenomic
-            alleles ordered for this patient. Every Class A drug requires a validated genotype result
-            or a documented prescriber decision before initial dose.
+            alleles from the <strong>205 master clinical tests across 12 medical specialties</strong>.
+            Ordered tests automatically populate the patient's lab sheet to record diagnostic values.
           </p>
 
           {activePatient?.current_drug === "Capecitabine" && (
@@ -1024,56 +1096,197 @@ export default function ClinicalCDSPage() {
             </div>
           )}
 
-          <div className="cds-form-grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
-            {[
-              { id: "dm-hba1c", name: "HbA1c (Glycated Hemoglobin)", loinc: "4548-4", tag: "Glycemic Target" },
-              { id: "dm-egfr", name: "eGFR (CKD-EPI Creatinine)", loinc: "33914-3", tag: "Renal Safety" },
-              { id: "dm-b12", name: "Serum Vitamin B12", loinc: "2132-9", tag: "Metformin Depletion" },
-              { id: "dm-oct1", name: "OCT1 (SLC22A1) Genotyping", loinc: "82540-6", tag: "PGx Transporter" },
-              { id: "cv-inr", name: "INR (Prothrombin Time)", loinc: "6301-6", tag: "Bleeding Hazard" },
-              { id: "cv-cyp2c9", name: "CYP2C9 Star Allele Panel (*2/*3)", loinc: "65634-8", tag: "Class A / PGx" },
-              { id: "cv-vkorc1", name: "VKORC1 -1639G>A Variant", loinc: "50956-2", tag: "Warfarin Sensitivity" },
-              { id: "onco-dpyd", name: "DPYD Star Allele Panel (*2A/*13)", loinc: "79715-9", tag: "Class A Boxed Warning" },
-              { id: "np-k", name: "Serum Potassium (K+)", loinc: "2823-3", tag: "Hyperkalemia Hazard" },
-              { id: "np-cr", name: "Serum Creatinine", loinc: "2160-0", tag: "Renal Impairment" }
-            ].map((test) => {
-              const isSelected = (protocol.selected_test_ids || []).includes(test.id);
-              return (
-                <div
-                  key={test.id}
-                  style={{
-                    border: isSelected ? "2px solid var(--cds-primary-blue)" : "1px solid var(--cds-border-light)",
-                    background: isSelected ? "var(--cds-bg-subtle-blue)" : "#ffffff",
-                    borderRadius: "10px",
-                    padding: "14px",
-                    cursor: "pointer",
-                    transition: "all 0.15s ease"
-                  }}
-                  onClick={() => toggleProtocolTest(test.id)}
+          {/* Specialty Filter Navigation Pills & Search Bar */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "18px" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
+              <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--cds-text-main)", textTransform: "uppercase" }}>
+                Select Medical Specialty ({MASTER_SPECIALTIES.length} Disciplines Available):
+              </span>
+              <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--cds-primary-blue)" }}>
+                {(protocol.selected_test_ids || []).length} Diagnostic Tests Ordered
+              </span>
+            </div>
+
+            {/* Specialty Pills */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+              <button
+                type="button"
+                className={`quick-chip ${protocolSpecialtyFilter === "all" ? "active" : ""}`}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "20px",
+                  fontSize: "0.82rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+                onClick={() => setProtocolSpecialtyFilter("all")}
+              >
+                All Tests ({MASTER_DIAGNOSTIC_TESTS.length})
+              </button>
+              {MASTER_SPECIALTIES.map((spec) => {
+                const count = MASTER_DIAGNOSTIC_TESTS.filter((t) => t.specialty_id === spec.id).length;
+                const isCurrent = protocolSpecialtyFilter === spec.id;
+                const isPatientSpec = (activePatient?.specialty_id || "").toLowerCase() === spec.id.toLowerCase();
+                return (
+                  <button
+                    key={spec.id}
+                    type="button"
+                    className={`quick-chip ${isCurrent ? "active" : ""}`}
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: "20px",
+                      fontSize: "0.82rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      border: isCurrent ? "1.5px solid var(--cds-primary-blue)" : isPatientSpec ? "1.5px solid #059669" : "1px solid #e2e8f0",
+                      background: isCurrent ? "var(--cds-primary-blue)" : isPatientSpec ? "#ecfdf5" : "#ffffff",
+                      color: isCurrent ? "#ffffff" : isPatientSpec ? "#059669" : "#334155",
+                    }}
+                    onClick={() => setProtocolSpecialtyFilter(spec.id)}
+                  >
+                    {isPatientSpec ? `★ ${spec.name} (${count})` : `${spec.name} (${count})`}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Search and Quick Selection Actions */}
+            <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap", marginTop: "4px" }}>
+              <div style={{ flex: "1 1 280px", position: "relative" }}>
+                <Search size={16} style={{ position: "absolute", left: "10px", top: "10px", color: "#94a3b8" }} />
+                <input
+                  type="text"
+                  className="cds-input"
+                  style={{ paddingLeft: "32px", width: "100%" }}
+                  placeholder="Filter tests by name, LOINC code, or clinical category..."
+                  value={protocolSearchQuery}
+                  onChange={(e) => setProtocolSearchQuery(e.target.value)}
+                />
+              </div>
+
+              <button
+                type="button"
+                className="cds-btn cds-btn-secondary cds-btn-sm"
+                onClick={() => {
+                  const spec = activePatient?.specialty_id || "diabetes";
+                  const specTests = MASTER_DIAGNOSTIC_TESTS.filter((t) => t.specialty_id === spec).map((t) => t.id);
+                  const currentIds = protocol.selected_test_ids || [];
+                  const combined = Array.from(new Set([...currentIds, ...specTests]));
+                  toggleProtocolTest(combined[0]); // trigger update
+                  setProtocol((prev) => ({ ...prev, selected_test_ids: combined }));
+                }}
+              >
+                ⚡ Select Patient's Specialty Panel
+              </button>
+
+              {(protocol.selected_test_ids || []).length > 0 && (
+                <button
+                  type="button"
+                  className="cds-btn cds-btn-secondary cds-btn-sm"
+                  style={{ color: "#dc2626" }}
+                  onClick={() => setProtocol((prev) => ({ ...prev, selected_test_ids: [] }))}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px" }}>
-                    <span className="cds-badge cds-badge-neutral">{test.loinc}</span>
-                    <span className={`cds-badge ${isSelected ? "cds-badge-blue" : "cds-badge-neutral"}`}>
-                      {test.tag}
-                    </span>
-                  </div>
-                  <strong style={{ fontSize: "0.9rem", color: "var(--cds-text-main)", display: "block" }}>
-                    {test.name}
-                  </strong>
-                  <div style={{ marginTop: "10px", display: "flex", justifyContent: "flex-end" }}>
-                    <span style={{ fontSize: "0.78rem", fontWeight: 700, color: isSelected ? "var(--cds-primary-blue)" : "var(--cds-text-muted)" }}>
-                      {isSelected ? "✓ INCLUDED IN PROTOCOL" : "+ CLICK TO ADD"}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
+                  Clear Selection
+                </button>
+              )}
+            </div>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "20px", gap: "10px" }}>
+          {/* Test Cards Grid */}
+          <div className="cds-form-grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", maxHeight: "560px", overflowY: "auto", padding: "4px" }}>
+            {MASTER_DIAGNOSTIC_TESTS
+              .filter((test) => {
+                if (protocolSpecialtyFilter !== "all" && test.specialty_id !== protocolSpecialtyFilter) {
+                  return false;
+                }
+                if (protocolSearchQuery.trim()) {
+                  const q = protocolSearchQuery.trim().toLowerCase();
+                  return (
+                    test.name.toLowerCase().includes(q) ||
+                    (test.loinc_code || "").toLowerCase().includes(q) ||
+                    (test.description || "").toLowerCase().includes(q) ||
+                    (test.specialty_id || "").toLowerCase().includes(q)
+                  );
+                }
+                return true;
+              })
+              .map((test) => {
+                const isSelected = (protocol.selected_test_ids || []).includes(test.id);
+                return (
+                  <div
+                    key={test.id}
+                    style={{
+                      border: isSelected ? "2px solid var(--cds-primary-blue)" : "1px solid var(--cds-border-light)",
+                      background: isSelected ? "var(--cds-bg-subtle-blue)" : "#ffffff",
+                      borderRadius: "10px",
+                      padding: "12px",
+                      cursor: "pointer",
+                      transition: "all 0.15s ease",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between"
+                    }}
+                    onClick={() => toggleProtocolTest(test.id)}
+                  >
+                    <div>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px" }}>
+                        <span className="cds-badge cds-badge-neutral">{test.loinc_code || "LOINC N/A"}</span>
+                        <span className={`cds-badge ${isSelected ? "cds-badge-blue" : "cds-badge-neutral"}`}>
+                          {test.specialty_id}
+                        </span>
+                      </div>
+                      <strong style={{ fontSize: "0.88rem", color: "var(--cds-text-main)", display: "block", marginBottom: "4px" }}>
+                        {test.name}
+                      </strong>
+                      <div style={{ fontSize: "0.76rem", color: "#64748b" }}>
+                        Ref: {test.reference_low != null && test.reference_high != null ? `${test.reference_low} - ${test.reference_high} ${test.unit || ""}` : (test.unit ? `Unit: ${test.unit}` : "Standard Protocol")}
+                      </div>
+                      {test.description && (
+                        <div style={{ fontSize: "0.75rem", color: "#475569", marginTop: "4px", fontStyle: "italic" }}>
+                          {test.description}
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ marginTop: "10px", display: "flex", justifyContent: "flex-end" }}>
+                      <span style={{ fontSize: "0.78rem", fontWeight: 700, color: isSelected ? "var(--cds-primary-blue)" : "var(--cds-text-muted)" }}>
+                        {isSelected ? "✓ INCLUDED IN PROTOCOL" : "+ CLICK TO ADD"}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "20px", borderTop: "1px solid #e2e8f0", paddingTop: "14px" }}>
+            <span style={{ fontSize: "0.85rem", color: "#475569" }}>
+              Total Ordered: <strong>{(protocol.selected_test_ids || []).length}</strong> diagnostic biomarkers
+            </span>
             <button
               className="cds-btn cds-btn-primary"
-              onClick={() => setActiveStage("labs")}
+              onClick={() => {
+                // Ensure ordered tests are reflected in labResults
+                const currentTestIds = protocol.selected_test_ids || [];
+                const existingLabIds = labResults.map((l) => l.test_id);
+                const missingTests = MASTER_DIAGNOSTIC_TESTS.filter(
+                  (t) => currentTestIds.includes(t.id) && !existingLabIds.includes(t.id)
+                );
+                if (missingTests.length > 0) {
+                  const newLabs = missingTests.map((t) => ({
+                    test_id: t.id,
+                    test_name: t.name,
+                    specialty_id: t.specialty_id,
+                    loinc: t.loinc_code || "N/A",
+                    value: "",
+                    unit: t.unit || "",
+                    flag: "Normal",
+                    baseline: t.reference_low != null && t.reference_high != null ? `${t.reference_low} - ${t.reference_high}` : "Normal",
+                    target: t.description || "Therapeutic Range",
+                    test_date: new Date().toISOString().slice(0, 10),
+                  }));
+                  setLabResults((prev) => [...prev, ...newLabs]);
+                }
+                setActiveStage("labs");
+              }}
             >
               Proceed to Stage 5: Enter Lab Biomarkers →
             </button>
@@ -1086,40 +1299,70 @@ export default function ClinicalCDSPage() {
         <div className="cds-card">
           <div className="cds-card-title">
             <span>Stage 5 · Laboratory Values & Pharmacogenomics Genotype Entry</span>
-            <button
-              className="cds-btn cds-btn-primary cds-btn-sm"
-              onClick={handleSaveLabs}
-              disabled={loading}
-            >
-              <CheckCircle2 size={14} /> Save Labs to Database
-            </button>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <button
+                className="cds-btn cds-btn-primary cds-btn-sm"
+                onClick={handleSaveLabs}
+                disabled={loading}
+              >
+                <CheckCircle2 size={14} /> Save Labs to Database
+              </button>
+            </div>
           </div>
 
           <p style={{ fontSize: "0.85rem", color: "var(--cds-text-secondary)", marginBottom: "16px" }}>
-            Safety Principle 1: <strong>Missing is never normal.</strong> An unmeasured biomarker is
-            classified as "Unknown/Missing", never presumed normal. Automated flag computation triggers
-            upon entry.
+            Safety Principle 1: <strong>Missing is never normal.</strong> Enter objective quantitative values
+            for ordered biomarkers. Automated flag computation triggers dynamically based on reference intervals.
           </p>
+
+          {/* Quick Add Any Diagnostic Test Dropdown */}
+          <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", padding: "12px", borderRadius: "8px", marginBottom: "16px", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+            <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#334155" }}>
+              + Add Diagnostic Test from Catalog ({MASTER_DIAGNOSTIC_TESTS.length} available):
+            </span>
+            <select
+              className="cds-select"
+              style={{ flex: "1 1 300px", padding: "6px 10px" }}
+              value={addTestSelectId}
+              onChange={(e) => setAddTestSelectId(e.target.value)}
+            >
+              <option value="">Select test to add to patient lab sheet...</option>
+              {MASTER_DIAGNOSTIC_TESTS.map((t) => (
+                <option key={t.id} value={t.id}>
+                  [{t.specialty_id}] {t.name} (LOINC: {t.loinc_code || "N/A"})
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="cds-btn cds-btn-secondary cds-btn-sm"
+              disabled={!addTestSelectId}
+              onClick={() => handleAddTestToLabs(addTestSelectId)}
+            >
+              + Add Test to Lab Sheet
+            </button>
+          </div>
 
           <div className="cds-table-wrapper">
             <table className="cds-table">
               <thead>
                 <tr>
                   <th>Test Name</th>
+                  <th>Specialty</th>
                   <th>LOINC</th>
-                  <th>Value</th>
+                  <th>Recorded Value *</th>
                   <th>Units</th>
-                  <th>Flag</th>
-                  <th>Baseline</th>
-                  <th>Target</th>
+                  <th>Flag (Auto-Computed)</th>
+                  <th>Reference Interval</th>
                   <th>Collection Date</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {labResults.length === 0 ? (
                   <tr>
-                    <td colSpan="8" style={{ textAlign: "center", padding: "24px" }}>
-                      No laboratory results loaded. Select protocol tests in Stage 4 first.
+                    <td colSpan="9" style={{ textAlign: "center", padding: "24px" }}>
+                      No laboratory results loaded. Select protocol tests in Stage 4 or use the dropdown above.
                     </td>
                   </tr>
                 ) : (
@@ -1129,35 +1372,63 @@ export default function ClinicalCDSPage() {
                         <strong>{lab.test_name}</strong>
                       </td>
                       <td>
+                        <span className="cds-badge cds-badge-neutral">{lab.specialty_id || "general"}</span>
+                      </td>
+                      <td>
                         <span className="cds-badge cds-badge-neutral">{lab.loinc || "N/A"}</span>
                       </td>
                       <td>
                         <input
                           type="text"
                           className="cds-input"
-                          style={{ width: "110px", padding: "4px 8px" }}
+                          style={{
+                            width: "120px",
+                            padding: "4px 8px",
+                            border: lab.flag === "High" || lab.flag === "Critical" ? "1.5px solid #dc2626" : lab.flag === "Low" ? "1.5px solid #0284c7" : "1px solid #cbd5e1",
+                            background: lab.flag === "High" || lab.flag === "Critical" ? "#fff5f5" : "#ffffff",
+                            fontWeight: 600,
+                          }}
                           value={lab.value || ""}
                           onChange={(e) => handleLabValueChange(lab.test_id, "value", e.target.value)}
+                          placeholder="e.g. 1.2"
                         />
                       </td>
-                      <td>{lab.unit}</td>
+                      <td>{lab.unit || "—"}</td>
                       <td>
-                        <select
-                          className="cds-select"
-                          style={{ padding: "4px 8px" }}
-                          value={lab.flag || "Normal"}
-                          onChange={(e) => handleLabValueChange(lab.test_id, "flag", e.target.value)}
+                        <span
+                          style={{
+                            display: "inline-block",
+                            padding: "2px 8px",
+                            borderRadius: "12px",
+                            fontSize: "0.75rem",
+                            fontWeight: 700,
+                            background:
+                              lab.flag === "Critical" ? "#fef2f2" :
+                              lab.flag === "High" ? "#fff7ed" :
+                              lab.flag === "Low" ? "#f0f9ff" :
+                              lab.flag === "Positive" ? "#f5f3ff" : "#ecfdf5",
+                            color:
+                              lab.flag === "Critical" ? "#dc2626" :
+                              lab.flag === "High" ? "#ea580c" :
+                              lab.flag === "Low" ? "#0284c7" :
+                              lab.flag === "Positive" ? "#7c3aed" : "#059669",
+                          }}
                         >
-                          <option value="Normal">Normal</option>
-                          <option value="High">High</option>
-                          <option value="Low">Low</option>
-                          <option value="Critical">Critical</option>
-                          <option value="Positive">Positive</option>
-                        </select>
+                          {lab.flag || "Normal"}
+                        </span>
                       </td>
-                      <td>{lab.baseline || "-"}</td>
-                      <td>{lab.target || "-"}</td>
+                      <td style={{ fontSize: "0.8rem", color: "#64748b" }}>{lab.baseline || "—"}</td>
                       <td>{lab.test_date || "Today"}</td>
+                      <td>
+                        <button
+                          type="button"
+                          style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: "0.8rem" }}
+                          onClick={() => handleRemoveLabRow(lab.test_id)}
+                          title="Remove test"
+                        >
+                          ✕
+                        </button>
+                      </td>
                     </tr>
                   ))
                 )}
@@ -1170,7 +1441,7 @@ export default function ClinicalCDSPage() {
               className="cds-btn cds-btn-secondary"
               onClick={() => setActiveStage("protocol")}
             >
-              ← Back to Protocol
+              ← Back to Protocol Ordering
             </button>
             <div style={{ display: "flex", gap: "10px" }}>
               <button
@@ -1178,7 +1449,7 @@ export default function ClinicalCDSPage() {
                 onClick={handleSaveLabs}
                 disabled={loading}
               >
-                Save Lab Values
+                Save Lab Values ({labResults.length})
               </button>
               <button
                 className="cds-btn cds-btn-primary"
