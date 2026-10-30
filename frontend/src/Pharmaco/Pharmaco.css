@@ -975,11 +975,32 @@
   color: var(--pgx-informative);
 }
 
-.pgx-rec-pill.rec-standard { background: var(--pgx-informative-tint); color: var(--pgx-muted); }
-.pgx-rec-pill.rec-efficacy { background: var(--pgx-actionable-tint); color: var(--pgx-actionable); }
-.pgx-rec-pill.rec-toxicity { background: var(--pgx-actionable-tint); color: var(--pgx-actionable); }
-.pgx-rec-pill.rec-reduced { background: var(--pgx-level2a-tint); color: var(--pgx-level2a); }
-.pgx-rec-pill.rec-increased { background: var(--pgx-level1a-tint); color: var(--pgx-level1a); }
+.pgx-rec-pill.rec-standard { background: #DCFCE7; color: #14532D; border: 1.5px solid #16A34A; font-weight: 800; }
+.pgx-rec-pill.rec-efficacy { background: #FEE2E2; color: #991B1B; border: 1.5px solid #DC2626; font-weight: 800; }
+.pgx-rec-pill.rec-toxicity { background: #FEE2E2; color: #991B1B; border: 1.5px solid #DC2626; font-weight: 800; }
+.pgx-rec-pill.rec-reduced { background: #FFEDD5; color: #9A3412; border: 1.5px solid #EA580C; font-weight: 800; }
+.pgx-rec-pill.rec-increased { background: #FFEDD5; color: #9A3412; border: 1.5px solid #EA580C; font-weight: 800; }
+
+.rec-badge-standard {
+  background: #DCFCE7 !important;
+  color: #14532D !important;
+  border: 1.5px solid #16A34A !important;
+  font-weight: 800 !important;
+}
+
+.rec-badge-major {
+  background: #FEE2E2 !important;
+  color: #991B1B !important;
+  border: 1.5px solid #DC2626 !important;
+  font-weight: 800 !important;
+}
+
+.rec-badge-moderate {
+  background: #FFEDD5 !important;
+  color: #9A3412 !important;
+  border: 1.5px solid #EA580C !important;
+  font-weight: 800 !important;
+}
 
 .pgx-rec-evidence {
   font-size: 12px;

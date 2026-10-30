@@ -285,23 +285,83 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
         {/* Recommendation Key Banner (Table 3) */}
         <div style={{
           background: "#F8FAFC",
-          border: "1px solid #CBD5E1",
+          border: "1.5px solid #CBD5E1",
           borderRadius: "8px",
-          padding: "0.65rem 1rem",
-          fontSize: "0.78rem",
-          fontWeight: 700,
+          padding: "0.75rem 1rem",
+          fontSize: "0.8rem",
+          fontWeight: 800,
           display: "flex",
           flexWrap: "wrap",
           alignItems: "center",
           gap: "0.75rem",
           marginBottom: "2rem"
         }}>
-          <span style={{ color: "#475569" }}>RECOMMENDATION KEY:</span>
-          <span style={{ color: "#16A34A" }}>STANDARD ★</span>
-          <span style={{ color: "#DC2626" }}>LACK OF EFFICACY Ø</span>
-          <span style={{ color: "#DC2626" }}>TOXICITY ⚠</span>
-          <span style={{ color: "#EA580C" }}>REDUCE ↓</span>
-          <span style={{ color: "#EA580C" }}>INCREASE ↑</span>
+          <span style={{ color: "#0F172A", fontWeight: 800, marginRight: "0.25rem" }}>RECOMMENDATION KEY:</span>
+          <span style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.3rem",
+            padding: "0.25rem 0.65rem",
+            borderRadius: "6px",
+            background: "#DCFCE7",
+            color: "#14532D",
+            border: "1.5px solid #16A34A",
+            fontWeight: 800
+          }}>
+            STANDARD ★
+          </span>
+          <span style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.3rem",
+            padding: "0.25rem 0.65rem",
+            borderRadius: "6px",
+            background: "#FEE2E2",
+            color: "#991B1B",
+            border: "1.5px solid #DC2626",
+            fontWeight: 800
+          }}>
+            LACK OF EFFICACY Ø
+          </span>
+          <span style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.3rem",
+            padding: "0.25rem 0.65rem",
+            borderRadius: "6px",
+            background: "#FEE2E2",
+            color: "#991B1B",
+            border: "1.5px solid #DC2626",
+            fontWeight: 800
+          }}>
+            TOXICITY ⚠
+          </span>
+          <span style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.3rem",
+            padding: "0.25rem 0.65rem",
+            borderRadius: "6px",
+            background: "#FFEDD5",
+            color: "#9A3412",
+            border: "1.5px solid #EA580C",
+            fontWeight: 800
+          }}>
+            REDUCE ↓
+          </span>
+          <span style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.3rem",
+            padding: "0.25rem 0.65rem",
+            borderRadius: "6px",
+            background: "#FFEDD5",
+            color: "#9A3412",
+            border: "1.5px solid #EA580C",
+            fontWeight: 800
+          }}>
+            INCREASE ↑
+          </span>
         </div>
 
         {/* Pediatric Notice if any */}
@@ -368,18 +428,18 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
                         <td style={{ padding: "0.65rem 1rem" }}>
                           <span style={{
                             display: "inline-block",
-                            padding: "0.2rem 0.6rem",
-                            borderRadius: "4px",
+                            padding: "0.25rem 0.65rem",
+                            borderRadius: "6px",
                             fontSize: "0.78rem",
-                            fontWeight: 700,
-                            color: isMajor ? "#DC2626" : "#EA580C",
-                            background: isMajor ? "#FEF2F2" : "#FFF7ED",
-                            border: `1px solid ${isMajor ? "rgba(220, 38, 38, 0.3)" : "rgba(234, 88, 12, 0.3)"}`
+                            fontWeight: 800,
+                            color: isMajor ? "#991B1B" : "#9A3412",
+                            background: isMajor ? "#FEE2E2" : "#FFEDD5",
+                            border: `1.5px solid ${isMajor ? "#DC2626" : "#EA580C"}`
                           }}>
                             {formatRecommendation(r.recommendation)}
                           </span>
                         </td>
-                        <td style={{ padding: "0.65rem 1rem", fontWeight: 700, color: isMajor ? "#DC2626" : "#EA580C" }}>
+                        <td style={{ padding: "0.65rem 1rem", fontWeight: 800, color: isMajor ? "#991B1B" : "#9A3412" }}>
                           {r.severity}
                         </td>
                       </tr>

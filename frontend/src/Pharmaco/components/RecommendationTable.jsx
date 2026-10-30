@@ -71,10 +71,10 @@ function SpecialtyGroup({ index, specialty, rows, defaultOpen }) {
             padding: "0.25rem 0.65rem",
             borderRadius: "9999px",
             fontSize: "0.78rem",
-            fontWeight: 700,
-            background: "#FEF2F2",
-            color: "#DC2626",
-            border: "1px solid rgba(220, 38, 38, 0.25)",
+            fontWeight: 800,
+            background: "#FEE2E2",
+            color: "#991B1B",
+            border: "1.5px solid #DC2626",
           }}>
             <AlertCircle size={13} />
             {alertCount} alert{alertCount > 1 ? "s" : ""}
@@ -84,16 +84,16 @@ function SpecialtyGroup({ index, specialty, rows, defaultOpen }) {
             display: "inline-flex",
             alignItems: "center",
             gap: "0.3rem",
-            padding: "0.2rem 0.55rem",
+            padding: "0.25rem 0.65rem",
             borderRadius: "9999px",
-            fontSize: "0.75rem",
-            fontWeight: 600,
-            background: "rgba(255, 255, 255, 0.15)",
-            color: "#FFFFFF",
-            border: "1px solid rgba(255, 255, 255, 0.3)"
+            fontSize: "0.78rem",
+            fontWeight: 800,
+            background: "#DCFCE7",
+            color: "#14532D",
+            border: "1.5px solid #16A34A"
           }}>
-            <CheckCircle2 size={12} />
-            Standard
+            <CheckCircle2 size={13} color="#14532D" />
+            Standard ★
           </span>
         )}
       </button>
@@ -148,13 +148,13 @@ function SpecialtyGroup({ index, specialty, rows, defaultOpen }) {
                     <td style={{ padding: "0.65rem 1rem" }}>
                       <span style={{
                         display: "inline-block",
-                        padding: "0.2rem 0.6rem",
-                        borderRadius: "4px",
+                        padding: "0.25rem 0.65rem",
+                        borderRadius: "6px",
                         fontSize: "0.78rem",
-                        fontWeight: 700,
-                        color: isMajor ? "#DC2626" : isAlert ? "#EA580C" : "#16A34A",
-                        background: isMajor ? "#FEF2F2" : isAlert ? "#FFF7ED" : "#F0FDF4",
-                        border: `1px solid ${isMajor ? "rgba(220, 38, 38, 0.3)" : isAlert ? "rgba(234, 88, 12, 0.3)" : "rgba(22, 163, 74, 0.25)"}`,
+                        fontWeight: 800,
+                        color: isMajor ? "#991B1B" : isAlert ? "#9A3412" : "#14532D",
+                        background: isMajor ? "#FEE2E2" : isAlert ? "#FFEDD5" : "#DCFCE7",
+                        border: `1.5px solid ${isMajor ? "#DC2626" : isAlert ? "#EA580C" : "#16A34A"}`,
                       }}>
                         {formatRecommendation(row.recommendation)}
                       </span>
@@ -165,8 +165,8 @@ function SpecialtyGroup({ index, specialty, rows, defaultOpen }) {
                         padding: "0.15rem 0.55rem",
                         borderRadius: "4px",
                         fontSize: "0.78rem",
-                        fontWeight: 600,
-                        color: row.tier === "Excluded" ? "#DC2626" : row.tier?.includes("dose adjustment") ? "#EA580C" : "#16A34A",
+                        fontWeight: 700,
+                        color: row.tier === "Excluded" ? "#991B1B" : row.tier?.includes("dose adjustment") ? "#9A3412" : "#14532D",
                       }}>
                         {row.tier || "Preferred"}
                       </span>

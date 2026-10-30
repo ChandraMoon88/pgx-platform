@@ -48,6 +48,9 @@ def _parse_allowed_modules(raw_val: Optional[str], role: str) -> list[str]:
     try:
         parsed = json.loads(raw_val)
         if isinstance(parsed, list):
+            # Ensure core gene_to_drug access is always present as default for all users
+            if "gene_to_drug" not in parsed:
+                parsed.append("gene_to_drug")
             return parsed
         return ["prescription", "gene_to_drug"]
     except Exception:
@@ -86,9 +89,9 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
     insert_res = await session.execute(
         text(
             """
-            INSERT INTO users (name, email, password_hash, user_type, mobile, address, role, allowed_modules)
-            VALUES (:name, :email, :pwd, :ut, :mobile, :addr, 'user', :modules)
-            RETURNING id, name, email, user_type, mobile, address, role, allowed_modules, created_at
+            INSERT INTO users (name, email, password_hash, user_type, mobile, address, role, allowed_modules, is_active)
+            VALUES (:name, :email, :pwd, :ut, :mobile, :addr, 'user', :modules, TRUE)
+            RETURNING id, name, email, user_type, mobile, address, role, allowed_modules, is_active, created_at
             """
         ),
         {

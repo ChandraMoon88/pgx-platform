@@ -163,7 +163,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
     body: [[
       {
         content: "KEY: STANDARD ★    REDUCE ↓    INCREASE ↑    TOXICITY ⚠    LACK OF EFFICACY Ø",
-        styles: { halign: "center", fontStyle: "bold", fontSize: 6.8, textColor: [51, 65, 85], fillColor: [241, 245, 249] }
+        styles: { halign: "center", fontStyle: "bold", fontSize: 7.2, textColor: [15, 23, 42], fillColor: [241, 245, 249] }
       }
     ]],
     styles: { cellPadding: 2, lineColor: [203, 213, 225], lineWidth: 0.2 },
@@ -259,13 +259,13 @@ export async function exportReportToPDF(analysis, patientInfo) {
             data.cell.styles.fontStyle = "bold";
             const rec = rowData[3];
             if (rec.includes("LACK") || rec.includes("TOXICITY")) {
-              data.cell.styles.textColor = [220, 38, 38];
+              data.cell.styles.textColor = [153, 27, 27];
               data.cell.styles.fillColor = [254, 226, 226];
             } else if (rec.includes("REDUCED") || rec.includes("INCREASED")) {
-              data.cell.styles.textColor = [234, 88, 12];
+              data.cell.styles.textColor = [154, 52, 18];
               data.cell.styles.fillColor = [255, 237, 213];
             } else {
-              data.cell.styles.textColor = [22, 163, 74];
+              data.cell.styles.textColor = [20, 83, 45];
               data.cell.styles.fillColor = [220, 252, 231];
             }
           }
@@ -317,8 +317,8 @@ export async function exportReportToPDF(analysis, patientInfo) {
           if (!rowData) return;
           const sev = rowData[3];
           const isMajor = sev === "Major";
-          const alertColor = isMajor ? [220, 38, 38] : [234, 88, 12];
-          const alertBg = isMajor ? [254, 242, 242] : [255, 247, 237];
+          const alertColor = isMajor ? [153, 27, 27] : [154, 52, 18];
+          const alertBg = isMajor ? [254, 226, 226] : [255, 237, 213];
 
           if (data.column.index === 2 || data.column.index === 3) {
             data.cell.styles.textColor = alertColor;
