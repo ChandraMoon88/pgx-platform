@@ -358,9 +358,36 @@ export default function ClinicalCDSPage() {
     URL.revokeObjectURL(url);
   };
 
-  // Handle New Patient Creation
+  // Handle New Patient Creation with strict validation
   const handleCreatePatient = async (e) => {
     e.preventDefault();
+
+    // Strict Data Validation
+    if (!newPatient.name?.trim() || !/^[A-Za-z\s]+$/.test(newPatient.name.trim())) {
+      alert("Validation Error: Patient Name must contain only alphabets and spaces (no numbers or special characters).");
+      return;
+    }
+    if (newPatient.age == null || !/^\d+$/.test(String(newPatient.age).trim()) || Number(newPatient.age) < 1 || Number(newPatient.age) > 120) {
+      alert("Validation Error: Age must contain only numbers between 1 and 120.");
+      return;
+    }
+    if (newPatient.weight_kg != null && String(newPatient.weight_kg).trim() !== "" && (!/^\d+(\.\d+)?$/.test(String(newPatient.weight_kg).trim()) || Number(newPatient.weight_kg) <= 0)) {
+      alert("Validation Error: Weight must contain only valid numbers (kg).");
+      return;
+    }
+    if (newPatient.height_cm != null && String(newPatient.height_cm).trim() !== "" && (!/^\d+(\.\d+)?$/.test(String(newPatient.height_cm).trim()) || Number(newPatient.height_cm) <= 0)) {
+      alert("Validation Error: Height must contain only valid numbers (cm).");
+      return;
+    }
+    if (newPatient.bp_systolic != null && String(newPatient.bp_systolic).trim() !== "" && (!/^\d+$/.test(String(newPatient.bp_systolic).trim()) || Number(newPatient.bp_systolic) <= 0)) {
+      alert("Validation Error: Systolic blood pressure must contain only numbers.");
+      return;
+    }
+    if (newPatient.bp_diastolic != null && String(newPatient.bp_diastolic).trim() !== "" && (!/^\d+$/.test(String(newPatient.bp_diastolic).trim()) || Number(newPatient.bp_diastolic) <= 0)) {
+      alert("Validation Error: Diastolic blood pressure must contain only numbers.");
+      return;
+    }
+
     try {
       setLoading(true);
       setErrorMsg("");

@@ -242,6 +242,25 @@ export default function UserAccessManagement() {
   const handleCreateUser = async (event) => {
     event.preventDefault();
     setError("");
+
+    // Strict Data Validation
+    if (!newUser.name?.trim() || !/^[A-Za-z\s]+$/.test(newUser.name.trim())) {
+      alert("Validation Error: User Name must contain only alphabets and spaces (no numbers or special characters).");
+      return;
+    }
+    if (!newUser.email?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newUser.email.trim())) {
+      alert("Validation Error: Please provide a valid email address.");
+      return;
+    }
+    if (!newUser.password || newUser.password.length < 4) {
+      alert("Validation Error: Password must be at least 4 characters long.");
+      return;
+    }
+    if (newUser.analysis_limit == null || !/^\d+$/.test(String(newUser.analysis_limit).trim())) {
+      alert("Validation Error: Analysis limit must contain only numbers.");
+      return;
+    }
+
     try {
       const response = await apiFetch("/api/admin/users", {
         method: "POST",

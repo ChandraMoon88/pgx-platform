@@ -48,6 +48,34 @@ export default function PatientRegistration() {
 
   const [saving, setSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
+  const [formErrors, setFormErrors] = useState({});
+
+  const validateField = (field, value) => {
+    let err = "";
+    if (field === "name") {
+      if (!value || !value.trim()) {
+        err = "Full Name is required.";
+      } else if (!/^[A-Za-z\s]+$/.test(value.trim())) {
+        err = "Full Name must contain only alphabets and spaces (no numbers or special characters).";
+      }
+    } else if (field === "patientId") {
+      if (!value || !value.trim()) {
+        err = "Patient ID / MRN is required.";
+      } else if (!/^[A-Za-z0-9\-_\s]+$/.test(value.trim())) {
+        err = "Patient ID must contain only alphanumeric characters, dashes, and underscores.";
+      }
+    } else if (field === "age") {
+      if (!value || !String(value).trim()) {
+        err = "Age is required.";
+      } else if (!/^\d+$/.test(String(value).trim())) {
+        err = "Age must contain only numbers (no letters or symbols).";
+      } else if (Number(value) < 1 || Number(value) > 120) {
+        err = "Age must be a valid number between 1 and 120.";
+      }
+    }
+    setFormErrors((prev) => ({ ...prev, [field]: err }));
+    return err;
+  };
 
   // Get indications for selected specialization
   const currentSpecObj = CLINICAL_SPECIALIZATIONS.find(
@@ -81,8 +109,18 @@ export default function PatientRegistration() {
     setTimeout(() => setSuccessMsg(""), 4000);
   };
 
-  // Save patient profile
+  // Save patient profile with strict data validation
   const handleSaveAndProceed = async (targetRoute = "/workspace?tab=meds") => {
+    const nameErr = validateField("name", name);
+    const idErr = validateField("patientId", patientId);
+    const ageErr = validateField("age", age);
+
+    const errors = [nameErr, idErr, ageErr].filter(Boolean);
+    if (errors.length > 0) {
+      alert("Data Validation Error:\n\n" + errors.map((e) => "• " + e).join("\n"));
+      return;
+    }
+
     setSaving(true);
     const patientData = {
       id: patientId,
@@ -132,7 +170,7 @@ export default function PatientRegistration() {
         <div className="reg-header">
           <div className="reg-badge">
             <UserCheck size={18} color="#059669" />
-            <span>Step 1 · Patient Demographics &amp; Clinical Context</span>
+            <span>Patient Demographics &amp; Clinical Context</span>
           </div>
           <h1 className="reg-title">Patient Demographics</h1>
           <p className="reg-subtitle">
@@ -188,9 +226,20 @@ export default function PatientRegistration() {
                   className="reg-input"
                   required
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  style={formErrors.name ? { borderColor: "#dc2626", backgroundColor: "#fff5f5" } : {}}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    validateField("name", e.target.value);
+                  }}
+                  onBlur={(e) => validateField("name", e.target.value)}
                   placeholder="e.g. Aarav Mehta"
                 />
+                {formErrors.name && (
+                  <div style={{ display: "flex", alignItems: "center", gap: "5px", color: "#dc2626", fontSize: "0.78rem", marginTop: "4px", fontWeight: 500 }}>
+                    <AlertCircle size={13} />
+                    <span>{formErrors.name}</span>
+                  </div>
+                )}
               </div>
 
               <div className="form-group">
@@ -200,9 +249,20 @@ export default function PatientRegistration() {
                   className="reg-input"
                   required
                   value={patientId}
-                  onChange={(e) => setPatientId(e.target.value)}
+                  style={formErrors.patientId ? { borderColor: "#dc2626", backgroundColor: "#fff5f5" } : {}}
+                  onChange={(e) => {
+                    setPatientId(e.target.value);
+                    validateField("patientId", e.target.value);
+                  }}
+                  onBlur={(e) => validateField("patientId", e.target.value)}
                   placeholder="e.g. TECTUM-DEMO-001"
                 />
+                {formErrors.patientId && (
+                  <div style={{ display: "flex", alignItems: "center", gap: "5px", color: "#dc2626", fontSize: "0.78rem", marginTop: "4px", fontWeight: 500 }}>
+                    <AlertCircle size={13} />
+                    <span>{formErrors.patientId}</span>
+                  </div>
+                )}
               </div>
 
               <div className="form-group">
@@ -214,9 +274,20 @@ export default function PatientRegistration() {
                   min="1"
                   max="120"
                   value={age}
-                  onChange={(e) => setAge(e.target.value)}
+                  style={formErrors.age ? { borderColor: "#dc2626", backgroundColor: "#fff5f5" } : {}}
+                  onChange={(e) => {
+                    setAge(e.target.value);
+                    validateField("age", e.target.value);
+                  }}
+                  onBlur={(e) => validateField("age", e.target.value)}
                   placeholder="e.g. 58"
                 />
+                {formErrors.age && (
+                  <div style={{ display: "flex", alignItems: "center", gap: "5px", color: "#dc2626", fontSize: "0.78rem", marginTop: "4px", fontWeight: 500 }}>
+                    <AlertCircle size={13} />
+                    <span>{formErrors.age}</span>
+                  </div>
+                )}
               </div>
 
               <div className="form-group">

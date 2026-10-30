@@ -57,13 +57,13 @@ const CLINICAL_NAV_GROUPS = [
     items: [
       {
         path: "/register",
-        label: "1. Patient Intake",
+        label: "Patient Intake",
         icon: UserCheck,
         moduleKey: "demographics",
       },
       {
         path: "/workspace?tab=meds",
-        label: "2. Medication Reconciliation",
+        label: "Medication Reconciliation",
         icon: Camera,
         moduleKey: "prescription",
       },
@@ -74,7 +74,7 @@ const CLINICAL_NAV_GROUPS = [
     items: [
       {
         path: "/pgx-report",
-        label: "3. Gene-to-Drug Profile Analyzer",
+        label: "Gene-to-Drug Profile Analyzer",
         icon: Dna,
         moduleKey: "gene_to_drug",
       },
@@ -91,19 +91,19 @@ const CLINICAL_NAV_GROUPS = [
     items: [
       {
         path: "/clinical-cds?stage=cds",
-        label: "4. Clinical Decision Support",
+        label: "Clinical Decision Support",
         icon: ShieldAlert,
         moduleKey: "clinical_cds",
       },
       {
         path: "/clinical-cds?stage=signoff",
-        label: "5. Prescriber Sign-Off & Verification",
+        label: "Prescriber Sign-Off & Verification",
         icon: FileCheck2,
         moduleKey: "signoff",
       },
       {
         path: "/clinical-cds?stage=reports",
-        label: "6. Consult Note & Wallet Card",
+        label: "Consult Note & Wallet Card",
         icon: FileText,
         moduleKey: "consult_note",
       },
@@ -117,12 +117,6 @@ const CLINICAL_NAV_GROUPS = [
         label: "Drug Interactions",
         icon: Layers,
         moduleKey: "ddi",
-      },
-      {
-        path: "/workspace?tab=symptoms",
-        label: "Symptom Search",
-        icon: Search,
-        moduleKey: "adr_checker",
       },
       {
         path: "/workspace?tab=adr",

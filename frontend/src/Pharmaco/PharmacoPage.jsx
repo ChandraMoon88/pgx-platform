@@ -92,31 +92,57 @@ function PharmacoPage() {
     dob: ownedPatientInfo?.dob || "",
     height: ownedPatientInfo?.height ? String(ownedPatientInfo.height) : "",
     weight: ownedPatientInfo?.weight ? String(ownedPatientInfo.weight) : "",
-    bloodPressure: ownedPatientInfo?.blood_pressure || ownedPatientInfo?.bloodPressure || "",
     sugarLevels: ownedPatientInfo?.sugar_levels || ownedPatientInfo?.sugarLevels || "",
-    lipidProfile: ownedPatientInfo?.lipid_profile || ownedPatientInfo?.lipidProfile || "",
-    temperature: ownedPatientInfo?.temperature ? String(ownedPatientInfo.temperature) : "",
     currentMedications: ownedPatientInfo?.currentMedications || registration?.current_medications || "",
   });
 
+  const [formErrors, setFormErrors] = useState({});
+
+  const validateField = (field, value) => {
+    let err = "";
+    if (field === "patientName") {
+      if (value && !/^[A-Za-z\s]+$/.test(value)) {
+        err = "Patient name must contain only alphabets and spaces (no numbers or special characters).";
+      }
+    } else if (field === "age") {
+      if (value && (!/^\d+$/.test(value) || Number(value) < 0 || Number(value) > 130)) {
+        err = "Age must contain only numbers (0-130).";
+      }
+    } else if (field === "height") {
+      if (value && (!/^\d+(\.\d+)?$/.test(value) || Number(value) <= 0)) {
+        err = "Height must contain only positive numbers (cm).";
+      }
+    } else if (field === "weight") {
+      if (value && (!/^\d+(\.\d+)?$/.test(value) || Number(value) <= 0)) {
+        err = "Weight must contain only positive numbers (kg).";
+      }
+    } else if (field === "sugarLevels") {
+      if (value && (!/^\d+(\.\d+)?$/.test(value) || Number(value) <= 0)) {
+        err = "Sugar levels must contain only numbers (mg/dL).";
+      }
+    } else if (field === "dob") {
+      if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value) && !/^\d+$/.test(value.replace(/[-/]/g, ""))) {
+        err = "Date of birth must contain only valid date numbers (YYYY-MM-DD).";
+      }
+    }
+    setFormErrors((prev) => ({ ...prev, [field]: err }));
+    return err;
+  };
+
   const handleDemographicChange = (field, value) => {
     setPatientForm((prev) => ({ ...prev, [field]: value }));
+    validateField(field, value);
   };
 
   const effectivePatient = useMemo(() => ({
-    patientName: patientForm.patientName?.trim() || "chandra",
+    patientName: patientForm.patientName?.trim() || "Chandra",
     age: patientForm.age?.trim() || "10",
     gender: patientForm.gender || "Male",
     dob: patientForm.dob || "2016-06-14",
     height: patientForm.height?.trim() || "120",
     weight: patientForm.weight?.trim() || "13",
-    blood_pressure: patientForm.bloodPressure?.trim() || "120/80",
-    bloodPressure: patientForm.bloodPressure?.trim() || "120/80",
     sugar_levels: patientForm.sugarLevels?.trim() || "89",
     sugarLevels: patientForm.sugarLevels?.trim() || "89",
-    lipid_profile: patientForm.lipidProfile?.trim() || "cholestral",
-    lipidProfile: patientForm.lipidProfile?.trim() || "cholestral",
-    temperature: patientForm.temperature?.trim() || "97.9",
     currentMedications: patientForm.currentMedications?.trim() || "",
   }), [patientForm]);
 
@@ -268,10 +294,7 @@ function PharmacoPage() {
         dob: "",
         height: "",
         weight: "",
-        bloodPressure: "",
         sugarLevels: "",
-        lipidProfile: "",
-        temperature: "",
         currentMedications: "",
       }));
     }
@@ -287,10 +310,7 @@ function PharmacoPage() {
       dob: source.dob || "",
       height: source.height != null ? String(source.height) : "",
       weight: source.weight != null ? String(source.weight) : "",
-      bloodPressure: source.blood_pressure || source.bloodPressure || "",
       sugarLevels: source.sugar_levels || source.sugarLevels || "",
-      lipidProfile: source.lipid_profile || source.lipidProfile || "",
-      temperature: source.temperature || "",
       currentMedications: source.currentMedications || "",
     }));
     savePatientProfile({
@@ -300,16 +320,30 @@ function PharmacoPage() {
       dob: source.dob,
       height: source.height,
       weight: source.weight,
-      blood_pressure: source.blood_pressure || source.bloodPressure,
       sugar_levels: source.sugar_levels || source.sugarLevels,
-      lipid_profile: source.lipid_profile || source.lipidProfile,
-      temperature: source.temperature,
       currentMedications: source.currentMedications || "",
     });
     setFlowStep("demographics");
   };
 
   const continueToUpload = async () => {
+    const nameErr = validateField("patientName", patientForm.patientName);
+    const ageErr = validateField("age", patientForm.age);
+    const heightErr = validateField("height", patientForm.height);
+    const weightErr = validateField("weight", patientForm.weight);
+    const sugarErr = validateField("sugarLevels", patientForm.sugarLevels);
+    const dobErr = validateField("dob", patientForm.dob);
+
+    if (!patientForm.patientName?.trim()) {
+      alert("Validation Alert: Patient Name is required.");
+      return;
+    }
+    const errors = [nameErr, ageErr, heightErr, weightErr, sugarErr, dobErr].filter(Boolean);
+    if (errors.length > 0) {
+      alert("Please correct the following data validation errors:\n• " + errors.join("\n• "));
+      return;
+    }
+
     setPatientInfo(effectivePatient);
     savePatientProfile(effectivePatient);
     try {
@@ -325,10 +359,7 @@ function PharmacoPage() {
           gender: effectivePatient.gender,
           height: Number(effectivePatient.height) || null,
           weight: Number(effectivePatient.weight) || null,
-          blood_pressure: effectivePatient.blood_pressure,
-          lipid_profile: effectivePatient.lipid_profile,
           sugar_levels: effectivePatient.sugar_levels,
-          temperature: effectivePatient.temperature,
         }),
       }, token);
     } catch {
@@ -525,15 +556,28 @@ function PharmacoPage() {
           }}>
             <div>
               <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "#475569", marginBottom: "0.35rem" }}>
-                PATIENT / CLINIC NAME
+                PATIENT / CLINIC NAME *
               </label>
               <input
                 type="text"
                 value={patientForm.patientName}
                 onChange={(e) => handleDemographicChange("patientName", e.target.value)}
-                placeholder="e.g. chandra"
-                style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: "6px", border: "1px solid #CBD5E1", fontSize: "0.88rem", color: "#0F172A" }}
+                placeholder="e.g. Chandra"
+                style={{
+                  width: "100%",
+                  padding: "0.55rem 0.75rem",
+                  borderRadius: "6px",
+                  border: formErrors.patientName ? "1.5px solid #dc2626" : "1px solid #CBD5E1",
+                  fontSize: "0.88rem",
+                  color: "#0F172A",
+                  background: formErrors.patientName ? "#fef2f2" : "#FFFFFF"
+                }}
               />
+              {formErrors.patientName && (
+                <div style={{ color: "#dc2626", fontSize: "0.75rem", marginTop: "0.25rem", fontWeight: 600 }}>
+                  ⚠️ {formErrors.patientName}
+                </div>
+              )}
             </div>
 
             <div>
@@ -545,8 +589,21 @@ function PharmacoPage() {
                 value={patientForm.age}
                 onChange={(e) => handleDemographicChange("age", e.target.value)}
                 placeholder="e.g. 10"
-                style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: "6px", border: "1px solid #CBD5E1", fontSize: "0.88rem", color: "#0F172A" }}
+                style={{
+                  width: "100%",
+                  padding: "0.55rem 0.75rem",
+                  borderRadius: "6px",
+                  border: formErrors.age ? "1.5px solid #dc2626" : "1px solid #CBD5E1",
+                  fontSize: "0.88rem",
+                  color: "#0F172A",
+                  background: formErrors.age ? "#fef2f2" : "#FFFFFF"
+                }}
               />
+              {formErrors.age && (
+                <div style={{ color: "#dc2626", fontSize: "0.75rem", marginTop: "0.25rem", fontWeight: 600 }}>
+                  ⚠️ {formErrors.age}
+                </div>
+              )}
             </div>
 
             <div>
@@ -572,8 +629,21 @@ function PharmacoPage() {
                 type="date"
                 value={patientForm.dob}
                 onChange={(e) => handleDemographicChange("dob", e.target.value)}
-                style={{ width: "100%", padding: "0.5rem 0.75rem", borderRadius: "6px", border: "1px solid #CBD5E1", fontSize: "0.88rem", color: "#0F172A" }}
+                style={{
+                  width: "100%",
+                  padding: "0.5rem 0.75rem",
+                  borderRadius: "6px",
+                  border: formErrors.dob ? "1.5px solid #dc2626" : "1px solid #CBD5E1",
+                  fontSize: "0.88rem",
+                  color: "#0F172A",
+                  background: formErrors.dob ? "#fef2f2" : "#FFFFFF"
+                }}
               />
+              {formErrors.dob && (
+                <div style={{ color: "#dc2626", fontSize: "0.75rem", marginTop: "0.25rem", fontWeight: 600 }}>
+                  ⚠️ {formErrors.dob}
+                </div>
+              )}
             </div>
 
             <div>
@@ -585,8 +655,21 @@ function PharmacoPage() {
                 value={patientForm.height}
                 onChange={(e) => handleDemographicChange("height", e.target.value)}
                 placeholder="e.g. 120"
-                style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: "6px", border: "1px solid #CBD5E1", fontSize: "0.88rem", color: "#0F172A" }}
+                style={{
+                  width: "100%",
+                  padding: "0.55rem 0.75rem",
+                  borderRadius: "6px",
+                  border: formErrors.height ? "1.5px solid #dc2626" : "1px solid #CBD5E1",
+                  fontSize: "0.88rem",
+                  color: "#0F172A",
+                  background: formErrors.height ? "#fef2f2" : "#FFFFFF"
+                }}
               />
+              {formErrors.height && (
+                <div style={{ color: "#dc2626", fontSize: "0.75rem", marginTop: "0.25rem", fontWeight: 600 }}>
+                  ⚠️ {formErrors.height}
+                </div>
+              )}
             </div>
 
             <div>
@@ -598,21 +681,21 @@ function PharmacoPage() {
                 value={patientForm.weight}
                 onChange={(e) => handleDemographicChange("weight", e.target.value)}
                 placeholder="e.g. 13"
-                style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: "6px", border: "1px solid #CBD5E1", fontSize: "0.88rem", color: "#0F172A" }}
+                style={{
+                  width: "100%",
+                  padding: "0.55rem 0.75rem",
+                  borderRadius: "6px",
+                  border: formErrors.weight ? "1.5px solid #dc2626" : "1px solid #CBD5E1",
+                  fontSize: "0.88rem",
+                  color: "#0F172A",
+                  background: formErrors.weight ? "#fef2f2" : "#FFFFFF"
+                }}
               />
-            </div>
-
-            <div>
-              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "#475569", marginBottom: "0.35rem" }}>
-                BLOOD PRESSURE (MMHG)
-              </label>
-              <input
-                type="text"
-                value={patientForm.bloodPressure}
-                onChange={(e) => handleDemographicChange("bloodPressure", e.target.value)}
-                placeholder="e.g. 120/80"
-                style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: "6px", border: "1px solid #CBD5E1", fontSize: "0.88rem", color: "#0F172A" }}
-              />
+              {formErrors.weight && (
+                <div style={{ color: "#dc2626", fontSize: "0.75rem", marginTop: "0.25rem", fontWeight: 600 }}>
+                  ⚠️ {formErrors.weight}
+                </div>
+              )}
             </div>
 
             <div>
@@ -624,34 +707,21 @@ function PharmacoPage() {
                 value={patientForm.sugarLevels}
                 onChange={(e) => handleDemographicChange("sugarLevels", e.target.value)}
                 placeholder="e.g. 89"
-                style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: "6px", border: "1px solid #CBD5E1", fontSize: "0.88rem", color: "#0F172A" }}
+                style={{
+                  width: "100%",
+                  padding: "0.55rem 0.75rem",
+                  borderRadius: "6px",
+                  border: formErrors.sugarLevels ? "1.5px solid #dc2626" : "1px solid #CBD5E1",
+                  fontSize: "0.88rem",
+                  color: "#0F172A",
+                  background: formErrors.sugarLevels ? "#fef2f2" : "#FFFFFF"
+                }}
               />
-            </div>
-
-            <div>
-              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "#475569", marginBottom: "0.35rem" }}>
-                LIPID PROFILE
-              </label>
-              <input
-                type="text"
-                value={patientForm.lipidProfile}
-                onChange={(e) => handleDemographicChange("lipidProfile", e.target.value)}
-                placeholder="e.g. cholestral"
-                style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: "6px", border: "1px solid #CBD5E1", fontSize: "0.88rem", color: "#0F172A" }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "#475569", marginBottom: "0.35rem" }}>
-                TEMPERATURE (°F)
-              </label>
-              <input
-                type="text"
-                value={patientForm.temperature}
-                onChange={(e) => handleDemographicChange("temperature", e.target.value)}
-                placeholder="e.g. 97.9"
-                style={{ width: "100%", padding: "0.55rem 0.75rem", borderRadius: "6px", border: "1px solid #CBD5E1", fontSize: "0.88rem", color: "#0F172A" }}
-              />
+              {formErrors.sugarLevels && (
+                <div style={{ color: "#dc2626", fontSize: "0.75rem", marginTop: "0.25rem", fontWeight: 600 }}>
+                  ⚠️ {formErrors.sugarLevels}
+                </div>
+              )}
             </div>
 
             <div style={{ gridColumn: "1 / -1" }}>

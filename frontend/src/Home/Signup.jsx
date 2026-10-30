@@ -28,34 +28,64 @@ export default function Signup() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  const validateField = (field, value) => {
+    let err = "";
+    if (field === "name") {
+      if (!value || !value.trim()) {
+        err = "Full Name is required.";
+      } else if (!/^[A-Za-z\s]+$/.test(value.trim())) {
+        err = "Full Name must contain only alphabets and spaces (no numbers or special characters).";
+      }
+    } else if (field === "email") {
+      if (!value || !value.trim()) {
+        err = "Email address is required.";
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {
+        err = "Please enter a valid email address.";
+      }
+    } else if (field === "mobile") {
+      if (!value || !value.trim()) {
+        err = "Mobile number is required.";
+      } else if (!/^\d+$/.test(value.trim())) {
+        err = "Mobile number must contain only numbers (no letters or symbols).";
+      } else if (value.trim().length !== 10) {
+        err = "Mobile number must be exactly 10 digits.";
+      }
+    } else if (field === "password") {
+      if (!value || value.length < 4) {
+        err = "Password must be at least 4 characters.";
+      }
+    } else if (field === "confirmPassword") {
+      if (value !== password) {
+        err = "Passwords do not match.";
+      }
+    } else if (field === "address") {
+      if (!value || !value.trim()) {
+        err = "Address is required.";
+      }
+    }
+    setFieldErrors((prev) => ({ ...prev, [field]: err }));
+    return err;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setSuccess("");
 
-    if (!name.trim()) {
-      setError("Please enter your full name.");
-      return;
-    }
-    if (!email.trim() || !email.includes("@")) {
-      setError("Please enter a valid email address.");
-      return;
-    }
-    if (!password || password.length < 4) {
-      setError("Password must be at least 4 characters.");
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
-    if (!mobile.trim()) {
-      setError("Please enter your mobile phone number.");
-      return;
-    }
-    if (!address.trim()) {
-      setError("Please enter your clinic or residential address.");
+    const nameErr = validateField("name", name);
+    const emailErr = validateField("email", email);
+    const mobileErr = validateField("mobile", mobile);
+    const passErr = validateField("password", password);
+    const confirmErr = validateField("confirmPassword", confirmPassword);
+    const addrErr = validateField("address", address);
+
+    const errors = [nameErr, emailErr, mobileErr, passErr, confirmErr, addrErr].filter(Boolean);
+    if (errors.length > 0) {
+      const errText = errors.map((e) => "• " + e).join("\n");
+      setError("Please fix the validation errors below.");
+      alert("Validation Error:\n\n" + errText);
       return;
     }
 
@@ -122,47 +152,77 @@ export default function Signup() {
         <form onSubmit={handleSubmit} className="auth-form-grid">
           <div className="auth-field-group span-2">
             <label>Full Name *</label>
-            <div className="auth-input-wrapper">
+            <div className="auth-input-wrapper" style={fieldErrors.name ? { borderColor: "#dc2626" } : {}}>
               <User size={16} className="auth-field-icon" />
               <input
                 type="text"
                 className="auth-input"
-                placeholder="Dr. Jordan Patel"
+                placeholder="Jordan Patel"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  validateField("name", e.target.value);
+                }}
+                onBlur={(e) => validateField("name", e.target.value)}
                 required
               />
             </div>
+            {fieldErrors.name && (
+              <div style={{ display: "flex", alignItems: "center", gap: "4px", color: "#dc2626", fontSize: "0.78rem", marginTop: "4px" }}>
+                <AlertCircle size={13} />
+                <span>{fieldErrors.name}</span>
+              </div>
+            )}
           </div>
 
           <div className="auth-field-group">
             <label>Email Address *</label>
-            <div className="auth-input-wrapper">
+            <div className="auth-input-wrapper" style={fieldErrors.email ? { borderColor: "#dc2626" } : {}}>
               <Mail size={16} className="auth-field-icon" />
               <input
                 type="email"
                 className="auth-input"
                 placeholder="jordan.patel@hospital.org"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  validateField("email", e.target.value);
+                }}
+                onBlur={(e) => validateField("email", e.target.value)}
                 required
               />
             </div>
+            {fieldErrors.email && (
+              <div style={{ display: "flex", alignItems: "center", gap: "4px", color: "#dc2626", fontSize: "0.78rem", marginTop: "4px" }}>
+                <AlertCircle size={13} />
+                <span>{fieldErrors.email}</span>
+              </div>
+            )}
           </div>
 
           <div className="auth-field-group">
-            <label>Mobile Number *</label>
-            <div className="auth-input-wrapper">
+            <label>Mobile Number (10 digits) *</label>
+            <div className="auth-input-wrapper" style={fieldErrors.mobile ? { borderColor: "#dc2626" } : {}}>
               <Phone size={16} className="auth-field-icon" />
               <input
                 type="tel"
                 className="auth-input"
-                placeholder="+1 (555) 019-2834"
+                placeholder="9876543210"
                 value={mobile}
-                onChange={(e) => setMobile(e.target.value)}
+                onChange={(e) => {
+                  setMobile(e.target.value);
+                  validateField("mobile", e.target.value);
+                }}
+                onBlur={(e) => validateField("mobile", e.target.value)}
                 required
               />
             </div>
+            {fieldErrors.mobile && (
+              <div style={{ display: "flex", alignItems: "center", gap: "4px", color: "#dc2626", fontSize: "0.78rem", marginTop: "4px" }}>
+                <AlertCircle size={13} />
+                <span>{fieldErrors.mobile}</span>
+              </div>
+            )}
           </div>
 
           <div className="auth-field-group">
