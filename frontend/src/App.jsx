@@ -42,7 +42,7 @@ const LEGACY_REDIRECTS = {
   "/drug-food": "/workspace?tab=food",
   "/food-before-medication": "/workspace?tab=food",
   "/dietary-suggestions": "/workspace?tab=food",
-  "/symptoms": "/workspace?tab=symptoms",
+  "/symptoms": "/workspace?tab=adr",
   "/adr": "/workspace?tab=adr",
   "/adr-checker": "/workspace?tab=adr",
   "/drug-info": "/find-drugs",

@@ -114,7 +114,7 @@ export const ALL_PLATFORM_MODULES = [
     label: "Adverse Reaction (ADR) Checker",
     category: "Medication Safety",
     description: "Post-marketing pharmacovigilance adverse reaction screening",
-    path: "/workspace?tab=symptoms",
+    path: "/workspace?tab=adr",
     defaultForNewUsers: false,
   },
 ];

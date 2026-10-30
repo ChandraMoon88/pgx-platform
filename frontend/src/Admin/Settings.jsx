@@ -68,6 +68,20 @@ export default function Settings() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+
+    if (!settings.organization_name?.trim()) {
+      alert("Validation Error: Hospital / Institution Name is required.");
+      return;
+    }
+    if (!settings.director_name?.trim()) {
+      alert("Validation Error: Clinical Medical Director is required.");
+      return;
+    }
+    if (settings.session_timeout_mins == null || !/^\d+$/.test(String(settings.session_timeout_mins)) || settings.session_timeout_mins < 5 || settings.session_timeout_mins > 240) {
+      alert("Validation Error: Session timeout must be a valid number between 5 and 240 minutes.");
+      return;
+    }
+
     setSaving(true);
     setError("");
     setSaveSuccessMsg("");

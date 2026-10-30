@@ -273,7 +273,7 @@ export default function Layout() {
       if (q.includes("tab=meds")) return "Prescription OCR & Reconciliation";
       if (q.includes("tab=interactions")) return "Multi-Drug DDI Safety Analysis";
       if (q.includes("tab=food")) return "Drug-Food & Dietary Safety";
-      if (q.includes("tab=symptoms")) return "Symptoms & ADR Detection";
+      if (q.includes("tab=adr") || q.includes("tab=symptoms")) return "Adverse Reaction (ADR) Checker";
       return "Medication Safety Workspace";
     }
     if (p === "/pgx-report") return "Gene-to-Drug Profile Analyzer";

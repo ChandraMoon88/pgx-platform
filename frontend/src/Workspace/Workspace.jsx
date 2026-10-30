@@ -6,7 +6,6 @@ import { Button } from "../components/ui/Primitives";
 import MedicationsPanel from "./panels/MedicationsPanel";
 import InteractionsPanel from "./panels/InteractionsPanel";
 import FoodPanel from "./panels/FoodPanel";
-import SymptomsPanel from "./panels/SymptomsPanel";
 import ADRCheckerPanel from "./panels/ADRCheckerPanel";
 import CatalogPanel from "./panels/CatalogPanel";
 import { useAuth } from "../context/AuthContext";
@@ -16,7 +15,6 @@ const TABS = [
   { id: "meds", label: "Scan a Prescription", icon: "Rx", moduleKey: "prescription" },
   { id: "interactions", label: "Interactions", icon: "⇄", moduleKey: "ddi" },
   { id: "food", label: "Food & Diet", icon: "◐", moduleKey: "food_interactions" },
-  { id: "symptoms", label: "Symptom Search", icon: "✚", moduleKey: "adr_checker" },
   { id: "adr", label: "ADR Checker", icon: "⚠", moduleKey: "adr_checker" },
   { id: "catalog", label: "Catalog", icon: "⌕", moduleKey: "prescription" },
 ];
@@ -25,7 +23,6 @@ const PANELS = {
   meds: MedicationsPanel,
   interactions: InteractionsPanel,
   food: FoodPanel,
-  symptoms: SymptomsPanel,
   adr: ADRCheckerPanel,
   catalog: CatalogPanel,
 };
@@ -34,7 +31,8 @@ export default function Workspace() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { hasAccess } = useAuth();
 
-  const requestedTab = searchParams.get("tab");
+  const tabParam = searchParams.get("tab");
+  const requestedTab = tabParam === "symptoms" ? "adr" : tabParam;
   // Check permission for requested tab
   const rawTab = TABS.some((t) => t.id === requestedTab) ? requestedTab : "meds";
   const activeTab = hasAccess(TABS.find((t) => t.id === rawTab)?.moduleKey || "prescription")
@@ -57,7 +55,6 @@ export default function Workspace() {
     activeTab === "meds" ||
     activeTab === "interactions" ||
     activeTab === "food" ||
-    activeTab === "symptoms" ||
     activeTab === "adr";
 
   return (
