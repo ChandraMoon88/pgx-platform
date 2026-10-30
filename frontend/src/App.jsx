@@ -22,6 +22,9 @@ import UserAccessManagement from "./Admin/UserAccessManagement";
 import AdminOverview from "./Admin/AdminOverview";
 import UploadHistory from "./Admin/UploadHistory";
 import AuditLog from "./Admin/AuditLog";
+import Settings from "./Admin/Settings";
+import KnowledgeBaseAdmin from "./Admin/KnowledgeBaseAdmin";
+import ReportVerificationPage from "./ClinicalCDS/ReportVerificationPage";
 
 import { useAuth } from "./context/AuthContext";
 
@@ -40,6 +43,8 @@ const LEGACY_REDIRECTS = {
   "/food-before-medication": "/workspace?tab=food",
   "/dietary-suggestions": "/workspace?tab=food",
   "/symptoms": "/workspace?tab=symptoms",
+  "/adr": "/workspace?tab=adr",
+  "/adr-checker": "/workspace?tab=adr",
   "/drug-info": "/find-drugs",
   "/pharmaco": "/pgx-report",
 };
@@ -66,6 +71,10 @@ function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
 
+              {/* Public Report Verification (ZERO SIDEBAR) */}
+              <Route path="/verify" element={<ReportVerificationPage />} />
+              <Route path="/verify/:token" element={<ReportVerificationPage />} />
+
               {/* Main Clinical Application Shell (With Sidebar & Top Bar) */}
               <Route element={<Layout />}>
                 <Route path="/" element={<RootRoute />} />
@@ -84,6 +93,8 @@ function App() {
                 <Route path="/admin/users" element={<RequireAuth adminOnly><UserAccessManagement /></RequireAuth>} />
                 <Route path="/admin/uploads" element={<RequireAuth adminOnly><UploadHistory /></RequireAuth>} />
                 <Route path="/admin/audit" element={<RequireAuth adminOnly><AuditLog /></RequireAuth>} />
+                <Route path="/admin/settings" element={<RequireAuth adminOnly><Settings /></RequireAuth>} />
+                <Route path="/admin/kba" element={<RequireAuth adminOnly><KnowledgeBaseAdmin /></RequireAuth>} />
 
                 {Object.entries(LEGACY_REDIRECTS).map(([from, to]) => (
                   <Route key={from} path={from} element={<Navigate to={to} replace />} />

@@ -102,8 +102,13 @@ async def autocomplete(q: str = Query("", min_length=0), session: AsyncSession =
 async def analyze_interactions(
     payload: InteractionRequest, session: AsyncSession = Depends(get_db)
 ):
-    # Pydantic validators on InteractionRequest already reject empty/oversized/
-    # malformed input with a 422 before we get here.
+    if not payload.chronic and not payload.current:
+        return {
+            "risk_level": "UNKNOWN",
+            "insight": "<p>No medications were provided for interaction review.</p>",
+            "drug_details": [],
+            "pgx": [],
+        }
     try:
         # Cache Gemini insight (expensive) — not the drug_details/pgx (fast DB queries)
         insight_key = _ai_cache_key("interactions", payload.chronic, payload.current)
@@ -149,6 +154,12 @@ async def analyze_interactions(
 async def analyze_food(
     payload: FoodInteractionRequest, session: AsyncSession = Depends(get_db)
 ):
+    if not payload.drugs:
+        return {
+            "insight": "<p>No medications were provided for food-interaction review.</p>",
+            "drug_details": [],
+            "pgx": [],
+        }
     try:
         insight_key = _ai_cache_key("food", payload.food, payload.drugs)
         cached_insight = await cache.get(insight_key)
@@ -176,6 +187,8 @@ async def analyze_food(
 async def search_symptoms_api(
     payload: SymptomSearchRequest, session: AsyncSession = Depends(get_db)
 ):
+    if not payload.symptoms:
+        return {"insight": "<p>No symptoms were provided for search.</p>", "drug_details": [], "pgx": []}
     try:
         insight_key = _ai_cache_key("symptoms", payload.symptoms)
         cached_insight = await cache.get(insight_key)

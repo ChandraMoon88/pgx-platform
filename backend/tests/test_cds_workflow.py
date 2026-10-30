@@ -6,13 +6,20 @@ prescriber advisory sign-off, wallet card generation, and audit logging.
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
+from app.security import create_access_token
 
 client = TestClient(app)
+AUTH_HEADERS = {
+    "Authorization": f"Bearer {create_access_token(user_id=999, role='user', organization_id='default')}"
+}
+ADMIN_HEADERS = {
+    "Authorization": f"Bearer {create_access_token(user_id=999, role='admin', organization_id='default')}"
+}
 
 
 def test_get_patients_census():
     """Stage 1: Verify hospital caseload census retrieves seeded patients from pharma.db"""
-    response = client.get("/api/cds/patients")
+    response = client.get("/api/cds/patients", headers=AUTH_HEADERS)
     assert response.status_code == 200
     patients = response.json()
     assert len(patients) >= 4
@@ -53,9 +60,11 @@ def test_patient_intake_stage_2():
         "genotype": "*3/*3",
         "phenotype": "Poor Metabolizer",
         "clinical_implication": "Severely reduced warfarin S-enantiomer clearance",
-        "urgency_tier": "Expedited"
+        "urgency_tier": "Expedited",
+        "consent_status": "Granted",
+        "consent_version": "test-v1",
     }
-    response = client.post("/api/cds/patients", json=payload)
+    response = client.post("/api/cds/patients", json=payload, headers=AUTH_HEADERS)
     assert response.status_code == 201
     data = response.json()
     assert data["name"] == "Integration Test Patient"
@@ -66,7 +75,7 @@ def test_patient_intake_stage_2():
 def test_protocol_and_test_orders_stage_4():
     """Stage 4: Verify diagnostic protocol selection and test orders"""
     patient_id = "case-metformin-58m"
-    response = client.get(f"/api/cds/patients/{patient_id}/protocol")
+    response = client.get(f"/api/cds/patients/{patient_id}/protocol", headers=AUTH_HEADERS)
     assert response.status_code == 200
     proto = response.json()
     assert proto["patient_id"] == patient_id
@@ -76,7 +85,7 @@ def test_protocol_and_test_orders_stage_4():
         "specialty_id": "diabetes",
         "selected_test_ids": ["dm-hba1c", "dm-egfr", "dm-b12", "dm-oct1"]
     }
-    put_res = client.put(f"/api/cds/patients/{patient_id}/protocol", json=update_payload)
+    put_res = client.put(f"/api/cds/patients/{patient_id}/protocol", json=update_payload, headers=AUTH_HEADERS)
     assert put_res.status_code == 200
     assert len(put_res.json()["selected_test_ids"]) == 4
 
@@ -106,7 +115,7 @@ def test_lab_biomarker_batch_save_stage_5():
             }
         ]
     }
-    response = client.post(f"/api/cds/patients/{patient_id}/labs", json=payload)
+    response = client.post(f"/api/cds/patients/{patient_id}/labs", json=payload, headers=AUTH_HEADERS)
     assert response.status_code == 200
     labs = response.json()
     assert any(l["test_id"] == "dm-hba1c" for l in labs)
@@ -115,7 +124,12 @@ def test_lab_biomarker_batch_save_stage_5():
 def test_evaluate_cds_dpyd_class_a():
     """Stages 6 & 7: Verify Class A Black Box Warning rule for Capecitabine / DPYD*2A"""
     patient_id = "case-dpyd-47f"
-    response = client.post(f"/api/cds/patients/{patient_id}/evaluate-cds")
+    client.patch(
+        f"/api/cds/patients/{patient_id}/consent",
+        json={"status": "Granted", "version": "test-v1"},
+        headers=AUTH_HEADERS,
+    )
+    response = client.post(f"/api/cds/patients/{patient_id}/evaluate-cds", headers=AUTH_HEADERS)
     assert response.status_code == 200
     evaluation = response.json()
     assert "ACTIONABLE" in evaluation["current_drug_status"] or "Contraindicated" in evaluation["current_drug_status"]
@@ -127,7 +141,12 @@ def test_evaluate_cds_dpyd_class_a():
 def test_evaluate_cds_metformin_oct1_renal():
     """Stages 6 & 7: Verify Metformin / OCT1 / eGFR Cardiorenal assessment"""
     patient_id = "case-metformin-58m"
-    response = client.post(f"/api/cds/patients/{patient_id}/evaluate-cds")
+    client.patch(
+        f"/api/cds/patients/{patient_id}/consent",
+        json={"status": "Granted", "version": "test-v1"},
+        headers=AUTH_HEADERS,
+    )
+    response = client.post(f"/api/cds/patients/{patient_id}/evaluate-cds", headers=AUTH_HEADERS)
     assert response.status_code == 200
     evaluation = response.json()
     assert "Continue" in evaluation["current_drug_status"] or "Modify" in evaluation["current_drug_status"]
@@ -145,7 +164,13 @@ def test_prescriber_sign_off_stage_8():
         "prescriber_name": "Dr. Sarah Alistair, PharmD",
         "notes": "Agree with CDS recommendation to initiate SGLT2i adjunct therapy."
     }
-    response = client.post(f"/api/cds/patients/{patient_id}/decision", json=sign_off_payload)
+    client.patch(
+        f"/api/cds/patients/{patient_id}/consent",
+        json={"status": "Granted", "version": "test-v1"},
+        headers=AUTH_HEADERS,
+    )
+    client.post(f"/api/cds/patients/{patient_id}/evaluate-cds", headers=AUTH_HEADERS)
+    response = client.post(f"/api/cds/patients/{patient_id}/decision", json=sign_off_payload, headers=AUTH_HEADERS)
     assert response.status_code == 200
     data = response.json()
     assert data["physician_decision"] == "Approved"
@@ -155,7 +180,7 @@ def test_prescriber_sign_off_stage_8():
 def test_wallet_card_stage_9():
     """Stage 9: Verify emergency PGx Wallet Card payload"""
     patient_id = "case-dpyd-47f"
-    response = client.get(f"/api/cds/patients/{patient_id}/wallet-card")
+    response = client.get(f"/api/cds/patients/{patient_id}/wallet-card", headers=AUTH_HEADERS)
     assert response.status_code == 200
     card = response.json()
     assert card["patientName"] == "Sarah Jenkins"
@@ -166,7 +191,7 @@ def test_wallet_card_stage_9():
 def test_consult_report_generation_stage_9():
     """Stage 9: Verify EHR Clinical Consult Note text synthesis"""
     patient_id = "case-metformin-58m"
-    response = client.get(f"/api/cds/patients/{patient_id}/consult-report")
+    response = client.get(f"/api/cds/patients/{patient_id}/consult-report", headers=AUTH_HEADERS)
     assert response.status_code == 200
     report = response.json()
     assert "CONSULTATION NOTE" in report["reportText"]
@@ -175,7 +200,7 @@ def test_consult_report_generation_stage_9():
 
 def test_audit_logs_stage_10():
     """Stage 10: Verify 21 CFR Part 11 immutable audit trail logging"""
-    response = client.get("/api/cds/audit-logs")
+    response = client.get("/api/cds/audit-logs", headers=ADMIN_HEADERS)
     assert response.status_code == 200
     logs = response.json()
     assert len(logs) > 0

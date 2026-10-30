@@ -6,7 +6,7 @@ prototypes returned (see README "API compatibility notes") so the
 existing frontend needs minimal changes -- ideally just pointing at
 one base URL instead of three.
 """
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -101,13 +101,6 @@ class InteractionRequest(BaseModel):
     def _validate_list(cls, v: list[str]) -> list[str]:
         return _clean_string_list(v)
 
-    @model_validator(mode="after")
-    def _require_at_least_one_drug(self) -> "InteractionRequest":
-        if not self.chronic and not self.current:
-            raise ValueError("Enter at least one medication to check interactions.")
-        return self
-
-
 class FoodInteractionRequest(BaseModel):
     food: list[str] = Field(default_factory=list)
     drugs: list[str] = Field(default_factory=list)
@@ -117,13 +110,6 @@ class FoodInteractionRequest(BaseModel):
     def _validate_list(cls, v: list[str]) -> list[str]:
         return _clean_string_list(v)
 
-    @model_validator(mode="after")
-    def _require_drug(self) -> "FoodInteractionRequest":
-        if not self.drugs:
-            raise ValueError("Enter at least one medication to check food interactions.")
-        return self
-
-
 class SymptomSearchRequest(BaseModel):
     symptoms: list[str] = Field(default_factory=list)
 
@@ -131,13 +117,6 @@ class SymptomSearchRequest(BaseModel):
     @classmethod
     def _validate_list(cls, v: list[str]) -> list[str]:
         return _clean_string_list(v)
-
-    @model_validator(mode="after")
-    def _require_symptom(self) -> "SymptomSearchRequest":
-        if not self.symptoms:
-            raise ValueError("Enter at least one symptom to search.")
-        return self
-
 
 class DietarySuggestionRequest(BaseModel):
     drugs: list[str] = Field(default_factory=list)
@@ -477,6 +456,9 @@ class ClinicalPatientCreate(BaseModel):
     clinical_implication: Optional[str] = None
     clinical_notes: Optional[str] = None
     urgency_tier: Optional[str] = "Routine"
+    consent_status: str = Field(default="Not recorded", pattern="^(Not recorded|Pending|Granted|Withdrawn)$")
+    consent_version: Optional[str] = None
+    medication_reconciliation_status: Literal["recorded", "no_current", "not_recorded"] = "not_recorded"
 
 
 class ClinicalPatientUpdate(BaseModel):
@@ -508,7 +490,28 @@ class ClinicalPatientUpdate(BaseModel):
     clinical_implication: Optional[str] = None
     clinical_notes: Optional[str] = None
     urgency_tier: Optional[str] = None
-    status: Optional[str] = None
+    status: Optional[Literal[
+        "Active", "In progress", "Awaiting consent", "Awaiting results",
+        "Ready for review", "Signed off", "Cancelled"
+    ]] = None
+
+
+class ClinicalPatientStatusUpdate(BaseModel):
+    status: Literal[
+        "Active", "In progress", "Awaiting consent", "Awaiting results",
+        "Ready for review", "Signed off", "Cancelled"
+    ]
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class ClinicalMedicationStatusUpdate(BaseModel):
+    status: Literal["no_current", "not_recorded"]
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class ClinicalConsentUpdate(BaseModel):
+    status: Literal["Granted", "Withdrawn"]
+    version: str = Field(..., min_length=1, max_length=100)
 
 
 class ClinicalPatientResponse(BaseModel):
@@ -550,6 +553,13 @@ class ClinicalPatientResponse(BaseModel):
     latest_evaluation_id: Optional[int] = None
     created_at: Optional[Any] = None
     updated_at: Optional[Any] = None
+    consent_status: str = "Not recorded"
+    consent_version: Optional[str] = None
+    consent_obtained_at: Optional[Any] = None
+    consent_obtained_by: Optional[str] = None
+    medication_reconciliation_status: str = "not_recorded"
+    medication_reconciled_at: Optional[Any] = None
+    medication_reconciled_by: Optional[str] = None
 
 
 class ClinicalProtocolUpdate(BaseModel):
@@ -651,6 +661,11 @@ class ClinicalAuditLogResponse(BaseModel):
     details: Optional[str] = None
     user_identity: Optional[str] = None
     ip_address: Optional[str] = None
+    organization_id: Optional[str] = None
+    result: Optional[str] = None
+    record_id: Optional[str] = None
+    previous_hash: Optional[str] = None
+    entry_hash: Optional[str] = None
     timestamp: Optional[Any] = None
 
 
@@ -702,4 +717,3 @@ class CDSHooksCard(BaseModel):
 
 class CDSHooksResponse(BaseModel):
     cards: list[CDSHooksCard] = Field(default_factory=list)
-

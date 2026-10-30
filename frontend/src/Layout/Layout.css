@@ -452,6 +452,25 @@
   gap: 14px;
 }
 
+.header-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid #d1fae5;
+  border-radius: 7px;
+  background: #f0fdf4;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.header-logout-btn:hover {
+  background: #dcfce7;
+  border-color: #86efac;
+}
+
 .header-quick-stats {
   display: flex;
   align-items: center;

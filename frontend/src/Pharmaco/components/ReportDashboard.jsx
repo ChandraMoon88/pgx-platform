@@ -8,6 +8,7 @@ import RecommendationTable from "./RecommendationTable";
 import { exportReportToWord } from "./ExportWord";
 import { exportReportToPDF } from "./ExportPDF";
 import { SPECIALTIES_ORDER, PHARMACOGENES_PANEL_TABLE } from "./pgxPanelData";
+import { formatRecommendation, REPORT_DISCLAIMER } from "./reportContent";
 
 function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
   const navigate = useNavigate();
@@ -119,7 +120,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
         </div>
       </header>
 
-      <div className="pgx-report-body" style={{ background: "#fff", borderRadius: "12px", border: "1px solid #E2E8F0", padding: "2rem", boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
+      <div className="pgx-report-body" style={{ background: "#fff", borderRadius: "12px", border: "1px solid #E2E8F0", padding: "2rem", boxShadow: "0 2px 8px rgba(0,0,0,0.04)", display: "flex", flexDirection: "column" }}>
         {/* Document Header (Table 0) */}
         <div style={{
           display: "flex",
@@ -313,11 +314,11 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           marginBottom: "2rem"
         }}>
           <span style={{ color: "#475569" }}>RECOMMENDATION KEY:</span>
-          <span style={{ color: "#16A34A" }}>[ ✔ STANDARD ]</span>
-          <span style={{ color: "#DC2626" }}>[ ❌ LACK OF EFFICACY ]</span>
-          <span style={{ color: "#DC2626" }}>[ ⚠ TOXICITY ]</span>
-          <span style={{ color: "#EA580C" }}>[ ⬇ REDUCED ]</span>
-          <span style={{ color: "#EA580C" }}>[ ⬆ INCREASED ]</span>
+          <span style={{ color: "#16A34A" }}>STANDARD ★</span>
+          <span style={{ color: "#DC2626" }}>LACK OF EFFICACY Ø</span>
+          <span style={{ color: "#DC2626" }}>TOXICITY ⚠</span>
+          <span style={{ color: "#EA580C" }}>REDUCE ↓</span>
+          <span style={{ color: "#EA580C" }}>INCREASE ↑</span>
         </div>
 
         {/* Pediatric Notice if any */}
@@ -392,7 +393,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
                             background: isMajor ? "#FEF2F2" : "#FFF7ED",
                             border: `1px solid ${isMajor ? "rgba(220, 38, 38, 0.3)" : "rgba(234, 88, 12, 0.3)"}`
                           }}>
-                            {r.recommendation}
+                            {formatRecommendation(r.recommendation)}
                           </span>
                         </td>
                         <td style={{ padding: "0.65rem 1rem", fontWeight: 700, color: isMajor ? "#DC2626" : "#EA580C" }}>
@@ -408,10 +409,10 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
         )}
 
         {/* Section 4: A Patient Guide to Your Personalized Medicine */}
-        <section style={{ marginTop: "2.5rem" }}>
+        <section className="pgx-guide-section" style={{ marginTop: "2.5rem", order: 2 }}>
           <div style={{ marginBottom: "1rem" }}>
             <h2 style={{ fontSize: "1.35rem", fontWeight: 700, color: "#0F172A", margin: "0 0 0.4rem 0" }}>
-              4. A Patient Guide to Your Personalized Medicine
+              5. A Patient Guide to Your Personalized Medicine
             </h2>
           </div>
 
@@ -462,17 +463,14 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
             <div style={{ fontSize: "0.82rem", fontWeight: 600, color: "#475569", borderTop: "1px solid #E2E8F0", paddingTop: "0.75rem" }}>
               NOTE: “Standard” does not mean risk-free or guaranteed to work; it means no special genetic adjustment is indicated.
             </div>
-            <div style={{ fontSize: "0.8rem", color: "#64748B", marginTop: "0.4rem", fontStyle: "italic" }}>
-              Disclaimer: Medication decisions should always be made by a qualified healthcare professional based on your complete medical history and clinical condition. This is not a prescription. Show this to your doctor.
-            </div>
           </div>
         </section>
 
         {/* Section 5: Associated Gene List & Pharmacogene Panel (14 Genes) */}
-        <section style={{ marginTop: "2.5rem" }}>
+        <section className="pgx-gene-section" style={{ marginTop: "2.5rem", order: 1 }}>
           <div style={{ marginBottom: "1rem" }}>
             <h2 style={{ fontSize: "1.35rem", fontWeight: 700, color: "#0F172A", margin: "0 0 0.4rem 0" }}>
-              5. Associated Gene List & Pharmacogene Panel
+              4. Associated Gene List & Pharmacogene Panel
             </h2>
             <p style={{ fontSize: "0.9rem", color: "#64748B", margin: 0 }}>
               The table below details the primary pharmacogenes evaluated on the comprehensive PGx panel, their functional metabolic roles, key drug associations, and established clinical guidelines.
@@ -507,8 +505,19 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
 
 
 
-        <div className="pgx-disclaimer" style={{ marginTop: "2rem" }}>
-          {analysis.disclaimer}
+        <div className="pgx-disclaimer" style={{ marginTop: "2rem", order: 3 }}>
+          <h3>{REPORT_DISCLAIMER.title}</h3>
+          {REPORT_DISCLAIMER.sections.map((section) => (
+            <section key={section.heading}>
+              <strong>{section.heading}</strong>
+              {section.body && <p>{section.body}</p>}
+              {section.bullets && (
+                <ul>
+                  {section.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}
+                </ul>
+              )}
+            </section>
+          ))}
         </div>
       </div>
     </div>

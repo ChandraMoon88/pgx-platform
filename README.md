@@ -127,6 +127,7 @@ cp .env.example .env
 
 # Run database migrations and seed reference data:
 alembic upgrade head
+# Current migration head: 010 (identity, organization scope, MFA enrollment metadata, audit hash chain, explicit genetic-data consent, and medication reconciliation status)
 python -m scripts.seed_postgres_clinical
 python -m scripts.validate
 

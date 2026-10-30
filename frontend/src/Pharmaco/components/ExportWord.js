@@ -16,6 +16,7 @@ import {
 } from "docx";
 import { saveAs } from "file-saver";
 import { SPECIALTIES_ORDER, PHARMACOGENES_PANEL_TABLE } from "./pgxPanelData";
+import { formatRecommendation, REPORT_DISCLAIMER } from "./reportContent";
 
 const FONT_FAMILY = "Segoe UI";
 
@@ -305,35 +306,35 @@ function buildKeyBannerTable() {
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
-                  text: "[ ★ STANDARD ]   ",
+                  text: "STANDARD ★   ",
                   bold: true,
                   size: 14,
                   color: COLORS.standardGreen,
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
-                  text: "[ Ø LACK OF EFFICACY ]   ",
+                  text: "LACK OF EFFICACY Ø   ",
                   bold: true,
                   size: 14,
                   color: COLORS.alertRed,
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
-                  text: "[ ⚠ TOXICITY ]   ",
+                  text: "TOXICITY ⚠   ",
                   bold: true,
                   size: 14,
                   color: COLORS.alertRed,
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
-                  text: "[ ↓ REDUCED ]   ",
+                  text: "REDUCE ↓   ",
                   bold: true,
                   size: 14,
                   color: COLORS.alertOrange,
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
-                  text: "[ ↑ INCREASED ]",
+                  text: "INCREASE ↑",
                   bold: true,
                   size: 14,
                   color: COLORS.alertOrange,
@@ -476,7 +477,7 @@ function buildSpecialtyTable(rows) {
             new Paragraph({
               children: [
                 new TextRun({
-                  text: r.recommendation,
+                  text: formatRecommendation(r.recommendation),
                   bold: true,
                   size: 15,
                   color: recColor,
@@ -581,7 +582,7 @@ function buildNonStandardSummaryTable(alertRows) {
             new Paragraph({
               children: [
                 new TextRun({
-                  text: r.recommendation,
+                  text: formatRecommendation(r.recommendation),
                   bold: true,
                   size: 15,
                   color: color,
@@ -911,13 +912,43 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
     );
   }
 
-  // 7. Section 4: A Patient Guide to Your Personalized Medicine
+  // 7. Section 4: Associated Gene List & Pharmacogene Panel
   children.push(
     new Paragraph({ children: [new PageBreak()] }),
     new Paragraph({
       children: [
         new TextRun({
-          text: "4. A Patient Guide to Your Personalized Medicine",
+          text: "4. Associated Gene List & Pharmacogene Panel",
+          bold: true,
+          size: 26,
+          color: COLORS.textDark,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { after: 60 },
+    }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "The table below details the primary pharmacogenes evaluated on the comprehensive PGx panel, their functional metabolic roles, key drug associations, and established clinical guidelines.",
+          size: 17,
+          color: COLORS.textMuted,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { after: 140 },
+    }),
+    buildPharmacogenesTable(),
+    new Paragraph({ text: "", spacing: { after: 200 } })
+  );
+
+  // 8. Section 5: Patient guide and the final disclaimer
+  children.push(
+    new Paragraph({ children: [new PageBreak()] }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "5. A Patient Guide to Your Personalized Medicine",
           bold: true,
           size: 26,
           color: COLORS.textDark,
@@ -933,7 +964,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
         new TextRun({
           text: "What Should the Patient Do With This Information?",
           bold: true,
-          size: 20, // 10pt
+          size: 20,
           color: COLORS.textDark,
           font: FONT_FAMILY,
         }),
@@ -966,14 +997,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
   bulletPoints.forEach((bp) => {
     children.push(
       new Paragraph({
-        children: [
-          new TextRun({
-            text: `•  ${bp}`,
-            size: 17,
-            color: COLORS.textDark,
-            font: FONT_FAMILY,
-          }),
-        ],
+        children: [new TextRun({ text: `•  ${bp}`, size: 17, color: COLORS.textDark, font: FONT_FAMILY })],
         spacing: { after: 40 },
       })
     );
@@ -990,51 +1014,42 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
           font: FONT_FAMILY,
         }),
       ],
-      spacing: { before: 80, after: 80 },
+      spacing: { before: 80, after: 120 },
     }),
     new Paragraph({
       children: [
         new TextRun({
-          text: "Disclaimer: Medication decisions should always be made by a qualified healthcare professional based on your complete medical history and clinical condition. This is not a prescription. Show this to your doctor.",
-          italics: true,
-          size: 15,
-          color: COLORS.textMuted,
+          text: REPORT_DISCLAIMER.title,
+          bold: true,
+          size: 19,
+          color: COLORS.purpleDark,
           font: FONT_FAMILY,
         }),
       ],
-      spacing: { after: 200 },
+      spacing: { before: 80, after: 80 },
     })
   );
 
-  // 8. Section 5: Associated Gene List & Pharmacogene Panel
-  children.push(
-    new Paragraph({ children: [new PageBreak()] }),
-    new Paragraph({
-      children: [
-        new TextRun({
-          text: "5. Associated Gene List & Pharmacogene Panel",
-          bold: true,
-          size: 26,
-          color: COLORS.textDark,
-          font: FONT_FAMILY,
-        }),
-      ],
-      spacing: { after: 60 },
-    }),
-    new Paragraph({
-      children: [
-        new TextRun({
-          text: "The table below details the primary pharmacogenes evaluated on the comprehensive PGx panel, their functional metabolic roles, key drug associations, and established clinical guidelines.",
-          size: 17,
-          color: COLORS.textMuted,
-          font: FONT_FAMILY,
-        }),
-      ],
-      spacing: { after: 140 },
-    }),
-    buildPharmacogenesTable(),
-    new Paragraph({ text: "", spacing: { after: 200 } })
-  );
+  REPORT_DISCLAIMER.sections.forEach((section) => {
+    children.push(
+      new Paragraph({
+        children: [new TextRun({ text: section.heading, bold: true, size: 16, color: COLORS.textDark, font: FONT_FAMILY })],
+        spacing: { before: 40, after: 30 },
+      })
+    );
+    if (section.body) {
+      children.push(new Paragraph({
+        children: [new TextRun({ text: section.body, size: 14, color: COLORS.textSecondary, font: FONT_FAMILY })],
+        spacing: { after: 30 },
+      }));
+    }
+    (section.bullets || []).forEach((bullet) => {
+      children.push(new Paragraph({
+        children: [new TextRun({ text: `•  ${bullet}`, size: 14, color: COLORS.textSecondary, font: FONT_FAMILY })],
+        spacing: { after: 25 },
+      }));
+    });
+  });
 
   const doc = new Document({
     sections: [

@@ -322,7 +322,7 @@ async def _save_upload_record(
                status, total_rows, temp_file_path, column_mapping, preview_data)
             VALUES
               (:id, :filename, :file_type, :detected_target, :confidence,
-               :status, :total_rows, :temp_path, :column_mapping::jsonb, :preview_data::jsonb)
+               :status, :total_rows, :temp_path, CAST(:column_mapping AS jsonb), CAST(:preview_data AS jsonb))
             """
         ),
         {

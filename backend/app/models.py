@@ -167,6 +167,11 @@ class User(Base):
     analysis_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     analysis_limit: Mapped[int] = mapped_column(Integer, default=5, server_default="5")
     is_active: Mapped[bool] = mapped_column(default=True, server_default="true")
+    organization_id: Mapped[str] = mapped_column(Text, default="default", server_default="default", index=True)
+    mfa_enabled: Mapped[bool] = mapped_column(default=False, server_default="false")
+    mfa_secret: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    mfa_enrolled_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_login_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -183,6 +188,7 @@ class PatientRegistration(Base):
         nullable=False,
         index=True,
     )
+    organization_id: Mapped[str] = mapped_column(Text, default="default", server_default="default", index=True)
 
     registration_type: Mapped[str] = mapped_column(
         String(20),

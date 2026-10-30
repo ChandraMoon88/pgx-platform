@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { SPECIALTIES_ORDER, PHARMACOGENES_PANEL_TABLE } from "./pgxPanelData";
+import { formatRecommendation, REPORT_DISCLAIMER } from "./reportContent";
 
 /**
  * Directly generates and downloads a clinical-grade PDF report
@@ -170,7 +171,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
     theme: "plain",
     body: [[
       {
-        content: "KEY:  ★ STANDARD    Ø LACK OF EFFICACY    ⚠ TOXICITY    ↓ REDUCED    ↑ INCREASED",
+        content: "KEY: STANDARD ★    REDUCE ↓    INCREASE ↑    TOXICITY ⚠    LACK OF EFFICACY Ø",
         styles: { halign: "center", fontStyle: "bold", fontSize: 6.8, textColor: [51, 65, 85], fillColor: [241, 245, 249] }
       }
     ]],
@@ -207,19 +208,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
     }`;
 
     const bodyData = specialtyRows.map((r) => {
-      const isMajor = r.severity === "Major";
-      const isMod = r.severity === "Moderate";
-
-      let recBadge = `[ ${r.recommendation.toUpperCase()} ]`;
-      if (isMajor) {
-        const u = r.recommendation.toUpperCase();
-        recBadge = u.includes("LACK") ? "Ø LACK OF EFFICACY" : "⚠ TOXICITY RISK";
-      } else if (isMod) {
-        const u = r.recommendation.toUpperCase();
-        recBadge = u.includes("REDUCED") ? "↓ REDUCED DOSE" : "↑ INCREASED DOSE";
-      } else {
-        recBadge = "★ STANDARD";
-      }
+      const recBadge = formatRecommendation(r.recommendation);
 
       return [
         r.medicine,
@@ -310,7 +299,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
     const alertBody = alertRows.map((r) => [
       r.specialty || "—",
       r.medicine,
-      r.recommendation,
+      formatRecommendation(r.recommendation),
       r.severity
     ]);
 
@@ -349,36 +338,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
     });
   }
 
-  // ── Table 29: Key Message Callout Box ─────────────────────────────────────
-  doc.addPage();
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  doc.setTextColor(15, 23, 42);
-  doc.text("4. A Patient Guide to Your Personalized Medicine", margin, 18);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(100, 116, 139);
-  doc.text("Use this report with your treating healthcare professional.", margin, 24);
-  autoTable(doc, {
-    startY: 30,
-    theme: "plain",
-    body: [[
-      {
-        content: "The Key Message\n\n“Your DNA does not choose your medicine. It helps your doctor understand how your body may respond to different medicines and whether a different dose or extra care may be needed.”\n\nThis report should be viewed as a clinical decision-support tool, rather than a prescription or a diagnosis.",
-        styles: {
-          fillColor: [245, 243, 255],
-          textColor: [15, 23, 42],
-          fontSize: 7.8,
-          lineColor: [86, 56, 183],
-          lineWidth: 0.5,
-          cellPadding: 3.5
-        }
-      }
-    ]],
-    margin: { left: margin, right: margin }
-  });
-
-  // ── Table 30: Associated Gene List & Pharmacogene Panel (30 Genes) ─────────
+  // ── Table 29: Associated Gene List & Pharmacogene Panel (30 Genes) ─────────
   const geneBody = PHARMACOGENES_PANEL_TABLE.map((g) => [
     g.gene,
     g.role,
@@ -413,25 +373,39 @@ export async function exportReportToPDF(analysis, patientInfo) {
     }
   });
 
-  // ── Clinical Disclaimer Box ───────────────────────────────────────────────
+  // ── Table 30: Patient Guide and final disclaimer page ─────────────────────
+  doc.addPage();
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.setTextColor(15, 23, 42);
+  doc.text("5. A Patient Guide to Your Personalized Medicine", margin, 18);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text("Use this report with your treating healthcare professional.", margin, 24);
   autoTable(doc, {
-    startY: getNextStartY(18),
+    startY: 30,
     theme: "plain",
-    body: [[
-      {
-        content: `Disclaimer: ${analysis?.disclaimer || "Medication decisions should always be made by a qualified healthcare professional based on your complete medical history and clinical condition. This is not a prescription. Show this to your doctor."}`,
-        styles: {
-          fillColor: [248, 250, 252],
-          textColor: [100, 116, 139],
-          fontSize: 6.8,
-          fontStyle: "italic",
-          halign: "center",
-          cellPadding: 2.5,
-          lineColor: [226, 232, 240],
-          lineWidth: 0.2
-        }
-      }
-    ]],
+    body: [[{
+      content: "The Key Message\n\n“Your DNA does not choose your medicine. It helps your doctor understand how your body may respond to different medicines and whether a different dose or extra care may be needed.”\n\nThis report should be viewed as a clinical decision-support tool, rather than a prescription or a diagnosis.",
+      styles: { fillColor: [245, 243, 255], textColor: [15, 23, 42], fontSize: 7.8, lineColor: [86, 56, 183], lineWidth: 0.5, cellPadding: 3.5 }
+    }]],
+    margin: { left: margin, right: margin }
+  });
+  autoTable(doc, {
+    startY: getNextStartY(30),
+    theme: "plain",
+    body: [[{
+      content: [
+        REPORT_DISCLAIMER.title,
+        ...REPORT_DISCLAIMER.sections.flatMap((section) => [
+          `\n${section.heading}`,
+          section.body || "",
+          ...(section.bullets || []).map((bullet) => `• ${bullet}`),
+        ]),
+      ].filter(Boolean).join("\n"),
+      styles: { fillColor: [248, 250, 252], textColor: [71, 85, 105], fontSize: 7.2, cellPadding: 3.5, lineColor: [226, 232, 240], lineWidth: 0.2 }
+    }]],
     margin: { left: margin, right: margin }
   });
 

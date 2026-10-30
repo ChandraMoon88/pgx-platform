@@ -22,6 +22,9 @@ from app.config import get_settings
 from app.db.cds_db import get_cds_db
 from app.schemas import (
     ClinicalPatientCreate, ClinicalPatientUpdate, ClinicalPatientResponse,
+    ClinicalPatientStatusUpdate,
+    ClinicalMedicationStatusUpdate,
+    ClinicalConsentUpdate,
     ClinicalProtocolUpdate, ClinicalProtocolResponse,
     ClinicalLabBatchSave, ClinicalLabResultResponse,
     ClinicalCDSEvaluationResponse, ClinicalDecisionUpdate,
@@ -48,18 +51,32 @@ router = APIRouter(
 settings = get_settings()
 
 
-def log_audit(conn, action: str, details: str, patient_id: Optional[str] = None, user_identity: str = "clinical_prescriber", ip_address: str = "127.0.0.1"):
+def log_audit(
+    conn,
+    action: str,
+    details: str,
+    patient_id: Optional[str] = None,
+    user_identity: str = "clinical_prescriber",
+    ip_address: str = "127.0.0.1",
+    organization_id: str = "default",
+    result: str = "success",
+    record_id: Optional[str] = None,
+):
     try:
         conn.execute(
             """
-            INSERT INTO clinical_audit_logs (patient_id, action, details)
-            VALUES (?, ?, ?);
+            INSERT INTO clinical_audit_logs
+                (organization_id, patient_id, action, details, user_identity,
+                 ip_address, result, record_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?);
             """,
-            (patient_id, action, details)
+            (organization_id, patient_id, action, details, user_identity,
+             ip_address, result, record_id or patient_id)
         )
         conn.commit()
-    except Exception as e:
-        print(f"Audit log error: {e}")
+    except Exception:
+        conn.rollback()
+        raise
 
 
 def calculate_bmi(weight_kg: Optional[float], height_cm: Optional[float]):
@@ -102,6 +119,19 @@ def parse_json_field(val: Any, default: Any = None) -> Any:
     return [] if default is None else default
 
 
+def _get_owned_patient(cur, patient_id: str, claims: dict, conn=None):
+    organization_id = claims.get("organization_id", "default")
+    patient = cur.execute(
+        "SELECT * FROM clinical_patients WHERE id = ? AND organization_id = ?",
+        (patient_id, organization_id),
+    ).fetchone()
+    if not patient:
+        if conn is not None:
+            conn.close()
+        raise HTTPException(status_code=404, detail="Patient case not found")
+    return patient, organization_id
+
+
 
 # -------------------------------------------------------------
 # 1. PATIENT INTAKE & DIRECTORY ENDPOINTS (Stages 1 & 2)
@@ -112,13 +142,15 @@ def parse_json_field(val: Any, default: Any = None) -> Any:
 def get_patients(
     search: Optional[str] = Query(None, description="Search by patient name or MRN"),
     specialty: Optional[str] = Query(None, description="Filter by specialty ID"),
+    case_status: Optional[str] = Query(None, alias="status", description="Filter by case status"),
+    claims: dict = Depends(require_user),
 ):
     """Retrieve all patient records with summary counts and status from PostgreSQL"""
     conn = get_cds_db()
     cur = conn.cursor()
 
-    query = "SELECT * FROM clinical_patients WHERE 1=1"
-    params = []
+    query = "SELECT * FROM clinical_patients WHERE organization_id = ?"
+    params = [claims.get("organization_id", "default")]
 
     if search:
         query += " AND (name LIKE ? OR mrn LIKE ?)"
@@ -127,6 +159,9 @@ def get_patients(
     if specialty:
         query += " AND specialty_id = ?"
         params.append(specialty)
+    if case_status:
+        query += " AND status = ?"
+        params.append(case_status)
 
     query += " ORDER BY created_at DESC"
     rows = cur.execute(query, params).fetchall()
@@ -156,7 +191,7 @@ def get_patients(
 @router.post("/patients", response_model=ClinicalPatientResponse, status_code=status.HTTP_201_CREATED)
 @router.post("/cds/patients", response_model=ClinicalPatientResponse, status_code=status.HTTP_201_CREATED)
 @async_thread_route
-def create_patient_intake(patient_in: ClinicalPatientCreate):
+def create_patient_intake(patient_in: ClinicalPatientCreate, claims: dict = Depends(require_user)):
     """
     Stage 1 & 2 Patient Intake:
     Registers a new patient with full clinical demographics, vitals,
@@ -167,6 +202,13 @@ def create_patient_intake(patient_in: ClinicalPatientCreate):
 
     patient_id = f"pt-{uuid.uuid4().hex[:8]}"
     mrn = patient_in.mrn.strip() if patient_in.mrn else f"PT-{uuid.uuid4().int % 900000 + 100000}"
+    existing_mrn = cur.execute(
+        "SELECT id FROM clinical_patients WHERE organization_id = ? AND mrn = ? LIMIT 1",
+        (claims.get("organization_id", "default"), mrn),
+    ).fetchone()
+    if existing_mrn:
+        conn.close()
+        raise HTTPException(status_code=409, detail="A patient with this MRN already exists in this organization.")
 
     bmi = patient_in.bmi
     bmi_category = patient_in.bmi_category
@@ -177,24 +219,29 @@ def create_patient_intake(patient_in: ClinicalPatientCreate):
 
     cur.execute("""
     INSERT INTO clinical_patients (
-        id, mrn, name, age, gender, date_of_birth, phone, email,
+        organization_id, id, mrn, name, age, gender, date_of_birth, phone, email,
         attending_physician, specialty_id, primary_diagnosis, indication,
         current_drug, current_dose, frequency, duration, adherence,
         allergies, weight_kg, height_cm, bmi, bmi_category, bsa,
         bp_systolic, bp_diastolic, heart_rate,
         gene, variant, genotype, phenotype, clinical_implication, clinical_notes,
-        urgency_tier, status
+        urgency_tier, status, consent_status, consent_version,
+        consent_obtained_at, consent_obtained_by,
+        medication_reconciliation_status, medication_reconciled_at,
+        medication_reconciled_by
     ) VALUES (
-        ?, ?, ?, ?, ?, ?, ?, ?,
+        ?, ?, ?, ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?,
         ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?,
         ?, ?, ?,
         ?, ?, ?, ?, ?, ?,
-        ?, ?
+        ?, ?, ?, ?,
+        CASE WHEN ? = 'Granted' THEN CURRENT_TIMESTAMP ELSE NULL END, ?,
+        ?, CASE WHEN ? <> 'not_recorded' THEN CURRENT_TIMESTAMP ELSE NULL END, ?
     );
     """, (
-        patient_id, mrn, patient_in.name, patient_in.age, patient_in.gender,
+        claims.get("organization_id", "default"), patient_id, mrn, patient_in.name, patient_in.age, patient_in.gender,
         patient_in.date_of_birth, patient_in.phone, patient_in.email,
         patient_in.attending_physician or "Dr. Sarah Alistair, PharmD",
         patient_in.specialty_id or "cardiology",
@@ -207,7 +254,11 @@ def create_patient_intake(patient_in: ClinicalPatientCreate):
         patient_in.gene, patient_in.variant, patient_in.genotype,
         patient_in.phenotype, patient_in.clinical_implication,
         patient_in.clinical_notes, patient_in.urgency_tier or "Routine",
-        "Active"
+        "Active", patient_in.consent_status, patient_in.consent_version,
+        patient_in.consent_status, claims.get("sub", "unknown"),
+        patient_in.medication_reconciliation_status,
+        patient_in.medication_reconciliation_status,
+        claims.get("sub", "unknown")
     ))
 
     # Initialize protocol entry
@@ -249,12 +300,15 @@ def create_patient_intake(patient_in: ClinicalPatientCreate):
 @router.get("/patients/{patient_id}", response_model=ClinicalPatientResponse)
 @router.get("/cds/patients/{patient_id}", response_model=ClinicalPatientResponse)
 @async_thread_route
-def get_patient_detail(patient_id: str):
+def get_patient_detail(patient_id: str, claims: dict = Depends(require_user)):
     """Retrieve complete patient profile, active protocol, and lab summary"""
     conn = get_cds_db()
     cur = conn.cursor()
 
-    p_row = cur.execute("SELECT * FROM clinical_patients WHERE id = ?", (patient_id,)).fetchone()
+    p_row = cur.execute(
+        "SELECT * FROM clinical_patients WHERE id = ? AND organization_id = ?",
+        (patient_id, claims.get("organization_id", "default")),
+    ).fetchone()
     if not p_row:
         conn.close()
         raise HTTPException(status_code=404, detail=f"Patient {patient_id} not found")
@@ -278,12 +332,20 @@ def get_patient_detail(patient_id: str):
 @router.put("/patients/{patient_id}", response_model=ClinicalPatientResponse)
 @router.put("/cds/patients/{patient_id}", response_model=ClinicalPatientResponse)
 @async_thread_route
-def update_patient_profile(patient_id: str, patient_update: ClinicalPatientUpdate):
+def update_patient_profile(
+    patient_id: str,
+    patient_update: ClinicalPatientUpdate,
+    claims: dict = Depends(require_user),
+):
     """Update patient demographics, vitals, or clinical presentation"""
     conn = get_cds_db()
     cur = conn.cursor()
 
-    existing = cur.execute("SELECT * FROM clinical_patients WHERE id = ?", (patient_id,)).fetchone()
+    organization_id = claims.get("organization_id", "default")
+    existing = cur.execute(
+        "SELECT * FROM clinical_patients WHERE id = ? AND organization_id = ?",
+        (patient_id, organization_id),
+    ).fetchone()
     if not existing:
         conn.close()
         raise HTTPException(status_code=404, detail=f"Patient {patient_id} not found")
@@ -291,7 +353,11 @@ def update_patient_profile(patient_id: str, patient_update: ClinicalPatientUpdat
     update_data = patient_update.model_dump(exclude_unset=True)
     if not update_data:
         conn.close()
-        return get_patient_detail(patient_id)
+        existing_data = dict(existing)
+        existing_data["selected_test_ids"] = []
+        existing_data["lab_count"] = 0
+        existing_data["latest_evaluation_id"] = None
+        return ClinicalPatientResponse(**existing_data)
 
     set_clauses = []
     values = []
@@ -299,15 +365,112 @@ def update_patient_profile(patient_id: str, patient_update: ClinicalPatientUpdat
         set_clauses.append(f"{k} = ?")
         values.append(v)
 
-    values.append(patient_id)
-    sql = f"UPDATE clinical_patients SET {', '.join(set_clauses)} WHERE id = ?"
+    values.extend([patient_id, organization_id])
+    sql = (
+        f"UPDATE clinical_patients SET {', '.join(set_clauses)} "
+        "WHERE id = ? AND organization_id = ?"
+    )
     cur.execute(sql, values)
 
     log_audit(conn, action="PATIENT_UPDATED", details=f"Profile fields updated: {list(update_data.keys())}", patient_id=patient_id)
     conn.commit()
+    updated = cur.execute(
+        "SELECT * FROM clinical_patients WHERE id = ? AND organization_id = ?",
+        (patient_id, organization_id),
+    ).fetchone()
     conn.close()
+    updated_data = dict(updated)
+    updated_data["selected_test_ids"] = []
+    updated_data["lab_count"] = 0
+    updated_data["latest_evaluation_id"] = None
+    return ClinicalPatientResponse(**updated_data)
 
-    return get_patient_detail(patient_id)
+
+@router.patch("/patients/{patient_id}/status")
+@router.patch("/cds/patients/{patient_id}/status")
+@async_thread_route
+def update_patient_status(
+    patient_id: str,
+    status_update: ClinicalPatientStatusUpdate,
+    claims: dict = Depends(require_user),
+):
+    """Move a case through the worklist without deleting clinical records."""
+    conn = get_cds_db()
+    cur = conn.cursor()
+    organization_id = claims.get("organization_id", "default")
+    existing = cur.execute(
+        "SELECT status FROM clinical_patients WHERE id = ? AND organization_id = ?",
+        (patient_id, organization_id),
+    ).fetchone()
+    if not existing:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Patient case not found")
+
+    old_status = existing["status"]
+    cur.execute(
+        "UPDATE clinical_patients SET status = ?, updated_at = CURRENT_TIMESTAMP "
+        "WHERE id = ? AND organization_id = ?",
+        (status_update.status, patient_id, organization_id),
+    )
+    reason = f" Reason: {status_update.reason}" if status_update.reason else ""
+    log_audit(
+        conn,
+        action="CASE_STATUS_CHANGED",
+        details=f"Case status changed from {old_status} to {status_update.status}.{reason}",
+        patient_id=patient_id,
+        organization_id=organization_id,
+        user_identity=claims.get("sub", "unknown"),
+    )
+    conn.commit()
+    conn.close()
+    return {"patient_id": patient_id, "status": status_update.status}
+
+
+@router.patch("/patients/{patient_id}/consent")
+@router.patch("/cds/patients/{patient_id}/consent")
+@async_thread_route
+def update_genetic_consent(
+    patient_id: str,
+    consent_update: ClinicalConsentUpdate,
+    claims: dict = Depends(require_user),
+):
+    """Record or withdraw explicit genetic-data consent for a clinical case."""
+    conn = get_cds_db()
+    cur = conn.cursor()
+    _, organization_id = _get_owned_patient(cur, patient_id, claims, conn)
+    cur.execute(
+        """
+        UPDATE clinical_patients
+        SET consent_status = ?,
+            consent_version = ?,
+            consent_obtained_at = CURRENT_TIMESTAMP,
+            consent_obtained_by = ?,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ? AND organization_id = ?
+        """,
+        (
+            consent_update.status,
+            consent_update.version,
+            claims.get("sub", "unknown"),
+            patient_id,
+            organization_id,
+        ),
+    )
+    log_audit(
+        conn,
+        action="GENETIC_CONSENT_UPDATED",
+        details=f"Genetic-data consent changed to {consent_update.status}, version {consent_update.version}.",
+        patient_id=patient_id,
+        organization_id=organization_id,
+        user_identity=claims.get("sub", "unknown"),
+    )
+    conn.commit()
+    conn.close()
+    return {
+        "patient_id": patient_id,
+        "status": consent_update.status,
+        "version": consent_update.version,
+    }
 
 
 # -------------------------------------------------------------
@@ -316,10 +479,17 @@ def update_patient_profile(patient_id: str, patient_update: ClinicalPatientUpdat
 @router.get("/patients/{patient_id}/medications", response_model=List[ClinicalMedicationResponse])
 @router.get("/cds/patients/{patient_id}/medications", response_model=List[ClinicalMedicationResponse])
 @async_thread_route
-def get_patient_medications(patient_id: str):
+def get_patient_medications(patient_id: str, claims: dict = Depends(require_user)):
     """Retrieve active medication list for Stage 3 Medication Reconciliation"""
     conn = get_cds_db()
     cur = conn.cursor()
+    organization_id = claims.get("organization_id", "default")
+    if not cur.execute(
+        "SELECT id FROM clinical_patients WHERE id = ? AND organization_id = ?",
+        (patient_id, organization_id),
+    ).fetchone():
+        conn.close()
+        raise HTTPException(status_code=404, detail="Patient case not found")
     rows = cur.execute(
         "SELECT * FROM clinical_medication_list WHERE patient_id = ? ORDER BY created_at DESC",
         (patient_id,)
@@ -332,10 +502,21 @@ def get_patient_medications(patient_id: str):
 @router.post("/patients/{patient_id}/medications", response_model=ClinicalMedicationResponse, status_code=status.HTTP_201_CREATED)
 @router.post("/cds/patients/{patient_id}/medications", response_model=ClinicalMedicationResponse, status_code=status.HTTP_201_CREATED)
 @async_thread_route
-def add_patient_medication(patient_id: str, med_in: ClinicalMedicationCreate):
+def add_patient_medication(
+    patient_id: str,
+    med_in: ClinicalMedicationCreate,
+    claims: dict = Depends(require_user),
+):
     """Add a verified prescription, OTC, or herbal supplement to patient's active regimen"""
     conn = get_cds_db()
     cur = conn.cursor()
+    organization_id = claims.get("organization_id", "default")
+    if not cur.execute(
+        "SELECT id FROM clinical_patients WHERE id = ? AND organization_id = ?",
+        (patient_id, organization_id),
+    ).fetchone():
+        conn.close()
+        raise HTTPException(status_code=404, detail="Patient case not found")
     cur.execute(
         """
         INSERT INTO clinical_medication_list 
@@ -345,8 +526,26 @@ def add_patient_medication(patient_id: str, med_in: ClinicalMedicationCreate):
         (patient_id, med_in.drug_name, med_in.dose, med_in.frequency, med_in.route, med_in.indication,
          med_in.prescriber, med_in.start_date, med_in.is_active, med_in.is_otc, med_in.is_supplement, med_in.notes)
     )
+    cur.execute(
+        """
+        UPDATE clinical_patients
+        SET medication_reconciliation_status = 'recorded',
+            medication_reconciled_at = CURRENT_TIMESTAMP,
+            medication_reconciled_by = ?,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ? AND organization_id = ?
+        """,
+        (claims.get("sub", "unknown"), patient_id, organization_id),
+    )
     med_id = cur.lastrowid
-    log_audit(conn, action="MEDICATION_RECONCILED", details=f"Reconciled medication: {med_in.drug_name} ({med_in.dose})", patient_id=patient_id)
+    log_audit(
+        conn,
+        action="MEDICATION_RECONCILED",
+        details=f"Reconciled medication: {med_in.drug_name} ({med_in.dose})",
+        patient_id=patient_id,
+        organization_id=organization_id,
+        user_identity=claims.get("sub", "unknown"),
+    )
     conn.commit()
 
     created_row = cur.execute("SELECT * FROM clinical_medication_list WHERE id = ?", (med_id,)).fetchone()
@@ -372,15 +571,85 @@ def add_patient_medication(patient_id: str, med_in: ClinicalMedicationCreate):
 @router.delete("/patients/{patient_id}/medications/{med_id}")
 @router.delete("/cds/patients/{patient_id}/medications/{med_id}")
 @async_thread_route
-def delete_patient_medication(patient_id: str, med_id: int):
+def delete_patient_medication(
+    patient_id: str,
+    med_id: int,
+    claims: dict = Depends(require_user),
+):
     """Remove or discontinue a medication from patient's active profile"""
     conn = get_cds_db()
     cur = conn.cursor()
-    cur.execute("DELETE FROM clinical_medication_list WHERE patient_id = ? AND id = ?", (patient_id, med_id))
-    log_audit(conn, action="MEDICATION_DISCONTINUED", details=f"Discontinued medication ID {med_id}", patient_id=patient_id)
+    organization_id = claims.get("organization_id", "default")
+    if not cur.execute(
+        "SELECT id FROM clinical_patients WHERE id = ? AND organization_id = ?",
+        (patient_id, organization_id),
+    ).fetchone():
+        conn.close()
+        raise HTTPException(status_code=404, detail="Patient case not found")
+    deleted = cur.execute(
+        "DELETE FROM clinical_medication_list WHERE patient_id = ? AND id = ?",
+        (patient_id, med_id),
+    ).rowcount
+    if not deleted:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Medication not found")
+    log_audit(
+        conn,
+        action="MEDICATION_DISCONTINUED",
+        details=f"Discontinued medication ID {med_id}",
+        patient_id=patient_id,
+        organization_id=organization_id,
+        user_identity=claims.get("sub", "unknown"),
+    )
     conn.commit()
     conn.close()
     return {"status": "success", "message": f"Medication {med_id} removed"}
+
+
+@router.patch("/patients/{patient_id}/medication-status")
+@router.patch("/cds/patients/{patient_id}/medication-status")
+@async_thread_route
+def update_medication_reconciliation_status(
+    patient_id: str,
+    status_update: ClinicalMedicationStatusUpdate,
+    claims: dict = Depends(require_user),
+):
+    """Record an explicit empty medication-history determination."""
+    conn = get_cds_db()
+    cur = conn.cursor()
+    _, organization_id = _get_owned_patient(cur, patient_id, claims, conn)
+    cur.execute(
+        """
+        UPDATE clinical_patients
+        SET medication_reconciliation_status = ?,
+            medication_reconciled_at = CURRENT_TIMESTAMP,
+            medication_reconciled_by = ?,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ? AND organization_id = ?
+        """,
+        (
+            status_update.status,
+            claims.get("sub", "unknown"),
+            patient_id,
+            organization_id,
+        ),
+    )
+    cur.execute(
+        "UPDATE clinical_medication_list SET is_active = False WHERE patient_id = ?",
+        (patient_id,),
+    )
+    log_audit(
+        conn,
+        action="MEDICATION_RECONCILIATION_STATUS_CHANGED",
+        details=f"Medication history marked as {status_update.status}."
+        + (f" Reason: {status_update.reason}" if status_update.reason else ""),
+        patient_id=patient_id,
+        organization_id=organization_id,
+        user_identity=claims.get("sub", "unknown"),
+    )
+    conn.commit()
+    conn.close()
+    return {"patient_id": patient_id, "status": status_update.status}
 
 
 # -------------------------------------------------------------
@@ -389,10 +658,11 @@ def delete_patient_medication(patient_id: str, med_id: int):
 @router.get("/patients/{patient_id}/protocol", response_model=ClinicalProtocolResponse)
 @router.get("/cds/patients/{patient_id}/protocol", response_model=ClinicalProtocolResponse)
 @async_thread_route
-def get_patient_protocol(patient_id: str):
+def get_patient_protocol(patient_id: str, claims: dict = Depends(require_user)):
     """Retrieve ordered diagnostic test protocol for the patient"""
     conn = get_cds_db()
     cur = conn.cursor()
+    _get_owned_patient(cur, patient_id, claims, conn)
 
     row = cur.execute("SELECT * FROM clinical_protocol_selections WHERE patient_id = ?", (patient_id,)).fetchone()
     if not row:
@@ -409,13 +679,18 @@ def get_patient_protocol(patient_id: str):
 @router.put("/patients/{patient_id}/protocol", response_model=ClinicalProtocolResponse)
 @router.put("/cds/patients/{patient_id}/protocol", response_model=ClinicalProtocolResponse)
 @async_thread_route
-def update_patient_protocol(patient_id: str, proto_update: ClinicalProtocolUpdate):
+def update_patient_protocol(
+    patient_id: str,
+    proto_update: ClinicalProtocolUpdate,
+    claims: dict = Depends(require_user),
+):
     """
     Stage 4 Protocol Selection:
     Updates ordered diagnostic tests and panels for the active clinical specialty.
     """
     conn = get_cds_db()
     cur = conn.cursor()
+    _, organization_id = _get_owned_patient(cur, patient_id, claims, conn)
 
     test_ids_json = json.dumps(proto_update.selected_test_ids)
     cur.execute("""
@@ -430,7 +705,9 @@ def update_patient_protocol(patient_id: str, proto_update: ClinicalProtocolUpdat
         conn,
         action="PROTOCOL_UPDATED",
         details=f"Ordered {len(proto_update.selected_test_ids)} tests under specialty '{proto_update.specialty_id}'.",
-        patient_id=patient_id
+        patient_id=patient_id,
+        organization_id=organization_id,
+        user_identity=claims.get("sub", "unknown"),
     )
 
     conn.commit()
@@ -449,10 +726,11 @@ def update_patient_protocol(patient_id: str, proto_update: ClinicalProtocolUpdat
 @router.get("/patients/{patient_id}/labs", response_model=List[ClinicalLabResultResponse])
 @router.get("/cds/patients/{patient_id}/labs", response_model=List[ClinicalLabResultResponse])
 @async_thread_route
-def get_patient_labs(patient_id: str):
+def get_patient_labs(patient_id: str, claims: dict = Depends(require_user)):
     """Retrieve all entered biomarker and genotype observations for patient"""
     conn = get_cds_db()
     cur = conn.cursor()
+    _get_owned_patient(cur, patient_id, claims, conn)
 
     rows = cur.execute("SELECT * FROM clinical_lab_results WHERE patient_id = ? ORDER BY test_id ASC", (patient_id,)).fetchall()
     results = [ClinicalLabResultResponse(**dict(r)) for r in rows]
@@ -463,13 +741,18 @@ def get_patient_labs(patient_id: str):
 @router.post("/patients/{patient_id}/labs", response_model=List[ClinicalLabResultResponse])
 @router.post("/cds/patients/{patient_id}/labs", response_model=List[ClinicalLabResultResponse])
 @async_thread_route
-def batch_save_patient_labs(patient_id: str, batch: ClinicalLabBatchSave):
+def batch_save_patient_labs(
+    patient_id: str,
+    batch: ClinicalLabBatchSave,
+    claims: dict = Depends(require_user),
+):
     """
     Stage 5 Biomarker & Genotype Entry:
     Persists values, automated flags, units, and timestamps directly into PostgreSQL.
     """
     conn = get_cds_db()
     cur = conn.cursor()
+    _, organization_id = _get_owned_patient(cur, patient_id, claims, conn)
 
     today_str = datetime.date.today().isoformat()
     saved_count = 0
@@ -500,7 +783,9 @@ def batch_save_patient_labs(patient_id: str, batch: ClinicalLabBatchSave):
         conn,
         action="LABS_RECORDED",
         details=f"Persisted batch of {saved_count} discrete laboratory/genotype observations.",
-        patient_id=patient_id
+        patient_id=patient_id,
+        organization_id=organization_id,
+        user_identity=claims.get("sub", "unknown"),
     )
 
     conn.commit()
@@ -517,7 +802,7 @@ def batch_save_patient_labs(patient_id: str, batch: ClinicalLabBatchSave):
 @router.post("/patients/{patient_id}/evaluate-cds", response_model=ClinicalCDSEvaluationResponse)
 @router.post("/cds/patients/{patient_id}/evaluate-cds", response_model=ClinicalCDSEvaluationResponse)
 @async_thread_route
-def run_cds_evaluation(patient_id: str):
+def run_cds_evaluation(patient_id: str, claims: dict = Depends(require_user)):
     """
     Executes Clinical Decision Support algorithm:
     Synthesizes renal safety staging, pharmacogenomics, dual-layer phenoconversion, and lab flags
@@ -526,12 +811,15 @@ def run_cds_evaluation(patient_id: str):
     conn = get_cds_db()
     cur = conn.cursor()
 
-    p_row = cur.execute("SELECT * FROM clinical_patients WHERE id = ?", (patient_id,)).fetchone()
-    if not p_row:
-        conn.close()
-        raise HTTPException(status_code=404, detail="Patient not found")
+    p_row, organization_id = _get_owned_patient(cur, patient_id, claims, conn)
 
     p = dict(p_row)
+    if p.get("consent_status") != "Granted":
+        conn.close()
+        raise HTTPException(
+            status_code=409,
+            detail="Explicit genetic-data consent is required before clinical interpretation.",
+        )
 
     labs = cur.execute("SELECT * FROM clinical_lab_results WHERE patient_id = ?", (patient_id,)).fetchall()
     lab_dict = {
@@ -593,7 +881,9 @@ def run_cds_evaluation(patient_id: str):
         conn,
         action="CDS_EVALUATED",
         details=f"CDS evaluated for {p['name']}. Primary finding: '{eval_res['primaryReason']}'. {len(eval_res['alternatives'])} alternatives ranked. Phenoconversions: {len(pheno_alerts)}.",
-        patient_id=p["id"]
+        patient_id=p["id"],
+        organization_id=organization_id,
+        user_identity=claims.get("sub", "unknown"),
     )
 
     conn.commit()
@@ -610,10 +900,11 @@ def run_cds_evaluation(patient_id: str):
 @router.get("/patients/{patient_id}/evaluations", response_model=List[ClinicalCDSEvaluationResponse])
 @router.get("/cds/patients/{patient_id}/evaluations", response_model=List[ClinicalCDSEvaluationResponse])
 @async_thread_route
-def get_evaluations_history(patient_id: str):
+def get_evaluations_history(patient_id: str, claims: dict = Depends(require_user)):
     """Fetch past CDS evaluations for this patient"""
     conn = get_cds_db()
     cur = conn.cursor()
+    _get_owned_patient(cur, patient_id, claims, conn)
 
     records = cur.execute(
         "SELECT * FROM clinical_cds_evaluations WHERE patient_id = ? ORDER BY created_at DESC",
@@ -637,13 +928,18 @@ def get_evaluations_history(patient_id: str):
 @router.post("/patients/{patient_id}/decision", response_model=ClinicalCDSEvaluationResponse)
 @router.post("/cds/patients/{patient_id}/decision", response_model=ClinicalCDSEvaluationResponse)
 @async_thread_route
-def record_physician_decision(patient_id: str, decision_in: ClinicalDecisionUpdate):
+def record_physician_decision(
+    patient_id: str,
+    decision_in: ClinicalDecisionUpdate,
+    claims: dict = Depends(require_user),
+):
     """
     Record prescriber clinical sign-off, prescription, or decision override
     with 21 CFR Part 11 cryptographic digital signature verification.
     """
     conn = get_cds_db()
     cur = conn.cursor()
+    _, organization_id = _get_owned_patient(cur, patient_id, claims, conn)
 
     eval_row = cur.execute(
         "SELECT id FROM clinical_cds_evaluations WHERE patient_id = ? ORDER BY created_at DESC LIMIT 1",
@@ -652,13 +948,10 @@ def record_physician_decision(patient_id: str, decision_in: ClinicalDecisionUpda
 
     if not eval_row:
         conn.close()
-        run_cds_evaluation(patient_id)
-        conn = get_cds_db()
-        cur = conn.cursor()
-        eval_row = cur.execute(
-            "SELECT id FROM clinical_cds_evaluations WHERE patient_id = ? ORDER BY created_at DESC LIMIT 1",
-            (patient_id,)
-        ).fetchone()
+        raise HTTPException(
+            status_code=409,
+            detail="Run the CDS evaluation before recording a clinical decision.",
+        )
 
     eval_id = eval_row["id"]
     decision_val = decision_in.decision or decision_in.physician_decision or "Approved"
@@ -678,7 +971,9 @@ def record_physician_decision(patient_id: str, decision_in: ClinicalDecisionUpda
         conn,
         action="PHYSICIAN_DECISION_RECORDED",
         details=f"Prescriber '{prescriber}' signed off decision '{decision_val}'. Signature Hash: {sig_hash}.",
-        patient_id=patient_id
+        patient_id=patient_id,
+        organization_id=organization_id,
+        user_identity=claims.get("sub", "unknown"),
     )
 
     conn.commit()
@@ -698,15 +993,12 @@ def record_physician_decision(patient_id: str, decision_in: ClinicalDecisionUpda
 @router.get("/patients/{patient_id}/consult-report")
 @router.get("/cds/patients/{patient_id}/consult-report")
 @async_thread_route
-def generate_ehr_consult_note(patient_id: str):
+def generate_ehr_consult_note(patient_id: str, claims: dict = Depends(require_user)):
     """Generate comprehensive EHR consultation note from database records"""
     conn = get_cds_db()
     cur = conn.cursor()
 
-    p_row = cur.execute("SELECT * FROM clinical_patients WHERE id = ?", (patient_id,)).fetchone()
-    if not p_row:
-        conn.close()
-        raise HTTPException(status_code=404, detail="Patient not found")
+    p_row, _ = _get_owned_patient(cur, patient_id, claims, conn)
 
     p = dict(p_row)
     labs = cur.execute("SELECT * FROM clinical_lab_results WHERE patient_id = ?", (patient_id,)).fetchall()
@@ -762,10 +1054,10 @@ PATIENT NAME:       {p['name']}
 MEDICAL RECORD NO:  {p['mrn']}
 AGE / GENDER:       {p['age']} years / {p['gender']}
 DATE OF BIRTH:      {p['date_of_birth'] or 'On File'}
-VITAL SIGNS:        BP: {p['bp_systolic'] or '120'}/{p['bp_diastolic'] or '80'} mmHg | HR: {p['heart_rate'] or '72'} bpm
-ANTHROPOMETRICS:    Weight: {p['weight_kg'] or '70'} kg | Height: {p['height_cm'] or '170'} cm
-                    BMI: {p['bmi'] or '24.2'} kg/m² ({p['bmi_category'] or 'Normal'}) | BSA: {p['bsa'] or '1.82'} m²
-ALLERGIES:          {p['allergies'] or 'No Known Drug Allergies (NKDA)'}
+VITAL SIGNS:        BP: {p['bp_systolic'] or 'Not recorded'}/{p['bp_diastolic'] or 'Not recorded'} mmHg | HR: {p['heart_rate'] or 'Not recorded'} bpm
+ANTHROPOMETRICS:    Weight: {p['weight_kg'] or 'Not recorded'} kg | Height: {p['height_cm'] or 'Not recorded'} cm
+                    BMI: {p['bmi'] or 'Not recorded'} kg/m² ({p['bmi_category'] or 'Not recorded'}) | BSA: {p['bsa'] or 'Not recorded'} m²
+ALLERGIES:          {p['allergies'] or 'Not recorded'}
 
 PRIMARY DIAGNOSIS:  {p['primary_diagnosis']}
 CLINICAL INDICATION:{p['indication']}
@@ -776,11 +1068,11 @@ ACTIVE MEDICATION REGIMEN (STAGE 3 RECONCILIATION):
 
 PHARMACOGENOMICS & IMMUNOGENETIC BIOMARKER PROFILE:
 --------------------------------------------------------------------------------
-TARGET PHARMACOGENE: {p['gene'] or 'Standard Testing Panel'}
-STAR-ALLELE VARIANT: {p['variant'] or 'Reference *1/*1'}
-GENOTYPE CALL:       {p['genotype'] or 'Wild Type'}
-PREDICTED PHENOTYPE: {p['phenotype'] or 'Normal Metabolizer (NM)'}
-CLINICAL CORRELATE:  {p['clinical_implication'] or 'Routine pharmacokinetics observed.'}
+TARGET PHARMACOGENE: {p['gene'] or 'Not recorded'}
+STAR-ALLELE VARIANT: {p['variant'] or 'Not recorded'}
+GENOTYPE CALL:       {p['genotype'] or 'Not recorded'}
+PREDICTED PHENOTYPE: {p['phenotype'] or 'Not recorded'}
+CLINICAL CORRELATE:  {p['clinical_implication'] or 'Not recorded'}
 
 LABORATORY & BIOMARKER OBSERVATIONS (STAGE 5 LOINC):
 --------------------------------------------------------------------------------
@@ -814,7 +1106,7 @@ PRESCRIBER:         {latest_eval['prescriber_name'] or p['attending_physician']}
 ================================================================================
 COMMIT STATUS: COMMITTED TO PATIENT MEDICAL RECORD IN POSTGRESQL PLATFORM
 EHR AUDIT IDENTIFIER: REF-{uuid.uuid4().hex[:12].upper()}
-GOVERNANCE: CPIC / DPWG / FDA PHARMACOGENOMICS DIRECTORY COMPLIANT
+GOVERNANCE: CPIC / DPWG / FDA sources may inform interpretation; verify the active reference release before clinical use.
 ================================================================================"""
 
     conn.close()
@@ -830,10 +1122,15 @@ GOVERNANCE: CPIC / DPWG / FDA PHARMACOGENOMICS DIRECTORY COMPLIANT
 @router.post("/patients/{patient_id}/consult-report", response_model=ClinicalConsultReportResponse)
 @router.post("/cds/patients/{patient_id}/consult-report", response_model=ClinicalConsultReportResponse)
 @async_thread_route
-def save_consult_report(patient_id: str, report_in: ClinicalConsultReportCreate):
+def save_consult_report(
+    patient_id: str,
+    report_in: ClinicalConsultReportCreate,
+    claims: dict = Depends(require_user),
+):
     """Save an electronic EHR consult report document to PostgreSQL"""
     conn = get_cds_db()
     cur = conn.cursor()
+    _, organization_id = _get_owned_patient(cur, patient_id, claims, conn)
 
     cur.execute("""
     INSERT INTO clinical_consult_reports (patient_id, title, full_text, consultant, signed)
@@ -845,7 +1142,14 @@ def save_consult_report(patient_id: str, report_in: ClinicalConsultReportCreate)
     ))
     rep_id = cur.lastrowid
 
-    log_audit(conn, action="EHR_REPORT_COMMITTED", details=f"Committed EHR report: '{report_in.title}'", patient_id=patient_id)
+    log_audit(
+        conn,
+        action="EHR_REPORT_COMMITTED",
+        details=f"Committed EHR report: '{report_in.title}'",
+        patient_id=patient_id,
+        organization_id=organization_id,
+        user_identity=claims.get("sub", "unknown"),
+    )
     conn.commit()
 
     created_rep = cur.execute("SELECT * FROM clinical_consult_reports WHERE id = ?", (rep_id,)).fetchone()
@@ -862,7 +1166,7 @@ def save_consult_report(patient_id: str, report_in: ClinicalConsultReportCreate)
 @router.get("/patients/{patient_id}/wallet-card")
 @router.get("/cds/patients/{patient_id}/wallet-card")
 @async_thread_route
-def get_patient_wallet_card(patient_id: str):
+def get_patient_wallet_card(patient_id: str, claims: dict = Depends(require_user)):
     """
     Generates minimal, privacy-preserving PGx Wallet Card data with QR payload
     as specified in Stage 9 of the clinical workflow.
@@ -870,10 +1174,7 @@ def get_patient_wallet_card(patient_id: str):
     conn = get_cds_db()
     cur = conn.cursor()
 
-    p_row = cur.execute("SELECT * FROM clinical_patients WHERE id = ?", (patient_id,)).fetchone()
-    if not p_row:
-        conn.close()
-        raise HTTPException(status_code=404, detail="Patient not found")
+    p_row, _ = _get_owned_patient(cur, patient_id, claims, conn)
 
     p = dict(p_row)
     latest_eval = cur.execute(
@@ -887,14 +1188,14 @@ def get_patient_wallet_card(patient_id: str):
         "cardTitle": "EMERGENCY PHARMACOGENOMICS & MEDICATION SAFETY CARD",
         "patientName": p["name"],
         "mrn": p["mrn"],
-        "dob": p["date_of_birth"] or "Documented",
-        "bloodTypeAllergies": p["allergies"] or "NKDA",
-        "primaryWarning": latest_eval["primary_reason"] if latest_eval else "Standard Genetic Profile",
+        "dob": p["date_of_birth"] or "Not recorded",
+        "bloodTypeAllergies": p["allergies"] or "Not recorded",
+        "primaryWarning": latest_eval["primary_reason"] if latest_eval else ("Normal Actionable Recommendations" if p.get("gene") else "Not tested"),
         "genomicProfile": {
-            "gene": p["gene"] or "None documented",
-            "genotype": p["genotype"] or "Standard",
-            "phenotype": p["phenotype"] or "Normal Metabolizer",
-            "implication": p["clinical_implication"] or "Routine dosing applicable."
+            "gene": p["gene"] or "Not tested",
+            "genotype": p["genotype"] or "Not recorded",
+            "phenotype": p["phenotype"] or "Not recorded",
+            "implication": p["clinical_implication"] or "Not recorded"
         },
         "criticalContraindications": [
             "Avoid Fluoropyrimidines (5-FU/Capecitabine) without dose reduction" if "DPYD" in (p.get("gene") or "") else None,
@@ -905,7 +1206,8 @@ def get_patient_wallet_card(patient_id: str):
             "Clopidogrel Resistance: Poor Bioactivation" if "CYP2C19" in (p.get("gene") or "") and "*2" in (p.get("variant") or "") else None,
         ],
         "verificationHash": verification_hash,
-        "qrPayload": f"PGX-SAFE|{verification_hash}|MRN:{p['mrn']}|GENE:{p.get('gene')}|STATUS:{latest_eval['current_drug_status'] if latest_eval else 'OK'}",
+        "verificationUrl": f"/verify/{verification_hash}",
+        "qrPayload": f"https://verify.pharmasafe.net/verify/{verification_hash}",
         "issuer": "PharmaSafe Global PGx™ Clinical Genomics Registry",
         "issuedDate": datetime.date.today().isoformat()
     }
@@ -918,7 +1220,7 @@ def get_patient_wallet_card(patient_id: str):
 @router.get("/patients/{patient_id}/fhir-report")
 @router.get("/cds/patients/{patient_id}/fhir-report")
 @async_thread_route
-def get_fhir_genomics_report(patient_id: str):
+def get_fhir_genomics_report(patient_id: str, claims: dict = Depends(require_user)):
     """
     HL7 FHIR Genomics Reporting Implementation Guide (STU3) Export:
     Returns full FHIR Bundle containing Patient, DiagnosticReport,
@@ -926,11 +1228,7 @@ def get_fhir_genomics_report(patient_id: str):
     """
     conn = get_cds_db()
     cur = conn.cursor()
-
-    p_row = cur.execute("SELECT * FROM clinical_patients WHERE id = ?", (patient_id,)).fetchone()
-    if not p_row:
-        conn.close()
-        raise HTTPException(status_code=404, detail="Patient not found")
+    p_row, _ = _get_owned_patient(cur, patient_id, claims, conn)
 
     p = dict(p_row)
     labs = cur.execute("SELECT * FROM clinical_lab_results WHERE patient_id = ?", (patient_id,)).fetchall()
@@ -1016,7 +1314,7 @@ def get_fhir_genomics_report(patient_id: str):
                     "text": f"{p['gene'] or 'Enzyme'} Predicted Metabolizer Status"
                 },
                 "subject": {"reference": f"Patient/{p['id']}"},
-                "valueString": p["phenotype"] or "Normal Metabolizer"
+                "valueString": p["phenotype"] or "Not recorded"
             }
         }
     ]
@@ -1080,7 +1378,10 @@ def cds_hooks_discovery():
 
 @router.post("/cds-hooks/medication-prescribe", response_model=CDSHooksResponse)
 @async_thread_route
-def cds_hooks_medication_prescribe(payload: Dict[str, Any]):
+def cds_hooks_medication_prescribe(
+    payload: Dict[str, Any],
+    claims: dict = Depends(require_user),
+):
     """
     CDS Hooks endpoint for 'medication-prescribe':
     Evaluates proposed prescription orders against active patient genomics and returns CDS Cards.
@@ -1095,7 +1396,10 @@ def cds_hooks_medication_prescribe(payload: Dict[str, Any]):
 
     conn = get_cds_db()
     cur = conn.cursor()
-    p_row = cur.execute("SELECT * FROM clinical_patients WHERE id = ?", (patient_id,)).fetchone()
+    p_row = cur.execute(
+        "SELECT * FROM clinical_patients WHERE id = ? AND organization_id = ?",
+        (patient_id, claims.get("organization_id", "default")),
+    ).fetchone()
     if not p_row:
         conn.close()
         return CDSHooksResponse(cards=[])
@@ -1168,3 +1472,55 @@ async def get_audit_logs(
     _: dict = Depends(require_admin),
 ):
     return await asyncio.to_thread(_get_audit_logs_sync, patient_id, limit)
+
+
+def _verify_audit_integrity_sync(organization_id: str = "default") -> dict:
+    conn = get_cds_db()
+    cur = conn.cursor()
+    rows = cur.execute(
+        """
+        SELECT id, organization_id, patient_id, action, details, user_identity,
+               ip_address, result, record_id, timestamp, timestamp::TEXT AS timestamp_text,
+               previous_hash, entry_hash
+        FROM clinical_audit_logs
+        WHERE organization_id = ?
+        ORDER BY id ASC
+        """,
+        (organization_id,),
+    ).fetchall()
+    previous = ""
+    for row in rows:
+        item = dict(row)
+        if item.get("previous_hash") != previous:
+            conn.close()
+            raise HTTPException(status_code=500, detail="Audit integrity verification failed.")
+        expected = hashlib.sha256(
+            "|".join(
+                [
+                    item.get("organization_id") or "",
+                    item.get("patient_id") or "",
+                    item.get("action") or "",
+                    item.get("details") or "",
+                    item.get("user_identity") or "",
+                    item.get("ip_address") or "",
+                    item.get("result") or "",
+                    item.get("record_id") or "",
+                    item.get("timestamp_text") or "",
+                    previous,
+                ]
+            ).encode("utf-8")
+        ).hexdigest()
+        if item.get("entry_hash") != expected:
+            conn.close()
+            raise HTTPException(status_code=500, detail="Audit integrity verification failed.")
+        previous = item["entry_hash"]
+    conn.close()
+    return {"organization_id": organization_id, "verified": True, "entries_checked": len(rows)}
+
+
+@router.get("/audit-logs/integrity")
+async def verify_audit_integrity(
+    organization_id: str = Query("default", min_length=1, max_length=100),
+    _: dict = Depends(require_admin),
+):
+    return await asyncio.to_thread(_verify_audit_integrity_sync, organization_id)

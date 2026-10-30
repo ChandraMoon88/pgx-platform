@@ -58,6 +58,7 @@ export default function ClinicalCDSPage() {
 
   // Filters
   const [specialtyFilter, setSpecialtyFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
 
   // Active Patient Details & Sub-states
@@ -95,7 +96,10 @@ export default function ClinicalCDSPage() {
     genotype: "*1/*2",
     phenotype: "Reduced Function Transporter",
     clinical_implication: "Reduced hepatic uptake of metformin",
-    urgency_tier: "Routine"
+    urgency_tier: "Routine",
+    consent_status: "Not recorded",
+    consent_version: "genetic-consent-v1",
+    medication_reconciliation_status: "not_recorded"
   });
 
   // Prescriber Sign-off State
@@ -360,6 +364,9 @@ export default function ClinicalCDSPage() {
     try {
       setLoading(true);
       setErrorMsg("");
+      if (newPatient.consent_status !== "Granted") {
+        throw new Error("Explicit genetic-data consent is required before creating a clinical case.");
+      }
 
       const res = await apiFetch("/api/cds/patients", {
         method: "POST",
@@ -384,17 +391,43 @@ export default function ClinicalCDSPage() {
     }
   };
 
+  const handleCaseStatusChange = async (patientId, status) => {
+    const reason = status === "Cancelled" ? window.prompt("Enter the cancellation reason:") : null;
+    if (status === "Cancelled" && !reason?.trim()) return;
+    try {
+      const res = await apiFetch(`/api/cds/patients/${patientId}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, reason: reason?.trim() || null }),
+      }, token);
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.detail || "Unable to update case status");
+      }
+      setPatients((current) => current.map((patient) =>
+        patient.id === patientId ? { ...patient, status } : patient
+      ));
+      if (patientId === activePatientId) {
+        setActivePatient((current) => current ? { ...current, status } : current);
+      }
+      setSuccessMsg(`Case status updated to ${status}.`);
+    } catch (err) {
+      setErrorMsg(err.message);
+    }
+  };
+
   // Filtered patients list
   const filteredPatients = patients.filter((p) => {
     const matchesSpec = specialtyFilter === "all" || p.specialty_id === specialtyFilter;
+    const matchesStatus = statusFilter === "all" || p.status === statusFilter;
     const q = searchQuery.toLowerCase().trim();
     const matchesSearch =
       !q ||
-      p.name.toLowerCase().includes(q) ||
-      p.mrn.toLowerCase().includes(q) ||
-      p.current_drug.toLowerCase().includes(q) ||
-      p.primary_diagnosis.toLowerCase().includes(q);
-    return matchesSpec && matchesSearch;
+      (p.name || "").toLowerCase().includes(q) ||
+      (p.mrn || "").toLowerCase().includes(q) ||
+      (p.current_drug || "").toLowerCase().includes(q) ||
+      (p.primary_diagnosis || "").toLowerCase().includes(q);
+    return matchesSpec && matchesStatus && matchesSearch;
   });
 
   return (
@@ -560,6 +593,21 @@ export default function ClinicalCDSPage() {
             </div>
 
             <div style={{ display: "flex", gap: "10px" }}>
+              <select
+                className="cds-select"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                aria-label="Filter cases by status"
+              >
+                <option value="all">ALL STATUS</option>
+                <option value="Active">ACTIVE</option>
+                <option value="In progress">IN PROGRESS</option>
+                <option value="Awaiting consent">AWAITING CONSENT</option>
+                <option value="Awaiting results">AWAITING RESULTS</option>
+                <option value="Ready for review">READY FOR REVIEW</option>
+                <option value="Signed off">SIGNED OFF</option>
+                <option value="Cancelled">CANCELLED</option>
+              </select>
               <input
                 type="text"
                 className="cds-search-input"
@@ -614,6 +662,27 @@ export default function ClinicalCDSPage() {
                     <div className="cds-case-row">
                       <span>Lab Biomarkers:</span>
                       <span>{p.lab_count || 0} values recorded</span>
+                    </div>
+                    <div className="cds-case-row">
+                      <span>Case status:</span>
+                      <select
+                        className="cds-select"
+                        value={p.status || "Active"}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          handleCaseStatusChange(p.id, e.target.value);
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                        aria-label={`Update status for ${p.name}`}
+                      >
+                        <option value="Active">Active</option>
+                        <option value="In progress">In progress</option>
+                        <option value="Awaiting consent">Awaiting consent</option>
+                        <option value="Awaiting results">Awaiting results</option>
+                        <option value="Ready for review">Ready for review</option>
+                        <option value="Signed off">Signed off</option>
+                        <option value="Cancelled">Cancelled</option>
+                      </select>
                     </div>
                   </div>
 
@@ -792,6 +861,21 @@ export default function ClinicalCDSPage() {
             <h5 style={{ margin: "20px 0 8px", color: "var(--cds-text-blue)" }}>
               3. Current Medication & Pharmacogenomic Profile
             </h5>
+            <div className="cds-form-group" style={{ marginBottom: "12px" }}>
+              <label>Medication reconciliation status</label>
+              <select
+                className="cds-select"
+                value={newPatient.medication_reconciliation_status}
+                onChange={(e) => setNewPatient({
+                  ...newPatient,
+                  medication_reconciliation_status: e.target.value,
+                })}
+              >
+                <option value="not_recorded">Not recorded / needs review</option>
+                <option value="no_current">No current medications</option>
+                <option value="recorded">Medication list reviewed</option>
+              </select>
+            </div>
             <div className="cds-form-grid">
               <div className="cds-form-group">
                 <label>Current Prescribed Drug *</label>
@@ -844,7 +928,15 @@ export default function ClinicalCDSPage() {
             </h5>
             <div style={{ background: "var(--cds-bg-subtle-blue)", padding: "14px", borderRadius: "8px", marginBottom: "16px" }}>
               <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", marginBottom: "8px" }}>
-                <input type="checkbox" defaultChecked required />
+                <input
+                  type="checkbox"
+                  checked={newPatient.consent_status === "Granted"}
+                  onChange={(e) => setNewPatient({
+                    ...newPatient,
+                    consent_status: e.target.checked ? "Granted" : "Pending",
+                  })}
+                  required
+                />
                 <strong>Germline PGx Testing Consent:</strong> Patient has received pre-test counseling and agreed to pharmacogenomic profiling.
               </label>
               <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", marginBottom: "8px" }}>

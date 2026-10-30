@@ -7,6 +7,7 @@ import MedicationsPanel from "./panels/MedicationsPanel";
 import InteractionsPanel from "./panels/InteractionsPanel";
 import FoodPanel from "./panels/FoodPanel";
 import SymptomsPanel from "./panels/SymptomsPanel";
+import ADRCheckerPanel from "./panels/ADRCheckerPanel";
 import CatalogPanel from "./panels/CatalogPanel";
 import { useAuth } from "../context/AuthContext";
 import "./Workspace.css";
@@ -15,7 +16,8 @@ const TABS = [
   { id: "meds", label: "Scan a Prescription", icon: "Rx", moduleKey: "prescription" },
   { id: "interactions", label: "Interactions", icon: "⇄", moduleKey: "ddi" },
   { id: "food", label: "Food & Diet", icon: "◐", moduleKey: "food_interactions" },
-  { id: "symptoms", label: "Symptoms", icon: "✚", moduleKey: "adr_checker" },
+  { id: "symptoms", label: "Symptom Search", icon: "✚", moduleKey: "adr_checker" },
+  { id: "adr", label: "ADR Checker", icon: "⚠", moduleKey: "adr_checker" },
   { id: "catalog", label: "Catalog", icon: "⌕", moduleKey: "prescription" },
 ];
 
@@ -24,6 +26,7 @@ const PANELS = {
   interactions: InteractionsPanel,
   food: FoodPanel,
   symptoms: SymptomsPanel,
+  adr: ADRCheckerPanel,
   catalog: CatalogPanel,
 };
 
@@ -50,10 +53,12 @@ export default function Workspace() {
   const ActivePanel = PANELS[activeTab];
 
   // Hide sidebar on all interaction/scan panels for a clean 1-column layout
-  const isNoSidebarTab = activeTab === "meds" || activeTab === "interactions" || activeTab === "food" || activeTab === "symptoms";
-
-  // Visible sub-navigation tabs (remove Rx Scan a Prescription & Catalog)
-  const visibleTabs = TABS.filter((t) => t.id !== "meds" && t.id !== "catalog");
+  const isNoSidebarTab =
+    activeTab === "meds" ||
+    activeTab === "interactions" ||
+    activeTab === "food" ||
+    activeTab === "symptoms" ||
+    activeTab === "adr";
 
   return (
     <div className={`ws-shell ${isNoSidebarTab ? "ws-shell-no-sidebar" : ""}`}>
@@ -121,7 +126,6 @@ export default function Workspace() {
         )}
 
         {/* Main Panel Content */}
-
         <div className="ws-panel" role="tabpanel">
           <ActivePanel goToTab={setTab} />
         </div>

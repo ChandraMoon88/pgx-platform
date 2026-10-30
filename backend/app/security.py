@@ -31,13 +31,16 @@ def verify_password(password: str, stored_value: str | None) -> tuple[bool, bool
         return hmac.compare_digest(stored_value, password), True
 
 
-def create_access_token(*, user_id: int, role: str, expires_minutes: int | None = None) -> str:
+def create_access_token(
+    *, user_id: int, role: str, organization_id: str = "default", expires_minutes: int | None = None
+) -> str:
     settings = get_settings()
     expires = expires_minutes or settings.ACCESS_TOKEN_EXPIRE_MINUTES
     now = datetime.now(timezone.utc)
     claims: dict[str, Any] = {
         "sub": str(user_id),
         "role": role,
+        "organization_id": organization_id,
         "iat": now,
         "exp": now + timedelta(minutes=expires),
     }
@@ -94,6 +97,6 @@ async def require_user(
             detail="Invalid or expired access token.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
-    if not claims.get("sub"):
+    if not claims.get("sub") or not claims.get("organization_id"):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid access token.")
     return claims

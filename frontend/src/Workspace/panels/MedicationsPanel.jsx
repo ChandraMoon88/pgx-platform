@@ -12,7 +12,7 @@ const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
 
 export default function MedicationsPanel({ goToTab }) {
   const { token } = useAuth();
-  const { chronic, current, add, remove, bulkAddCurrent, maxItems } = useMedications();
+  const { chronic, current, currentStatus, setCurrentMedicationStatus, add, remove, maxItems } = useMedications();
   const toast = useToast();
 
   const [file, setFile] = useState(null);
@@ -81,15 +81,22 @@ export default function MedicationsPanel({ goToTab }) {
     }
   };
 
-  const addAllExtracted = () => {
-    const added = bulkAddCurrent(extractedNames, "scan");
-    if (added.length === 0) {
-      toast.info("Those medicines are already on your chart.");
-    } else {
-      toast.success(
-        `Added ${added.length} medicine${added.length === 1 ? "" : "s"} to your chart.`
-      );
+  const [confirmedExtracted, setConfirmedExtracted] = useState([]);
+
+  const confirmExtractedMedicine = (name) => {
+    const result = add("current", name);
+    if (!result.ok) {
+      const messages = {
+        duplicate: `"${name}" is already on this list.`,
+        duplicate_other_list: `"${name}" is already on your other list.`,
+        limit: `You've reached the ${maxItems}-item limit for this list.`,
+        too_long: "That name is too long.",
+      };
+      toast.error(messages[result.reason] || "Couldn't add that medicine.");
+      return;
     }
+    setConfirmedExtracted((currentItems) => [...currentItems, name]);
+    toast.success(`Confirmed "${name}" and added it to your chart.`);
   };
 
   const handleAdd = (kind, name) => {
@@ -107,6 +114,35 @@ export default function MedicationsPanel({ goToTab }) {
 
   return (
     <div className="meds-panel">
+      <Card className="medication-status-card">
+        <h3>Current medication status</h3>
+        <p className="muted">
+          Record whether the medication history was reviewed. An empty list does not mean the patient takes no medicines.
+        </p>
+        <div role="group" aria-label="Current medication status">
+          <label>
+            <input
+              type="radio"
+              name="current-medication-status"
+              checked={currentStatus === "no_current"}
+              onChange={() => setCurrentMedicationStatus("no_current")}
+            />
+            No current medications
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="current-medication-status"
+              checked={currentStatus === "not_recorded"}
+              onChange={() => setCurrentMedicationStatus("not_recorded")}
+            />
+            Not recorded / needs review
+          </label>
+          {currentStatus === "recorded" && (
+            <p className="muted" role="status">{current.length} current medication{current.length === 1 ? "" : "s"} recorded.</p>
+          )}
+        </div>
+      </Card>
       {/* ---------------- Prescription scan ---------------- */}
       <Card className="scan-card">
         <div className="scan-card-head">
@@ -165,17 +201,24 @@ export default function MedicationsPanel({ goToTab }) {
               <p className="scan-results-title">
                 Found {extractedNames.length} medicine{extractedNames.length === 1 ? "" : "s"}
               </p>
-              <Button variant="signal" size="sm" onClick={addAllExtracted}>
-                Add all to my chart
-              </Button>
             </div>
             <ul className="scan-med-list">
               {extracted.Prescription.map((item, i) => (
                 <li key={`${item.MedicineName}-${i}`}>
-                  <span className="mono">{item.MedicineName}</span>
-                  {(item.Dosage || item.Frequency) && (
-                    <span className="muted"> — {[item.Dosage, item.Frequency].filter(Boolean).join(", ")}</span>
-                  )}
+                  <div>
+                    <span className="mono">{item.MedicineName}</span>
+                    {(item.Dosage || item.Frequency) && (
+                      <span className="muted"> — {[item.Dosage, item.Frequency].filter(Boolean).join(", ")}</span>
+                    )}
+                  </div>
+                  <Button
+                    variant={confirmedExtracted.includes(item.MedicineName) ? "ghost" : "signal"}
+                    size="sm"
+                    onClick={() => confirmExtractedMedicine(item.MedicineName)}
+                    disabled={confirmedExtracted.includes(item.MedicineName)}
+                  >
+                    {confirmedExtracted.includes(item.MedicineName) ? "Confirmed" : "Confirm & add"}
+                  </Button>
                 </li>
               ))}
             </ul>

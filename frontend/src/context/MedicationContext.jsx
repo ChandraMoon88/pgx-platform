@@ -8,30 +8,35 @@ const MAX_ITEMS = 25; // mirrors the backend's MAX_ITEMS_PER_LIST in schemas.py
 function loadInitial() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { chronic: [], current: [] };
+    if (!raw) return { chronic: [], current: [], currentStatus: "not_recorded" };
     const parsed = JSON.parse(raw);
     return {
       chronic: Array.isArray(parsed.chronic) ? parsed.chronic : [],
       current: Array.isArray(parsed.current) ? parsed.current : [],
+      currentStatus: parsed.currentStatus === "no_current" ? "no_current" : "not_recorded",
     };
   } catch {
-    return { chronic: [], current: [] };
+    return { chronic: [], current: [], currentStatus: "not_recorded" };
   }
 }
 
 export function MedicationProvider({ children }) {
-  const [chronic, setChronic] = useState(() => loadInitial().chronic);
-  const [current, setCurrent] = useState(() => loadInitial().current);
+  const [initial] = useState(loadInitial);
+  const [chronic, setChronic] = useState(initial.chronic);
+  const [current, setCurrent] = useState(initial.current);
+  const [currentStatus, setCurrentStatus] = useState(
+    initial.current.length > 0 ? "recorded" : initial.currentStatus
+  );
   const [lastAutoFill, setLastAutoFill] = useState(null); // {source, items, at}
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ chronic, current }));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ chronic, current, currentStatus }));
     } catch {
       // Storage can fail (private browsing, quota) -- the chart still works
       // for the rest of the session, it just won't persist across reloads.
     }
-  }, [chronic, current]);
+  }, [chronic, current, currentStatus]);
 
   /** Returns { ok, reason } instead of throwing, so callers can show a toast. */
   const add = useCallback(
@@ -56,6 +61,7 @@ export function MedicationProvider({ children }) {
 
       const setter = kind === "chronic" ? setChronic : setCurrent;
       setter((prev) => [...prev, name]);
+      if (kind === "current") setCurrentStatus("recorded");
       return { ok: true };
     },
     [chronic, current]
@@ -69,6 +75,12 @@ export function MedicationProvider({ children }) {
   const clearAll = useCallback(() => {
     setChronic([]);
     setCurrent([]);
+  }, []);
+
+  const setCurrentMedicationStatus = useCallback((status) => {
+    if (status !== "no_current" && status !== "not_recorded") return;
+    setCurrent([]);
+    setCurrentStatus(status);
   }, []);
 
   /**
@@ -95,6 +107,7 @@ export function MedicationProvider({ children }) {
         return next;
       });
       if (added.length) {
+        setCurrentStatus("recorded");
         setLastAutoFill({ source, items: added, at: Date.now() });
       }
       return added;
@@ -108,15 +121,18 @@ export function MedicationProvider({ children }) {
     () => ({
       chronic,
       current,
+      currentStatus,
       add,
       remove,
       clearAll,
+      setCurrentMedicationStatus,
       bulkAddCurrent,
       totalCount,
       lastAutoFill,
       maxItems: MAX_ITEMS,
     }),
-    [chronic, current, add, remove, clearAll, bulkAddCurrent, totalCount, lastAutoFill]
+    [chronic, current, currentStatus, add, remove, clearAll, setCurrentMedicationStatus,
+      bulkAddCurrent, totalCount, lastAutoFill]
   );
 
   return <MedicationContext.Provider value={value}>{children}</MedicationContext.Provider>;

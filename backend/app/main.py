@@ -158,6 +158,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 app.include_router(auth.router)
 app.include_router(auth.admin_router)
+app.include_router(auth.public_router)
 app.include_router(catalog.router)
 app.include_router(pharma.router)
 app.include_router(pgx.router)

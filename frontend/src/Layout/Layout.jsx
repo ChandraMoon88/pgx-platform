@@ -12,6 +12,7 @@ import {
   Database,
   Dna,
   FileCheck2,
+  FileClock,
   FileText,
   History,
   Home as HomeIcon,
@@ -21,9 +22,11 @@ import {
   Menu,
   Pill,
   Search,
+  Settings as SettingsIcon,
   Shield,
   ShieldAlert,
   ShieldCheck,
+  Sliders,
   Sparkles,
   Stethoscope,
   User,
@@ -39,20 +42,30 @@ import "./Layout.css";
 // Real production healthcare clinical modules with strict RBAC moduleKey bindings
 const CLINICAL_NAV_GROUPS = [
   {
-    group: "Patient Demographics & Intake",
+    group: "HOME",
+    items: [
+      {
+        path: "/clinical-cds?stage=census",
+        label: "Worklist",
+        icon: Activity,
+        moduleKey: "census",
+      },
+    ],
+  },
+  {
+    group: "PATIENT INTAKE",
     items: [
       {
         path: "/register",
-        label: "Patient Demographics & Intake",
+        label: "1. Patient Intake",
         icon: UserCheck,
-        badge: "Step 1",
         moduleKey: "demographics",
       },
       {
-        path: "/clinical-cds?stage=census",
-        label: "Patient Caseload Census",
-        icon: Activity,
-        moduleKey: "census",
+        path: "/workspace?tab=meds",
+        label: "2. Medication Reconciliation",
+        icon: Camera,
+        moduleKey: "prescription",
       },
     ],
   },
@@ -60,63 +73,59 @@ const CLINICAL_NAV_GROUPS = [
     group: "Pharmacogenomics",
     items: [
       {
-        path: "/pgx-monographs",
-        label: "Drug-to-Gene Monographs",
-        icon: BookOpen,
-        badge: "Indications & Levels",
-        moduleKey: "drug_to_gene",
-      },
-      {
         path: "/pgx-report",
-        label: "Gene-to-Drug Profile Analyzer",
+        label: "3. Gene-to-Drug Profile Analyzer",
         icon: Dna,
-        badge: "Genomic Risk",
         moduleKey: "gene_to_drug",
       },
       {
+        path: "/pgx-monographs",
+        label: "Drug-to-Gene Monographs",
+        icon: BookOpen,
+        moduleKey: "drug_to_gene",
+      },
+    ],
+  },
+  {
+    group: "CLINICAL DECISION & REPORTING",
+    items: [
+      {
         path: "/clinical-cds?stage=cds",
-        label: "Clinical Decision Support",
+        label: "4. Clinical Decision Support",
         icon: ShieldAlert,
-        badge: "Flagship CDS",
         moduleKey: "clinical_cds",
       },
       {
         path: "/clinical-cds?stage=signoff",
-        label: "Prescriber Sign-Off & Verification",
+        label: "5. Prescriber Sign-Off & Verification",
         icon: FileCheck2,
         moduleKey: "signoff",
       },
       {
         path: "/clinical-cds?stage=reports",
-        label: "Consult Note & Wallet Card",
+        label: "6. Consult Note & Wallet Card",
         icon: FileText,
         moduleKey: "consult_note",
       },
     ],
   },
   {
-    group: "Medication Safety & Screening",
+    group: "MEDICATION SAFETY",
     items: [
       {
-        path: "/workspace?tab=meds",
-        label: "Prescription Screening (OCR)",
-        icon: Camera,
-        moduleKey: "prescription",
-      },
-      {
         path: "/workspace?tab=interactions",
-        label: "Multi-Drug Interactions (DDI)",
+        label: "Drug Interactions",
         icon: Layers,
         moduleKey: "ddi",
       },
       {
-        path: "/workspace?tab=food",
-        label: "Food & Dietary Interactions",
-        icon: UtensilsCrossed,
-        moduleKey: "food_interactions",
+        path: "/workspace?tab=symptoms",
+        label: "Symptom Search",
+        icon: Search,
+        moduleKey: "adr_checker",
       },
       {
-        path: "/workspace?tab=symptoms",
+        path: "/workspace?tab=adr",
         label: "Adverse Reaction (ADR) Checker",
         icon: AlertTriangle,
         moduleKey: "adr_checker",
@@ -194,6 +203,13 @@ export default function Layout() {
           group: "Platform Administration",
           items: [
             {
+              path: "/admin",
+              label: "Admin Console",
+              icon: FileClock,
+              badge: "Admin",
+              moduleKey: "admin",
+            },
+            {
               path: "/admin/users",
               label: "User Access Control",
               icon: ShieldCheck,
@@ -202,7 +218,7 @@ export default function Layout() {
             },
             {
               path: "/admin/uploads",
-              label: "Upload History",
+              label: "Data Imports",
               icon: Database,
               badge: "Admin",
               moduleKey: "admin",
@@ -211,6 +227,20 @@ export default function Layout() {
               path: "/admin/audit",
               label: "Clinical Audit Trail",
               icon: History,
+              badge: "Admin",
+              moduleKey: "admin",
+            },
+            {
+              path: "/admin/settings",
+              label: "Platform Settings",
+              icon: SettingsIcon,
+              badge: "Admin",
+              moduleKey: "admin",
+            },
+            {
+              path: "/admin/kba",
+              label: "Knowledge Base Admin",
+              icon: Sliders,
               badge: "Admin",
               moduleKey: "admin",
             },
@@ -228,8 +258,10 @@ export default function Layout() {
 
     if (p === "/admin/users") return "User Role & Module Access Rights";
     if (p === "/admin") return "Administration Console";
-    if (p === "/admin/uploads") return "Upload History";
+    if (p === "/admin/uploads") return "Data Imports & History";
     if (p === "/admin/audit") return "Clinical Audit Trail";
+    if (p === "/admin/settings") return "Enterprise Platform Settings";
+    if (p === "/admin/kba") return "Knowledge Base Administration";
     if (p === "/clinical-cds") {
       if (q.includes("stage=census")) return "Patient Caseload Census";
       if (q.includes("stage=intake")) return "Patient Intake & Consent";
@@ -439,6 +471,17 @@ export default function Layout() {
           </div>
 
           <div className="header-right">
+            {isAuthenticated && (
+              <button
+                className="header-logout-btn"
+                onClick={endSession}
+                title="Logout"
+                aria-label="Logout"
+              >
+                <LogOut size={17} />
+                <span>Logout</span>
+              </button>
+            )}
             {/* Quick Action Button */}
             {!isAuthenticated ? (
               <button

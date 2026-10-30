@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Search, AlertCircle, CheckCircle2 } from "lucide-react";
 import { SPECIALTIES_ORDER } from "./pgxPanelData";
+import { formatRecommendation } from "./reportContent";
 
 function getSeverityBadgeClass(sev) {
   if (sev === "Major") return "rec-badge-major";
@@ -155,7 +156,7 @@ function SpecialtyGroup({ index, specialty, rows, defaultOpen }) {
                         background: isMajor ? "#FEF2F2" : isAlert ? "#FFF7ED" : "#F0FDF4",
                         border: `1px solid ${isMajor ? "rgba(220, 38, 38, 0.3)" : isAlert ? "rgba(234, 88, 12, 0.3)" : "rgba(22, 163, 74, 0.25)"}`,
                       }}>
-                        {row.recommendation}
+                        {formatRecommendation(row.recommendation)}
                       </span>
                     </td>
                     <td style={{ padding: "0.65rem 1rem" }}>

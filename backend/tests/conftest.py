@@ -27,6 +27,7 @@ from fastapi.testclient import TestClient
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 # ── Test database URL ─────────────────────────────────────────────────────────
 
@@ -51,7 +52,9 @@ os.environ.setdefault("ENVIRONMENT", "test")
 @pytest_asyncio.fixture(scope="session")
 async def test_engine():
     """Creates the test DB schema once per session, drops it after."""
-    engine = create_async_engine(TEST_DB_URL, future=True)
+    # pytest-asyncio may use a different event loop per test; asyncpg
+    # connections must not be reused across those loops.
+    engine = create_async_engine(TEST_DB_URL, future=True, poolclass=NullPool)
 
     async with engine.begin() as conn:
         # Enable pg_trgm extension
@@ -163,7 +166,7 @@ async def seed_products(db_session: AsyncSession):
            'Rs. 30','30','Fever','Rare','No','C','1. Analgesics','hash_croc')
         ON CONFLICT DO NOTHING
     """))
-    await db_session.flush()
+    await db_session.commit()
 
 
 @pytest_asyncio.fixture
@@ -179,7 +182,7 @@ async def seed_pgx(db_session: AsyncSession):
            'rs2395029', 'HLA-B*57:01 associated with hypersensitivity.', 'pgx_hash_2')
         ON CONFLICT DO NOTHING
     """))
-    await db_session.flush()
+    await db_session.commit()
 
 
 # ── Gemini mock ───────────────────────────────────────────────────────────────
