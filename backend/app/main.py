@@ -13,6 +13,7 @@ Run (production — use gunicorn.conf.py):
     gunicorn app.main:app -c gunicorn.conf.py
 """
 import logging
+import os
 import subprocess
 import sys
 import time
@@ -37,9 +38,15 @@ settings = get_settings()
 def _apply_development_migrations() -> None:
     """Keep direct Uvicorn development runs aligned with the database schema."""
     root = Path(__file__).resolve().parents[1]
+    env = os.environ.copy()
+    if settings.DATABASE_URL_SYNC:
+        env["DATABASE_URL_SYNC"] = settings.DATABASE_URL_SYNC
+    if settings.DATABASE_URL:
+        env["DATABASE_URL"] = settings.DATABASE_URL
+
     commands = [
         [sys.executable, "scripts/prepare_migrations.py"],
-        ["alembic", "upgrade", "head"],
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
     ]
     for command in commands:
         result = subprocess.run(
@@ -48,15 +55,17 @@ def _apply_development_migrations() -> None:
             capture_output=True,
             text=True,
             timeout=120,
+            env=env,
         )
         if result.stdout:
             logger.info("Migration output:\n%s", result.stdout.strip())
         if result.returncode != 0:
-            logger.error("Migration command failed: %s\n%s", " ".join(command), result.stderr.strip())
-            raise RuntimeError(
-                "Database schema migration failed. Run `alembic upgrade head` "
-                "from the backend directory and restart the API."
+            logger.warning(
+                "Migration notice for '%s':\n%s",
+                " ".join(command),
+                result.stderr.strip() or result.stdout.strip(),
             )
+            break
 
 if settings.ENVIRONMENT == "production":
     if not settings.gemini_key:

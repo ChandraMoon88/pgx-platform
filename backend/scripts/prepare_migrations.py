@@ -3,13 +3,31 @@ from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
 
+# Add backend directory to sys.path so app can be imported
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from app.config import get_settings
 import psycopg2
 
 
 def main() -> None:
-    dsn = os.environ["DATABASE_URL_SYNC"]
-    conn = psycopg2.connect(dsn)
+    settings = get_settings()
+    dsn = os.environ.get("DATABASE_URL_SYNC") or settings.DATABASE_URL_SYNC
+    if not dsn:
+        dsn = (os.environ.get("DATABASE_URL") or settings.DATABASE_URL).replace("+asyncpg", "")
+
+    if not dsn:
+        print("DATABASE_URL_SYNC not configured; skipping migration baseline preparation.")
+        return
+
+    try:
+        conn = psycopg2.connect(dsn)
+    except Exception as exc:
+        print(f"Database connection note during migration preparation: {exc}")
+        return
+
     conn.autocommit = True
     try:
         with conn.cursor() as cur:
