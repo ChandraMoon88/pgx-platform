@@ -240,7 +240,7 @@ function RecommendationTable({ rows = [] }) {
   return (
     <section className="pgx-section" style={{ marginTop: "2rem" }}>
       <div style={{ marginBottom: "1.25rem" }}>
-        <h2 style={{ fontSize: "1.6rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.45rem 0", letterSpacing: "-0.01em" }}>
+        <h2 style={{ fontSize: "1.75rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.45rem 0", letterSpacing: "-0.01em" }}>
           2. Pharmacogenomics Clinical Report
         </h2>
         <p style={{ fontSize: "0.92rem", color: "#64748B", margin: 0, lineHeight: 1.5 }}>

@@ -53,8 +53,17 @@ export function AuthProvider({ children }) {
     else localStorage.removeItem(TOKEN_KEY);
   }, [token]);
 
-  // Signup with full contact details: name, email, password, mobile, address
-  const signup = async ({ name, email, password, mobile = "", address = "", userType = "patient" }) => {
+  // Signup with full contact details: name, email, password, mobile, address, and optional clinical center details
+  const signup = async ({
+    name,
+    email,
+    password,
+    mobile = "",
+    address = "",
+    userType = "patient",
+    clinical_center = "",
+    clinical_center_logo = "",
+  }) => {
     try {
       const res = await fetch(`${BASE_URL}/api/auth/signup`, {
         method: "POST",
@@ -66,6 +75,8 @@ export function AuthProvider({ children }) {
           mobile: mobile.trim(),
           address: address.trim(),
           user_type: userType,
+          clinical_center: (clinical_center || "").trim(),
+          clinical_center_logo: clinical_center_logo || "",
         }),
       });
 
@@ -82,6 +93,8 @@ export function AuthProvider({ children }) {
 
       const newUser = {
         ...data.user,
+        clinical_center: (clinical_center || "").trim() || data.user.clinical_center || "",
+        clinical_center_logo: clinical_center_logo || data.user.clinical_center_logo || "",
         role: data.user.role || "user",
         allowed_modules: data.user.allowed_modules || ["gene_to_drug"],
       };
@@ -100,6 +113,8 @@ export function AuthProvider({ children }) {
           email: email.trim().toLowerCase(),
           mobile: mobile.trim(),
           address: address.trim(),
+          clinical_center: (clinical_center || "").trim(),
+          clinical_center_logo: clinical_center_logo || "",
           role: "user",
           allowed_modules: ["gene_to_drug"],
           is_offline: true,
@@ -136,8 +151,20 @@ export function AuthProvider({ children }) {
         throw new Error(data.detail || "Login failed.");
       }
 
+      let savedCenter = "";
+      let savedLogo = "";
+      try {
+        const stored = JSON.parse(localStorage.getItem(USER_KEY) || "{}");
+        if (stored.email === email.trim().toLowerCase()) {
+          savedCenter = stored.clinical_center || "";
+          savedLogo = stored.clinical_center_logo || "";
+        }
+      } catch {}
+
       const loggedUser = {
         ...data.user,
+        clinical_center: data.user.clinical_center || savedCenter || "",
+        clinical_center_logo: data.user.clinical_center_logo || savedLogo || "",
         role: data.user.role || "user",
         allowed_modules: data.user.allowed_modules || ["gene_to_drug"],
       };
@@ -178,9 +205,13 @@ export function AuthProvider({ children }) {
     if (user.role === "admin" || (Array.isArray(user.allowed_modules) && user.allowed_modules.includes("all"))) {
       return true;
     }
-    // Dashboard & Gene-to-Drug are accessible to all authenticated clinicians
-    // Specialized modules require explicit admin authorization
-    if (moduleKey === "dashboard" || moduleKey === "gene_to_drug") {
+    // Dashboard, Gene-to-Drug & Patient Intake / Reconciliation are accessible to all authenticated clinicians
+    if (
+      moduleKey === "dashboard" ||
+      moduleKey === "gene_to_drug" ||
+      moduleKey === "demographics" ||
+      moduleKey === "prescription"
+    ) {
       return true;
     }
     // For other specialized modules, check if admin explicitly granted access to this user
@@ -266,6 +297,16 @@ export function AuthProvider({ children }) {
         signup,
         login,
         hasAccess,
+        updateCenterInfo: ({ clinical_center, clinical_center_logo }) => {
+          if (!user) return;
+          const updated = {
+            ...user,
+            clinical_center: clinical_center !== undefined ? clinical_center : (user.clinical_center || ""),
+            clinical_center_logo: clinical_center_logo !== undefined ? clinical_center_logo : (user.clinical_center_logo || ""),
+          };
+          setUser(updated);
+          localStorage.setItem(USER_KEY, JSON.stringify(updated));
+        },
         updateUserPermissions,
         updateAnalysisCount,
         refreshQuota,

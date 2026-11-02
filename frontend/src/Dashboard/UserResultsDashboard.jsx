@@ -143,18 +143,25 @@ export default function UserResultsDashboard() {
             alignItems: "center",
             justifyContent: "center",
             boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-            flexShrink: 0
+            flexShrink: 0,
+            overflow: "hidden",
+            padding: "2px"
           }}>
-            <img src="/tectum-logo.png" alt="Tectum Logo" style={{ width: "38px", height: "38px", objectFit: "contain" }} />
+            <img src={user?.clinical_center_logo || "/tectum-logo.png"} alt="Practice Logo" style={{ width: "38px", height: "38px", objectFit: "contain" }} />
           </div>
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.35rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.35rem", flexWrap: "wrap" }}>
               <span style={{ fontSize: "0.75rem", fontWeight: 800, background: "rgba(255,255,255,0.2)", color: "#FFFFFF", padding: "0.25rem 0.65rem", borderRadius: "9999px", letterSpacing: "0.04em" }}>
                 CLINICIAN PATIENT DASHBOARD
               </span>
               <span style={{ fontSize: "0.75rem", background: "rgba(16, 185, 129, 0.35)", color: "#A7F3D0", border: "1px solid #34D399", padding: "0.25rem 0.65rem", borderRadius: "9999px", fontWeight: 700 }}>
                 Active Practice
               </span>
+              {user?.clinical_center && (
+                <span style={{ fontSize: "0.75rem", background: "rgba(255,255,255,0.25)", color: "#FFFFFF", border: "1px solid rgba(255,255,255,0.4)", padding: "0.25rem 0.65rem", borderRadius: "9999px", fontWeight: 800 }}>
+                  {user.clinical_center}
+                </span>
+              )}
             </div>
             <h1 style={{
               fontSize: "1.85rem",

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Download, FileDown, RotateCcw, AlertTriangle, Dna, Pill, ArrowRight, ShieldCheck, ShieldAlert, User } from "lucide-react";
 
+import { useAuth } from "../../context/AuthContext";
 import { useMedications } from "../../context/MedicationContext";
 import { useToast } from "../../context/ToastContext";
 import RecommendationTable from "./RecommendationTable";
@@ -13,6 +14,12 @@ import { formatRecommendation, getRecommendationDetails, REPORT_DISCLAIMER } fro
 function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
   const navigate = useNavigate();
   const { chronic, current, add, bulkAddCurrent } = useMedications();
+  const { user } = useAuth();
+
+  const centerName = user?.clinical_center || "Vijaya Diagnostic Centre";
+  const centerLogo = user?.clinical_center_logo || "/tectum-logo.png";
+  const clinicianName = user?.name || "Dr. Harsha Vardhan";
+  const centerInfo = { name: centerName, logo: centerLogo, clinicianName };
   const toast = useToast();
   const autoFilledRef = useRef(false);
 
@@ -93,7 +100,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </button>
           <button
             className="pgx-outline-btn"
-            onClick={() => exportReportToWord(analysis, patientInfo, fileName)}
+            onClick={() => exportReportToWord(analysis, patientInfo, fileName, centerInfo)}
             type="button"
             style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: 600 }}
           >
@@ -103,7 +110,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
             className="pgx-primary-btn"
             onClick={async () => {
               try {
-                await exportReportToPDF(analysis, patientInfo);
+                await exportReportToPDF(analysis, patientInfo, centerInfo);
               } catch (error) {
                 toast.error(error.message || "Unable to export the PDF report.");
               }
@@ -117,6 +124,78 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
       </header>
 
       <div className="pgx-report-body" style={{ background: "#fff", borderRadius: "12px", border: "1px solid #E2E8F0", padding: "2rem", boxShadow: "0 2px 8px rgba(0,0,0,0.04)", display: "flex", flexDirection: "column" }}>
+        {/* Clinician Diagnostic Center / Institutional Title & Logo Header */}
+        <div style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "1.15rem 1.5rem",
+          marginBottom: "1.75rem",
+          background: "linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%)",
+          borderRadius: "10px",
+          border: "1.5px solid #CBD5E1",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.03)"
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "1.25rem" }}>
+            <div style={{
+              width: "56px",
+              height: "56px",
+              borderRadius: "8px",
+              background: "#FFFFFF",
+              border: "1.5px solid #E2E8F0",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "4px",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+              overflow: "hidden",
+              flexShrink: 0
+            }}>
+              <img
+                src={centerLogo}
+                alt={centerName}
+                style={{ width: "100%", height: "100%", objectFit: "contain" }}
+              />
+            </div>
+            <div>
+              <div style={{
+                fontSize: "1.45rem",
+                fontWeight: 900,
+                color: "#064E3B",
+                letterSpacing: "-0.01em",
+                textTransform: "uppercase"
+              }}>
+                {centerName}
+              </div>
+              <div style={{ fontSize: "0.88rem", fontWeight: 700, color: "#334155", marginTop: "2px" }}>
+                Clinical Pharmacogenomics Laboratory &bull; Molecular Diagnostics Division
+              </div>
+              <div style={{ fontSize: "0.82rem", color: "#64748B", marginTop: "2px" }}>
+                Reporting Attending Clinician: <strong style={{ color: "#0F172A" }}>Dr. {clinicianName}</strong>
+              </div>
+            </div>
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <span style={{
+              display: "inline-block",
+              background: "#DCFCE7",
+              color: "#14532D",
+              border: "1px solid #86EFAC",
+              padding: "4px 10px",
+              borderRadius: "6px",
+              fontSize: "0.78rem",
+              fontWeight: 800,
+              textTransform: "uppercase",
+              letterSpacing: "0.03em"
+            }}>
+              Accredited Clinical Lab
+            </span>
+            <div style={{ fontSize: "0.8rem", color: "#64748B", marginTop: "4px" }}>
+              CPIC &bull; DPWG Level A Protocol
+            </div>
+          </div>
+        </div>
+
         {/* Document Header (Table 0) */}
         <div style={{
           display: "flex",
@@ -127,7 +206,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           borderBottom: "2px solid #5638B7"
         }}>
           <div>
-            <span style={{ fontSize: "1.75rem", fontWeight: 800, color: "#5638B7", letterSpacing: "-0.02em" }}>
+            <span style={{ fontSize: "1.95rem", fontWeight: 900, color: "#5638B7", letterSpacing: "-0.02em" }}>
               PHARMACOGENOMICS REPORT
             </span>
             <div style={{ fontSize: "0.85rem", color: "#64748B", marginTop: "0.2rem" }}>
@@ -194,9 +273,9 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
         }}>
           <div style={{
             background: "#F1F5F9",
-            padding: "0.9rem 1.25rem",
+            padding: "1rem 1.35rem",
             fontWeight: 900,
-            fontSize: "1.25rem",
+            fontSize: "1.38rem",
             color: "#0F172A",
             borderBottom: "1.5px solid #CBD5E1",
             letterSpacing: "0.01em"
@@ -444,7 +523,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
         {alertRows.length > 0 && (
           <section style={{ marginTop: "2.5rem" }}>
             <div style={{ marginBottom: "1rem" }}>
-              <h2 style={{ fontSize: "1.55rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.4rem 0", letterSpacing: "-0.01em" }}>
+              <h2 style={{ fontSize: "1.7rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.45rem 0", letterSpacing: "-0.01em" }}>
                 3. Summary of Non-Standard Recommendations (Cross-Reference)
               </h2>
               <p style={{ fontSize: "0.9rem", color: "#64748B", margin: 0 }}>
@@ -598,7 +677,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
         {/* Section 4: A Patient Guide to Your Personalized Medicine */}
         <section className="pgx-guide-section" style={{ marginTop: "2.5rem", order: 2 }}>
           <div style={{ marginBottom: "1rem" }}>
-            <h2 style={{ fontSize: "1.55rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.4rem 0", letterSpacing: "-0.01em" }}>
+            <h2 style={{ fontSize: "1.7rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.45rem 0", letterSpacing: "-0.01em" }}>
               5. A Patient Guide to Your Personalized Medicine
             </h2>
           </div>

@@ -113,16 +113,69 @@ function fieldCell(label, value, widthPct) {
 }
 
 // ── Table 0: Top Header Table ───────────────────────────────────────────────
-function buildTopHeaderTable(patientName) {
+function buildTopHeaderTable(patientName, centerInfo = {}) {
+  const centerName = (centerInfo?.name || "VIJAYA DIAGNOSTIC CENTRE").toUpperCase();
+  const clinicianName = centerInfo?.clinicianName || "Dr. Harsha Vardhan";
+
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     borders: {
       top: NO_BORDER,
       left: NO_BORDER,
       right: NO_BORDER,
-      bottom: { style: BorderStyle.SINGLE, size: 12, color: COLORS.purplePrimary },
+      bottom: { style: BorderStyle.SINGLE, size: 16, color: COLORS.purplePrimary },
     },
     rows: [
+      // Row 1: Diagnostic Center Name & Accredited Lab
+      new TableRow({
+        children: [
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: centerName,
+                  bold: true,
+                  size: 28, // 14pt
+                  color: "064E3B",
+                  font: FONT_FAMILY,
+                }),
+                new TextRun({
+                  text: "\nClinical Pharmacogenomics Laboratory · Molecular Diagnostics Division",
+                  bold: true,
+                  size: 18, // 9pt
+                  color: "475569",
+                  font: FONT_FAMILY,
+                }),
+                new TextRun({
+                  text: `\nReporting Attending Clinician: ${clinicianName}`,
+                  size: 19, // 9.5pt
+                  color: "64748B",
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            65,
+            { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+          ),
+          createCell(
+            new Paragraph({
+              alignment: AlignmentType.RIGHT,
+              children: [
+                new TextRun({
+                  text: "ACCREDITED CLINICAL LAB\nCPIC / DPWG Level A Protocol",
+                  bold: true,
+                  size: 16, // 8pt
+                  color: "14532D",
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            35,
+            { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+          ),
+        ],
+      }),
+      // Row 2: Document Title & Patient Badge
       new TableRow({
         children: [
           createCell(
@@ -131,13 +184,19 @@ function buildTopHeaderTable(patientName) {
                 new TextRun({
                   text: "PHARMACOGENOMICS REPORT",
                   bold: true,
-                  size: 34, // 17pt
+                  size: 38, // 19pt
                   color: COLORS.purplePrimary,
+                  font: FONT_FAMILY,
+                }),
+                new TextRun({
+                  text: "\nComprehensive Star-Allele Clinical Pharmacogenomic Evaluation",
+                  size: 19, // 9.5pt
+                  color: COLORS.textSecondary,
                   font: FONT_FAMILY,
                 }),
               ],
             }),
-            50,
+            55,
             { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
           ),
           createCell(
@@ -145,15 +204,15 @@ function buildTopHeaderTable(patientName) {
               alignment: AlignmentType.RIGHT,
               children: [
                 new TextRun({
-                  text: `👤  ${patientName || "chandra"}`,
+                  text: `PATIENT: ${patientName || "chandra"}\n74 Pharmacogenes Evaluated`,
                   bold: true,
-                  size: 20, // 10pt
+                  size: 21, // 10.5pt
                   color: COLORS.textDark,
                   font: FONT_FAMILY,
                 }),
               ],
             }),
-            50,
+            45,
             { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
           ),
         ],
@@ -825,7 +884,7 @@ function buildDisclaimerParagraphs() {
   return paras;
 }
 
-export async function exportReportToWord(analysis, patientInfo, fileName) {
+export async function exportReportToWord(analysis, patientInfo, fileName, centerInfo = {}) {
   const children = [];
   const pName = patientInfo?.patientName || "chandra";
   const referencePages = await Promise.all([
@@ -841,7 +900,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
   );
 
   // 1. Top Header Table (Table 0), beginning on page 3 after the references.
-  children.push(buildTopHeaderTable(pName));
+  children.push(buildTopHeaderTable(pName, centerInfo));
   children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
 
   // 1.5 Clinical Disclaimer & Information (BEFORE Demographics, ZERO dots)
@@ -886,7 +945,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
         new TextRun({
           text: "2. Pharmacogenomics Clinical Report",
           bold: true,
-          size: 26, // 13pt
+          size: 32, // 16pt
           color: COLORS.textDark,
           font: FONT_FAMILY,
         }),
@@ -897,7 +956,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
       children: [
         new TextRun({
           text: "The pharmacogenomics clinical findings for all evaluated medications are detailed below. Every evaluated medicine is presented with its associated gene, clinical severity, tier recommendation, actionable guidance, and genomic evidence.",
-          size: 17, // 8.5pt
+          size: 19, // 9.5pt
           color: COLORS.textMuted,
           font: FONT_FAMILY,
         }),
@@ -932,7 +991,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
           new TextRun({
             text: "3. Summary of Non-Standard Recommendations (Cross-Reference)",
             bold: true,
-            size: 26,
+            size: 32,
             color: COLORS.textDark,
             font: FONT_FAMILY,
           }),
@@ -965,7 +1024,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
         new TextRun({
           text: "4. Associated Gene List & Pharmacogene Panel",
           bold: true,
-          size: 26,
+          size: 32,
           color: COLORS.textDark,
           font: FONT_FAMILY,
         }),
@@ -995,7 +1054,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
         new TextRun({
           text: "5. A Patient Guide to Your Personalized Medicine",
           bold: true,
-          size: 26,
+          size: 32,
           color: COLORS.textDark,
           font: FONT_FAMILY,
         }),

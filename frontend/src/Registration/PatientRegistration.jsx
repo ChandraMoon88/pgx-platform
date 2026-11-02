@@ -172,9 +172,9 @@ export default function PatientRegistration() {
             <UserCheck size={18} color="#059669" />
             <span>Patient Demographics &amp; Clinical Context</span>
           </div>
-          <h1 className="reg-title">Patient Demographics</h1>
+          <h1 className="reg-title">Patient Intake &amp; Medication Reconciliation</h1>
           <p className="reg-subtitle">
-            Enter patient details, specialization, and clinical indication to ground precision pharmacogenomic safety analysis.
+            Enter patient demographics and clinical context, then proceed directly to medication scanning and prescription reconciliation.
           </p>
         </div>
 
@@ -384,7 +384,7 @@ export default function PatientRegistration() {
               className="reg-submit-btn primary"
               disabled={saving}
             >
-              <span>{saving ? "Saving Demographics..." : "Continue to Prescription Screening"}</span>
+              <span>{saving ? "Saving Demographics..." : "Save Demographics & Proceed to Medication Scanning"}</span>
               <ArrowRight size={16} />
             </button>
 

@@ -171,7 +171,7 @@ function drawThickRecommendationSymbol(doc, recText, cellX, cellY, cellWidth, ce
   }
 }
 
-export async function exportReportToPDF(analysis, patientInfo) {
+export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) {
   const pName = patientInfo?.patientName || "chandra";
   const ageStr = patientInfo?.age ? `${patientInfo.age} years` : "10 years";
   const genderStr = patientInfo?.gender || patientInfo?.sex || "Male";
@@ -222,31 +222,77 @@ export async function exportReportToPDF(analysis, patientInfo) {
     return lastY + 4;
   }
 
-  // ── 1. Top Clinical Document Header (Page 1) ──────────────────────────────
+  // ── 1. Clinician Diagnostic Center / Hospital Title & Logo Header (Page 1) ───────
+  const centerName = (centerInfo?.name || "Vijaya Diagnostic Centre").toUpperCase();
+  const centerLogo = centerInfo?.logo || "/tectum-logo.png";
+  const clinicianName = centerInfo?.clinicianName || "Dr. Harsha Vardhan";
+
+  let headerY = 12;
+
+  // Draw Diagnostic Center Logo
+  try {
+    const logoDataUrl = centerLogo.startsWith("data:") ? centerLogo : await loadImageDataUrl(centerLogo);
+    if (logoDataUrl) {
+      doc.addImage(logoDataUrl, "PNG", margin, headerY - 1, 13, 13);
+    }
+  } catch (e) {
+    // Graceful fallback if image unavailable
+  }
+
+  // Diagnostic Center Title & Clinical Division
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
+  doc.setFontSize(13.5);
+  doc.setTextColor(6, 78, 59); // Emerald dark
+  doc.text(centerName, margin + 16, headerY + 3.5);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text("Clinical Pharmacogenomics Laboratory · Molecular Diagnostics Division", margin + 16, headerY + 8);
+  doc.setFont("helvetica", "normal");
+  doc.text(`Reporting Clinician: ${clinicianName}`, margin + 16, headerY + 12);
+
+  // Accredited Lab Badge (top right)
+  doc.setFillColor(240, 253, 244);
+  doc.setDrawColor(22, 163, 74);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(pageWidth - margin - 52, headerY - 1, 52, 11, 2, 2, "FD");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.setTextColor(20, 83, 45);
+  doc.text("ACCREDITED CLINICAL LAB", pageWidth - margin - 49, headerY + 6);
+
+  // Subtle divider line
+  doc.setDrawColor(6, 78, 59);
+  doc.setLineWidth(0.6);
+  doc.line(margin, headerY + 15, pageWidth - margin, headerY + 15);
+
+  // ── 1.5 Document Title (Enlarged, Bold & Prominent) ──────────────────────────
+  const docTitleY = headerY + 23;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(20);
   doc.setTextColor(86, 56, 183);
-  doc.text("PHARMACOGENOMICS REPORT", margin, 16);
+  doc.text("PHARMACOGENOMICS REPORT", margin, docTitleY);
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
+  doc.setFontSize(9.5);
   doc.setTextColor(100, 116, 139);
-  doc.text("Comprehensive Star-Allele Clinical Pharmacogenomic Evaluation", margin, 21);
+  doc.text("Comprehensive Star-Allele Clinical Pharmacogenomic Evaluation", margin, docTitleY + 5.5);
 
-  // Patient badge (top right)
+  // Patient badge (top right of report title)
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.3);
-  doc.roundedRect(pageWidth - margin - 55, 10, 55, 13, 2, 2, "FD");
+  doc.roundedRect(pageWidth - margin - 55, docTitleY - 5, 55, 13, 2, 2, "FD");
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.5);
+  doc.setFontSize(9.5);
   doc.setTextColor(15, 23, 42);
-  doc.text(`PATIENT: ${pName.toUpperCase()}`, pageWidth - margin - 52, 18);
+  doc.text(`PATIENT: ${pName.toUpperCase()}`, pageWidth - margin - 52, docTitleY + 3);
 
   // Purple divider line
   doc.setDrawColor(86, 56, 183);
   doc.setLineWidth(0.8);
-  doc.line(margin, 25, pageWidth - margin, 25);
+  doc.line(margin, docTitleY + 9, pageWidth - margin, docTitleY + 9);
 
   // ── Table 0: Disclaimer & Clinical Reference Information (BEFORE Demographics, ZERO dots) ──
   const disclaimerText = [
@@ -259,15 +305,15 @@ export async function exportReportToPDF(analysis, patientInfo) {
   ].filter(Boolean).join("\n");
 
   autoTable(doc, {
-    startY: 28,
+    startY: docTitleY + 12,
     theme: "plain",
     body: [[{
       content: disclaimerText,
       styles: {
         fillColor: [240, 253, 244],
         textColor: [51, 65, 85],
-        fontSize: 6.8,
-        cellPadding: 2.5,
+        fontSize: 8.5,
+        cellPadding: 3.2,
         lineColor: [167, 243, 208],
         lineWidth: 0.2
       }
@@ -282,7 +328,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
     head: [[{
       content: "1. DEMOGRAPHIC INFORMATION & FILE ANALYSIS",
       colSpan: 3,
-      styles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold", fontSize: 8.5 }
+      styles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold", fontSize: 10.5 }
     }]],
     body: [
       [
@@ -301,7 +347,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
         { content: `CURRENT MEDICATIONS\n${medsStr}`, styles: { fillColor: [248, 250, 252] } }
       ]
     ],
-    styles: { fontSize: 7.8, cellPadding: 2.4, lineColor: [226, 232, 240], lineWidth: 0.15 },
+    styles: { fontSize: 8.8, cellPadding: 2.8, lineColor: [226, 232, 240], lineWidth: 0.15 },
     columnStyles: {
       0: { cellWidth: contentWidth * 0.34 },
       1: { cellWidth: contentWidth * 0.33 },
@@ -320,7 +366,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
       { content: `${specialtiesAffected}\nSPECIALTIES AFFECTED`, styles: { halign: "center", fontStyle: "bold", textColor: [15, 23, 42], fillColor: [248, 250, 252] } },
       { content: `${alertsCount}\nNON-STANDARD ALERTS`, styles: { halign: "center", fontStyle: "bold", textColor: [220, 38, 38], fillColor: [254, 242, 242] } }
     ]],
-    styles: { fontSize: 8, cellPadding: 2.8, lineColor: [203, 213, 225], lineWidth: 0.2 },
+    styles: { fontSize: 8.8, cellPadding: 3.2, lineColor: [203, 213, 225], lineWidth: 0.2 },
     columnStyles: {
       0: { cellWidth: contentWidth * 0.25 },
       1: { cellWidth: contentWidth * 0.25 },
@@ -343,11 +389,11 @@ export async function exportReportToPDF(analysis, patientInfo) {
   // dedicated page with the same section rhythm used by the Word export.
   doc.addPage();
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
+  doc.setFontSize(16);
   doc.setTextColor(15, 23, 42);
   doc.text("2. Pharmacogenomics Clinical Report", margin, 18);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
+  doc.setFontSize(9.5);
   doc.setTextColor(100, 116, 139);
   doc.text("Clinical findings for evaluated medicines are grouped by specialty below.", margin, 24);
   let specialtyStartY = 30;
@@ -383,12 +429,12 @@ export async function exportReportToPDF(analysis, patientInfo) {
       startY: specialtyStartY,
       showHead: "everyPage",
       head: [
-        [{ content: bannerTitle, colSpan: 5, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8.5 } }],
+        [{ content: bannerTitle, colSpan: 5, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 10.5 } }],
         ["MEDICINE", "DRUG CLASS", "SEVERITY", "RECOMMENDATION", "TIER"]
       ],
       body: bodyData,
-      headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 7.8 },
-      styles: { fontSize: 7.8, cellPadding: 2.1, lineColor: [226, 232, 240], lineWidth: 0.15 },
+      headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 8.8 },
+      styles: { fontSize: 8.5, cellPadding: 2.5, lineColor: [226, 232, 240], lineWidth: 0.15 },
       columnStyles: {
         0: { cellWidth: 42, fontStyle: "bold", textColor: [15, 23, 42] },
         1: { cellWidth: 48, textColor: [71, 85, 105] },
@@ -455,13 +501,13 @@ export async function exportReportToPDF(analysis, patientInfo) {
   if (alertRows.length > 0) {
     doc.addPage();
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
+    doc.setFontSize(16);
     doc.setTextColor(15, 23, 42);
     doc.text("3. Summary of Non-Standard Recommendations", margin, 16);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
+    doc.setFontSize(9.5);
     doc.setTextColor(100, 116, 139);
-    doc.text("Medicines requiring additional clinical review are summarized below.", margin, 21);
+    doc.text("Medicines requiring additional clinical review are summarized below.", margin, 22);
 
     let sec3TableStartY = 25;
     if (keyBannerDataUrl) {
@@ -481,12 +527,12 @@ export async function exportReportToPDF(analysis, patientInfo) {
       startY: sec3TableStartY,
       showHead: "everyPage",
       head: [
-        [{ content: "3. Clinical Summary of Non-Standard Findings", colSpan: 4, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8.5 } }],
+        [{ content: "3. Clinical Summary of Non-Standard Findings", colSpan: 4, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 10.5 } }],
         ["SPECIALTY", "MEDICINE", "RECOMMENDATION", "SEVERITY"]
       ],
       body: alertBody,
-      headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 7.8 },
-      styles: { fontSize: 7.8, cellPadding: 2.3, lineColor: [226, 232, 240], lineWidth: 0.15 },
+      headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 8.8 },
+      styles: { fontSize: 8.5, cellPadding: 2.6, lineColor: [226, 232, 240], lineWidth: 0.15 },
       columnStyles: {
         0: { cellWidth: 46, fontStyle: "bold", textColor: [15, 23, 42] },
         1: { cellWidth: 46, textColor: [15, 23, 42] },
@@ -532,12 +578,12 @@ export async function exportReportToPDF(analysis, patientInfo) {
     startY: 16,
     showHead: "everyPage",
     head: [
-      [{ content: "4. Associated Gene List & Pharmacogene Panel (Primary Metabolic Pathways)", colSpan: 5, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8.5 } }],
+      [{ content: "4. Associated Gene List & Pharmacogene Panel (Primary Metabolic Pathways)", colSpan: 5, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 10.5 } }],
       ["GENE", "FUNCTIONAL ROLE", "SPECIALTIES & KEY MEDICATIONS", "CLINICAL SIGNIFICANCE", "GUIDELINES"]
     ],
     body: geneBody,
-    headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 7 },
-    styles: { fontSize: 7.4, cellPadding: 2.1, lineColor: [226, 232, 240], lineWidth: 0.15 },
+    headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 8.5 },
+    styles: { fontSize: 8.2, cellPadding: 2.4, lineColor: [226, 232, 240], lineWidth: 0.15 },
     columnStyles: {
       0: { cellWidth: 22, fontStyle: "bold", textColor: [86, 56, 183] },
       1: { cellWidth: 38, textColor: [71, 85, 105] },
@@ -556,11 +602,11 @@ export async function exportReportToPDF(analysis, patientInfo) {
   // ── Table 30: Patient Guide, Benefits & Tectum Techno Space Overview ───────
   doc.addPage();
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
+  doc.setFontSize(16);
   doc.setTextColor(15, 23, 42);
   doc.text("5. A Patient Guide to Your Personalized Medicine", margin, 18);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
+  doc.setFontSize(9.5);
   doc.setTextColor(100, 116, 139);
   doc.text("Use this report with your treating healthcare professional.", margin, 24);
   autoTable(doc, {
@@ -568,7 +614,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
     theme: "plain",
     body: [[{
       content: "The Key Message\n\n“Your DNA does not choose your medicine. It helps your doctor understand how your body may respond to different medicines and whether a different dose or extra care may be needed.”\n\nThis report should be viewed as a clinical decision-support tool, rather than a prescription or a diagnosis.",
-      styles: { fillColor: [245, 243, 255], textColor: [15, 23, 42], fontSize: 7.8, lineColor: [86, 56, 183], lineWidth: 0.5, cellPadding: 3.5 }
+      styles: { fillColor: [245, 243, 255], textColor: [15, 23, 42], fontSize: 8.8, lineColor: [86, 56, 183], lineWidth: 0.5, cellPadding: 3.8 }
     }]],
     margin: { left: margin, right: margin }
   });
@@ -587,7 +633,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
         "3. Improved Drug Safety: Helps identify potential risks of adverse drug reactions.\n" +
         "4. Better Treatment Outcomes: Supports more effective and informed treatment decisions.\n" +
         "5. Precision Healthcare: Moves healthcare from a one-size-fits-all approach towards personalized treatment.",
-      styles: { fillColor: [240, 253, 244], textColor: [6, 78, 59], fontSize: 7.4, lineColor: [22, 163, 74], lineWidth: 0.4, cellPadding: 3.2 }
+      styles: { fillColor: [240, 253, 244], textColor: [6, 78, 59], fontSize: 8.5, lineColor: [22, 163, 74], lineWidth: 0.4, cellPadding: 3.5 }
     }]],
     margin: { left: margin, right: margin }
   });
@@ -600,7 +646,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
       content: "Technology & Clinical Intelligence Partner: Tectum Techno Space Pvt Ltd\n\n" +
         "Tectum Techno Space is India’s leading provider of AI, IoT, ML, and IT & ITES services. We specialize in delivering innovative solutions for banking, finance, healthcare, surveillance, marketing, and customer support domains.\n\n" +
         "Recognized for our quality and service excellence, we are certified by the International Trade Council and honored with prestigious awards like the Indian Achievers Award for Promising MSME and Startups. Partner with us to harness the power of cutting-edge technology and achieve transformative results for your business.",
-      styles: { fillColor: [248, 250, 252], textColor: [15, 23, 42], fontSize: 7.2, lineColor: [203, 213, 225], lineWidth: 0.4, cellPadding: 3 }
+      styles: { fillColor: [248, 250, 252], textColor: [15, 23, 42], fontSize: 8.5, lineColor: [203, 213, 225], lineWidth: 0.4, cellPadding: 3.5 }
     }]],
     margin: { left: margin, right: margin }
   });
@@ -634,9 +680,9 @@ export async function exportReportToPDF(analysis, patientInfo) {
     doc.line(margin, 288, pageWidth - margin, 288);
 
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(7);
+    doc.setFontSize(8.2);
     doc.setTextColor(100, 116, 139);
-    doc.text("PharmaSafe PGx™ Clinical Decision Support · Confidential Medical Evaluation", margin, 292);
+    doc.text(`${centerName} · PharmaSafe PGx™ Clinical Decision Support · Confidential`, margin, 292);
     doc.text(`Page ${i} of ${totalPages}`, pageWidth - margin, 292, { align: "right" });
   }
 

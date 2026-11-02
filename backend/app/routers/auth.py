@@ -66,6 +66,8 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
     mobile = (payload.mobile or "").strip()
     address = (payload.address or "").strip()
     user_type = payload.user_type or "patient"
+    clinical_center = (payload.clinical_center or "").strip()
+    clinical_center_logo = payload.clinical_center_logo or ""
 
     if not email or not password or not name:
         raise HTTPException(status_code=400, detail="Name, email, and password are required.")
@@ -141,6 +143,8 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
             "address": user_dict["address"],
             "role": user_dict["role"],
             "allowed_modules": default_modules,
+            "clinical_center": clinical_center,
+            "clinical_center_logo": clinical_center_logo,
             "analysis_count": 0,
             "analysis_limit": REPORT_LIMIT,
         },
@@ -216,6 +220,8 @@ async def login(payload: LoginRequest, session: AsyncSession = Depends(get_db)):
             "address": user_dict.get("address") or "",
             "role": role,
             "allowed_modules": allowed_modules,
+            "clinical_center": user_dict.get("clinical_center") or "",
+            "clinical_center_logo": user_dict.get("clinical_center_logo") or "",
             "analysis_count": user_dict.get("analysis_count") or 0,
             "analysis_limit": user_dict.get("analysis_limit") or REPORT_LIMIT,
         },

@@ -10,6 +10,9 @@ import {
   AlertCircle,
   CheckCircle2,
   Stethoscope,
+  Building2,
+  Upload,
+  X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import "./Auth.css";
@@ -24,6 +27,22 @@ export default function Signup() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [mobile, setMobile] = useState("");
   const [address, setAddress] = useState("");
+  const [clinicalCenter, setClinicalCenter] = useState("");
+  const [clinicalCenterLogo, setClinicalCenterLogo] = useState("");
+
+  const handleLogoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      alert("Logo image size should be under 2MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setClinicalCenterLogo(event.target?.result || "");
+    };
+    reader.readAsDataURL(file);
+  };
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -97,6 +116,8 @@ export default function Signup() {
         password,
         mobile,
         address,
+        clinical_center: clinicalCenter,
+        clinical_center_logo: clinicalCenterLogo,
       });
 
       setSuccess("Account registered successfully! Standard Gene-to-Drug access provisioned.");
@@ -298,6 +319,109 @@ export default function Signup() {
                 <span>{fieldErrors.address}</span>
               </div>
             )}
+          </div>
+
+          {/* Optional Diagnostic Center / Hospital Affiliation for Report Branding */}
+          <div className="auth-field-group span-2" style={{
+            background: "#F8FAFC",
+            border: "1.5px dashed #CBD5E1",
+            borderRadius: "10px",
+            padding: "1rem 1.25rem",
+            marginTop: "0.25rem"
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "0.35rem" }}>
+              <Building2 size={16} color="#059669" />
+              <label style={{ fontWeight: 800, color: "#064E3B", fontSize: "0.88rem", margin: 0 }}>
+                Diagnostic Center / Clinical Practice Name (Optional)
+              </label>
+            </div>
+            <p style={{ fontSize: "0.78rem", color: "#64748B", margin: "0 0 0.75rem 0", lineHeight: 1.45 }}>
+              Enter your clinical diagnostic center or hospital name (e.g. <em>Vijaya Diagnostics, Apollo Health City</em>). This will be featured as the institutional header &amp; title on your generated patient PGx reports.
+            </p>
+
+            <div className="auth-input-wrapper" style={{ background: "#FFFFFF", marginBottom: "0.85rem" }}>
+              <Building2 size={16} className="auth-field-icon" />
+              <input
+                type="text"
+                className="auth-input"
+                placeholder="e.g. Vijaya Diagnostics, Apollo Diagnostics"
+                value={clinicalCenter}
+                onChange={(e) => setClinicalCenter(e.target.value)}
+              />
+            </div>
+
+            {/* Optional Diagnostic Center Logo Upload */}
+            <div>
+              <label style={{ fontSize: "0.8rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: "0.35rem" }}>
+                Diagnostic Center Logo (Optional)
+              </label>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", flexWrap: "wrap" }}>
+                <input
+                  type="file"
+                  id="center-logo-upload"
+                  accept="image/png, image/jpeg, image/svg+xml, image/webp"
+                  style={{ display: "none" }}
+                  onChange={handleLogoUpload}
+                />
+                <label
+                  htmlFor="center-logo-upload"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "0.45rem 0.95rem",
+                    borderRadius: "6px",
+                    background: "#FFFFFF",
+                    border: "1px solid #CBD5E1",
+                    color: "#0F172A",
+                    fontSize: "0.8rem",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.04)"
+                  }}
+                >
+                  <Upload size={14} color="#059669" />
+                  <span>{clinicalCenterLogo ? "Change Logo Image" : "Upload Center Logo"}</span>
+                </label>
+
+                {clinicalCenterLogo && (
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <div style={{
+                      width: "38px",
+                      height: "38px",
+                      borderRadius: "6px",
+                      border: "1px solid #CBD5E1",
+                      background: "#FFFFFF",
+                      padding: "2px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      overflow: "hidden"
+                    }}>
+                      <img src={clinicalCenterLogo} alt="Center Logo Preview" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setClinicalCenterLogo("")}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        color: "#DC2626",
+                        fontSize: "0.78rem",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "2px"
+                      }}
+                    >
+                      <X size={13} />
+                      <span>Remove</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
           <button

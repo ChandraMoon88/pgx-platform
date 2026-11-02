@@ -378,6 +378,8 @@ class SignupRequest(BaseModel):
     mobile: Optional[str] = Field(default="")
     address: Optional[str] = Field(default="")
     user_type: Optional[str] = Field(default="patient")
+    clinical_center: Optional[str] = Field(default="")
+    clinical_center_logo: Optional[str] = Field(default="")
 
 
 class UserPermissionUpdate(BaseModel):

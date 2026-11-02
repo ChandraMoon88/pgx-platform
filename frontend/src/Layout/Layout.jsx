@@ -54,23 +54,6 @@ const CLINICAL_NAV_GROUPS = [
     ],
   },
   {
-    group: "PATIENT INTAKE",
-    items: [
-      {
-        path: "/register",
-        label: "Patient Intake",
-        icon: UserCheck,
-        moduleKey: "demographics",
-      },
-      {
-        path: "/workspace?tab=meds",
-        label: "Medication Reconciliation",
-        icon: Camera,
-        moduleKey: "prescription",
-      },
-    ],
-  },
-  {
     group: "Pharmacogenomics",
     items: [
       {
@@ -173,6 +156,12 @@ export default function Layout() {
     const currentPath = location.pathname;
     const currentQuery = location.search.replace("?", "");
 
+    if (targetPath === "/register") {
+      if (currentPath === "/register") return true;
+      if (currentPath === "/workspace" && currentQuery.includes("tab=meds")) return true;
+      return false;
+    }
+
     if (targetQuery) {
       return currentPath === targetPath && currentQuery.includes(targetQuery);
     }
@@ -199,12 +188,22 @@ export default function Layout() {
         moduleKey: "dashboard",
       };
 
+  const homeItems = [
+    homeItem,
+    {
+      path: "/register",
+      label: "Patient Intake & Medication Reconciliation",
+      icon: UserCheck,
+      moduleKey: "demographics",
+    },
+  ];
+
   const navGroupsWithRoleHome = [
     {
       group: "HOME",
-      items: [homeItem],
+      items: homeItems,
     },
-    ...CLINICAL_NAV_GROUPS.filter((g) => g.group !== "HOME"),
+    ...CLINICAL_NAV_GROUPS.filter((g) => g.group !== "HOME" && g.group !== "PATIENT INTAKE"),
   ];
 
   const accessibleGroups = isAdmin
@@ -287,9 +286,9 @@ export default function Layout() {
       return "Clinical Decision Support Suite";
     }
     if (p === "/pgx-monographs") return "Drug-to-Gene Monographs (62,918 Rules)";
-    if (p === "/register") return "Patient Demographics & Intake";
+    if (p === "/register") return "Patient Intake & Medication Reconciliation";
     if (p === "/workspace") {
-      if (q.includes("tab=meds")) return "Prescription OCR & Reconciliation";
+      if (q.includes("tab=meds")) return "Patient Intake & Medication Reconciliation";
       if (q.includes("tab=interactions")) return "Multi-Drug DDI Safety Analysis";
       if (q.includes("tab=food")) return "Drug-Food & Dietary Safety";
       if (q.includes("tab=adr") || q.includes("tab=symptoms")) return "Adverse Reaction (ADR) Checker";
