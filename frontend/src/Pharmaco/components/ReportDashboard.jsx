@@ -142,35 +142,41 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </div>
         </div>
 
-        {/* Clinical Disclaimer & Guidelines Information (Line by line, clean prose, NO boxes) */}
+        {/* Clinical Disclaimer & Guidelines Information (Bold, Dark, Prominent Headings & Subheadings) */}
         <div style={{
-          marginBottom: "1.75rem",
-          paddingBottom: "1.25rem",
-          borderBottom: "1.5px solid #E2E8F0"
+          marginBottom: "2.25rem",
+          paddingBottom: "1.75rem",
+          borderBottom: "2px solid #CBD5E1"
         }}>
           <h2 style={{
-            fontSize: "1.08rem",
-            fontWeight: 800,
-            color: "#065F46",
-            margin: "0 0 0.85rem 0",
-            letterSpacing: "0.01em"
+            fontSize: "1.55rem",
+            fontWeight: 900,
+            color: "#064E3B",
+            margin: "0 0 1.25rem 0",
+            letterSpacing: "-0.01em"
           }}>
             {REPORT_DISCLAIMER.title}
           </h2>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "1.15rem" }}>
             {REPORT_DISCLAIMER.sections.map((sec, idx) => (
-              <div key={idx} style={{ lineHeight: 1.55 }}>
-                <span style={{ fontWeight: 700, fontSize: "0.88rem", color: "#0F172A", marginRight: "0.4rem" }}>
-                  {sec.heading}:
-                </span>
+              <div key={idx} style={{ lineHeight: 1.6 }}>
+                <h3 style={{
+                  fontWeight: 900,
+                  fontSize: "1.15rem",
+                  color: "#0F172A",
+                  margin: "0 0 0.35rem 0",
+                  letterSpacing: "-0.01em"
+                }}>
+                  {sec.heading}
+                </h3>
                 {sec.body && (
-                  <span style={{ fontSize: "0.84rem", color: "#334155" }}>
+                  <p style={{ margin: "0.2rem 0", fontSize: "0.95rem", color: "#334155", lineHeight: 1.6 }}>
                     {sec.body}
-                  </span>
+                  </p>
                 )}
                 {sec.paragraphs && sec.paragraphs.map((p, pIdx) => (
-                  <p key={pIdx} style={{ margin: "0.25rem 0 0", fontSize: "0.84rem", color: "#334155" }}>
+                  <p key={pIdx} style={{ margin: "0.35rem 0", fontSize: "0.95rem", color: "#334155", lineHeight: 1.6 }}>
                     {p}
                   </p>
                 ))}
@@ -188,11 +194,12 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
         }}>
           <div style={{
             background: "#F1F5F9",
-            padding: "0.75rem 1rem",
-            fontWeight: 700,
-            fontSize: "0.95rem",
+            padding: "0.9rem 1.25rem",
+            fontWeight: 900,
+            fontSize: "1.25rem",
             color: "#0F172A",
-            borderBottom: "1px solid #CBD5E1"
+            borderBottom: "1.5px solid #CBD5E1",
+            letterSpacing: "0.01em"
           }}>
             1. DEMOGRAPHIC INFORMATION & FILE ANALYSIS
           </div>
@@ -437,7 +444,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
         {alertRows.length > 0 && (
           <section style={{ marginTop: "2.5rem" }}>
             <div style={{ marginBottom: "1rem" }}>
-              <h2 style={{ fontSize: "1.35rem", fontWeight: 700, color: "#0F172A", margin: "0 0 0.4rem 0" }}>
+              <h2 style={{ fontSize: "1.55rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.4rem 0", letterSpacing: "-0.01em" }}>
                 3. Summary of Non-Standard Recommendations (Cross-Reference)
               </h2>
               <p style={{ fontSize: "0.9rem", color: "#64748B", margin: 0 }}>
@@ -591,7 +598,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
         {/* Section 4: A Patient Guide to Your Personalized Medicine */}
         <section className="pgx-guide-section" style={{ marginTop: "2.5rem", order: 2 }}>
           <div style={{ marginBottom: "1rem" }}>
-            <h2 style={{ fontSize: "1.35rem", fontWeight: 700, color: "#0F172A", margin: "0 0 0.4rem 0" }}>
+            <h2 style={{ fontSize: "1.55rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.4rem 0", letterSpacing: "-0.01em" }}>
               5. A Patient Guide to Your Personalized Medicine
             </h2>
           </div>
@@ -607,7 +614,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
             padding: "1.25rem 1.5rem",
             marginBottom: "1.5rem"
           }}>
-            <div style={{ fontSize: "1rem", fontWeight: 800, color: "#4A2DA3", marginBottom: "0.4rem" }}>
+            <div style={{ fontSize: "1.2rem", fontWeight: 900, color: "#4A2DA3", marginBottom: "0.5rem" }}>
               The Key Message
             </div>
             <div style={{ fontSize: "0.95rem", color: "#1E1B4B", lineHeight: 1.6 }}>
@@ -625,7 +632,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
             color: "#334155",
             lineHeight: 1.6
           }}>
-            <div style={{ fontWeight: 700, color: "#0F172A", marginBottom: "0.5rem" }}>
+            <div style={{ fontSize: "1.2rem", fontWeight: 900, color: "#0F172A", marginBottom: "0.5rem" }}>
               What Should the Patient Do With This Information?
             </div>
             <div style={{ marginBottom: "0.5rem" }}>
@@ -699,7 +706,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
               <div style={{ display: "inline-block", background: "#ECFDF5", color: "#065F46", padding: "4px 12px", borderRadius: "6px", fontSize: "0.78rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "0.5rem", border: "1px solid #A7F3D0" }}>
                 Technology &amp; Clinical Intelligence Partner
               </div>
-              <h2 style={{ fontSize: "1.45rem", fontWeight: 800, color: "#064E3B", margin: "0 0 0.5rem 0" }}>
+              <h2 style={{ fontSize: "1.65rem", fontWeight: 900, color: "#064E3B", margin: "0 0 0.5rem 0", letterSpacing: "-0.01em" }}>
                 Tectum Techno Space Pvt Ltd
               </h2>
               <p style={{ fontSize: "0.93rem", color: "#334155", lineHeight: 1.6, margin: 0 }}>
@@ -709,7 +716,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
 
             {/* Pharmacogenomics (PGx) Overview */}
             <div style={{ marginBottom: "1.5rem" }}>
-              <h3 style={{ fontSize: "1.2rem", fontWeight: 700, color: "#0F172A", margin: "0 0 0.5rem 0" }}>
+              <h3 style={{ fontSize: "1.35rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.5rem 0", letterSpacing: "-0.01em" }}>
                 About Pharmacogenomics (PGx)
               </h3>
               <p style={{ fontSize: "0.92rem", color: "#334155", lineHeight: 1.6, margin: "0 0 0.75rem 0" }}>
@@ -722,7 +729,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
 
             {/* Key Benefits of Pharmacogenomics */}
             <div>
-              <div style={{ fontSize: "1rem", fontWeight: 800, color: "#0F172A", marginBottom: "0.75rem" }}>
+              <div style={{ fontSize: "1.25rem", fontWeight: 900, color: "#0F172A", marginBottom: "0.85rem", letterSpacing: "-0.01em" }}>
                 Key Benefits of Pharmacogenomics:
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1rem" }}>

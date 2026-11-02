@@ -55,7 +55,7 @@ function SpecialtyGroup({ index, specialty, rows, defaultOpen }) {
       >
         <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
           {open ? <ChevronDown size={18} color="#FFFFFF" /> : <ChevronRight size={18} color="#FFFFFF" />}
-          <span style={{ fontWeight: 700, fontSize: "1.05rem", color: "#FFFFFF" }}>
+          <span style={{ fontWeight: 800, fontSize: "1.15rem", color: "#FFFFFF", letterSpacing: "0.01em" }}>
             {index}. {specialty}
           </span>
           <span style={{ fontSize: "0.85rem", color: "rgba(255, 255, 255, 0.85)" }}>
@@ -131,6 +131,19 @@ function SpecialtyGroup({ index, specialty, rows, defaultOpen }) {
                     </td>
                     <td style={{ padding: "0.65rem 1rem", color: "#475569" }}>
                       {row.drug_class}
+                    </td>
+                    <td style={{ padding: "0.65rem 1rem" }}>
+                      <span style={{
+                        display: "inline-block",
+                        padding: "0.15rem 0.55rem",
+                        borderRadius: "4px",
+                        fontSize: "0.78rem",
+                        fontWeight: isAlert ? 700 : 500,
+                        color: isMajor ? "#DC2626" : isAlert ? "#EA580C" : "#64748B",
+                        background: isMajor ? "#FEE2E2" : isAlert ? "#FFEDD5" : "#F1F5F9",
+                      }}>
+                        {row.severity || "Minimal"}
+                      </span>
                     </td>
                     <td style={{ padding: "0.65rem 1rem" }}>
                       {(() => {
@@ -227,7 +240,7 @@ function RecommendationTable({ rows = [] }) {
   return (
     <section className="pgx-section" style={{ marginTop: "2rem" }}>
       <div style={{ marginBottom: "1.25rem" }}>
-        <h2 style={{ fontSize: "1.45rem", fontWeight: 700, color: "#0F172A", margin: "0 0 0.4rem 0" }}>
+        <h2 style={{ fontSize: "1.6rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.45rem 0", letterSpacing: "-0.01em" }}>
           2. Pharmacogenomics Clinical Report
         </h2>
         <p style={{ fontSize: "0.92rem", color: "#64748B", margin: 0, lineHeight: 1.5 }}>
