@@ -29,6 +29,7 @@ from app.schemas import (
     UserQuotaUpdate,
     UserRoleUpdate,
     UserStatusUpdate,
+    UserProfileUpdateRequest,
 )
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -259,6 +260,80 @@ async def get_user_quota(
         "analysis_count": count,
         "analysis_limit": limit,
         "remaining": max(0, limit - count) if role != "admin" else 999999,
+    }
+
+
+@router.put("/profile")
+async def update_user_profile(
+    payload: UserProfileUpdateRequest,
+    claims: dict = Depends(require_user),
+    session: AsyncSession = Depends(get_db),
+):
+    """Clinician updates their personal and clinical diagnostic center profile details."""
+    user_id = int(claims["sub"])
+
+    # Ensure clinical_center columns exist safely in PostgreSQL
+    try:
+        await session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS clinical_center text DEFAULT ''"))
+        await session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS clinical_center_logo text DEFAULT ''"))
+    except Exception:
+        pass
+
+    set_clauses = []
+    params = {"uid": user_id}
+
+    if payload.name is not None and payload.name.strip():
+        set_clauses.append("name = :name")
+        params["name"] = payload.name.strip()
+    if payload.mobile is not None:
+        set_clauses.append("mobile = :mobile")
+        params["mobile"] = payload.mobile.strip()
+    if payload.address is not None:
+        set_clauses.append("address = :address")
+        params["address"] = payload.address.strip()
+    if payload.clinical_center is not None:
+        set_clauses.append("clinical_center = :clinical_center")
+        params["clinical_center"] = payload.clinical_center.strip()
+    if payload.clinical_center_logo is not None:
+        set_clauses.append("clinical_center_logo = :clinical_center_logo")
+        params["clinical_center_logo"] = payload.clinical_center_logo
+
+    if set_clauses:
+        sql = f"UPDATE users SET {', '.join(set_clauses)} WHERE id = :uid"
+        await session.execute(text(sql), params)
+        await session.commit()
+
+    # Retrieve updated user record
+    row = (
+        await session.execute(
+            text("SELECT * FROM users WHERE id = :uid LIMIT 1"),
+            {"uid": user_id},
+        )
+    ).mappings().first()
+
+    if not row:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    user_dict = dict(row)
+    role = user_dict.get("role") or "user"
+    allowed_modules = _parse_allowed_modules(user_dict.get("allowed_modules"), role)
+
+    return {
+        "success": True,
+        "message": "Profile updated successfully.",
+        "user": {
+            "id": user_id,
+            "name": user_dict.get("name") or "",
+            "email": user_dict["email"],
+            "mobile": user_dict.get("mobile") or "",
+            "address": user_dict.get("address") or "",
+            "role": role,
+            "allowed_modules": allowed_modules,
+            "clinical_center": user_dict.get("clinical_center") or "",
+            "clinical_center_logo": user_dict.get("clinical_center_logo") or "",
+            "analysis_count": user_dict.get("analysis_count") or 0,
+            "analysis_limit": user_dict.get("analysis_limit") or REPORT_LIMIT,
+        },
     }
 
 

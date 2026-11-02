@@ -382,6 +382,14 @@ class SignupRequest(BaseModel):
     clinical_center_logo: Optional[str] = Field(default="")
 
 
+class UserProfileUpdateRequest(BaseModel):
+    name: Optional[str] = Field(default=None, max_length=255)
+    mobile: Optional[str] = Field(default=None, max_length=50)
+    address: Optional[str] = Field(default=None)
+    clinical_center: Optional[str] = Field(default=None, max_length=255)
+    clinical_center_logo: Optional[str] = Field(default=None)
+
+
 class UserPermissionUpdate(BaseModel):
     allowed_modules: list[str] = Field(...)
 

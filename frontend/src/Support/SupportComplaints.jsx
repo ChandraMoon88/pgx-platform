@@ -26,13 +26,12 @@ const DEFAULT_TICKETS = [
     userId: "clinician-001",
     userName: "Dr. Clinician",
     userEmail: "clinician@hospital.com",
-    subject: "Request permission for Patient Intake & Medication Reconciliation module",
-    category: "Request Additional Module Access",
-    requestedModule: "demographics",
-    priority: "High",
-    message: "Hello Administrator, our department requires access to the Patient Intake & Medication Reconciliation workflow to onboard cardiac patients and reconcile their prescriptions before PGx analysis.",
+    subject: "Report PDF export logo resolution and alignment query",
+    category: "Technical Issue / Question",
+    priority: "Standard",
+    message: "Hello Administrator, could you verify if our newly uploaded institutional logo renders sharply at 300 DPI on the exported clinical PDF?",
     status: "Resolved & Answered",
-    adminReply: "Access granted! The Patient Intake & Medication Reconciliation module has been enabled on your account profile.",
+    adminReply: "Verified! High-resolution canvas vector rendering is active across all generated PDF and Word reports.",
     createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
     resolvedAt: new Date(Date.now() - 3600000 * 12).toISOString(),
   },
@@ -52,7 +51,7 @@ const DEFAULT_TICKETS = [
 ];
 
 export default function SupportComplaints() {
-  const { user, isAdmin, updateUserPermissions } = useAuth();
+  const { user, isAdmin } = useAuth();
 
   const [tickets, setTickets] = useState(() => {
     try {
@@ -64,8 +63,7 @@ export default function SupportComplaints() {
 
   // Form State
   const [subject, setSubject] = useState("");
-  const [category, setCategory] = useState("Request Additional Module Access");
-  const [requestedModule, setRequestedModule] = useState("demographics");
+  const [category, setCategory] = useState("Technical Issue / Bug Report");
   const [priority, setPriority] = useState("Standard");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -93,7 +91,6 @@ export default function SupportComplaints() {
       userEmail: user?.email || "clinician@hospital.com",
       subject: subject.trim(),
       category,
-      requestedModule: category === "Request Additional Module Access" ? requestedModule : undefined,
       priority,
       message: message.trim(),
       status: "Pending Admin Review",
@@ -126,33 +123,6 @@ export default function SupportComplaints() {
       )
     );
     setAdminReplyText((prev) => ({ ...prev, [ticketId]: "" }));
-  };
-
-  const handleGrantPermission = async (ticket) => {
-    if (!ticket.requestedModule) return;
-    try {
-      if (updateUserPermissions && ticket.userId) {
-        // Grant requested module to this user
-        const currentMods = Array.isArray(user?.allowed_modules) ? user.allowed_modules : ["gene_to_drug"];
-        const updatedMods = Array.from(new Set([...currentMods, ticket.requestedModule]));
-        await updateUserPermissions(ticket.userId, updatedMods);
-      }
-      setTickets((prev) =>
-        prev.map((t) =>
-          t.id === ticket.id
-            ? {
-                ...t,
-                status: "Resolved & Answered",
-                adminReply: `Access granted! The ${ticket.requestedModule} module has been authorized and added to your clinical profile.`,
-                resolvedAt: new Date().toISOString(),
-              }
-            : t
-        )
-      );
-      alert(`Successfully authorized ${ticket.requestedModule} module for ${ticket.userName}!`);
-    } catch (err) {
-      alert("Updated local ticket status. Note: " + (err.message || "Permissions updated in local session."));
-    }
   };
 
   // Visible tickets: Clinicians see their own tickets, Admins see all tickets
@@ -262,46 +232,13 @@ export default function SupportComplaints() {
                     color: "#0F172A"
                   }}
                 >
-                  <option value="Request Additional Module Access">Request Additional Module Access (Patient Intake, CDS, etc.)</option>
                   <option value="Technical Issue / Bug Report">Technical Issue / Bug Report</option>
-                  <option value="Clinical Guideline & Report Inquiry">Clinical Guideline &amp; Report Inquiry</option>
+                  <option value="Clinical Report & Data Query">Clinical Report &amp; Data Query</option>
                   <option value="Account & Diagnostic Center Inquiry">Account &amp; Diagnostic Center Inquiry</option>
-                  <option value="General Query">General Query / Suggestion</option>
+                  <option value="Application Feedback / Suggestion">Application Feedback / Suggestion</option>
+                  <option value="General Complaint or Inquiry">General Complaint or Inquiry</option>
                 </select>
               </div>
-
-              {category === "Request Additional Module Access" && (
-                <div style={{ background: "#F0FDF4", border: "1px solid #BBF7D0", padding: "0.85rem 1rem", borderRadius: "8px" }}>
-                  <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#065F46", marginBottom: "0.35rem" }}>
-                    Select Requested Module *
-                  </label>
-                  <select
-                    value={requestedModule}
-                    onChange={(e) => setRequestedModule(e.target.value)}
-                    style={{
-                      width: "100%",
-                      padding: "0.6rem 0.85rem",
-                      borderRadius: "6px",
-                      border: "1px solid #86EFAC",
-                      fontSize: "0.88rem",
-                      fontWeight: 700,
-                      background: "#FFFFFF",
-                      color: "#064E3B"
-                    }}
-                  >
-                    <option value="demographics">Patient Intake &amp; Medication Reconciliation</option>
-                    <option value="drug_to_gene">Drug-to-Gene Monographs (62,918 Rules)</option>
-                    <option value="clinical_cds">Clinical Decision Support (CDS Phenoconversion)</option>
-                    <option value="signoff">Prescriber Sign-Off &amp; Verification</option>
-                    <option value="consult_note">Consult Note &amp; Wallet Card</option>
-                    <option value="ddi">Multi-Drug DDI Safety Analysis</option>
-                    <option value="adr_checker">Adverse Reaction (ADR) Checker</option>
-                  </select>
-                  <p style={{ margin: "0.35rem 0 0", fontSize: "0.78rem", color: "#166534" }}>
-                    Default accounts receive Gene-to-Drug Analyzer. The Administrator will review this request and activate your selected module.
-                  </p>
-                </div>
-              )}
 
               <div>
                 <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#334155", marginBottom: "0.35rem" }}>
@@ -309,7 +246,7 @@ export default function SupportComplaints() {
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Request access to Patient Intake & Reconciliation module"
+                  placeholder="e.g. Issue uploading genomic file or query regarding clinical report"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   style={{
@@ -506,29 +443,6 @@ export default function SupportComplaints() {
                         <div style={{ fontSize: "0.82rem", fontWeight: 800, color: "#0F172A", marginBottom: "0.4rem" }}>
                           Admin Actions &amp; Reply:
                         </div>
-                        {t.requestedModule && (
-                          <button
-                            type="button"
-                            onClick={() => handleGrantPermission(t)}
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "6px",
-                              padding: "0.45rem 0.95rem",
-                              borderRadius: "6px",
-                              background: "#059669",
-                              color: "#FFFFFF",
-                              border: "none",
-                              fontWeight: 800,
-                              fontSize: "0.82rem",
-                              cursor: "pointer",
-                              marginBottom: "0.75rem"
-                            }}
-                          >
-                            <Check size={14} />
-                            <span>1-Click Authorize &amp; Grant "{t.requestedModule}" Module</span>
-                          </button>
-                        )}
                         <div style={{ display: "flex", gap: "0.5rem" }}>
                           <input
                             type="text"
@@ -572,3 +486,4 @@ export default function SupportComplaints() {
     </div>
   );
 }
+

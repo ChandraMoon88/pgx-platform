@@ -307,6 +307,27 @@ export function AuthProvider({ children }) {
           setUser(updated);
           localStorage.setItem(USER_KEY, JSON.stringify(updated));
         },
+        updateProfile: async (profileData) => {
+          let updatedUser = { ...user, ...profileData };
+          try {
+            const res = await fetch(`${BASE_URL}/api/auth/profile`, {
+              method: "PUT",
+              headers: authHeaders(token, { "Content-Type": "application/json" }),
+              body: JSON.stringify(profileData),
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (data.user) {
+                updatedUser = { ...user, ...data.user };
+              }
+            }
+          } catch (e) {
+            console.warn("Backend profile update fallback to local:", e);
+          }
+          setUser(updatedUser);
+          localStorage.setItem(USER_KEY, JSON.stringify(updatedUser));
+          return updatedUser;
+        },
         updateUserPermissions,
         updateAnalysisCount,
         refreshQuota,

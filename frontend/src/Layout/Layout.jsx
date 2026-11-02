@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useMedications } from "../context/MedicationContext";
+import UserProfileModal from "./UserProfileModal";
 import "./Layout.css";
 
 // Real production healthcare clinical modules with strict RBAC moduleKey bindings
@@ -124,6 +125,7 @@ export default function Layout() {
     return localStorage.getItem("pgx_sidebar_collapsed") === "true";
   });
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
 
   useEffect(() => {
     localStorage.setItem("pgx_sidebar_collapsed", collapsed);
@@ -499,20 +501,68 @@ export default function Layout() {
             </div>
           </div>
 
-          <div className="header-right">
-            {isAuthenticated && (
-              <button
-                className="header-logout-btn"
-                onClick={endSession}
-                title="Logout"
-                aria-label="Logout"
-              >
-                <LogOut size={17} />
-                <span>Logout</span>
-              </button>
-            )}
-            {/* Quick Action Button */}
-            {!isAuthenticated && (
+          <div className="header-right" style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+            {isAuthenticated ? (
+              <>
+                {/* Clinician Profile Info Trigger at Top Right Corner */}
+                <button
+                  type="button"
+                  onClick={() => setShowProfileModal(true)}
+                  title="View and edit profile details"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.55rem",
+                    background: "#FFFFFF",
+                    border: "1.5px solid #CBD5E1",
+                    borderRadius: "9999px",
+                    padding: "0.3rem 0.8rem 0.3rem 0.4rem",
+                    cursor: "pointer",
+                    boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  <div style={{
+                    width: "28px",
+                    height: "28px",
+                    borderRadius: "50%",
+                    background: isAdmin ? "#ECFDF5" : "#EEF2FF",
+                    border: `1.5px solid ${isAdmin ? "#10B981" : "#6366F1"}`,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    overflow: "hidden",
+                    flexShrink: 0
+                  }}>
+                    {user?.clinical_center_logo ? (
+                      <img src={user.clinical_center_logo} alt="Logo" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+                    ) : isAdmin ? (
+                      <Shield size={15} color="#059669" />
+                    ) : (
+                      <User size={15} color="#4F46E5" />
+                    )}
+                  </div>
+                  <div style={{ textAlign: "left", display: "flex", flexDirection: "column", lineHeight: 1.15 }}>
+                    <span style={{ fontSize: "0.8rem", fontWeight: 800, color: "#0F172A", maxWidth: "140px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      Dr. {displayName}
+                    </span>
+                    <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#059669", maxWidth: "140px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {user?.clinical_center || (isAdmin ? "Administrator" : "View Profile")}
+                    </span>
+                  </div>
+                </button>
+
+                <button
+                  className="header-logout-btn"
+                  onClick={endSession}
+                  title="Logout"
+                  aria-label="Logout"
+                >
+                  <LogOut size={16} />
+                  <span>Logout</span>
+                </button>
+              </>
+            ) : (
               <button
                 className="header-cds-btn"
                 onClick={() => navigate("/login")}
@@ -529,6 +579,12 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
+
+      {/* User Profile Details & Edit Modal at Top Right Corner */}
+      <UserProfileModal
+        isOpen={showProfileModal}
+        onClose={() => setShowProfileModal(false)}
+      />
     </div>
   );
 }
