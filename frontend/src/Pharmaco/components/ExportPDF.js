@@ -223,9 +223,14 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   }
 
   // ── 1. Clinician Diagnostic Center / Hospital Title & Logo Header (Page 1) ───────
-  const centerName = (centerInfo?.name || "Vijaya Diagnostic Centre").toUpperCase();
+  const hasCustomCenter = Boolean(centerInfo?.name && centerInfo.name.trim());
+  const centerName = hasCustomCenter ? centerInfo.name.trim().toUpperCase() : "PHARMASAFE PGX™ CLINICAL DECISION SUPPORT";
+  const divisionName = hasCustomCenter
+    ? "Clinical Pharmacogenomics Laboratory · Molecular Diagnostics Division"
+    : "Tectum Techno Space Pvt. Ltd. · Precision Medicine Division";
   const centerLogo = centerInfo?.logo || "/tectum-logo.png";
-  const clinicianName = centerInfo?.clinicianName || "Dr. Harsha Vardhan";
+  const clinicianName = centerInfo?.clinicianName || "Clinician";
+  const badgeText = hasCustomCenter ? "ACCREDITED CLINICAL LAB" : "ACCREDITED CLINICAL CDS";
 
   let headerY = 12;
 
@@ -248,19 +253,19 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
   doc.setTextColor(71, 85, 105);
-  doc.text("Clinical Pharmacogenomics Laboratory · Molecular Diagnostics Division", margin + 16, headerY + 8);
+  doc.text(divisionName, margin + 16, headerY + 8);
   doc.setFont("helvetica", "normal");
-  doc.text(`Reporting Clinician: ${clinicianName}`, margin + 16, headerY + 12);
+  doc.text(`Reporting Clinician: Dr. ${clinicianName}`, margin + 16, headerY + 12);
 
-  // Accredited Lab Badge (top right)
+  // Accredited Lab / Platform Badge (top right)
   doc.setFillColor(240, 253, 244);
   doc.setDrawColor(22, 163, 74);
   doc.setLineWidth(0.3);
   doc.roundedRect(pageWidth - margin - 52, headerY - 1, 52, 11, 2, 2, "FD");
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
+  doc.setFontSize(7.5);
   doc.setTextColor(20, 83, 45);
-  doc.text("ACCREDITED CLINICAL LAB", pageWidth - margin - 49, headerY + 6);
+  doc.text(badgeText, pageWidth - margin - 49, headerY + 6);
 
   // Subtle divider line
   doc.setDrawColor(6, 78, 59);
@@ -294,30 +299,52 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   doc.setLineWidth(0.8);
   doc.line(margin, docTitleY + 9, pageWidth - margin, docTitleY + 9);
 
-  // ── Table 0: Disclaimer & Clinical Reference Information (BEFORE Demographics, ZERO dots) ──
-  const disclaimerText = [
-    REPORT_DISCLAIMER.title.toUpperCase(),
-    ...REPORT_DISCLAIMER.sections.flatMap((sec) => [
-      "\n" + sec.heading + ":",
-      sec.body || "",
-      ...(sec.paragraphs || []),
-    ]),
-  ].filter(Boolean).join("\n");
+  // ── Table 0: Disclaimer & Clinical Reference Information (Structured Headings & Subheadings) ──
+  const disclaimerRows = [
+    [{
+      content: REPORT_DISCLAIMER.title.toUpperCase(),
+      styles: {
+        fontStyle: "bold",
+        fontSize: 12.5,
+        textColor: [6, 78, 59],
+        fillColor: [240, 253, 244],
+        cellPadding: { top: 3.5, bottom: 2, left: 3.5, right: 3.5 }
+      }
+    }]
+  ];
+
+  REPORT_DISCLAIMER.sections.forEach((sec) => {
+    disclaimerRows.push([{
+      content: sec.heading.toUpperCase(),
+      styles: {
+        fontStyle: "bold",
+        fontSize: 10.5,
+        textColor: [15, 23, 42],
+        fillColor: [240, 253, 244],
+        cellPadding: { top: 2.5, bottom: 1, left: 3.5, right: 3.5 }
+      }
+    }]);
+
+    const bodyParagraphs = [sec.body, ...(sec.paragraphs || [])].filter(Boolean).join("\n");
+    disclaimerRows.push([{
+      content: bodyParagraphs,
+      styles: {
+        fontSize: 9.0,
+        textColor: [51, 65, 85],
+        fillColor: [240, 253, 244],
+        cellPadding: { top: 1, bottom: 2.5, left: 3.5, right: 3.5 }
+      }
+    }]);
+  });
 
   autoTable(doc, {
     startY: docTitleY + 12,
     theme: "plain",
-    body: [[{
-      content: disclaimerText,
-      styles: {
-        fillColor: [240, 253, 244],
-        textColor: [51, 65, 85],
-        fontSize: 8.5,
-        cellPadding: 3.2,
-        lineColor: [167, 243, 208],
-        lineWidth: 0.2
-      }
-    }]],
+    body: disclaimerRows,
+    styles: {
+      lineColor: [167, 243, 208],
+      lineWidth: 0.2
+    },
     margin: { left: margin, right: margin }
   });
 
@@ -328,7 +355,7 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     head: [[{
       content: "1. DEMOGRAPHIC INFORMATION & FILE ANALYSIS",
       colSpan: 3,
-      styles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold", fontSize: 10.5 }
+      styles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold", fontSize: 12 }
     }]],
     body: [
       [
@@ -347,7 +374,7 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
         { content: `CURRENT MEDICATIONS\n${medsStr}`, styles: { fillColor: [248, 250, 252] } }
       ]
     ],
-    styles: { fontSize: 8.8, cellPadding: 2.8, lineColor: [226, 232, 240], lineWidth: 0.15 },
+    styles: { fontSize: 9.2, cellPadding: 3.0, lineColor: [226, 232, 240], lineWidth: 0.15 },
     columnStyles: {
       0: { cellWidth: contentWidth * 0.34 },
       1: { cellWidth: contentWidth * 0.33 },
@@ -389,13 +416,13 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   // dedicated page with the same section rhythm used by the Word export.
   doc.addPage();
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
+  doc.setFontSize(20);
   doc.setTextColor(15, 23, 42);
-  doc.text("2. Pharmacogenomics Clinical Report", margin, 18);
+  doc.text("2. Pharmacogenomics Clinical Report", margin, 20);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
+  doc.setFontSize(11);
   doc.setTextColor(100, 116, 139);
-  doc.text("Clinical findings for evaluated medicines are grouped by specialty below.", margin, 24);
+  doc.text("Clinical findings for evaluated medicines are grouped by specialty below.", margin, 27);
   let specialtyStartY = 30;
   let renderedSpecialties = 0;
 
@@ -429,12 +456,12 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
       startY: specialtyStartY,
       showHead: "everyPage",
       head: [
-        [{ content: bannerTitle, colSpan: 5, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 10.5 } }],
+        [{ content: bannerTitle, colSpan: 5, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 12 } }],
         ["MEDICINE", "DRUG CLASS", "SEVERITY", "RECOMMENDATION", "TIER"]
       ],
       body: bodyData,
-      headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 8.8 },
-      styles: { fontSize: 8.5, cellPadding: 2.5, lineColor: [226, 232, 240], lineWidth: 0.15 },
+      headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 9.8 },
+      styles: { fontSize: 9.2, cellPadding: 2.8, lineColor: [226, 232, 240], lineWidth: 0.15 },
       columnStyles: {
         0: { cellWidth: 42, fontStyle: "bold", textColor: [15, 23, 42] },
         1: { cellWidth: 48, textColor: [71, 85, 105] },
@@ -501,13 +528,13 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   if (alertRows.length > 0) {
     doc.addPage();
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(16);
+    doc.setFontSize(20);
     doc.setTextColor(15, 23, 42);
-    doc.text("3. Summary of Non-Standard Recommendations", margin, 16);
+    doc.text("3. Summary of Non-Standard Recommendations", margin, 20);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(9.5);
+    doc.setFontSize(11);
     doc.setTextColor(100, 116, 139);
-    doc.text("Medicines requiring additional clinical review are summarized below.", margin, 22);
+    doc.text("Medicines requiring additional clinical review are summarized below.", margin, 27);
 
     let sec3TableStartY = 25;
     if (keyBannerDataUrl) {
@@ -527,12 +554,12 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
       startY: sec3TableStartY,
       showHead: "everyPage",
       head: [
-        [{ content: "3. Clinical Summary of Non-Standard Findings", colSpan: 4, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 10.5 } }],
+        [{ content: "3. Clinical Summary of Non-Standard Findings", colSpan: 4, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 12 } }],
         ["SPECIALTY", "MEDICINE", "RECOMMENDATION", "SEVERITY"]
       ],
       body: alertBody,
-      headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 8.8 },
-      styles: { fontSize: 8.5, cellPadding: 2.6, lineColor: [226, 232, 240], lineWidth: 0.15 },
+      headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 9.8 },
+      styles: { fontSize: 9.2, cellPadding: 2.8, lineColor: [226, 232, 240], lineWidth: 0.15 },
       columnStyles: {
         0: { cellWidth: 46, fontStyle: "bold", textColor: [15, 23, 42] },
         1: { cellWidth: 46, textColor: [15, 23, 42] },
@@ -578,12 +605,12 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     startY: 16,
     showHead: "everyPage",
     head: [
-      [{ content: "4. Associated Gene List & Pharmacogene Panel (Primary Metabolic Pathways)", colSpan: 5, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 10.5 } }],
+      [{ content: "4. Associated Gene List & Pharmacogene Panel (Primary Metabolic Pathways)", colSpan: 5, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 12 } }],
       ["GENE", "FUNCTIONAL ROLE", "SPECIALTIES & KEY MEDICATIONS", "CLINICAL SIGNIFICANCE", "GUIDELINES"]
     ],
     body: geneBody,
-    headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 8.5 },
-    styles: { fontSize: 8.2, cellPadding: 2.4, lineColor: [226, 232, 240], lineWidth: 0.15 },
+    headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: "bold", fontSize: 9.2 },
+    styles: { fontSize: 8.8, cellPadding: 2.6, lineColor: [226, 232, 240], lineWidth: 0.15 },
     columnStyles: {
       0: { cellWidth: 22, fontStyle: "bold", textColor: [86, 56, 183] },
       1: { cellWidth: 38, textColor: [71, 85, 105] },
@@ -602,13 +629,13 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   // ── Table 30: Patient Guide, Benefits & Tectum Techno Space Overview ───────
   doc.addPage();
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
+  doc.setFontSize(20);
   doc.setTextColor(15, 23, 42);
-  doc.text("5. A Patient Guide to Your Personalized Medicine", margin, 18);
+  doc.text("5. A Patient Guide to Your Personalized Medicine", margin, 20);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
+  doc.setFontSize(11);
   doc.setTextColor(100, 116, 139);
-  doc.text("Use this report with your treating healthcare professional.", margin, 24);
+  doc.text("Use this report with your treating healthcare professional.", margin, 27);
   autoTable(doc, {
     startY: 28,
     theme: "plain",
@@ -619,35 +646,47 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     margin: { left: margin, right: margin }
   });
 
-  // Pharmacogenomics Overview & 5 Key Benefits Table
+  // Pharmacogenomics Overview & 5 Key Benefits Table (High-Legibility 9.5pt & Bold Headings)
   autoTable(doc, {
-    startY: doc.lastAutoTable.finalY + 3,
+    startY: doc.lastAutoTable.finalY + 3.5,
     theme: "plain",
-    body: [[{
-      content: "About Pharmacogenomics (PGx) & Key Benefits\n\n" +
-        "Pharmacogenomics (PGx) is the branch of precision medicine that studies how an individual's genetic makeup influences their response to medications. It uses genetic information to understand how a person may metabolize, respond to, or experience adverse reactions to different drugs.\n\n" +
-        "By analysing specific genes and genetic variations, pharmacogenomics helps healthcare professionals identify the most suitable medications, optimize dosages, reduce adverse drug reactions (ADRs), and improve treatment effectiveness.\n\n" +
-        "Key Benefits of Pharmacogenomics:\n" +
-        "1. Personalized Medication: Helps identify medicines that may be more suitable for an individual.\n" +
-        "2. Optimized Dosage: Supports appropriate medication dosing based on genetic variations.\n" +
-        "3. Improved Drug Safety: Helps identify potential risks of adverse drug reactions.\n" +
-        "4. Better Treatment Outcomes: Supports more effective and informed treatment decisions.\n" +
-        "5. Precision Healthcare: Moves healthcare from a one-size-fits-all approach towards personalized treatment.",
-      styles: { fillColor: [240, 253, 244], textColor: [6, 78, 59], fontSize: 8.5, lineColor: [22, 163, 74], lineWidth: 0.4, cellPadding: 3.5 }
-    }]],
+    body: [
+      [{
+        content: "ABOUT PHARMACOGENOMICS (PGX) & CLINICAL BENEFITS",
+        styles: { fontStyle: "bold", fontSize: 11.5, textColor: [6, 78, 59], fillColor: [240, 253, 244], cellPadding: { top: 3.5, bottom: 2, left: 3.5, right: 3.5 } }
+      }],
+      [{
+        content: "Pharmacogenomics (PGx) is the branch of precision medicine that studies how an individual's genetic makeup influences their response to medications. It uses genetic information to understand how a person may metabolize, respond to, or experience adverse reactions to different drugs.\n\n" +
+          "By analysing specific genes and genetic variations, pharmacogenomics helps healthcare professionals identify the most suitable medications, optimize dosages, reduce adverse drug reactions (ADRs), and improve treatment effectiveness.\n\n" +
+          "Key Benefits of Pharmacogenomics:\n" +
+          "1. Personalized Medication: Helps identify medicines that may be more suitable for an individual.\n" +
+          "2. Optimized Dosage: Supports appropriate medication dosing based on genetic variations.\n" +
+          "3. Improved Drug Safety: Helps identify potential risks of adverse drug reactions.\n" +
+          "4. Better Treatment Outcomes: Supports more effective and informed treatment decisions.\n" +
+          "5. Precision Healthcare: Moves healthcare from a one-size-fits-all approach towards personalized treatment.",
+        styles: { fontSize: 9.5, textColor: [15, 23, 42], fillColor: [240, 253, 244], cellPadding: { top: 2, bottom: 3.5, left: 3.5, right: 3.5 } }
+      }]
+    ],
+    styles: { lineColor: [22, 163, 74], lineWidth: 0.4 },
     margin: { left: margin, right: margin }
   });
 
   // Tectum Techno Space Pvt Ltd Institutional Partner Profile Table
   autoTable(doc, {
-    startY: doc.lastAutoTable.finalY + 3,
+    startY: doc.lastAutoTable.finalY + 3.5,
     theme: "plain",
-    body: [[{
-      content: "Technology & Clinical Intelligence Partner: Tectum Techno Space Pvt Ltd\n\n" +
-        "Tectum Techno Space is India’s leading provider of AI, IoT, ML, and IT & ITES services. We specialize in delivering innovative solutions for banking, finance, healthcare, surveillance, marketing, and customer support domains.\n\n" +
-        "Recognized for our quality and service excellence, we are certified by the International Trade Council and honored with prestigious awards like the Indian Achievers Award for Promising MSME and Startups. Partner with us to harness the power of cutting-edge technology and achieve transformative results for your business.",
-      styles: { fillColor: [248, 250, 252], textColor: [15, 23, 42], fontSize: 8.5, lineColor: [203, 213, 225], lineWidth: 0.4, cellPadding: 3.5 }
-    }]],
+    body: [
+      [{
+        content: "TECHNOLOGY & CLINICAL INTELLIGENCE PARTNER: TECTUM TECHNO SPACE PVT LTD",
+        styles: { fontStyle: "bold", fontSize: 11.5, textColor: [15, 23, 42], fillColor: [248, 250, 252], cellPadding: { top: 3.5, bottom: 2, left: 3.5, right: 3.5 } }
+      }],
+      [{
+        content: "Tectum Techno Space is India’s leading provider of AI, IoT, ML, and IT & ITES services. We specialize in delivering innovative solutions for banking, finance, healthcare, surveillance, marketing, and customer support domains.\n\n" +
+          "Recognized for our quality and service excellence, we are certified by the International Trade Council and honored with prestigious awards like the Indian Achievers Award for Promising MSME and Startups. Partner with us to harness the power of cutting-edge technology and achieve transformative results for your business.",
+        styles: { fontSize: 9.5, textColor: [51, 65, 85], fillColor: [248, 250, 252], cellPadding: { top: 2, bottom: 3.5, left: 3.5, right: 3.5 } }
+      }]
+    ],
+    styles: { lineColor: [203, 213, 225], lineWidth: 0.4 },
     margin: { left: margin, right: margin }
   });
 // Disclaimer moved before Demographics
@@ -682,7 +721,8 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.2);
     doc.setTextColor(100, 116, 139);
-    doc.text(`${centerName} · PharmaSafe PGx™ Clinical Decision Support · Confidential`, margin, 292);
+    const footerTitle = hasCustomCenter ? centerName : "PharmaSafe PGx™ · Tectum Techno Space";
+    doc.text(`${footerTitle} · Clinical Decision Support · Confidential`, margin, 292);
     doc.text(`Page ${i} of ${totalPages}`, pageWidth - margin, 292, { align: "right" });
   }
 

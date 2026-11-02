@@ -26,6 +26,7 @@ import AuditLog from "./Admin/AuditLog";
 import Settings from "./Admin/Settings";
 import KnowledgeBaseAdmin from "./Admin/KnowledgeBaseAdmin";
 import ReportVerificationPage from "./ClinicalCDS/ReportVerificationPage";
+import SupportComplaints from "./Support/SupportComplaints";
 
 import { useAuth } from "./context/AuthContext";
 
@@ -89,6 +90,7 @@ function App() {
                 <Route path="/pgx-report" element={<RequireAuth moduleKey="gene_to_drug"><PharmacoPage /></RequireAuth>} />
                 <Route path="/find-drugs" element={<RequireAuth moduleKey="prescription"><FindDrugsPage /></RequireAuth>} />
                 <Route path="/results" element={<RequireAuth moduleKey="prescription"><DrugResultsPage /></RequireAuth>} />
+                <Route path="/support" element={<RequireAuth moduleKey="support"><SupportComplaints /></RequireAuth>} />
 
                 {/* Administration: Unlocked exclusively for role === 'admin' */}
                 <Route path="/admin" element={<RequireAuth adminOnly><AdminOverview /></RequireAuth>} />

@@ -8,7 +8,8 @@ import {
   Search,
   ChevronRight,
   CheckCircle2,
-  RefreshCw
+  RefreshCw,
+  MessageSquareText
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { usePatient } from "../context/PatientContext";
@@ -16,7 +17,7 @@ import { apiFetch } from "../api";
 
 export default function UserResultsDashboard() {
   const navigate = useNavigate();
-  const { user, token, registration, refreshQuota } = useAuth();
+  const { user, token, registration, refreshQuota, isAdmin, hasAccess } = useAuth();
   const { setPatientInfo } = usePatient();
 
   const [patients, setPatients] = useState([]);
@@ -181,25 +182,27 @@ export default function UserResultsDashboard() {
 
         {/* Action Buttons */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-          <Link
-            to="/register"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.45rem",
-              background: "#10B981",
-              color: "#FFFFFF",
-              padding: "0.7rem 1.25rem",
-              borderRadius: "8px",
-              fontWeight: 800,
-              fontSize: "0.9rem",
-              textDecoration: "none",
-              boxShadow: "0 2px 6px rgba(0,0,0,0.15)"
-            }}
-          >
-            <UserPlus size={16} />
-            <span>Register Patient</span>
-          </Link>
+          {(isAdmin || hasAccess("demographics")) && (
+            <Link
+              to="/register"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.45rem",
+                background: "#10B981",
+                color: "#FFFFFF",
+                padding: "0.7rem 1.25rem",
+                borderRadius: "8px",
+                fontWeight: 800,
+                fontSize: "0.9rem",
+                textDecoration: "none",
+                boxShadow: "0 2px 6px rgba(0,0,0,0.15)"
+              }}
+            >
+              <UserPlus size={16} />
+              <span>Register Patient</span>
+            </Link>
+          )}
           <Link
             to="/pgx-report"
             style={{
@@ -218,6 +221,25 @@ export default function UserResultsDashboard() {
           >
             <Dna size={16} color="#064E3B" />
             <span>Analyze Genome</span>
+          </Link>
+          <Link
+            to="/support"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.45rem",
+              background: "rgba(255,255,255,0.15)",
+              color: "#FFFFFF",
+              border: "1px solid rgba(255,255,255,0.35)",
+              padding: "0.7rem 1.1rem",
+              borderRadius: "8px",
+              fontWeight: 700,
+              fontSize: "0.88rem",
+              textDecoration: "none"
+            }}
+          >
+            <MessageSquareText size={16} color="#FFFFFF" />
+            <span>Support &amp; Inquiries</span>
           </Link>
         </div>
       </div>
@@ -371,14 +393,34 @@ export default function UserResultsDashboard() {
                 : "No patient records matched your search keyword. Clear the search box to view all patients."}
             </p>
             {patients.length === 0 && (
-              <div style={{ display: "flex", justifyContent: "center", gap: "0.75rem" }}>
+              <div style={{ display: "flex", justifyContent: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+                {(isAdmin || hasAccess("demographics")) && (
+                  <Link
+                    to="/register"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.4rem",
+                      background: "#064E3B",
+                      color: "#FFFFFF",
+                      padding: "0.65rem 1.25rem",
+                      borderRadius: "6px",
+                      fontWeight: 800,
+                      fontSize: "0.88rem",
+                      textDecoration: "none"
+                    }}
+                  >
+                    <UserPlus size={16} />
+                    <span>Register Patient</span>
+                  </Link>
+                )}
                 <Link
-                  to="/register"
+                  to="/pgx-report"
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "0.4rem",
-                    background: "#064E3B",
+                    background: "#059669",
                     color: "#FFFFFF",
                     padding: "0.65rem 1.25rem",
                     borderRadius: "6px",
@@ -387,28 +429,30 @@ export default function UserResultsDashboard() {
                     textDecoration: "none"
                   }}
                 >
-                  <UserPlus size={16} />
-                  <span>Register Patient</span>
-                </Link>
-                <Link
-                  to="/pgx-report"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.4rem",
-                    background: "#FFFFFF",
-                    color: "#064E3B",
-                    border: "1.5px solid #064E3B",
-                    padding: "0.65rem 1.25rem",
-                    borderRadius: "6px",
-                    fontWeight: 800,
-                    fontSize: "0.88rem",
-                    textDecoration: "none"
-                  }}
-                >
                   <Dna size={16} />
-                  <span>Analyze Genome</span>
+                  <span>Launch Gene-to-Drug Analyzer</span>
                 </Link>
+                {!(isAdmin || hasAccess("demographics")) && (
+                  <Link
+                    to="/support"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.4rem",
+                      background: "#FFFFFF",
+                      color: "#0F172A",
+                      border: "1.5px solid #CBD5E1",
+                      padding: "0.65rem 1.25rem",
+                      borderRadius: "6px",
+                      fontWeight: 700,
+                      fontSize: "0.88rem",
+                      textDecoration: "none"
+                    }}
+                  >
+                    <MessageSquareText size={16} color="#059669" />
+                    <span>Request Patient Intake Access</span>
+                  </Link>
+                )}
               </div>
             )}
           </div>

@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useMemo } from "react";
+import React, { useEffect, useRef, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Download, FileDown, RotateCcw, AlertTriangle, Dna, Pill, ArrowRight, ShieldCheck, ShieldAlert, User } from "lucide-react";
+import { Download, FileDown, RotateCcw, AlertTriangle, Dna, Pill, ArrowRight, ShieldCheck, ShieldAlert, User, Building2, Edit2, X } from "lucide-react";
 
 import { useAuth } from "../../context/AuthContext";
 import { useMedications } from "../../context/MedicationContext";
@@ -16,10 +16,78 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
   const { chronic, current, add, bulkAddCurrent } = useMedications();
   const { user } = useAuth();
 
-  const centerName = user?.clinical_center || "Vijaya Diagnostic Centre";
-  const centerLogo = user?.clinical_center_logo || "/tectum-logo.png";
-  const clinicianName = user?.name || "Dr. Harsha Vardhan";
-  const centerInfo = { name: centerName, logo: centerLogo, clinicianName };
+  const clinicianName = user?.name || user?.email?.split("@")[0] || "Clinician";
+
+  // Institutional diagnostic center branding (No hardcoded fallback!)
+  const userCenter = user?.clinical_center || "";
+  const userLogo = user?.clinical_center_logo || "";
+
+  const [customCenterName, setCustomCenterName] = useState(() => {
+    return userCenter || localStorage.getItem(`pgx_custom_center_${user?.id || "guest"}`) || "";
+  });
+  const [customCenterLogo, setCustomCenterLogo] = useState(() => {
+    return userLogo || localStorage.getItem(`pgx_custom_logo_${user?.id || "guest"}`) || "/tectum-logo.png";
+  });
+
+  // Modal prompt state: if clinician has no center configured and hasn't been asked in this session
+  const [showBrandingModal, setShowBrandingModal] = useState(() => {
+    const alreadyPrompted = sessionStorage.getItem(`pgx_branding_prompted_${user?.id || "guest"}`);
+    return !userCenter && !localStorage.getItem(`pgx_custom_center_${user?.id || "guest"}`) && !alreadyPrompted;
+  });
+
+  const [inputCenterName, setInputCenterName] = useState(customCenterName);
+  const [inputCenterLogo, setInputCenterLogo] = useState(customCenterLogo);
+  const [rememberPreference, setRememberPreference] = useState(true);
+
+  const handleApplyBranding = (e) => {
+    if (e) e.preventDefault();
+    const trimmed = inputCenterName.trim();
+    setCustomCenterName(trimmed);
+    const logoToUse = inputCenterLogo.trim() || "/tectum-logo.png";
+    setCustomCenterLogo(logoToUse);
+
+    if (rememberPreference) {
+      if (trimmed) {
+        localStorage.setItem(`pgx_custom_center_${user?.id || "guest"}`, trimmed);
+        localStorage.setItem(`pgx_custom_logo_${user?.id || "guest"}`, logoToUse);
+      } else {
+        localStorage.removeItem(`pgx_custom_center_${user?.id || "guest"}`);
+        localStorage.removeItem(`pgx_custom_logo_${user?.id || "guest"}`);
+      }
+    }
+    sessionStorage.setItem(`pgx_branding_prompted_${user?.id || "guest"}`, "true");
+    setShowBrandingModal(false);
+  };
+
+  const handleSkipBranding = () => {
+    setCustomCenterName("");
+    setCustomCenterLogo("/tectum-logo.png");
+    localStorage.removeItem(`pgx_custom_center_${user?.id || "guest"}`);
+    localStorage.removeItem(`pgx_custom_logo_${user?.id || "guest"}`);
+    sessionStorage.setItem(`pgx_branding_prompted_${user?.id || "guest"}`, "true");
+    setShowBrandingModal(false);
+  };
+
+  const handleLogoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setInputCenterLogo(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const hasCustomCenter = Boolean(customCenterName && customCenterName.trim());
+  const centerName = hasCustomCenter ? customCenterName.trim() : "";
+  const centerLogo = customCenterLogo || "/tectum-logo.png";
+  const centerInfo = {
+    name: centerName,
+    logo: centerLogo,
+    clinicianName,
+    hasCustomCenter
+  };
   const toast = useToast();
   const autoFilledRef = useRef(false);
 
@@ -131,9 +199,11 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           alignItems: "center",
           padding: "1.15rem 1.5rem",
           marginBottom: "1.75rem",
-          background: "linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%)",
+          background: hasCustomCenter
+            ? "linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%)"
+            : "linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%)",
           borderRadius: "10px",
-          border: "1.5px solid #CBD5E1",
+          border: hasCustomCenter ? "1.5px solid #CBD5E1" : "1.5px solid #86EFAC",
           boxShadow: "0 1px 3px rgba(0,0,0,0.03)"
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: "1.25rem" }}>
@@ -153,32 +223,34 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
             }}>
               <img
                 src={centerLogo}
-                alt={centerName}
+                alt={centerName || "PharmaSafe PGx"}
                 style={{ width: "100%", height: "100%", objectFit: "contain" }}
               />
             </div>
             <div>
               <div style={{
-                fontSize: "1.45rem",
+                fontSize: "1.35rem",
                 fontWeight: 900,
-                color: "#064E3B",
+                color: hasCustomCenter ? "#064E3B" : "#14532D",
                 letterSpacing: "-0.01em",
                 textTransform: "uppercase"
               }}>
-                {centerName}
+                {hasCustomCenter ? centerName : "PHARMASAFE PGX™ CLINICAL DECISION SUPPORT"}
               </div>
               <div style={{ fontSize: "0.88rem", fontWeight: 700, color: "#334155", marginTop: "2px" }}>
-                Clinical Pharmacogenomics Laboratory &bull; Molecular Diagnostics Division
+                {hasCustomCenter
+                  ? "Clinical Pharmacogenomics Laboratory · Molecular Diagnostics Division"
+                  : "Tectum Techno Space Pvt. Ltd. · Precision Medicine Division"}
               </div>
               <div style={{ fontSize: "0.82rem", color: "#64748B", marginTop: "2px" }}>
                 Reporting Attending Clinician: <strong style={{ color: "#0F172A" }}>Dr. {clinicianName}</strong>
               </div>
             </div>
           </div>
-          <div style={{ textAlign: "right" }}>
+          <div style={{ textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.35rem" }}>
             <span style={{
               display: "inline-block",
-              background: "#DCFCE7",
+              background: hasCustomCenter ? "#DCFCE7" : "#FFFFFF",
               color: "#14532D",
               border: "1px solid #86EFAC",
               padding: "4px 10px",
@@ -188,11 +260,36 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
               textTransform: "uppercase",
               letterSpacing: "0.03em"
             }}>
-              Accredited Clinical Lab
+              {hasCustomCenter ? "Accredited Clinical Lab" : "Accredited CDS Platform"}
             </span>
-            <div style={{ fontSize: "0.8rem", color: "#64748B", marginTop: "4px" }}>
+            <div style={{ fontSize: "0.8rem", color: "#64748B" }}>
               CPIC &bull; DPWG Level A Protocol
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setInputCenterName(customCenterName);
+                setInputCenterLogo(customCenterLogo);
+                setShowBrandingModal(true);
+              }}
+              style={{
+                marginTop: "0.2rem",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.35rem",
+                background: "transparent",
+                border: "1px dashed #94A3B8",
+                color: "#475569",
+                borderRadius: "5px",
+                padding: "2px 8px",
+                fontSize: "0.74rem",
+                fontWeight: 700,
+                cursor: "pointer"
+              }}
+            >
+              <Edit2 size={12} />
+              {hasCustomCenter ? "Edit Center Branding" : "Set Hospital / Lab Branding"}
+            </button>
           </div>
         </div>
 
@@ -862,7 +959,184 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
         </section>
 
         </div>
-    </div>
+    
+      {/* ── Diagnostic Center / Hospital Branding Modal ─────────────────── */}
+      {showBrandingModal && (
+        <div style={{
+          position: "fixed",
+          inset: 0,
+          background: "rgba(15, 23, 42, 0.65)",
+          backdropFilter: "blur(4px)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 99999,
+          padding: "1rem"
+        }}>
+          <div style={{
+            background: "#FFFFFF",
+            borderRadius: "14px",
+            boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1)",
+            maxWidth: "540px",
+            width: "100%",
+            padding: "2rem",
+            position: "relative"
+          }}>
+            <button
+              type="button"
+              onClick={handleSkipBranding}
+              style={{
+                position: "absolute",
+                top: "1.25rem",
+                right: "1.25rem",
+                background: "none",
+                border: "none",
+                color: "#94A3B8",
+                cursor: "pointer",
+                padding: "4px"
+              }}
+              aria-label="Close"
+            >
+              <X size={20} />
+            </button>
+
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.5rem" }}>
+              <div style={{
+                width: "42px",
+                height: "42px",
+                borderRadius: "10px",
+                background: "#ECFDF5",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center"
+              }}>
+                <Building2 size={24} color="#059669" />
+              </div>
+              <div>
+                <h3 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#0F172A", margin: 0 }}>
+                  Report Center Branding (Optional)
+                </h3>
+                <span style={{ fontSize: "0.82rem", color: "#64748B" }}>
+                  Customize hospital, clinic, or diagnostic laboratory title
+                </span>
+              </div>
+            </div>
+
+            <p style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5, margin: "1rem 0 1.25rem" }}>
+              Clinicians work across diverse healthcare facilities. Would you like to feature your Diagnostic Center or Hospital name and logo on this patient report?
+              If skipped, the report proceeds with official <strong>PharmaSafe PGx™ / Tectum Techno Space</strong> platform credentials.
+            </p>
+
+            <form onSubmit={handleApplyBranding}>
+              <div style={{ marginBottom: "1.1rem" }}>
+                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, color: "#334155", marginBottom: "0.35rem" }}>
+                  Diagnostic Center / Hospital Name (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Apollo Hospitals, City Clinical Laboratory, Apex PGx Lab"
+                  value={inputCenterName}
+                  onChange={(e) => setInputCenterName(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "0.65rem 0.85rem",
+                    border: "1.5px solid #CBD5E1",
+                    borderRadius: "8px",
+                    fontSize: "0.9rem",
+                    outline: "none"
+                  }}
+                />
+              </div>
+
+              <div style={{ marginBottom: "1.25rem" }}>
+                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 700, color: "#334155", marginBottom: "0.35rem" }}>
+                  Center Logo (Optional)
+                </label>
+                <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+                  <div style={{
+                    width: "50px",
+                    height: "50px",
+                    borderRadius: "8px",
+                    border: "1px solid #CBD5E1",
+                    background: "#F8FAFC",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    overflow: "hidden",
+                    padding: "2px",
+                    flexShrink: 0
+                  }}>
+                    <img
+                      src={inputCenterLogo || "/tectum-logo.png"}
+                      alt="Logo Preview"
+                      style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                    />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleLogoUpload}
+                      style={{ fontSize: "0.82rem", color: "#475569" }}
+                    />
+                    <div style={{ fontSize: "0.75rem", color: "#94A3B8", marginTop: "2px" }}>
+                      PNG, JPG, or SVG under 2MB. Defaults to official crest if left unselected.
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: "1.5rem" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.84rem", color: "#475569", cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={rememberPreference}
+                    onChange={(e) => setRememberPreference(e.target.checked)}
+                    style={{ accentColor: "#059669", cursor: "pointer" }}
+                  />
+                  <span>Remember this diagnostic center for future reports on this device</span>
+                </label>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem" }}>
+                <button
+                  type="button"
+                  onClick={handleSkipBranding}
+                  style={{
+                    padding: "0.65rem 1.25rem",
+                    borderRadius: "8px",
+                    border: "1px solid #CBD5E1",
+                    background: "#FFFFFF",
+                    color: "#475569",
+                    fontWeight: 700,
+                    fontSize: "0.88rem",
+                    cursor: "pointer"
+                  }}
+                >
+                  Skip &amp; Use Standard Branding
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: "0.65rem 1.35rem",
+                    borderRadius: "8px",
+                    border: "none",
+                    background: "#059669",
+                    color: "#FFFFFF",
+                    fontWeight: 800,
+                    fontSize: "0.88rem",
+                    cursor: "pointer",
+                    boxShadow: "0 2px 6px rgba(5, 150, 105, 0.25)"
+                  }}
+                >
+                  Apply Institutional Branding
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+</div>
   );
 }
 

@@ -20,6 +20,7 @@ import {
   LayoutDashboard,
   LogIn,
   LogOut,
+  MessageSquareText,
   Menu,
   Pill,
   Search,
@@ -188,15 +189,16 @@ export default function Layout() {
         moduleKey: "dashboard",
       };
 
-  const homeItems = [
-    homeItem,
-    {
+  const homeItems = [homeItem];
+  // Patient Intake & Medication Reconciliation is strictly granted by Admin permissions only!
+  if (isAdmin || hasAccess("demographics")) {
+    homeItems.push({
       path: "/register",
       label: "Patient Intake & Medication Reconciliation",
       icon: UserCheck,
       moduleKey: "demographics",
-    },
-  ];
+    });
+  }
 
   const navGroupsWithRoleHome = [
     {
@@ -261,13 +263,28 @@ export default function Layout() {
       ]
     : [];
 
-  const allNavGroups = [...accessibleGroups, ...adminGroup];
+  const supportGroup = [
+    {
+      group: "COMMUNICATIONS & HELP",
+      items: [
+        {
+          path: "/support",
+          label: "Complaints & Help to Admin",
+          icon: MessageSquareText,
+          moduleKey: "support",
+        },
+      ],
+    },
+  ];
+
+  const allNavGroups = [...accessibleGroups, ...supportGroup, ...adminGroup];
 
   // Clean, production-grade breadcrumb title logic
   const getBreadcrumbTitle = () => {
     const p = location.pathname;
     const q = location.search;
 
+    if (p === "/support") return "Complaints & Inquiries to Administrator";
     if (p === "/admin/users") return "User Role & Module Access Rights";
     if (p === "/admin") return "Administration Console";
     if (p === "/admin/uploads") return "Data Imports & History";

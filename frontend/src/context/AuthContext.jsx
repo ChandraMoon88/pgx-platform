@@ -205,12 +205,12 @@ export function AuthProvider({ children }) {
     if (user.role === "admin" || (Array.isArray(user.allowed_modules) && user.allowed_modules.includes("all"))) {
       return true;
     }
-    // Dashboard, Gene-to-Drug & Patient Intake / Reconciliation are accessible to all authenticated clinicians
+    // Dashboard & Gene-to-Drug are the ONLY default sections accessible to authenticated clinicians.
+    // Patient Intake, Medication Reconciliation, and all remaining clinical modules strictly require explicit admin authorization.
     if (
       moduleKey === "dashboard" ||
       moduleKey === "gene_to_drug" ||
-      moduleKey === "demographics" ||
-      moduleKey === "prescription"
+      moduleKey === "support"
     ) {
       return true;
     }
