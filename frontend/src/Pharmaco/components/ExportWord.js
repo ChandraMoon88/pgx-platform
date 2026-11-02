@@ -774,6 +774,57 @@ function buildPharmacogenesTable() {
 }
 
 // ── Main Word Document Exporter ─────────────────────────────────────────────
+// ── Table 0: Disclaimer & Clinical Guidance (BEFORE Demographics, ZERO dots) ──
+function buildDisclaimerParagraphs() {
+  const paras = [];
+  paras.push(
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: REPORT_DISCLAIMER.title.toUpperCase(),
+          bold: true,
+          size: 19,
+          color: COLORS.purpleDark,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { before: 80, after: 60 },
+    })
+  );
+
+  REPORT_DISCLAIMER.sections.forEach((section) => {
+    paras.push(
+      new Paragraph({
+        children: [
+          new TextRun({ text: section.heading, bold: true, size: 16, color: COLORS.textDark, font: FONT_FAMILY })
+        ],
+        spacing: { before: 40, after: 20 },
+      })
+    );
+    if (section.body) {
+      paras.push(
+        new Paragraph({
+          children: [
+            new TextRun({ text: section.body, size: 14, color: COLORS.textSecondary, font: FONT_FAMILY })
+          ],
+          spacing: { after: 20 },
+        })
+      );
+    }
+    (section.paragraphs || []).forEach((para) => {
+      paras.push(
+        new Paragraph({
+          children: [
+            new TextRun({ text: para, size: 14, color: COLORS.textSecondary, font: FONT_FAMILY })
+          ],
+          spacing: { after: 20 },
+        })
+      );
+    });
+  });
+  return paras;
+}
+
 export async function exportReportToWord(analysis, patientInfo, fileName) {
   const children = [];
   const pName = patientInfo?.patientName || "chandra";
@@ -792,6 +843,10 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
   // 1. Top Header Table (Table 0), beginning on page 3 after the references.
   children.push(buildTopHeaderTable(pName));
   children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+
+  // 1.5 Clinical Disclaimer & Information (BEFORE Demographics, ZERO dots)
+  children.push(...buildDisclaimerParagraphs());
+  children.push(new Paragraph({ text: "", spacing: { after: 80 } }));
 
   // 2. Demographic Information & File Analysis (Table 1)
   children.push(buildDemographicsTable(patientInfo, analysis));
@@ -1085,40 +1140,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
       ],
       spacing: { after: 120 },
     }),
-    new Paragraph({
-      children: [
-        new TextRun({
-          text: REPORT_DISCLAIMER.title,
-          bold: true,
-          size: 19,
-          color: COLORS.purpleDark,
-          font: FONT_FAMILY,
-        }),
-      ],
-      spacing: { before: 80, after: 80 },
-    })
   );
-
-  REPORT_DISCLAIMER.sections.forEach((section) => {
-    children.push(
-      new Paragraph({
-        children: [new TextRun({ text: section.heading, bold: true, size: 16, color: COLORS.textDark, font: FONT_FAMILY })],
-        spacing: { before: 40, after: 30 },
-      })
-    );
-    if (section.body) {
-      children.push(new Paragraph({
-        children: [new TextRun({ text: section.body, size: 14, color: COLORS.textSecondary, font: FONT_FAMILY })],
-        spacing: { after: 30 },
-      }));
-    }
-    (section.bullets || []).forEach((bullet) => {
-      children.push(new Paragraph({
-        children: [new TextRun({ text: `•  ${bullet}`, size: 14, color: COLORS.textSecondary, font: FONT_FAMILY })],
-        spacing: { after: 25 },
-      }));
-    });
-  });
 
   const doc = new Document({
     sections: [

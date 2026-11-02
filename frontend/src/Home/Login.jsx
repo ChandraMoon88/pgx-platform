@@ -86,10 +86,10 @@ export default function Login() {
       <div className="login-left-half">
         <div className="login-left-content">
           <div className="login-brand-pill">
-            <div className="login-brand-logo-circle">
-              <Stethoscope size={18} color="#10B981" />
+            <div className="login-brand-logo-circle" style={{ background: "#ffffff", padding: "2px" }}>
+              <img src="/tectum-logo.png" alt="Tectum Techno Space Logo" style={{ width: 20, height: 20, objectFit: "contain" }} />
             </div>
-            <span>PharmaSafe PGx™ &bull; Medication Safety CDS</span>
+            <span style={{ fontWeight: 800, letterSpacing: "0.03em" }}>TECTUM TECHNO SPACE PRIVATE LIMITED</span>
           </div>
 
           <h1 className="login-hero-title">
@@ -147,6 +147,12 @@ export default function Login() {
       <div className="login-right-half">
         <div className="login-card-wrapper">
           <div className="login-card-header">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", marginBottom: "8px" }}>
+              <img src="/tectum-logo.png" alt="Tectum Logo" style={{ width: 26, height: 26, objectFit: "contain" }} />
+              <span style={{ fontSize: "14px", fontWeight: 800, color: "#064E3B", letterSpacing: "0.04em" }}>
+                TECTUM TECHNO SPACE
+              </span>
+            </div>
             <div className="login-kicker">Clinical Authentication &amp; RBAC</div>
             <h2 className="login-title">Sign In to PharmaSafe</h2>
             <p className="login-subtitle">

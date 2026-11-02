@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Search, AlertCircle, CheckCircle2 } from "lucide-react";
 import { SPECIALTIES_ORDER } from "./pgxPanelData";
-import { formatRecommendation } from "./reportContent";
+import { formatRecommendation, getRecommendationDetails } from "./reportContent";
 
 function getSeverityBadgeClass(sev) {
   if (sev === "Major") return "rec-badge-major";
@@ -133,31 +133,36 @@ function SpecialtyGroup({ index, specialty, rows, defaultOpen }) {
                       {row.drug_class}
                     </td>
                     <td style={{ padding: "0.65rem 1rem" }}>
-                      <span style={{
-                        display: "inline-block",
-                        padding: "0.15rem 0.55rem",
-                        borderRadius: "4px",
-                        fontSize: "0.78rem",
-                        fontWeight: isAlert ? 700 : 500,
-                        color: isMajor ? "#DC2626" : isAlert ? "#EA580C" : "#64748B",
-                        background: isMajor ? "#FEE2E2" : isAlert ? "#FFEDD5" : "#F1F5F9",
-                      }}>
-                        {row.severity || "Minimal"}
-                      </span>
-                    </td>
-                    <td style={{ padding: "0.65rem 1rem" }}>
-                      <span style={{
-                        display: "inline-block",
-                        padding: "0.25rem 0.65rem",
-                        borderRadius: "6px",
-                        fontSize: "0.78rem",
-                        fontWeight: 800,
-                        color: isMajor ? "#991B1B" : isAlert ? "#9A3412" : "#14532D",
-                        background: isMajor ? "#FEE2E2" : isAlert ? "#FFEDD5" : "#DCFCE7",
-                        border: `1.5px solid ${isMajor ? "#DC2626" : isAlert ? "#EA580C" : "#16A34A"}`,
-                      }}>
-                        {formatRecommendation(row.recommendation)}
-                      </span>
+                      {(() => {
+                        const recDetails = getRecommendationDetails(row.recommendation);
+                        return (
+                          <span style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            padding: "0.26rem 0.65rem",
+                            borderRadius: "6px",
+                            fontSize: "0.78rem",
+                            fontWeight: 800,
+                            letterSpacing: "0.02em",
+                            color: recDetails.textColor,
+                            background: recDetails.bgColor,
+                            border: `1.5px solid ${recDetails.borderColor}`,
+                            boxShadow: "0 1px 2px rgba(0,0,0,0.03)"
+                          }}>
+                            <span>{recDetails.label}</span>
+                            <span style={{
+                              fontWeight: 900,
+                              fontSize: "0.95rem",
+                              lineHeight: 1,
+                              display: "inline-block",
+                              transform: "scale(1.2)"
+                            }}>
+                              {recDetails.symbol}
+                            </span>
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td style={{ padding: "0.65rem 1rem" }}>
                       <span style={{

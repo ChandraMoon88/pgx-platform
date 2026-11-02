@@ -178,9 +178,9 @@ export function AuthProvider({ children }) {
     if (user.role === "admin" || (Array.isArray(user.allowed_modules) && user.allowed_modules.includes("all"))) {
       return true;
     }
-    // Strictly Gene-to-Drug ONLY is the single default module for standard users
-    // Prescription, CDS, and Monographs require explicit admin authorization
-    if (moduleKey === "gene_to_drug") {
+    // Dashboard & Gene-to-Drug are accessible to all authenticated clinicians
+    // Specialized modules require explicit admin authorization
+    if (moduleKey === "dashboard" || moduleKey === "gene_to_drug") {
       return true;
     }
     // For other specialized modules, check if admin explicitly granted access to this user

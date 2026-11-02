@@ -17,6 +17,7 @@ import {
   History,
   Home as HomeIcon,
   Layers,
+  LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
@@ -183,12 +184,37 @@ export default function Layout() {
   // Filter clinical navigation items strictly based on permissions:
   // Before signup/login AND for standard clinicians, only authorized modules (Prescription & Gene-to-Drug) are visible!
   // ONLY Admin (role === 'admin') can see all modules and grant rights to other users.
+  // Dynamic Home Dashboard replacing legacy Worklist
+  const homeItem = isAdmin
+    ? {
+        path: "/admin",
+        label: "Admin Dashboard",
+        icon: LayoutDashboard,
+        moduleKey: "admin",
+      }
+    : {
+        path: "/dashboard",
+        label: "Clinical Dashboard",
+        icon: LayoutDashboard,
+        moduleKey: "dashboard",
+      };
+
+  const navGroupsWithRoleHome = [
+    {
+      group: "HOME",
+      items: [homeItem],
+    },
+    ...CLINICAL_NAV_GROUPS.filter((g) => g.group !== "HOME"),
+  ];
+
   const accessibleGroups = isAdmin
-    ? CLINICAL_NAV_GROUPS
-    : CLINICAL_NAV_GROUPS.map((groupObj) => ({
-        ...groupObj,
-        items: groupObj.items.filter((item) => hasAccess(item.moduleKey)),
-      })).filter((groupObj) => groupObj.items.length > 0);
+    ? navGroupsWithRoleHome
+    : navGroupsWithRoleHome
+        .map((groupObj) => ({
+          ...groupObj,
+          items: groupObj.items.filter((item) => hasAccess(item.moduleKey)),
+        }))
+        .filter((groupObj) => groupObj.items.length > 0);
 
   // Administrative section only for Admin role
   const adminGroup = isAdmin
@@ -295,13 +321,13 @@ export default function Layout() {
         {/* Brand Header */}
         <div className="sidebar-brand-box">
           <Link to="/" className="sidebar-brand-link">
-            <div className="brand-logo-icon">
-              <Stethoscope size={20} className="logo-svg" />
+            <div className="brand-logo-icon" style={{ background: "#ffffff", border: "1px solid #e2e8f0", padding: "2px" }}>
+              <img src="/tectum-logo.png" alt="Tectum Logo" style={{ width: 22, height: 22, objectFit: "contain" }} />
             </div>
             {!collapsed && (
               <div className="brand-text-wrap">
-                <span className="brand-main">PharmaSafe PGx™</span>
-                <span className="brand-sub">Medication Safety CDS</span>
+                <span className="brand-main">Tectum Techno Space</span>
+                <span className="brand-sub">PharmaSafe PGx™ CDS</span>
               </div>
             )}
           </Link>

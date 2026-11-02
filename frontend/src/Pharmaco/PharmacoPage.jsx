@@ -194,6 +194,11 @@ function PharmacoPage() {
         updateAnalysisCount(data.analysis_count);
       }
       setAnalysis(data);
+      try {
+        localStorage.setItem("latest_pgx_analysis", JSON.stringify(data));
+      } catch (e) {
+        // storage quota fallback
+      }
       setReportCounter((count) => {
         const next = count + 1;
         try {

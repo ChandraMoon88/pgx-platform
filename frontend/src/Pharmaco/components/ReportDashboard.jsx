@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Download, FileDown, RotateCcw, AlertTriangle, Dna, Pill, ArrowRight, ShieldCheck, User } from "lucide-react";
+import { Download, FileDown, RotateCcw, AlertTriangle, Dna, Pill, ArrowRight, ShieldCheck, ShieldAlert, User } from "lucide-react";
 
 import { useMedications } from "../../context/MedicationContext";
 import { useToast } from "../../context/ToastContext";
@@ -8,7 +8,7 @@ import RecommendationTable from "./RecommendationTable";
 import { exportReportToWord } from "./ExportWord";
 import { exportReportToPDF } from "./ExportPDF";
 import { SPECIALTIES_ORDER, PHARMACOGENES_PANEL_TABLE } from "./pgxPanelData";
-import { formatRecommendation, REPORT_DISCLAIMER } from "./reportContent";
+import { formatRecommendation, getRecommendationDetails, REPORT_DISCLAIMER } from "./reportContent";
 
 function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
   const navigate = useNavigate();
@@ -139,6 +139,57 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
             <span style={{ fontWeight: 700, fontSize: "1rem", color: "#0F172A" }}>
               {pName}
             </span>
+          </div>
+        </div>
+
+                {/* Clinical Disclaimer & Guidelines Information (Placed BEFORE Demographics, zero dots/bullets) */}
+        <div style={{
+          border: "1px solid #A7F3D0",
+          borderRadius: "8px",
+          background: "#F0FDF4",
+          padding: "1.25rem 1.5rem",
+          marginBottom: "1.5rem",
+          boxShadow: "0 1px 2px rgba(0,0,0,0.03)"
+        }}>
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            color: "#065F46",
+            fontWeight: 800,
+            fontSize: "1.02rem",
+            marginBottom: "0.75rem",
+            borderBottom: "1.5px solid #A7F3D0",
+            paddingBottom: "0.5rem"
+          }}>
+            <ShieldAlert size={18} color="#059669" />
+            <span>{REPORT_DISCLAIMER.title}</span>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "0.85rem" }}>
+            {REPORT_DISCLAIMER.sections.map((sec, idx) => (
+              <div key={idx} style={{
+                background: "#FFFFFF",
+                border: "1px solid #E2E8F0",
+                borderRadius: "6px",
+                padding: "0.85rem 1rem",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.02)"
+              }}>
+                <div style={{ fontWeight: 700, fontSize: "0.86rem", color: "#064E3B", marginBottom: "0.35rem" }}>
+                  {sec.heading}
+                </div>
+                {sec.body && (
+                  <p style={{ margin: "0.2rem 0", fontSize: "0.8rem", color: "#334155", lineHeight: 1.5 }}>
+                    {sec.body}
+                  </p>
+                )}
+                {sec.paragraphs && sec.paragraphs.map((p, pIdx) => (
+                  <p key={pIdx} style={{ margin: "0.25rem 0", fontSize: "0.8rem", color: "#334155", lineHeight: 1.5 }}>
+                    {p}
+                  </p>
+                ))}
+              </div>
+            ))}
           </div>
         </div>
 
@@ -508,18 +559,36 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
                         <td style={{ padding: "0.65rem 1rem", fontWeight: 700, color: "#0F172A" }}>{r.specialty}</td>
                         <td style={{ padding: "0.65rem 1rem", color: "#0F172A" }}>{r.medicine}</td>
                         <td style={{ padding: "0.65rem 1rem" }}>
-                          <span style={{
-                            display: "inline-block",
-                            padding: "0.25rem 0.65rem",
-                            borderRadius: "6px",
-                            fontSize: "0.78rem",
-                            fontWeight: 800,
-                            color: isMajor ? "#991B1B" : "#9A3412",
-                            background: isMajor ? "#FEE2E2" : "#FFEDD5",
-                            border: `1.5px solid ${isMajor ? "#DC2626" : "#EA580C"}`
-                          }}>
-                            {formatRecommendation(r.recommendation)}
-                          </span>
+                          {(() => {
+                            const recDetails = getRecommendationDetails(r.recommendation);
+                            return (
+                              <span style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "6px",
+                                padding: "0.26rem 0.65rem",
+                                borderRadius: "6px",
+                                fontSize: "0.78rem",
+                                fontWeight: 800,
+                                letterSpacing: "0.02em",
+                                color: recDetails.textColor,
+                                background: recDetails.bgColor,
+                                border: `1.5px solid ${recDetails.borderColor}`,
+                                boxShadow: "0 1px 2px rgba(0,0,0,0.03)"
+                              }}>
+                                <span>{recDetails.label}</span>
+                                <span style={{
+                                  fontWeight: 900,
+                                  fontSize: "0.95rem",
+                                  lineHeight: 1,
+                                  display: "inline-block",
+                                  transform: "scale(1.2)"
+                                }}>
+                                  {recDetails.symbol}
+                                </span>
+                              </span>
+                            );
+                          })()}
                         </td>
                         <td style={{ padding: "0.65rem 1rem", fontWeight: 800, color: isMajor ? "#991B1B" : "#9A3412" }}>
                           {r.severity}
@@ -720,21 +789,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </div>
         </section>
 
-        <div className="pgx-disclaimer" style={{ marginTop: "2rem", order: 3 }}>
-          <h3>{REPORT_DISCLAIMER.title}</h3>
-          {REPORT_DISCLAIMER.sections.map((section) => (
-            <section key={section.heading}>
-              <strong>{section.heading}</strong>
-              {section.body && <p>{section.body}</p>}
-              {section.bullets && (
-                <ul>
-                  {section.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}
-                </ul>
-              )}
-            </section>
-          ))}
         </div>
-      </div>
     </div>
   );
 }

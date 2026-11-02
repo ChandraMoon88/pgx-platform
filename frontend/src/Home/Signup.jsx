@@ -116,12 +116,12 @@ export default function Signup() {
       {/* Brand Header (Standalone - ZERO SIDEBAR) */}
       <div className="auth-top-nav">
         <div className="auth-brand-link">
-          <div className="auth-logo-box">
-            <Stethoscope size={20} color="#059669" />
+          <div className="auth-logo-box" style={{ background: "#ffffff", border: "1px solid #d1fae5", padding: "3px" }}>
+            <img src="/tectum-logo.png" alt="Tectum Logo" style={{ width: 22, height: 22, objectFit: "contain" }} />
           </div>
           <div>
-            <div className="auth-brand-name">PharmaSafe PGx™</div>
-            <div className="auth-brand-sub">Medication Safety CDS</div>
+            <div className="auth-brand-name">Tectum Techno Space</div>
+            <div className="auth-brand-sub">PharmaSafe PGx™ Clinical CDS</div>
           </div>
         </div>
       </div>

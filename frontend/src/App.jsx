@@ -12,6 +12,7 @@ import Login from "./Home/Login";
 import Signup from "./Home/Signup";
 import Workspace from "./Workspace/Workspace";
 import PharmacoPage from "./Pharmaco/PharmacoPage";
+import UserResultsDashboard from "./Dashboard/UserResultsDashboard";
 import FindDrugsPage from "./DrugInfo/FindDrugsPage";
 import DrugResultsPage from "./DrugInfo/DrugResultsPage";
 import PatientRegistration from "./Registration/PatientRegistration";
@@ -78,6 +79,7 @@ function App() {
               {/* Main Clinical Application Shell (With Sidebar & Top Bar) */}
               <Route element={<Layout />}>
                 <Route path="/" element={<RootRoute />} />
+                <Route path="/dashboard" element={<RequireAuth moduleKey="dashboard"><UserResultsDashboard /></RequireAuth>} />
                 <Route path="/register" element={<RequireAuth moduleKey="demographics"><PatientRegistration /></RequireAuth>} />
 
                 {/* Protected Features: Requires Login and Module Authorization */}

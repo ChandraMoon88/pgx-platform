@@ -181,9 +181,36 @@ export async function exportReportToPDF(analysis, patientInfo) {
   doc.setLineWidth(0.8);
   doc.line(margin, 25, pageWidth - margin, 25);
 
-  // ── Table 1: Demographic Information & File Analysis ──────────────────────
+  // ── Table 0: Disclaimer & Clinical Reference Information (BEFORE Demographics, ZERO dots) ──
+  const disclaimerText = [
+    REPORT_DISCLAIMER.title.toUpperCase(),
+    ...REPORT_DISCLAIMER.sections.flatMap((sec) => [
+      "\n" + sec.heading + ":",
+      sec.body || "",
+      ...(sec.paragraphs || []),
+    ]),
+  ].filter(Boolean).join("\n");
+
   autoTable(doc, {
     startY: 28,
+    theme: "plain",
+    body: [[{
+      content: disclaimerText,
+      styles: {
+        fillColor: [240, 253, 244],
+        textColor: [51, 65, 85],
+        fontSize: 6.8,
+        cellPadding: 2.5,
+        lineColor: [167, 243, 208],
+        lineWidth: 0.2
+      }
+    }]],
+    margin: { left: margin, right: margin }
+  });
+
+  // ── Table 1: Demographic Information & File Analysis ──────────────────────
+  autoTable(doc, {
+    startY: doc.lastAutoTable.finalY + 4,
     theme: "plain",
     head: [[{
       content: "1. DEMOGRAPHIC INFORMATION & FILE ANALYSIS",
@@ -336,7 +363,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
             if (rec.includes("LACK") || rec.includes("TOXICITY")) {
               data.cell.styles.textColor = [153, 27, 27];
               data.cell.styles.fillColor = [254, 226, 226];
-            } else if (rec.includes("REDUCED") || rec.includes("INCREASED")) {
+            } else if (rec.includes("REDUCED") || rec.includes("INCREASED") || rec.includes("REDUCE") || rec.includes("INCREASE")) {
               data.cell.styles.textColor = [154, 52, 18];
               data.cell.styles.fillColor = [255, 237, 213];
             } else {
@@ -344,6 +371,12 @@ export async function exportReportToPDF(analysis, patientInfo) {
               data.cell.styles.fillColor = [220, 252, 231];
             }
           }
+        }
+      },
+      didDrawCell: (data) => {
+        if (data.section === "body" && data.column.index === 3) {
+          const recText = data.cell.text.join(" ").trim();
+          drawThickRecommendationSymbol(doc, recText, data.cell.x, data.cell.y, data.cell.width, data.cell.height);
         }
       }
     });
@@ -498,22 +531,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
     }]],
     margin: { left: margin, right: margin }
   });
-  autoTable(doc, {
-    startY: getNextStartY(30),
-    theme: "plain",
-    body: [[{
-      content: [
-        REPORT_DISCLAIMER.title,
-        ...REPORT_DISCLAIMER.sections.flatMap((section) => [
-          `\n${section.heading}`,
-          section.body || "",
-          ...(section.bullets || []).map((bullet) => `• ${bullet}`),
-        ]),
-      ].filter(Boolean).join("\n"),
-      styles: { fillColor: [248, 250, 252], textColor: [71, 85, 105], fontSize: 7.2, cellPadding: 3.5, lineColor: [226, 232, 240], lineWidth: 0.2 }
-    }]],
-    margin: { left: margin, right: margin }
-  });
+// Disclaimer moved before Demographics
 
   // ── Running Headers & Footers (Every Page) ─────────────────────────────────
   const totalPages = doc.internal.getNumberOfPages();
