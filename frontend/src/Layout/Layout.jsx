@@ -216,19 +216,12 @@ export default function Layout() {
         }))
         .filter((groupObj) => groupObj.items.length > 0);
 
-  // Administrative section only for Admin role
+  // Administrative section only for Admin role (Admin Dashboard is already at top under HOME)
   const adminGroup = isAdmin
     ? [
         {
           group: "Platform Administration",
           items: [
-            {
-              path: "/admin",
-              label: "Admin Console",
-              icon: FileClock,
-              badge: "Admin",
-              moduleKey: "admin",
-            },
             {
               path: "/admin/users",
               label: "User Access Control",

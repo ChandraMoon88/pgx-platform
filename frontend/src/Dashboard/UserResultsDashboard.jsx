@@ -1,166 +1,130 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Activity,
-  AlertTriangle,
-  CheckCircle2,
+  Users,
+  UserPlus,
   Dna,
   FileText,
-  Download,
   Search,
-  Filter,
-  User,
-  ShieldAlert,
-  ArrowRight,
-  TrendingUp,
-  Stethoscope,
   ExternalLink,
   ChevronRight,
+  Stethoscope,
+  Activity,
+  CheckCircle2,
+  Clock,
+  Sparkles,
   RefreshCw
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { usePatient } from "../context/PatientContext";
-import { getRecommendationDetails } from "../Pharmaco/components/reportContent";
-import { exportReportToPDF } from "../Pharmaco/components/ExportPDF";
-import { exportReportToWord } from "../Pharmaco/components/ExportWord";
-import { SPECIALTIES_ORDER } from "../Pharmaco/components/pgxPanelData";
-
-// Comprehensive clinical fallback results representing the 189-drug panel with 21 actionable alerts
-const DEFAULT_CLINICAL_ALERTS = [
-  { specialty: "Cardiovascular", drug_class: "Antiplatelet", medicine: "Clopidogrel", gene: "CYP2C19", recommendation: "Lack of efficacy", severity: "Major", tier: "Excluded", guidance: "Avoid clopidogrel due to poor CYP2C19 activation (*2/*2). Use alternative antiplatelet (prasugrel or ticagrelor)." },
-  { specialty: "Cardiovascular", drug_class: "Anticoagulant", medicine: "Warfarin", gene: "VKORC1 / CYP2C9", recommendation: "Toxicity", severity: "Major", tier: "dose adjustment", guidance: "High bleeding risk from decreased CYP2C9 clearance (*3/*3) and VKORC1 A/A sensitivity. Reduce initial dose by 50-70%." },
-  { specialty: "Cardiovascular", drug_class: "HMG-CoA Reductase Inhibitor", medicine: "Simvastatin", gene: "SLCO1B1", recommendation: "Reduced", severity: "Moderate", tier: "dose adjustment", guidance: "SLCO1B1 521T>C intermediate transporter function. Limit dose to ≤20mg daily or prescribe pravastatin/rosuvastatin." },
-  { specialty: "Cardiovascular", drug_class: "Antiarrhythmic", medicine: "Flecainide", gene: "CYP2D6", recommendation: "Toxicity", severity: "Major", tier: "dose adjustment", guidance: "CYP2D6 poor metabolizer status increases flecainide serum concentration and proarrhythmia risk." },
-  { specialty: "Anti-cancer", drug_class: "Fluoropyrimidine", medicine: "Capecitabine", gene: "DPYD", recommendation: "Toxicity", severity: "Major", tier: "Excluded", guidance: "DPYD variant *2A detected. High risk of life-threatening myelosuppression and severe mucositis. Avoid use or reduce dose >50%." },
-  { specialty: "Anti-cancer", drug_class: "Fluoropyrimidine", medicine: "Fluorouracil", gene: "DPYD", recommendation: "Toxicity", severity: "Major", tier: "Excluded", guidance: "Severe DPYD deficiency. Contraindicated or requires at least 50% initial dose reduction with intense pharmacokinetic monitoring." },
-  { specialty: "Anti-cancer", drug_class: "SERM", medicine: "Tamoxifen", gene: "CYP2D6", recommendation: "Lack of efficacy", severity: "Major", tier: "Excluded", guidance: "CYP2D6 poor metabolizer impairs endoxifen bioactivation. Consider alternative aromatase inhibitor (anastrozole/letrozole)." },
-  { specialty: "Anti-cancer", drug_class: "Thiopurine", medicine: "Mercaptopurine", gene: "TPMT / NUDT15", recommendation: "Toxicity", severity: "Major", tier: "dose adjustment", guidance: "TPMT intermediate activity. Reduce starting dose by 30-50% to prevent severe neutropenia." },
-  { specialty: "Anti-cancer", drug_class: "Tyrosine Kinase Inhibitor", medicine: "Irinotecan", gene: "UGT1A1", recommendation: "Toxicity", severity: "Major", tier: "dose adjustment", guidance: "UGT1A1*28 homozygous status increases active metabolite SN-38 exposure. Reduce dose by 30%." },
-  { specialty: "Pain", drug_class: "Opioid Analgesic", medicine: "Codeine", gene: "CYP2D6", recommendation: "Lack of efficacy", severity: "Major", tier: "Excluded", guidance: "CYP2D6 poor metabolizer cannot bioactivate codeine to morphine. Lack of analgesic effect; avoid and choose alternative." },
-  { specialty: "Pain", drug_class: "Opioid Analgesic", medicine: "Tramadol", gene: "CYP2D6", recommendation: "Lack of efficacy", severity: "Major", tier: "Excluded", guidance: "Impaired bioactivation to O-desmethyltramadol (M1); ineffective analgesia. Select non-CYP2D6 metabolized analgesic." },
-  { specialty: "Pain", drug_class: "NSAID", medicine: "Celecoxib", gene: "CYP2C9", recommendation: "Reduced", severity: "Moderate", tier: "dose adjustment", guidance: "Reduced CYP2C9 metabolism increases drug exposure. Initiate therapy at 50% of lowest recommended dose." },
-  { specialty: "Psychiatric", drug_class: "SSRI", medicine: "Citalopram", gene: "CYP2C19", recommendation: "Reduced", severity: "Moderate", tier: "dose adjustment", guidance: "CYP2C19 poor metabolizer increases serum concentration and QTc prolongation risk. Max dose 20mg/day." },
-  { specialty: "Psychiatric", drug_class: "SSRI", medicine: "Escitalopram", gene: "CYP2C19", recommendation: "Reduced", severity: "Moderate", tier: "dose adjustment", guidance: "CYP2C19 poor metabolizer elevates drug levels. Limit maximum daily dose to 10mg." },
-  { specialty: "Psychiatric", drug_class: "Tricyclic Antidepressant", medicine: "Amitriptyline", gene: "CYP2D6 / CYP2C19", recommendation: "Toxicity", severity: "Major", tier: "dose adjustment", guidance: "Severely decreased clearance; high risk of anticholinergic toxicity and cardiac arrhythmias. Titrate cautiously or switch." },
-  { specialty: "Psychiatric", drug_class: "Atypical Antipsychotic", medicine: "Aripiprazole", gene: "CYP2D6", recommendation: "Reduced", severity: "Moderate", tier: "dose adjustment", guidance: "CYP2D6 poor metabolizer requires 50% dose reduction to prevent excessive sedation and extrapyramidal symptoms." },
-  { specialty: "Infections", drug_class: "Antiretroviral", medicine: "Abacavir", gene: "HLA-B*57:01", recommendation: "Toxicity", severity: "Major", tier: "Excluded", guidance: "HLA-B*57:01 positive screening. Absolute contraindication due to high risk of fatal multisystem hypersensitivity." },
-  { specialty: "Infections", drug_class: "Antifungal", medicine: "Voriconazole", gene: "CYP2C19", recommendation: "Lack of efficacy", severity: "Major", tier: "Excluded", guidance: "CYP2C19 ultrarapid/intermediate status causes subtherapeutic plasma trough levels; use isavuconazole or liposomal amphotericin B." },
-  { specialty: "Immunosuppressant", drug_class: "Calcineurin Inhibitor", medicine: "Tacrolimus", gene: "CYP3A5", recommendation: "Increased", severity: "Moderate", tier: "dose adjustment", guidance: "CYP3A5 extensive metabolizer (*1 carrier) requires 1.5-2x higher starting dose to reach therapeutic immunosuppressive trough." },
-  { specialty: "Rheumatology", drug_class: "Xanthine Oxidase Inhibitor", medicine: "Allopurinol", gene: "HLA-B*58:01", recommendation: "Toxicity", severity: "Major", tier: "Excluded", guidance: "HLA-B*58:01 carrier. High risk of severe cutaneous adverse reactions (SCAR / Stevens-Johnson syndrome). Use febuxostat." },
-  { specialty: "Gastrointestinal", drug_class: "Proton Pump Inhibitor", medicine: "Omeprazole", gene: "CYP2C19", recommendation: "Increased", severity: "Moderate", tier: "dose adjustment", guidance: "CYP2C19 rapid/ultrarapid metabolizer exhibits lower systemic exposure and decreased acid suppression. Double dose." }
-];
+import { apiFetch } from "../api";
 
 export default function UserResultsDashboard() {
   const navigate = useNavigate();
-  const { user, registration } = useAuth();
-  const { patientInfo } = usePatient();
+  const { user, token, registration, refreshQuota } = useAuth();
+  const { setPatientInfo } = usePatient();
 
-  const [activeAnalysis, setActiveAnalysis] = useState(null);
+  const [patients, setPatients] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedSpecialty, setSelectedSpecialty] = useState("ALL");
-  const [selectedSeverity, setSelectedSeverity] = useState("ALL");
 
-  // Load saved analysis if available from local storage or use default clinical results
-  useEffect(() => {
+  const patientProfilesKey = user?.id ? `pharmasafe:patient-profiles:${user.id}` : null;
+
+  const loadLocalPatientProfiles = useCallback(() => {
+    if (!patientProfilesKey) return [];
     try {
-      const saved = localStorage.getItem("latest_pgx_analysis");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed?.full_recommendation_table?.length > 0) {
-          setActiveAnalysis(parsed);
-          return;
+      const parsed = JSON.parse(window.localStorage.getItem(patientProfilesKey) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }, [patientProfilesKey]);
+
+  const fetchClinicianPatients = useCallback(async () => {
+    setLoading(true);
+    try {
+      let remotePatients = [];
+      if (user?.id) {
+        try {
+          const res = await apiFetch(`/api/auth/patient-list?user_id=${user.id}`, {}, token);
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data.patients)) remotePatients = data.patients;
+          }
+        } catch {
+          // Fallback to local
         }
       }
-    } catch {
-      // Fallback
+
+      const localPatients = loadLocalPatientProfiles();
+      const accountRegistration = registration?.name
+        ? [
+            {
+              ...registration,
+              patientName: registration.name,
+              profileId: `reg-${registration.id || registration.name}`,
+              createdAt: registration.created_at || Date.now(),
+            },
+          ]
+        : [];
+
+      const merged = [...remotePatients];
+      [...accountRegistration, ...localPatients].forEach((local) => {
+        const localName = (local.patientName || local.name || "").trim().toLowerCase();
+        if (localName && !merged.some((r) => (r.name || r.patientName || "").trim().toLowerCase() === localName)) {
+          merged.push({
+            ...local,
+            id: local.profileId || local.id || `local-${Math.random()}`,
+            name: local.patientName || local.name,
+            patientName: local.patientName || local.name,
+          });
+        }
+      });
+
+      setPatients(merged);
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  }, [loadLocalPatientProfiles, registration, token, user?.id]);
 
-  const pName = patientInfo?.patientName || registration?.name || user?.name || "John Doe";
-  const pAge = patientInfo?.age || "45";
-  const pGender = patientInfo?.gender || "Male";
-  const sampleId = patientInfo?.sampleId || "PGX-2026-89211";
-  const evalDate = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  useEffect(() => {
+    fetchClinicianPatients();
+    if (refreshQuota) refreshQuota();
+  }, [fetchClinicianPatients, refreshQuota]);
 
-  // Compute table rows based on active analysis or default clinical dataset
-  const allRows = useMemo(() => {
-    if (activeAnalysis?.full_recommendation_table?.length > 0) {
-      return activeAnalysis.full_recommendation_table;
-    }
-    return DEFAULT_CLINICAL_ALERTS;
-  }, [activeAnalysis]);
+  const clinicianName = user?.name || registration?.name || user?.email?.split("@")[0] || "Attending Clinician";
+  const analysisCount = user?.analysis_count || 0;
+  const analysisLimit = user?.analysis_limit || 5;
 
-  const actionableAlerts = useMemo(() => {
-    return allRows.filter((r) => r.severity && r.severity !== "Minimal");
-  }, [allRows]);
-
-  const majorCount = useMemo(() => {
-    return actionableAlerts.filter((r) => r.severity === "Major").length || 14;
-  }, [actionableAlerts]);
-
-  const moderateCount = useMemo(() => {
-    return actionableAlerts.filter((r) => r.severity === "Moderate").length || 7;
-  }, [actionableAlerts]);
-
-  const totalEvaluated = activeAnalysis?.full_recommendation_table?.length || 189;
-  const standardCount = Math.max(0, totalEvaluated - actionableAlerts.length);
-
-  // Filtered rows for the dashboard priority alerts table
-  const filteredAlerts = useMemo(() => {
-    return actionableAlerts.filter((item) => {
-      const matchSearch =
-        !searchTerm.trim() ||
-        item.medicine.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.specialty.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (item.gene && item.gene.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        (item.drug_class && item.drug_class.toLowerCase().includes(searchTerm.toLowerCase()));
-
-      const matchSpecialty = selectedSpecialty === "ALL" || item.specialty === selectedSpecialty;
-      const matchSeverity = selectedSeverity === "ALL" || item.severity === selectedSeverity;
-
-      return matchSearch && matchSpecialty && matchSeverity;
+  const filteredPatients = useMemo(() => {
+    if (!searchTerm.trim()) return patients;
+    const q = searchTerm.trim().toLowerCase();
+    return patients.filter((p) => {
+      const name = (p.patientName || p.name || "").toLowerCase();
+      const age = String(p.age || "");
+      const gender = (p.gender || p.sex || "").toLowerCase();
+      const meds = (p.currentMedications || p.current_medications || "").toLowerCase();
+      return name.includes(q) || age.includes(q) || gender.includes(q) || meds.includes(q);
     });
-  }, [actionableAlerts, searchTerm, selectedSpecialty, selectedSeverity]);
+  }, [patients, searchTerm]);
 
-  // Export handlers
-  const handleExportPDF = () => {
-    const analysisPayload = activeAnalysis || {
-      full_recommendation_table: DEFAULT_CLINICAL_ALERTS,
-      variants_detected: 99,
-      panel_size: 2501,
-      recommendation_notes: DEFAULT_CLINICAL_ALERTS.map(a => ({
-        gene: a.gene || "CYP2D6",
-        drug: a.medicine,
-        evidence_level: "Actionable",
-        recommendation_type: a.recommendation,
-        source: "CPIC / DPWG"
-      }))
-    };
-    exportReportToPDF(analysisPayload, {
-      patientName: pName,
-      age: pAge,
-      gender: pGender,
-      sampleId: sampleId
+  const handleSelectPatientForReport = (patient) => {
+    setPatientInfo({
+      patientName: patient.patientName || patient.name,
+      age: patient.age,
+      gender: patient.gender || patient.sex || "Male",
+      dob: patient.dob,
+      height: patient.height,
+      weight: patient.weight,
+      currentMedications: patient.currentMedications || patient.current_medications || "",
+      ownerUserId: user?.id,
     });
-  };
-
-  const handleExportWord = () => {
-    const analysisPayload = activeAnalysis || {
-      full_recommendation_table: DEFAULT_CLINICAL_ALERTS,
-      variants_detected: 99,
-      panel_size: 2501
-    };
-    exportReportToWord(analysisPayload, {
-      patientName: pName,
-      age: pAge,
-      gender: pGender,
-      sampleId: sampleId
-    });
+    navigate("/pgx-report");
   };
 
   return (
-    <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "1.5rem 1.25rem 3rem" }}>
-      {/* ── Top Clinical Patient Results Header ─────────────────────────────── */}
+    <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "1.5rem 1.25rem 3rem" }}>
+      {/* ── Clinician Welcome Banner ────────────────────────────────────────── */}
       <div style={{
         background: "linear-gradient(135deg, #064E3B 0%, #065F46 100%)",
         borderRadius: "12px",
@@ -191,31 +155,25 @@ export default function UserResultsDashboard() {
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
               <span style={{ fontSize: "0.75rem", fontWeight: 800, background: "rgba(255,255,255,0.2)", padding: "0.2rem 0.6rem", borderRadius: "9999px", letterSpacing: "0.04em" }}>
-                CLINICAL RESULTS DASHBOARD
+                CLINICIAN PATIENT DASHBOARD
               </span>
               <span style={{ fontSize: "0.75rem", background: "rgba(16, 185, 129, 0.3)", border: "1px solid #34D399", padding: "0.2rem 0.6rem", borderRadius: "9999px", fontWeight: 700 }}>
-                CPIC / DPWG Level 1A
+                Active Practice
               </span>
             </div>
             <h1 style={{ fontSize: "1.65rem", fontWeight: 800, margin: "0.15rem 0 0.35rem", letterSpacing: "-0.01em" }}>
-              {pName}
+              Welcome, Dr. {clinicianName}
             </h1>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", fontSize: "0.85rem", opacity: 0.9 }}>
-              <span><strong>Sample ID:</strong> {sampleId}</span>
-              <span>•</span>
-              <span><strong>Age / Gender:</strong> {pAge} yrs / {pGender}</span>
-              <span>•</span>
-              <span><strong>Evaluation Date:</strong> {evalDate}</span>
-              <span>•</span>
-              <span><strong>Attending Clinician:</strong> {user?.name || "Dr. Medical Geneticist"}</span>
-            </div>
+            <p style={{ margin: 0, fontSize: "0.85rem", opacity: 0.9 }}>
+              Manage your clinical patients, review pharmacogenomics evaluations, and generate star-allele precision reports.
+            </p>
           </div>
         </div>
 
         {/* Action Buttons */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem" }}>
           <Link
-            to="/pgx-report"
+            to="/register"
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -227,66 +185,42 @@ export default function UserResultsDashboard() {
               fontWeight: 700,
               fontSize: "0.88rem",
               textDecoration: "none",
-              boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-              transition: "all 0.15s ease"
+              boxShadow: "0 2px 4px rgba(0,0,0,0.1)"
             }}
           >
-            <FileText size={16} />
-            <span>Full 12-Specialty Report</span>
-            <ChevronRight size={15} />
+            <UserPlus size={16} />
+            <span>Register Patient</span>
           </Link>
-          <button
-            type="button"
-            onClick={handleExportPDF}
+          <Link
+            to="/pgx-report"
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: "0.4rem",
+              gap: "0.45rem",
               background: "#FFFFFF",
               color: "#064E3B",
-              border: "none",
-              padding: "0.65rem 1rem",
+              padding: "0.65rem 1.15rem",
               borderRadius: "8px",
               fontWeight: 700,
-              fontSize: "0.85rem",
-              cursor: "pointer",
+              fontSize: "0.88rem",
+              textDecoration: "none",
               boxShadow: "0 2px 4px rgba(0,0,0,0.08)"
             }}
           >
-            <Download size={15} color="#064E3B" />
-            <span>Export PDF</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleExportWord}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.4rem",
-              background: "rgba(255,255,255,0.15)",
-              color: "#FFFFFF",
-              border: "1px solid rgba(255,255,255,0.3)",
-              padding: "0.65rem 0.9rem",
-              borderRadius: "8px",
-              fontWeight: 600,
-              fontSize: "0.85rem",
-              cursor: "pointer"
-            }}
-          >
-            <Download size={15} color="#FFFFFF" />
-            <span>Word</span>
-          </button>
+            <Dna size={16} color="#064E3B" />
+            <span>Analyze Genome</span>
+          </Link>
         </div>
       </div>
 
-      {/* ── 4 Key Overview Result Metrics ───────────────────────────────────── */}
+      {/* ── Practice Overview Metric Cards ──────────────────────────────────── */}
       <div style={{
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-        gap: "1.15rem",
-        marginBottom: "1.75rem"
+        gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+        gap: "1.25rem",
+        marginBottom: "2rem"
       }}>
-        {/* Metric 1: Total Screened */}
+        {/* Card 1: Patients Under Care */}
         <div style={{
           background: "#FFFFFF",
           borderRadius: "10px",
@@ -296,196 +230,70 @@ export default function UserResultsDashboard() {
         }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.5rem" }}>
             <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-              Total Screened Medicines
+              Patients Under Care
             </span>
-            <div style={{ width: "34px", height: "34px", borderRadius: "8px", background: "#EEF2FF", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Dna size={18} color="#4F46E5" />
+            <div style={{ width: "36px", height: "36px", borderRadius: "8px", background: "#ECFDF5", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Users size={18} color="#059669" />
             </div>
           </div>
-          <div style={{ fontSize: "2rem", fontWeight: 800, color: "#0F172A", lineHeight: 1 }}>
-            {totalEvaluated}
+          <div style={{ fontSize: "2.1rem", fontWeight: 800, color: "#0F172A", lineHeight: 1 }}>
+            {patients.length}
           </div>
-          <div style={{ fontSize: "0.8rem", color: "#64748B", marginTop: "0.5rem" }}>
-            Across 12 major clinical medical specialties
+          <div style={{ fontSize: "0.82rem", color: "#64748B", marginTop: "0.5rem" }}>
+            Total registered patient profiles in your practice
           </div>
         </div>
 
-        {/* Metric 2: Actionable Alerts */}
+        {/* Card 2: PGx Reports Quota */}
         <div style={{
           background: "#FFFFFF",
           borderRadius: "10px",
-          border: "1px solid #FED7AA",
+          border: "1px solid #E2E8F0",
           padding: "1.25rem 1.5rem",
           boxShadow: "0 1px 3px rgba(0,0,0,0.04)"
         }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.5rem" }}>
-            <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#C2410C", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-              Actionable Alerts
+            <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              PGx Report Quota
             </span>
-            <div style={{ width: "34px", height: "34px", borderRadius: "8px", background: "#FFEDD5", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <AlertTriangle size={18} color="#EA580C" />
+            <div style={{ width: "36px", height: "36px", borderRadius: "8px", background: "#EEF2FF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <FileText size={18} color="#4F46E5" />
             </div>
           </div>
-          <div style={{ fontSize: "2rem", fontWeight: 800, color: "#9A3412", lineHeight: 1 }}>
-            {actionableAlerts.length}
+          <div style={{ fontSize: "2.1rem", fontWeight: 800, color: "#0F172A", lineHeight: 1 }}>
+            {analysisCount} <span style={{ fontSize: "1.1rem", color: "#64748B", fontWeight: 600 }}>/ {analysisLimit}</span>
           </div>
-          <div style={{ fontSize: "0.8rem", color: "#9A3412", marginTop: "0.5rem", fontWeight: 600 }}>
-            Require dosage adjustment or drug substitution
+          <div style={{ fontSize: "0.82rem", color: "#059669", marginTop: "0.5rem", fontWeight: 600 }}>
+            {Math.max(0, analysisLimit - analysisCount)} reports remaining in current plan
           </div>
         </div>
 
-        {/* Metric 3: Major Risk Alerts */}
+        {/* Card 3: Active Clinical Service */}
         <div style={{
           background: "#FFFFFF",
           borderRadius: "10px",
-          border: "1px solid #FECACA",
+          border: "1px solid #E2E8F0",
           padding: "1.25rem 1.5rem",
           boxShadow: "0 1px 3px rgba(0,0,0,0.04)"
         }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.5rem" }}>
-            <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#B91C1C", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-              Major Severity Risks
+            <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              Active Module
             </span>
-            <div style={{ width: "34px", height: "34px", borderRadius: "8px", background: "#FEE2E2", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <ShieldAlert size={18} color="#DC2626" />
+            <div style={{ width: "36px", height: "36px", borderRadius: "8px", background: "#F3E8FF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Dna size={18} color="#7C3AED" />
             </div>
           </div>
-          <div style={{ fontSize: "2rem", fontWeight: 800, color: "#991B1B", lineHeight: 1 }}>
-            {majorCount}
+          <div style={{ fontSize: "1.15rem", fontWeight: 800, color: "#0F172A", lineHeight: 1.3 }}>
+            Gene-to-Drug PGx Profile Analyzer
           </div>
-          <div style={{ fontSize: "0.8rem", color: "#991B1B", marginTop: "0.5rem", fontWeight: 600 }}>
-            Toxicity (⚠) &amp; Lack of Efficacy (Ø)
-          </div>
-        </div>
-
-        {/* Metric 4: Standard / Preferred */}
-        <div style={{
-          background: "#FFFFFF",
-          borderRadius: "10px",
-          border: "1px solid #BBF7D0",
-          padding: "1.25rem 1.5rem",
-          boxShadow: "0 1px 3px rgba(0,0,0,0.04)"
-        }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.5rem" }}>
-            <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#15803D", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-              Standard / Preferred
-            </span>
-            <div style={{ width: "34px", height: "34px", borderRadius: "8px", background: "#DCFCE7", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <CheckCircle2 size={18} color="#16A34A" />
-            </div>
-          </div>
-          <div style={{ fontSize: "2rem", fontWeight: 800, color: "#14532D", lineHeight: 1 }}>
-            {standardCount}
-          </div>
-          <div style={{ fontSize: "0.8rem", color: "#15803D", marginTop: "0.5rem", fontWeight: 600 }}>
-            Standard ★ therapeutic response expected
+          <div style={{ fontSize: "0.82rem", color: "#64748B", marginTop: "0.5rem" }}>
+            CPIC &amp; DPWG 189-Medication Panel
           </div>
         </div>
       </div>
 
-      {/* ── Recommendation Symbol Legend & Quick Stratification ─────────────── */}
-      <div style={{
-        background: "#FFFFFF",
-        borderRadius: "10px",
-        border: "1px solid #E2E8F0",
-        padding: "1rem 1.25rem",
-        marginBottom: "1.75rem",
-        display: "flex",
-        flexWrap: "wrap",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: "0.75rem"
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <span style={{ fontWeight: 800, fontSize: "0.84rem", color: "#0F172A", letterSpacing: "0.03em" }}>
-            RECOMMENDATION KEY:
-          </span>
-        </div>
-
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-          <span style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "5px",
-            padding: "0.24rem 0.65rem",
-            borderRadius: "6px",
-            background: "#DCFCE7",
-            color: "#14532D",
-            border: "1.5px solid #16A34A",
-            fontSize: "0.78rem",
-            fontWeight: 800
-          }}>
-            <span>STANDARD</span>
-            <strong style={{ fontWeight: 900, fontSize: "0.95rem" }}>★</strong>
-          </span>
-
-          <span style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "5px",
-            padding: "0.24rem 0.65rem",
-            borderRadius: "6px",
-            background: "#FEE2E2",
-            color: "#991B1B",
-            border: "1.5px solid #DC2626",
-            fontSize: "0.78rem",
-            fontWeight: 800
-          }}>
-            <span>LACK OF EFFICACY</span>
-            <strong style={{ fontWeight: 900, fontSize: "0.95rem" }}>Ø</strong>
-          </span>
-
-          <span style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "5px",
-            padding: "0.24rem 0.65rem",
-            borderRadius: "6px",
-            background: "#FEE2E2",
-            color: "#991B1B",
-            border: "1.5px solid #DC2626",
-            fontSize: "0.78rem",
-            fontWeight: 800
-          }}>
-            <span>TOXICITY</span>
-            <strong style={{ fontWeight: 900, fontSize: "0.95rem" }}>⚠</strong>
-          </span>
-
-          <span style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "5px",
-            padding: "0.24rem 0.65rem",
-            borderRadius: "6px",
-            background: "#FFEDD5",
-            color: "#9A3412",
-            border: "1.5px solid #EA580C",
-            fontSize: "0.78rem",
-            fontWeight: 800
-          }}>
-            <span>REDUCE</span>
-            <strong style={{ fontWeight: 900, fontSize: "0.95rem" }}>↓</strong>
-          </span>
-
-          <span style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "5px",
-            padding: "0.24rem 0.65rem",
-            borderRadius: "6px",
-            background: "#FFEDD5",
-            color: "#9A3412",
-            border: "1.5px solid #EA580C",
-            fontSize: "0.78rem",
-            fontWeight: 800
-          }}>
-            <span>INCREASE</span>
-            <strong style={{ fontWeight: 900, fontSize: "0.95rem" }}>↑</strong>
-          </span>
-        </div>
-      </div>
-
-      {/* ── Actionable Alerts Table Section (Their Results) ─────────────────── */}
+      {/* ── Clinician's Patient Roster Section ──────────────────────────────── */}
       <div style={{
         background: "#FFFFFF",
         borderRadius: "12px",
@@ -494,7 +302,7 @@ export default function UserResultsDashboard() {
         overflow: "hidden",
         marginBottom: "2rem"
       }}>
-        {/* Table Header & Filters */}
+        {/* Roster Header & Search */}
         <div style={{
           padding: "1.25rem 1.5rem",
           borderBottom: "1px solid #E2E8F0",
@@ -506,20 +314,19 @@ export default function UserResultsDashboard() {
         }}>
           <div>
             <h2 style={{ fontSize: "1.15rem", fontWeight: 800, color: "#0F172A", margin: 0 }}>
-              Actionable Non-Standard Findings ({filteredAlerts.length})
+              Your Patient Roster ({patients.length})
             </h2>
             <p style={{ margin: "0.2rem 0 0", fontSize: "0.82rem", color: "#64748B" }}>
-              Medications flagged with non-standard clinical responses based on verified patient genetics
+              Patients registered under your clinical practice for pharmacogenomic evaluation
             </p>
           </div>
 
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.6rem" }}>
-            {/* Search Input */}
-            <div style={{ position: "relative", minWidth: "220px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+            <div style={{ position: "relative", minWidth: "240px" }}>
               <Search size={15} color="#94A3B8" style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)" }} />
               <input
                 type="text"
-                placeholder="Search medicine or gene..."
+                placeholder="Search patient name..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 style={{
@@ -532,194 +339,256 @@ export default function UserResultsDashboard() {
                 }}
               />
             </div>
-
-            {/* Specialty Filter */}
-            <select
-              value={selectedSpecialty}
-              onChange={(e) => setSelectedSpecialty(e.target.value)}
+            <button
+              type="button"
+              onClick={fetchClinicianPatients}
+              title="Refresh Roster"
               style={{
-                padding: "0.45rem 0.75rem",
-                fontSize: "0.82rem",
-                border: "1px solid #CBD5E1",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "0.45rem 0.65rem",
                 borderRadius: "6px",
+                border: "1px solid #CBD5E1",
                 background: "#FFFFFF",
-                color: "#334155",
-                fontWeight: 600,
-                outline: "none"
+                cursor: "pointer"
               }}
             >
-              <option value="ALL">All Specialties (12)</option>
-              {SPECIALTIES_ORDER.map((sp) => (
-                <option key={sp} value={sp}>{sp}</option>
-              ))}
-            </select>
-
-            {/* Severity Filter */}
-            <select
-              value={selectedSeverity}
-              onChange={(e) => setSelectedSeverity(e.target.value)}
-              style={{
-                padding: "0.45rem 0.75rem",
-                fontSize: "0.82rem",
-                border: "1px solid #CBD5E1",
-                borderRadius: "6px",
-                background: "#FFFFFF",
-                color: "#334155",
-                fontWeight: 600,
-                outline: "none"
-              }}
-            >
-              <option value="ALL">All Severities</option>
-              <option value="Major">Major Risks</option>
-              <option value="Moderate">Moderate Adjustments</option>
-            </select>
+              <RefreshCw size={14} color="#64748B" />
+            </button>
           </div>
         </div>
 
-        {/* Alerts Table */}
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" }}>
-            <thead>
-              <tr style={{ background: "#F8FAFC", borderBottom: "1px solid #E2E8F0" }}>
-                <th style={{ padding: "0.75rem 1.25rem", textAlign: "left", color: "#475569", fontWeight: 700, fontSize: "0.78rem" }}>MEDICINE</th>
-                <th style={{ padding: "0.75rem 1rem", textAlign: "left", color: "#475569", fontWeight: 700, fontSize: "0.78rem" }}>SPECIALTY &amp; CLASS</th>
-                <th style={{ padding: "0.75rem 1rem", textAlign: "left", color: "#475569", fontWeight: 700, fontSize: "0.78rem" }}>PRIMARY GENE</th>
-                <th style={{ padding: "0.75rem 1rem", textAlign: "left", color: "#475569", fontWeight: 700, fontSize: "0.78rem" }}>RECOMMENDATION</th>
-                <th style={{ padding: "0.75rem 1rem", textAlign: "left", color: "#475569", fontWeight: 700, fontSize: "0.78rem" }}>SEVERITY</th>
-                <th style={{ padding: "0.75rem 1.25rem", textAlign: "left", color: "#475569", fontWeight: 700, fontSize: "0.78rem" }}>CLINICAL GUIDANCE</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredAlerts.length === 0 ? (
-                <tr>
-                  <td colSpan={6} style={{ padding: "2.5rem 1rem", textAlign: "center", color: "#64748B" }}>
-                    No actionable findings matching your filter criteria.
-                  </td>
+        {/* Patients Table or Empty State */}
+        {loading ? (
+          <div style={{ padding: "3rem 1rem", textAlign: "center", color: "#64748B" }}>
+            Loading your clinical patients...
+          </div>
+        ) : filteredPatients.length === 0 ? (
+          <div style={{ padding: "3.5rem 1.5rem", textAlign: "center" }}>
+            <div style={{
+              width: "56px",
+              height: "56px",
+              borderRadius: "50%",
+              background: "#F0FDF4",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              margin: "0 auto 1rem"
+            }}>
+              <Users size={26} color="#059669" />
+            </div>
+            <h3 style={{ fontSize: "1.1rem", fontWeight: 800, color: "#0F172A", margin: "0 0 0.35rem" }}>
+              {patients.length === 0 ? "No patients registered yet" : "No matching patients found"}
+            </h3>
+            <p style={{ fontSize: "0.85rem", color: "#64748B", maxWidth: "460px", margin: "0 auto 1.5rem", lineHeight: 1.5 }}>
+              {patients.length === 0
+                ? "Start by adding your first patient profile or analyzing a whole-genome/microarray data file to generate precision medicine guidance."
+                : "No patient records matched your search keyword. Clear the search box to view all patients."}
+            </p>
+            {patients.length === 0 && (
+              <div style={{ display: "flex", justifyContent: "center", gap: "0.75rem" }}>
+                <Link
+                  to="/register"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.4rem",
+                    background: "#064E3B",
+                    color: "#FFFFFF",
+                    padding: "0.55rem 1.15rem",
+                    borderRadius: "6px",
+                    fontWeight: 700,
+                    fontSize: "0.85rem",
+                    textDecoration: "none"
+                  }}
+                >
+                  <UserPlus size={15} />
+                  <span>Register Patient</span>
+                </Link>
+                <Link
+                  to="/pgx-report"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.4rem",
+                    background: "#FFFFFF",
+                    color: "#064E3B",
+                    border: "1.5px solid #064E3B",
+                    padding: "0.55rem 1.15rem",
+                    borderRadius: "6px",
+                    fontWeight: 700,
+                    fontSize: "0.85rem",
+                    textDecoration: "none"
+                  }}
+                >
+                  <Dna size={15} />
+                  <span>Analyze Genome</span>
+                </Link>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" }}>
+              <thead>
+                <tr style={{ background: "#F8FAFC", borderBottom: "1px solid #E2E8F0" }}>
+                  <th style={{ padding: "0.75rem 1.25rem", textAlign: "left", color: "#475569", fontWeight: 700, fontSize: "0.78rem" }}>PATIENT NAME</th>
+                  <th style={{ padding: "0.75rem 1rem", textAlign: "left", color: "#475569", fontWeight: 700, fontSize: "0.78rem" }}>AGE / GENDER</th>
+                  <th style={{ padding: "0.75rem 1rem", textAlign: "left", color: "#475569", fontWeight: 700, fontSize: "0.78rem" }}>CURRENT MEDICATIONS</th>
+                  <th style={{ padding: "0.75rem 1rem", textAlign: "left", color: "#475569", fontWeight: 700, fontSize: "0.78rem" }}>STATUS</th>
+                  <th style={{ padding: "0.75rem 1.25rem", textAlign: "right", color: "#475569", fontWeight: 700, fontSize: "0.78rem" }}>ACTIONS</th>
                 </tr>
-              ) : (
-                filteredAlerts.map((row, idx) => {
-                  const recDetails = getRecommendationDetails(row.recommendation);
-                  const isMajor = row.severity === "Major";
-
-                  return (
-                    <tr
-                      key={`${row.medicine}-${idx}`}
-                      style={{
-                        borderBottom: "1px solid #F1F5F9",
-                        background: isMajor ? "#FFFBFB" : "#FFFFFF"
-                      }}
-                    >
-                      <td style={{ padding: "0.75rem 1.25rem", fontWeight: 800, color: "#0F172A" }}>
-                        {row.medicine}
-                      </td>
-                      <td style={{ padding: "0.75rem 1rem" }}>
-                        <div style={{ fontWeight: 600, color: "#334155" }}>{row.specialty}</div>
-                        <div style={{ fontSize: "0.75rem", color: "#64748B" }}>{row.drug_class}</div>
-                      </td>
-                      <td style={{ padding: "0.75rem 1rem" }}>
-                        <span style={{
-                          display: "inline-block",
-                          padding: "0.15rem 0.5rem",
-                          borderRadius: "4px",
-                          background: "#F3E8FF",
-                          color: "#6B21A8",
+              </thead>
+              <tbody>
+                {filteredPatients.map((patient, idx) => (
+                  <tr
+                    key={patient.id || idx}
+                    style={{
+                      borderBottom: "1px solid #F1F5F9",
+                      background: "#FFFFFF"
+                    }}
+                  >
+                    <td style={{ padding: "0.75rem 1.25rem", fontWeight: 800, color: "#0F172A" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                        <div style={{
+                          width: "30px",
+                          height: "30px",
+                          borderRadius: "50%",
+                          background: "#ECFDF5",
+                          color: "#059669",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
                           fontWeight: 700,
-                          fontSize: "0.75rem"
+                          fontSize: "0.78rem"
                         }}>
-                          {row.gene || "CYP2D6 / CYP2C19"}
-                        </span>
-                      </td>
-                      <td style={{ padding: "0.75rem 1rem" }}>
-                        <span style={{
+                          {(patient.patientName || patient.name || "P").charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <div>{patient.patientName || patient.name}</div>
+                          {patient.id && (
+                            <div style={{ fontSize: "0.7rem", color: "#94A3B8", fontWeight: 500 }}>
+                              ID: {String(patient.id).slice(0, 14)}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td style={{ padding: "0.75rem 1rem", color: "#334155" }}>
+                      {patient.age ? `${patient.age} yrs` : "—"} / {patient.gender || patient.sex || "—"}
+                    </td>
+                    <td style={{ padding: "0.75rem 1rem", color: "#475569", fontSize: "0.8rem", maxWidth: "280px" }}>
+                      {patient.currentMedications || patient.current_medications || "None documented"}
+                    </td>
+                    <td style={{ padding: "0.75rem 1rem" }}>
+                      <span style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        padding: "0.2rem 0.55rem",
+                        borderRadius: "9999px",
+                        fontSize: "0.74rem",
+                        fontWeight: 700,
+                        background: "#DCFCE7",
+                        color: "#14532D"
+                      }}>
+                        <CheckCircle2 size={12} color="#16A34A" />
+                        <span>Ready</span>
+                      </span>
+                    </td>
+                    <td style={{ padding: "0.75rem 1.25rem", textAlign: "right" }}>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectPatientForReport(patient)}
+                        style={{
                           display: "inline-flex",
                           alignItems: "center",
-                          gap: "5px",
-                          padding: "0.24rem 0.65rem",
+                          gap: "0.35rem",
+                          padding: "0.38rem 0.85rem",
                           borderRadius: "6px",
-                          fontSize: "0.76rem",
-                          fontWeight: 800,
-                          letterSpacing: "0.02em",
-                          color: recDetails.textColor,
-                          background: recDetails.bgColor,
-                          border: `1.5px solid ${recDetails.borderColor}`,
-                          boxShadow: "0 1px 2px rgba(0,0,0,0.03)"
-                        }}>
-                          <span>{recDetails.label}</span>
-                          <span style={{
-                            fontWeight: 900,
-                            fontSize: "0.95rem",
-                            lineHeight: 1,
-                            display: "inline-block",
-                            transform: "scale(1.2)"
-                          }}>
-                            {recDetails.symbol}
-                          </span>
-                        </span>
-                      </td>
-                      <td style={{ padding: "0.75rem 1rem" }}>
-                        <span style={{
-                          display: "inline-block",
-                          padding: "0.15rem 0.55rem",
-                          borderRadius: "4px",
-                          fontSize: "0.75rem",
-                          fontWeight: 800,
-                          color: isMajor ? "#DC2626" : "#EA580C",
-                          background: isMajor ? "#FEE2E2" : "#FFEDD5"
-                        }}>
-                          {row.severity}
-                        </span>
-                      </td>
-                      <td style={{ padding: "0.75rem 1.25rem", color: "#475569", fontSize: "0.8rem", lineHeight: 1.4, maxWidth: "340px" }}>
-                        {row.guidance || "Evaluate phenotype and consider dosage titration or guideline-recommended alternative."}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                          background: "#064E3B",
+                          color: "#FFFFFF",
+                          border: "none",
+                          fontSize: "0.8rem",
+                          fontWeight: 700,
+                          cursor: "pointer"
+                        }}
+                      >
+                        <Dna size={13} />
+                        <span>PGx Report</span>
+                        <ChevronRight size={13} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
-      {/* ── Quick Platform Shortcuts Card ───────────────────────────────────── */}
+      {/* ── Practice Clinical Shortcuts ─────────────────────────────────────── */}
       <div style={{
-        background: "#F8FAFC",
-        border: "1px solid #E2E8F0",
-        borderRadius: "10px",
-        padding: "1.25rem 1.5rem",
-        display: "flex",
-        flexWrap: "wrap",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: "1rem"
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+        gap: "1.25rem"
       }}>
-        <div>
-          <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "#0F172A" }}>
-            Need to evaluate a new patient or update genomic data?
-          </div>
-          <div style={{ fontSize: "0.82rem", color: "#64748B", marginTop: "0.2rem" }}>
-            Upload VCF, 23andMe, AncestryDNA, or TXT microarrays to execute whole-panel star-allele resolution.
-          </div>
-        </div>
-
-        <div style={{ display: "flex", gap: "0.75rem" }}>
+        <div style={{
+          background: "#F8FAFC",
+          borderRadius: "10px",
+          border: "1px solid #E2E8F0",
+          padding: "1.25rem 1.5rem"
+        }}>
+          <h3 style={{ fontSize: "0.95rem", fontWeight: 800, color: "#0F172A", margin: "0 0 0.35rem" }}>
+            Whole-Genome / Microarray Analyzer
+          </h3>
+          <p style={{ fontSize: "0.82rem", color: "#64748B", margin: "0 0 1rem", lineHeight: 1.5 }}>
+            Upload raw genomic files (23andMe, AncestryDNA, VCF, or TXT) to evaluate star-alleles against CPIC Level A &amp; DPWG guidelines.
+          </p>
           <Link
             to="/pgx-report"
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: "0.4rem",
-              background: "#064E3B",
-              color: "#FFFFFF",
-              padding: "0.55rem 1.15rem",
-              borderRadius: "6px",
+              gap: "0.35rem",
+              color: "#059669",
               fontWeight: 700,
               fontSize: "0.84rem",
               textDecoration: "none"
             }}
           >
-            <span>Analyze New Patient</span>
-            <ArrowRight size={14} />
+            <span>Launch Analyzer</span>
+            <ChevronRight size={14} />
+          </Link>
+        </div>
+
+        <div style={{
+          background: "#F8FAFC",
+          borderRadius: "10px",
+          border: "1px solid #E2E8F0",
+          padding: "1.25rem 1.5rem"
+        }}>
+          <h3 style={{ fontSize: "0.95rem", fontWeight: 800, color: "#0F172A", margin: "0 0 0.35rem" }}>
+            Patient Intake &amp; Medical Reconciliation
+          </h3>
+          <p style={{ fontSize: "0.82rem", color: "#64748B", margin: "0 0 1rem", lineHeight: 1.5 }}>
+            Register new patient demographics, active medication regimens, allergies, and clinical phenotypes for record-keeping.
+          </p>
+          <Link
+            to="/register"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.35rem",
+              color: "#059669",
+              fontWeight: 700,
+              fontSize: "0.84rem",
+              textDecoration: "none"
+            }}
+          >
+            <span>Register New Patient</span>
+            <ChevronRight size={14} />
           </Link>
         </div>
       </div>

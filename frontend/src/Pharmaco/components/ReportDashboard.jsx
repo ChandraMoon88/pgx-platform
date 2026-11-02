@@ -142,49 +142,35 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </div>
         </div>
 
-                {/* Clinical Disclaimer & Guidelines Information (Placed BEFORE Demographics, zero dots/bullets) */}
+        {/* Clinical Disclaimer & Guidelines Information (Line by line, clean prose, NO boxes) */}
         <div style={{
-          border: "1px solid #A7F3D0",
-          borderRadius: "8px",
-          background: "#F0FDF4",
-          padding: "1.25rem 1.5rem",
-          marginBottom: "1.5rem",
-          boxShadow: "0 1px 2px rgba(0,0,0,0.03)"
+          marginBottom: "1.75rem",
+          paddingBottom: "1.25rem",
+          borderBottom: "1.5px solid #E2E8F0"
         }}>
-          <div style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            color: "#065F46",
+          <h2 style={{
+            fontSize: "1.08rem",
             fontWeight: 800,
-            fontSize: "1.02rem",
-            marginBottom: "0.75rem",
-            borderBottom: "1.5px solid #A7F3D0",
-            paddingBottom: "0.5rem"
+            color: "#065F46",
+            margin: "0 0 0.85rem 0",
+            letterSpacing: "0.01em"
           }}>
-            <ShieldAlert size={18} color="#059669" />
-            <span>{REPORT_DISCLAIMER.title}</span>
-          </div>
+            {REPORT_DISCLAIMER.title}
+          </h2>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "0.85rem" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
             {REPORT_DISCLAIMER.sections.map((sec, idx) => (
-              <div key={idx} style={{
-                background: "#FFFFFF",
-                border: "1px solid #E2E8F0",
-                borderRadius: "6px",
-                padding: "0.85rem 1rem",
-                boxShadow: "0 1px 2px rgba(0,0,0,0.02)"
-              }}>
-                <div style={{ fontWeight: 700, fontSize: "0.86rem", color: "#064E3B", marginBottom: "0.35rem" }}>
-                  {sec.heading}
-                </div>
+              <div key={idx} style={{ lineHeight: 1.55 }}>
+                <span style={{ fontWeight: 700, fontSize: "0.88rem", color: "#0F172A", marginRight: "0.4rem" }}>
+                  {sec.heading}:
+                </span>
                 {sec.body && (
-                  <p style={{ margin: "0.2rem 0", fontSize: "0.8rem", color: "#334155", lineHeight: 1.5 }}>
+                  <span style={{ fontSize: "0.84rem", color: "#334155" }}>
                     {sec.body}
-                  </p>
+                  </span>
                 )}
                 {sec.paragraphs && sec.paragraphs.map((p, pIdx) => (
-                  <p key={pIdx} style={{ margin: "0.25rem 0", fontSize: "0.8rem", color: "#334155", lineHeight: 1.5 }}>
+                  <p key={pIdx} style={{ margin: "0.25rem 0 0", fontSize: "0.84rem", color: "#334155" }}>
                     {p}
                   </p>
                 ))}
@@ -208,7 +194,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
             color: "#0F172A",
             borderBottom: "1px solid #CBD5E1"
           }}>
-            👤  1. DEMOGRAPHIC INFORMATION & FILE ANALYSIS
+            1. DEMOGRAPHIC INFORMATION & FILE ANALYSIS
           </div>
           <div style={{
             display: "grid",

@@ -104,6 +104,73 @@ function generateRecommendationKeyCanvasDataUrl() {
   }
 }
 
+function drawThickRecommendationSymbol(doc, recText, cellX, cellY, cellWidth, cellHeight) {
+  const rec = String(recText || "").trim().toUpperCase();
+  const textWidth = doc.getTextWidth(rec);
+  const paddingLeft = 2.1;
+  const symX = cellX + paddingLeft + textWidth + 3.2;
+  const symY = cellY + (cellHeight / 2);
+
+  if (rec.includes("LACK") || rec.includes("INEFFIC") || rec.includes("EFFICACY")) {
+    // Slashed Circle (Ø) - Thick Dark Red [153, 27, 27]
+    doc.saveGraphicsState && doc.saveGraphicsState();
+    doc.setDrawColor(153, 27, 27);
+    doc.setLineWidth(0.65);
+    const r = 1.7;
+    doc.circle(symX, symY, r, "S");
+    doc.line(symX - 2.1, symY + 2.1, symX + 2.1, symY - 2.1);
+    doc.restoreGraphicsState && doc.restoreGraphicsState();
+  } else if (rec.includes("TOXIC") || rec.includes("SAFETY")) {
+    // Warning Triangle (⚠) - Thick Dark Red [153, 27, 27]
+    doc.saveGraphicsState && doc.saveGraphicsState();
+    doc.setDrawColor(153, 27, 27);
+    doc.setFillColor(153, 27, 27);
+    doc.setLineWidth(0.6);
+    doc.triangle(symX, symY - 2.2, symX - 2.1, symY + 1.8, symX + 2.1, symY + 1.8, "S");
+    doc.setLineWidth(0.5);
+    doc.line(symX, symY - 1.0, symX, symY + 0.5);
+    doc.circle(symX, symY + 1.2, 0.2, "FD");
+    doc.restoreGraphicsState && doc.restoreGraphicsState();
+  } else if (rec.includes("REDUC")) {
+    // Down Arrow (↓) - Thick Dark Amber [154, 52, 18]
+    doc.saveGraphicsState && doc.saveGraphicsState();
+    doc.setDrawColor(154, 52, 18);
+    doc.setFillColor(154, 52, 18);
+    doc.setLineWidth(0.75);
+    doc.line(symX, symY - 2.0, symX, symY + 1.0);
+    doc.triangle(symX, symY + 2.3, symX - 1.5, symY + 0.3, symX + 1.5, symY + 0.3, "FD");
+    doc.restoreGraphicsState && doc.restoreGraphicsState();
+  } else if (rec.includes("INCREAS")) {
+    // Up Arrow (↑) - Thick Dark Amber [154, 52, 18]
+    doc.saveGraphicsState && doc.saveGraphicsState();
+    doc.setDrawColor(154, 52, 18);
+    doc.setFillColor(154, 52, 18);
+    doc.setLineWidth(0.75);
+    doc.line(symX, symY + 2.0, symX, symY - 1.0);
+    doc.triangle(symX, symY - 2.3, symX - 1.5, symY - 0.3, symX + 1.5, symY - 0.3, "FD");
+    doc.restoreGraphicsState && doc.restoreGraphicsState();
+  } else {
+    // Standard Star (★) - Thick Dark Green [20, 83, 45]
+    doc.saveGraphicsState && doc.saveGraphicsState();
+    doc.setFillColor(20, 83, 45);
+    doc.setDrawColor(20, 83, 45);
+    const rOut = 2.0;
+    const rIn = 0.85;
+    const pts = [];
+    for (let i = 0; i < 10; i++) {
+      const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+      const r = i % 2 === 0 ? rOut : rIn;
+      pts.push([symX + r * Math.cos(angle), symY + r * Math.sin(angle)]);
+    }
+    const lines = [];
+    for (let i = 1; i < pts.length; i++) {
+      lines.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]);
+    }
+    doc.lines(lines, pts[0][0], pts[0][1], [1, 1], "FD", true);
+    doc.restoreGraphicsState && doc.restoreGraphicsState();
+  }
+}
+
 export async function exportReportToPDF(analysis, patientInfo) {
   const pName = patientInfo?.patientName || "chandra";
   const ageStr = patientInfo?.age ? `${patientInfo.age} years` : "10 years";
@@ -440,6 +507,12 @@ export async function exportReportToPDF(analysis, patientInfo) {
             data.cell.styles.textColor = alertColor;
             data.cell.styles.fillColor = alertBg;
           }
+        }
+      },
+      didDrawCell: (data) => {
+        if (data.section === "body" && data.column.index === 2) {
+          const recText = data.cell.text.join(" ").trim();
+          drawThickRecommendationSymbol(doc, recText, data.cell.x, data.cell.y, data.cell.width, data.cell.height);
         }
       }
     });

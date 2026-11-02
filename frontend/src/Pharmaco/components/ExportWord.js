@@ -183,7 +183,7 @@ function buildDemographicsTable(patientInfo, analysis) {
             new Paragraph({
               children: [
                 new TextRun({
-                  text: "👤  1. DEMOGRAPHIC INFORMATION & FILE ANALYSIS",
+                  text: "1. DEMOGRAPHIC INFORMATION & FILE ANALYSIS",
                   bold: true,
                   size: 20, // 10pt
                   color: COLORS.textDark,
