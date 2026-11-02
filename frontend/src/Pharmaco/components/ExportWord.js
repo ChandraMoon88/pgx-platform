@@ -893,8 +893,10 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
             font: FONT_FAMILY,
           }),
         ],
-        spacing: { after: 140 },
+        spacing: { after: 100 },
       }),
+      buildKeyBannerTable(),
+      new Paragraph({ text: "", spacing: { after: 120 } }),
       buildNonStandardSummaryTable(alertRows),
       new Paragraph({ text: "", spacing: { after: 200 } })
     );
@@ -1002,7 +1004,86 @@ export async function exportReportToWord(analysis, patientInfo, fileName) {
           font: FONT_FAMILY,
         }),
       ],
-      spacing: { before: 80, after: 120 },
+      spacing: { before: 80, after: 140 },
+    }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "About Pharmacogenomics (PGx) & Key Benefits",
+          bold: true,
+          size: 22,
+          color: COLORS.purpleDark,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { before: 100, after: 60 },
+    }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "Pharmacogenomics (PGx) is the branch of precision medicine that studies how an individual's genetic makeup influences their response to medications. It uses genetic information to understand how a person may metabolize, respond to, or experience adverse reactions to different drugs.",
+          size: 17,
+          color: COLORS.textDark,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { after: 60 },
+    }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "By analysing specific genes and genetic variations, pharmacogenomics helps healthcare professionals identify the most suitable medications, optimize dosages, reduce adverse drug reactions (ADRs), and improve treatment effectiveness.",
+          size: 17,
+          color: COLORS.textDark,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { after: 80 },
+    }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "Key Benefits of Pharmacogenomics:",
+          bold: true,
+          size: 18,
+          color: COLORS.purpleDark,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { after: 40 },
+    }),
+    ...[
+      "1. Personalized Medication: Helps identify medicines that may be more suitable for an individual.",
+      "2. Optimized Dosage: Supports appropriate medication dosing based on genetic variations.",
+      "3. Improved Drug Safety: Helps identify potential risks of adverse drug reactions.",
+      "4. Better Treatment Outcomes: Supports more effective and informed treatment decisions.",
+      "5. Precision Healthcare: Moves healthcare from a one-size-fits-all approach towards personalized treatment.",
+    ].map((b) => new Paragraph({
+      children: [new TextRun({ text: b, size: 16, color: COLORS.textDark, font: FONT_FAMILY })],
+      spacing: { after: 30 },
+    })),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "Technology & Clinical Intelligence Partner: Tectum Techno Space Pvt Ltd",
+          bold: true,
+          size: 20,
+          color: COLORS.purpleDark,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { before: 120, after: 60 },
+    }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "Tectum Techno Space is India’s leading provider of AI, IoT, ML, and IT & ITES services. We specialize in delivering innovative solutions for banking, finance, healthcare, surveillance, marketing, and customer support domains. Recognized for our quality and service excellence, we are certified by the International Trade Council and honored with prestigious awards like the Indian Achievers Award for Promising MSME and Startups. Partner with us to harness the power of cutting-edge technology and achieve transformative results for your business.",
+          size: 16,
+          color: COLORS.textSecondary,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { after: 120 },
     }),
     new Paragraph({
       children: [

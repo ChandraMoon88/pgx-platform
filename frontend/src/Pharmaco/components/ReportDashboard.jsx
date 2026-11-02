@@ -408,6 +408,88 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
               </p>
             </div>
 
+            {/* Recommendation Key Banner (Matching 1.png on Page III) */}
+            <div style={{
+              background: "#F8FAFC",
+              border: "1.5px solid #CBD5E1",
+              borderRadius: "8px",
+              padding: "0.65rem 1rem",
+              fontSize: "0.8rem",
+              fontWeight: 800,
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: "0.75rem",
+              marginBottom: "1.25rem"
+            }}>
+              <span style={{ color: "#0F172A", fontWeight: 800, marginRight: "0.25rem" }}>RECOMMENDATION KEY:</span>
+              <span style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.3rem",
+                padding: "0.25rem 0.65rem",
+                borderRadius: "6px",
+                background: "#DCFCE7",
+                color: "#14532D",
+                border: "1.5px solid #16A34A",
+                fontWeight: 800
+              }}>
+                STANDARD ★
+              </span>
+              <span style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.3rem",
+                padding: "0.25rem 0.65rem",
+                borderRadius: "6px",
+                background: "#FEE2E2",
+                color: "#991B1B",
+                border: "1.5px solid #DC2626",
+                fontWeight: 800
+              }}>
+                LACK OF EFFICACY Ø
+              </span>
+              <span style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.3rem",
+                padding: "0.25rem 0.65rem",
+                borderRadius: "6px",
+                background: "#FEE2E2",
+                color: "#991B1B",
+                border: "1.5px solid #DC2626",
+                fontWeight: 800
+              }}>
+                TOXICITY ⚠
+              </span>
+              <span style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.3rem",
+                padding: "0.25rem 0.65rem",
+                borderRadius: "6px",
+                background: "#FFEDD5",
+                color: "#9A3412",
+                border: "1.5px solid #EA580C",
+                fontWeight: 800
+              }}>
+                REDUCE ↓
+              </span>
+              <span style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.3rem",
+                padding: "0.25rem 0.65rem",
+                borderRadius: "6px",
+                background: "#FFEDD5",
+                color: "#9A3412",
+                border: "1.5px solid #EA580C",
+                fontWeight: 800
+              }}>
+                INCREASE ↑
+              </span>
+            </div>
+
             <div style={{ border: "1px solid #CBD5E1", borderRadius: "8px", overflow: "hidden" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem" }}>
                 <thead>
@@ -547,6 +629,96 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
         </section>
 
 
+
+        {/* About Pharmacogenomics & Technology Partner (Tectum Techno Space Pvt Ltd) */}
+        <section className="pgx-partner-section" style={{ marginTop: "2.5rem", order: 2.5 }}>
+          <div style={{
+            background: "#FFFFFF",
+            border: "1.5px solid #CBD5E1",
+            borderRadius: "12px",
+            padding: "1.75rem 2rem",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.03)"
+          }}>
+            {/* Company Profile */}
+            <div style={{ borderBottom: "1.5px solid #E2E8F0", paddingBottom: "1.25rem", marginBottom: "1.5rem" }}>
+              <div style={{ display: "inline-block", background: "#ECFDF5", color: "#065F46", padding: "4px 12px", borderRadius: "6px", fontSize: "0.78rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "0.5rem", border: "1px solid #A7F3D0" }}>
+                Technology &amp; Clinical Intelligence Partner
+              </div>
+              <h2 style={{ fontSize: "1.45rem", fontWeight: 800, color: "#064E3B", margin: "0 0 0.5rem 0" }}>
+                Tectum Techno Space Pvt Ltd
+              </h2>
+              <p style={{ fontSize: "0.93rem", color: "#334155", lineHeight: 1.6, margin: 0 }}>
+                Tectum Techno Space is India’s leading provider of AI, IoT, ML, and IT &amp; ITES services. We specialize in delivering innovative solutions for banking, finance, healthcare, surveillance, marketing, and customer support domains. Recognized for our quality and service excellence, we are certified by the International Trade Council and honored with prestigious awards like the Indian Achievers Award for Promising MSME and Startups. Partner with us to harness the power of cutting-edge technology and achieve transformative results for your business.
+              </p>
+            </div>
+
+            {/* Pharmacogenomics (PGx) Overview */}
+            <div style={{ marginBottom: "1.5rem" }}>
+              <h3 style={{ fontSize: "1.2rem", fontWeight: 700, color: "#0F172A", margin: "0 0 0.5rem 0" }}>
+                About Pharmacogenomics (PGx)
+              </h3>
+              <p style={{ fontSize: "0.92rem", color: "#334155", lineHeight: 1.6, margin: "0 0 0.75rem 0" }}>
+                Pharmacogenomics (PGx) is the branch of precision medicine that studies how an individual's genetic makeup influences their response to medications. It uses genetic information to understand how a person may metabolize, respond to, or experience adverse reactions to different drugs.
+              </p>
+              <p style={{ fontSize: "0.92rem", color: "#334155", lineHeight: 1.6, margin: 0 }}>
+                By analysing specific genes and genetic variations, pharmacogenomics helps healthcare professionals identify the most suitable medications, optimize dosages, reduce adverse drug reactions (ADRs), and improve treatment effectiveness.
+              </p>
+            </div>
+
+            {/* Key Benefits of Pharmacogenomics */}
+            <div>
+              <div style={{ fontSize: "1rem", fontWeight: 800, color: "#0F172A", marginBottom: "0.75rem" }}>
+                Key Benefits of Pharmacogenomics:
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1rem" }}>
+                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
+                  <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
+                    1. Personalized Medication
+                  </div>
+                  <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
+                    Helps identify medicines that may be more suitable for an individual.
+                  </div>
+                </div>
+
+                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
+                  <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
+                    2. Optimized Dosage
+                  </div>
+                  <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
+                    Supports appropriate medication dosing based on genetic variations.
+                  </div>
+                </div>
+
+                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
+                  <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
+                    3. Improved Drug Safety
+                  </div>
+                  <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
+                    Helps identify potential risks of adverse drug reactions.
+                  </div>
+                </div>
+
+                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
+                  <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
+                    4. Better Treatment Outcomes
+                  </div>
+                  <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
+                    Supports more effective and informed treatment decisions.
+                  </div>
+                </div>
+
+                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
+                  <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
+                    5. Precision Healthcare
+                  </div>
+                  <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
+                    Moves healthcare from a one-size-fits-all approach towards personalized treatment.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <div className="pgx-disclaimer" style={{ marginTop: "2rem", order: 3 }}>
           <h3>{REPORT_DISCLAIMER.title}</h3>

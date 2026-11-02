@@ -24,6 +24,86 @@ async function loadImageDataUrl(path) {
   });
 }
 
+function formatRecommendationForPDF(value) {
+  const recommendation = String(value || "").trim().toUpperCase();
+  if (recommendation.includes("LACK OF") || recommendation.includes("LACK OF EFFICACY")) {
+    return "LACK OF EFFICACY";
+  }
+  if (recommendation.includes("TOXICITY") || recommendation.includes("SAFETY")) {
+    return "TOXICITY";
+  }
+  if (recommendation.includes("REDUCED") || recommendation.includes("REDUCE")) {
+    return "REDUCE DOSE";
+  }
+  if (recommendation.includes("INCREASED") || recommendation.includes("INCREASE")) {
+    return "INCREASE DOSE";
+  }
+  return "STANDARD";
+}
+
+function generateRecommendationKeyCanvasDataUrl() {
+  if (typeof document === "undefined") return null;
+  try {
+    const canvas = document.createElement("canvas");
+    const scale = 3;
+    const canvasWidth = 860 * scale;
+    const canvasHeight = 52 * scale;
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.scale(scale, scale);
+
+    // Outer container
+    ctx.fillStyle = "#F8FAFC";
+    ctx.beginPath();
+    ctx.roundRect(1, 1, 858, 50, 8);
+    ctx.fill();
+    ctx.strokeStyle = "#CBD5E1";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Label
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "bold 13px system-ui, -apple-system, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.fillText("RECOMMENDATION KEY:", 16, 26);
+
+    // Badges matching 1.png
+    const badges = [
+      { text: "STANDARD ★", bg: "#DCFCE7", border: "#16A34A", color: "#14532D", width: 112 },
+      { text: "LACK OF EFFICACY Ø", bg: "#FEE2E2", border: "#DC2626", color: "#991B1B", width: 168 },
+      { text: "TOXICITY ⚠", bg: "#FEE2E2", border: "#DC2626", color: "#991B1B", width: 110 },
+      { text: "REDUCE ↓", bg: "#FFEDD5", border: "#EA580C", color: "#9A3412", width: 98 },
+      { text: "INCREASE ↑", bg: "#FFEDD5", border: "#EA580C", color: "#9A3412", width: 104 }
+    ];
+
+    let currentX = 192;
+    badges.forEach((b) => {
+      ctx.fillStyle = b.bg;
+      ctx.beginPath();
+      ctx.roundRect(currentX, 11, b.width, 30, 6);
+      ctx.fill();
+      ctx.strokeStyle = b.border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = b.color;
+      ctx.font = "bold 12px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(b.text, currentX + b.width / 2, 26);
+
+      currentX += b.width + 10;
+    });
+
+    return canvas.toDataURL("image/png");
+  } catch (err) {
+    console.warn("Could not generate recommendation canvas:", err);
+    return null;
+  }
+}
+
 export async function exportReportToPDF(analysis, patientInfo) {
   const pName = patientInfo?.patientName || "chandra";
   const ageStr = patientInfo?.age ? `${patientInfo.age} years` : "10 years";
@@ -156,19 +236,14 @@ export async function exportReportToPDF(analysis, patientInfo) {
     margin: { left: margin, right: margin }
   });
 
-  // ── Table 3: Recommendation Key Banner ────────────────────────────────────
-  autoTable(doc, {
-    startY: doc.lastAutoTable.finalY + 2.5,
-    theme: "plain",
-    body: [[
-      {
-        content: "KEY: STANDARD ★    REDUCE ↓    INCREASE ↑    TOXICITY ⚠    LACK OF EFFICACY Ø",
-        styles: { halign: "center", fontStyle: "bold", fontSize: 7.2, textColor: [15, 23, 42], fillColor: [241, 245, 249] }
-      }
-    ]],
-    styles: { cellPadding: 2, lineColor: [203, 213, 225], lineWidth: 0.2 },
-    margin: { left: margin, right: margin }
-  });
+  // ── Table 3: Recommendation Key Banner (Matching 1.png) ───────────────────
+  const keyBannerDataUrl = generateRecommendationKeyCanvasDataUrl();
+  const bannerY = doc.lastAutoTable.finalY + 3;
+  if (keyBannerDataUrl) {
+    const bannerHeightMm = (52 / 860) * contentWidth; // ~11.2 mm
+    doc.addImage(keyBannerDataUrl, "PNG", margin, bannerY, contentWidth, bannerHeightMm);
+    doc.lastAutoTable = { finalY: bannerY + bannerHeightMm };
+  }
 
   // Keep the demographic summary page clean; clinical tables begin on a
   // dedicated page with the same section rhythm used by the Word export.
@@ -199,7 +274,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
     }`;
 
     const bodyData = specialtyRows.map((r) => {
-      const recBadge = formatRecommendation(r.recommendation);
+      const recBadge = formatRecommendationForPDF(r.recommendation);
 
       return [
         r.medicine,
@@ -276,26 +351,34 @@ export async function exportReportToPDF(analysis, patientInfo) {
     renderedSpecialties += 1;
   });
 
-  // ── Table 28: Summary of Non-Standard Recommendations ─────────────────────
+  // ── Table 28: Summary of Non-Standard Recommendations (With 1.png Key Banner) ──
   if (alertRows.length > 0) {
     doc.addPage();
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13);
     doc.setTextColor(15, 23, 42);
-    doc.text("3. Summary of Non-Standard Recommendations", margin, 18);
+    doc.text("3. Summary of Non-Standard Recommendations", margin, 16);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(100, 116, 139);
-    doc.text("Medicines requiring additional clinical review are summarized below.", margin, 24);
+    doc.text("Medicines requiring additional clinical review are summarized below.", margin, 21);
+
+    let sec3TableStartY = 25;
+    if (keyBannerDataUrl) {
+      const bannerHeightMm = (52 / 860) * contentWidth;
+      doc.addImage(keyBannerDataUrl, "PNG", margin, 24, contentWidth, bannerHeightMm);
+      sec3TableStartY = 24 + bannerHeightMm + 3;
+    }
+
     const alertBody = alertRows.map((r) => [
       r.specialty || "—",
       r.medicine,
-      formatRecommendation(r.recommendation),
+      formatRecommendationForPDF(r.recommendation),
       r.severity
     ]);
 
     autoTable(doc, {
-      startY: 28,
+      startY: sec3TableStartY,
       showHead: "everyPage",
       head: [
         [{ content: "3. Clinical Summary of Non-Standard Findings", colSpan: 4, styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8.5 } }],
@@ -364,7 +447,7 @@ export async function exportReportToPDF(analysis, patientInfo) {
     }
   });
 
-  // ── Table 30: Patient Guide and final disclaimer page ─────────────────────
+  // ── Table 30: Patient Guide, Benefits & Tectum Techno Space Overview ───────
   doc.addPage();
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
@@ -375,11 +458,43 @@ export async function exportReportToPDF(analysis, patientInfo) {
   doc.setTextColor(100, 116, 139);
   doc.text("Use this report with your treating healthcare professional.", margin, 24);
   autoTable(doc, {
-    startY: 30,
+    startY: 28,
     theme: "plain",
     body: [[{
       content: "The Key Message\n\n“Your DNA does not choose your medicine. It helps your doctor understand how your body may respond to different medicines and whether a different dose or extra care may be needed.”\n\nThis report should be viewed as a clinical decision-support tool, rather than a prescription or a diagnosis.",
       styles: { fillColor: [245, 243, 255], textColor: [15, 23, 42], fontSize: 7.8, lineColor: [86, 56, 183], lineWidth: 0.5, cellPadding: 3.5 }
+    }]],
+    margin: { left: margin, right: margin }
+  });
+
+  // Pharmacogenomics Overview & 5 Key Benefits Table
+  autoTable(doc, {
+    startY: doc.lastAutoTable.finalY + 3,
+    theme: "plain",
+    body: [[{
+      content: "About Pharmacogenomics (PGx) & Key Benefits\n\n" +
+        "Pharmacogenomics (PGx) is the branch of precision medicine that studies how an individual's genetic makeup influences their response to medications. It uses genetic information to understand how a person may metabolize, respond to, or experience adverse reactions to different drugs.\n\n" +
+        "By analysing specific genes and genetic variations, pharmacogenomics helps healthcare professionals identify the most suitable medications, optimize dosages, reduce adverse drug reactions (ADRs), and improve treatment effectiveness.\n\n" +
+        "Key Benefits of Pharmacogenomics:\n" +
+        "1. Personalized Medication: Helps identify medicines that may be more suitable for an individual.\n" +
+        "2. Optimized Dosage: Supports appropriate medication dosing based on genetic variations.\n" +
+        "3. Improved Drug Safety: Helps identify potential risks of adverse drug reactions.\n" +
+        "4. Better Treatment Outcomes: Supports more effective and informed treatment decisions.\n" +
+        "5. Precision Healthcare: Moves healthcare from a one-size-fits-all approach towards personalized treatment.",
+      styles: { fillColor: [240, 253, 244], textColor: [6, 78, 59], fontSize: 7.4, lineColor: [22, 163, 74], lineWidth: 0.4, cellPadding: 3.2 }
+    }]],
+    margin: { left: margin, right: margin }
+  });
+
+  // Tectum Techno Space Pvt Ltd Institutional Partner Profile Table
+  autoTable(doc, {
+    startY: doc.lastAutoTable.finalY + 3,
+    theme: "plain",
+    body: [[{
+      content: "Technology & Clinical Intelligence Partner: Tectum Techno Space Pvt Ltd\n\n" +
+        "Tectum Techno Space is India’s leading provider of AI, IoT, ML, and IT & ITES services. We specialize in delivering innovative solutions for banking, finance, healthcare, surveillance, marketing, and customer support domains.\n\n" +
+        "Recognized for our quality and service excellence, we are certified by the International Trade Council and honored with prestigious awards like the Indian Achievers Award for Promising MSME and Startups. Partner with us to harness the power of cutting-edge technology and achieve transformative results for your business.",
+      styles: { fillColor: [248, 250, 252], textColor: [15, 23, 42], fontSize: 7.2, lineColor: [203, 213, 225], lineWidth: 0.4, cellPadding: 3 }
     }]],
     margin: { left: margin, right: margin }
   });
