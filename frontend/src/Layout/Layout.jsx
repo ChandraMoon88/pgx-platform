@@ -71,6 +71,12 @@ const CLINICAL_NAV_GROUPS = [
         moduleKey: "drug_to_gene",
       },
       {
+        path: "/reports",
+        label: "Report Centre",
+        icon: Layers,
+        moduleKey: "reports",
+      },
+      {
         path: "/pgx-monographs",
         label: "Drug-to-Gene Monographs",
         icon: BookOpen,

@@ -29,7 +29,7 @@ from app.config import get_settings
 from app.database import check_db_connection
 from app.middleware.rate_limit import RateLimitMiddleware
 from app.middleware.security import SecurityMiddleware
-from app.routers import auth, catalog, cds_workflow, pharma, pgx, prescription, upload
+from app.routers import auth, catalog, cds_workflow, pharma, pgx, prescription, upload, reports
 from app.schemas import HealthResponse
 
 settings = get_settings()
@@ -174,6 +174,8 @@ app.include_router(pgx.router)
 app.include_router(prescription.router)
 app.include_router(upload.router)
 app.include_router(cds_workflow.router)
+app.include_router(reports.router)
+app.include_router(reports.public_report_router)
 
 
 # ── Health ──

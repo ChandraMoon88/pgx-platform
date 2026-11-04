@@ -211,6 +211,7 @@ export function AuthProvider({ children }) {
       moduleKey === "dashboard" ||
       moduleKey === "gene_to_drug" ||
       moduleKey === "drug_to_gene" ||
+      moduleKey === "reports" ||
       moduleKey === "support"
     ) {
       return true;
