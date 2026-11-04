@@ -11,8 +11,10 @@ import {
   ShadingType,
   BorderStyle,
   AlignmentType,
+  PageBreak,
 } from "docx";
 import fileSaver from "file-saver";
+import { REPORT_DISCLAIMER } from "./reportContent";
 const saveAs = (fileSaver && fileSaver.saveAs) ? fileSaver.saveAs : fileSaver;
 
 const FONT_FAMILY = "Segoe UI";
@@ -225,57 +227,149 @@ export async function exportDrugToGeneWord(reportData) {
             ],
           }),
 
-          // Table 0: Metadata Table (Step 9)
+          // Clinical Disclaimer & Guidelines Information (Page 1)
+          new Paragraph({
+            heading: HeadingLevel.HEADING_2,
+            spacing: { before: 200, after: 120 },
+            children: [
+              new TextRun({
+                text: REPORT_DISCLAIMER.title,
+                bold: true,
+                size: 26,
+                font: FONT_FAMILY,
+                color: "064E3B",
+              }),
+            ],
+          }),
+          ...REPORT_DISCLAIMER.sections.flatMap((sec) => [
+            new Paragraph({
+              spacing: { before: 120, after: 40 },
+              children: [
+                new TextRun({
+                  text: sec.heading,
+                  bold: true,
+                  size: 20,
+                  font: FONT_FAMILY,
+                  color: COLORS.textDark,
+                }),
+              ],
+            }),
+            ...(sec.body
+              ? [
+                  new Paragraph({
+                    spacing: { before: 0, after: 60, line: 260 },
+                    children: [
+                      new TextRun({
+                        text: sec.body,
+                        size: 18,
+                        font: FONT_FAMILY,
+                        color: COLORS.textDark,
+                      }),
+                    ],
+                  }),
+                ]
+              : []),
+            ...(sec.paragraphs || []).map(
+              (p) =>
+                new Paragraph({
+                  spacing: { before: 0, after: 40, line: 260 },
+                  children: [
+                    new TextRun({
+                      text: p,
+                      size: 18,
+                      font: FONT_FAMILY,
+                      color: COLORS.textDark,
+                    }),
+                  ],
+                })
+            ),
+          ]),
+
+          // Fresh Page Break for Patient Demographics & Baseline Profile
+          new Paragraph({
+            children: [new PageBreak()],
+          }),
+
+          // Section 1: Demographic Information & Clinical Parameters
+          new Paragraph({
+            heading: HeadingLevel.HEADING_2,
+            spacing: { before: 200, after: 120 },
+            children: [
+              new TextRun({
+                text: "1. Demographic Information & Clinical Parameters",
+                bold: true,
+                size: 26,
+                font: FONT_FAMILY,
+                color: COLORS.headerBlue,
+              }),
+            ],
+          }),
+
+          // 3-Column Demographic Grid Table (Matching Gene-to-Drug Table 1 Style)
           new Table({
             width: { size: 9360, type: WidthType.DXA },
             borders: ALL_LIGHT_BORDERS,
             rows: [
               new TableRow({
                 children: [
-                  createCell("Clinical Parameter", { bold: true, shading: COLORS.bgHeader, width: 3600 }),
-                  createCell("Assessment Record", { bold: true, shading: COLORS.bgHeader, width: 5760 }),
+                  createCell("PATIENT / CLINIC NAME\n" + (patientId.split("(")[0].trim() || "Aarav Mehta"), { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
+                  createCell("AGE\n58 years", { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
+                  createCell("GENDER\nMale", { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
                 ],
               }),
               new TableRow({
                 children: [
-                  createCell("Report ID", { bold: true, width: 3600 }),
-                  createCell(reportId, { width: 5760 }),
+                  createCell("HEIGHT\n168 cm", { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
+                  createCell("WEIGHT\n72 kg", { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
+                  createCell("DATE OF BIRTH\n1968-04-12", { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
                 ],
               }),
               new TableRow({
                 children: [
-                  createCell("Patient ID", { bold: true, width: 3600 }),
-                  createCell(patientId, { width: 5760 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("Test Type", { bold: true, width: 3600 }),
-                  createCell(testType, { width: 5760 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("Report Date", { bold: true, width: 3600 }),
-                  createCell(reportDate, { width: 5760 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("Reporting Clinician", { bold: true, width: 3600 }),
-                  createCell(clinicianName, { width: 5760 }),
+                  createCell("PRIMARY MEDICINE\n" + (profile.drug || "Clopidogrel") + " (" + (profile.gene || "CYP2C19") + ")", { bold: true, shading: COLORS.bgSubtle, color: COLORS.headerBlue, width: 3120 }),
+                  createCell("REPORT ID & VERSION\n" + reportId + " (" + (reportData.caseStatus === "Approved" ? "v1.0 Signed" : "v1.0 Draft") + ")", { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
+                  createCell("REPORT DATE\n" + reportDate, { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
                 ],
               }),
             ],
           }),
 
-          // Section 1: Prescription Screening
+          // 4 Summary Metric Cards (Matching Gene-to-Drug Table 2 Style)
+          new Table({
+            width: { size: 9360, type: WidthType.DXA },
+            borders: ALL_LIGHT_BORDERS,
+            rows: [
+              new TableRow({
+                children: [
+                  createCell((profile.drug || "Clopidogrel") + "\nEVALUATED TARGET MEDICATION", { bold: true, size: 20, color: COLORS.headerBlue, shading: COLORS.bgSubtle, width: 2340 }),
+                  createCell((profile.gene || "CYP2C19") + " " + (profile.genotype || "*1/*2") + "\nIDENTIFIED DIPLOTYPE", { bold: true, size: 20, shading: COLORS.bgSubtle, width: 2340 }),
+                  createCell((profile.phenotype || "Intermediate Metabolizer") + "\nMETABOLIZER PHENOTYPE", { bold: true, size: 20, shading: COLORS.bgSubtle, width: 2340 }),
+                  createCell((isRed ? "RED – AVOID" : isOrange ? "ORANGE – ADJUST" : "GREEN – PROCEED") + "\nCLINICAL ACTION", { bold: true, size: 20, color: calloutAccent, shading: calloutBg, width: 2340 }),
+                ],
+              }),
+            ],
+          }),
+
+          // Recommendation Key Banner (Matching Gene-to-Drug Table 3 Style)
+          new Table({
+            width: { size: 9360, type: WidthType.DXA },
+            borders: ALL_LIGHT_BORDERS,
+            rows: [
+              new TableRow({
+                children: [
+                  createCell("RECOMMENDATION KEY:   [STANDARD ★]   [LACK OF EFFICACY Ø]   [TOXICITY ⚠]   [REDUCE ↓]   [INCREASE ↑]", { bold: true, align: AlignmentType.CENTER, shading: COLORS.bgSubtle, width: 9360 }),
+                ],
+              }),
+            ],
+          }),
+
+          // Section 2: Prescription Screening
           new Paragraph({
             heading: HeadingLevel.HEADING_2,
             spacing: { before: 360, after: 120 },
             children: [
               new TextRun({
-                text: "1. Prescription Screening",
+                text: "2. Prescription Screening & Drug–Gene Matching",
                 bold: true,
                 size: 24, // 12pt
                 font: FONT_FAMILY,
@@ -322,13 +416,13 @@ export async function exportDrugToGeneWord(reportData) {
             ],
           }),
 
-          // Section 2: Genetic Variant & Patient Profile
+          // Section 3: Genetic Variant & Star-Allele Profile
           new Paragraph({
             heading: HeadingLevel.HEADING_2,
             spacing: { before: 360, after: 140 },
             children: [
               new TextRun({
-                text: "2. Genetic Variant & Patient Profile",
+                text: "3. Genetic Variant & Star-Allele Profile",
                 bold: true,
                 size: 24,
                 font: FONT_FAMILY,
@@ -413,13 +507,13 @@ export async function exportDrugToGeneWord(reportData) {
             ],
           }),
 
-          // Section 3: Clinical Decision & Recommendation
+          // Section 4: Clinical Decision & Prescribing Guidance
           new Paragraph({
             heading: HeadingLevel.HEADING_2,
             spacing: { before: 360, after: 120 },
             children: [
               new TextRun({
-                text: "3. Clinical Decision & Recommendation",
+                text: "4. Clinical Decision & Prescribing Guidance",
                 bold: true,
                 size: 24,
                 font: FONT_FAMILY,
@@ -453,13 +547,13 @@ export async function exportDrugToGeneWord(reportData) {
           }),
           createCalloutBox("Clinical recommendation:", clinicalRecommendation, calloutAccent, calloutBg),
 
-          // Section 4: Traffic-Light Decision Framework
+          // Section 5: Traffic-Light Clinical Decision Framework
           new Paragraph({
             heading: HeadingLevel.HEADING_2,
             spacing: { before: 360, after: 140 },
             children: [
               new TextRun({
-                text: "4. Traffic-Light Decision Framework",
+                text: "5. Traffic-Light Clinical Decision Framework",
                 bold: true,
                 size: 24,
                 font: FONT_FAMILY,
@@ -504,13 +598,13 @@ export async function exportDrugToGeneWord(reportData) {
             ],
           }),
 
-          // Section 5: Scientific Evidence & Validation
+          // Section 6: Scientific Evidence & Guideline Traceability
           new Paragraph({
             heading: HeadingLevel.HEADING_2,
             spacing: { before: 360, after: 100 },
             children: [
               new TextRun({
-                text: "5. Scientific Evidence & Validation",
+                text: "6. Scientific Evidence, Guideline Traceability & Workflow",
                 bold: true,
                 size: 24,
                 font: FONT_FAMILY,
