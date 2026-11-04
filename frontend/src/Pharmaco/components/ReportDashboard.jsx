@@ -361,13 +361,48 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </div>
         </div>
 
+        {/* Visual Page Break: Fresh Page for Patient Demographics & Profile */}
+        <div
+          className="pgx-page-break"
+          style={{
+            pageBreakBefore: "always",
+            breakBefore: "page",
+            margin: "2.25rem 0 1.75rem",
+            display: "flex",
+            alignItems: "center",
+            gap: "1rem",
+          }}
+        >
+          <div style={{ flex: 1, height: "1.5px", background: "linear-gradient(90deg, transparent, #CBD5E1)" }} />
+          <span style={{
+            fontSize: "0.78rem",
+            fontWeight: 800,
+            color: "#475569",
+            background: "#F1F5F9",
+            border: "1.5px solid #CBD5E1",
+            borderRadius: "9999px",
+            padding: "4px 14px",
+            textTransform: "uppercase",
+            letterSpacing: "0.06em",
+            boxShadow: "0 1px 2px rgba(0,0,0,0.04)"
+          }}>
+            Page 2 &bull; Patient Demographics &amp; Clinical Baseline Profile
+          </span>
+          <div style={{ flex: 1, height: "1.5px", background: "linear-gradient(90deg, #CBD5E1, transparent)" }} />
+        </div>
+
         {/* 1. Demographic Information & File Analysis (Table 1) */}
-        <div style={{
-          border: "1px solid #CBD5E1",
-          borderRadius: "8px",
-          overflow: "hidden",
-          marginBottom: "1.5rem"
-        }}>
+        <div
+          className="pgx-demographics-section"
+          style={{
+            pageBreakBefore: "always",
+            breakBefore: "page",
+            border: "1px solid #CBD5E1",
+            borderRadius: "8px",
+            overflow: "hidden",
+            marginBottom: "1.5rem"
+          }}
+        >
           <div style={{
             background: "#F1F5F9",
             padding: "1rem 1.35rem",
@@ -959,7 +994,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
         </section>
 
         </div>
-    
+
       {/* ── Diagnostic Center / Hospital Branding Modal ─────────────────── */}
       {showBrandingModal && (
         <div style={{

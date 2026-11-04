@@ -1212,6 +1212,12 @@
     display: none !important;
   }
 
+  .pgx-page-break,
+  .pgx-demographics-section {
+    page-break-before: always !important;
+    break-before: page !important;
+  }
+
   a[href]::after {
     content: none !important;
   }

@@ -914,7 +914,9 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
 
   // 1.5 Clinical Disclaimer & Information (BEFORE Demographics, ZERO dots)
   children.push(...buildDisclaimerParagraphs());
-  children.push(new Paragraph({ text: "", spacing: { after: 80 } }));
+
+  // ── Fresh Page Break: Patient Demographics begins on a fresh page ─────────
+  children.push(new Paragraph({ children: [new PageBreak()] }));
 
   // 2. Demographic Information & File Analysis (Table 1)
   children.push(buildDemographicsTable(patientInfo, analysis));

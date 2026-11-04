@@ -6,7 +6,7 @@ import { formatRecommendation, REPORT_DISCLAIMER } from "./reportContent";
 /**
  * Directly generates and downloads a clinical-grade PDF report
  * matching the layout, tables, colors, and content of Pharmacogenomic_Report_chandra.docx.
- * 
+ *
  * Directly saves as a .pdf file download (like Word download) with ZERO browser print popups
  * and ZERO blank pages.
  */
@@ -348,9 +348,38 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     margin: { left: margin, right: margin }
   });
 
+  // ── Fresh Page for Patient Demographics ────────────────────────────────────
+  doc.addPage();
+
+  // Top Section Heading on the fresh demographics page
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.setTextColor(86, 56, 183);
+  doc.text("1. Demographic Information & Patient Profile", margin, 20);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text("Individual patient baseline data and genomic profile metrics.", margin, 26);
+
+  // Patient badge (top right of fresh demographics page)
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(203, 213, 225);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(pageWidth - margin - 55, 14, 55, 13, 2, 2, "FD");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`PATIENT: ${pName.toUpperCase()}`, pageWidth - margin - 52, 22);
+
+  // Purple divider line
+  doc.setDrawColor(86, 56, 183);
+  doc.setLineWidth(0.8);
+  doc.line(margin, 29, pageWidth - margin, 29);
+
   // ── Table 1: Demographic Information & File Analysis ──────────────────────
   autoTable(doc, {
-    startY: doc.lastAutoTable.finalY + 4,
+    startY: 33,
     theme: "plain",
     head: [[{
       content: "1. DEMOGRAPHIC INFORMATION & FILE ANALYSIS",
