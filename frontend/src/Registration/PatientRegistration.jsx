@@ -391,6 +391,16 @@ export default function PatientRegistration() {
             <button
               type="button"
               className="reg-submit-btn secondary"
+              style={{ background: "#eff6ff", color: "#1d4ed8", borderColor: "#bfdbfe" }}
+              onClick={() => handleSaveAndProceed(`/drug-to-gene-report?patientId=${encodeURIComponent(patientId)}&name=${encodeURIComponent(name)}&med=${encodeURIComponent(primaryDrug)}&view=form`)}
+            >
+              <FileText size={16} />
+              <span>Generate PGx Report (Drug-to-Gene CDS)</span>
+            </button>
+
+            <button
+              type="button"
+              className="reg-submit-btn secondary"
               onClick={() => handleSaveAndProceed("/clinical-cds?stage=cds")}
             >
               <span>Proceed Directly to CDS Evaluation</span>

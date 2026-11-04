@@ -61,14 +61,14 @@ export async function exportDrugToGenePDF(reportData) {
   doc.text("Pharmacogenomic Drug–Gene Clinical Decision Support Report", marginX, cursorY);
   cursorY += 6;
 
-  // Subtitle
+  // Subtitle / Tagline
   doc.setFont("helvetica", "italic");
   doc.setFontSize(9.5);
   doc.setTextColor(100, 116, 139);
   doc.text("Transforming Genetic Information into Personalised Medication Intelligence", marginX, cursorY);
   cursorY += 7;
 
-  // Metadata Table (Table 0)
+  // Metadata Table (Table 0 - Step 9)
   autoTable(doc, {
     startY: cursorY,
     margin: { left: marginX, right: marginX },
@@ -79,6 +79,7 @@ export async function exportDrugToGenePDF(reportData) {
       ["Patient ID", patientId],
       ["Test Type", testType],
       ["Report Date", reportDate],
+      ["Reporting Clinician", clinicianName || "Dr. Harsha Vardhan"],
     ],
     headStyles: {
       fillColor: [242, 242, 242],
@@ -191,6 +192,8 @@ export async function exportDrugToGenePDF(reportData) {
       ["Genotype", profile.genotype || "*1/*2"],
       ["Metabolizer phenotype", profile.phenotype || "Intermediate Metabolizer"],
       ["Predicted enzyme activity", profile.activity || "Reduced"],
+      ...(profile.labName ? [["Testing laboratory", `${profile.labName} (${profile.labMethod || "PCR"})`]] : []),
+      ...(profile.sampleId ? [["Sample accession ID", `${profile.sampleId} (${profile.resultDate || reportDate})`]] : []),
     ],
     headStyles: {
       fillColor: [242, 242, 242],
@@ -369,7 +372,7 @@ export async function exportDrugToGenePDF(reportData) {
   cursorY += traceHeight + 8;
 
   // Section 6: Final Clinical Summary
-  checkPageBreak(65);
+  checkPageBreak(75);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
   doc.setTextColor(47, 84, 150);
@@ -427,12 +430,34 @@ export async function exportDrugToGenePDF(reportData) {
   );
   cursorY += 5;
 
+  // Prescriber Sign-off Certificate Box if approved
+  if (reportData.signoffInfo) {
+    checkPageBreak(25);
+    doc.setFillColor(240, 253, 244);
+    doc.roundedRect(marginX, cursorY, contentWidth, 18, 1.5, 1.5, "F");
+    doc.setDrawColor(134, 239, 172);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(marginX, cursorY, contentWidth, 18, 1.5, 1.5, "D");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(22, 101, 52);
+    doc.text("Prescriber Sign-off & Digital Signature Certificate", marginX + 5, cursorY + 5.5);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(21, 128, 61);
+    doc.text(`Approved by: ${reportData.signoffInfo.approverName} | Registration: ${reportData.signoffInfo.licenseNumber}`, marginX + 5, cursorY + 10.5);
+    doc.text(`Date & Time: ${reportData.signoffInfo.timestamp} | Seal: ${reportData.signoffInfo.verificationHash}`, marginX + 5, cursorY + 15);
+    cursorY += 24;
+  }
+
   // Important Notice Box
   const noticeText =
     "Important Notice: This is an illustrative synthetic report, not a real patient test result or prescription. Clinical recommendations require verified laboratory genotype data, relevant clinical information and review by the treating clinician. A drug without an established PGx association is not necessarily free of genetic influence. The traffic-light categories are decision-support indicators, not autonomous prescribing instructions.";
   const splitNotice = doc.splitTextToSize(noticeText, contentWidth - 10);
   const noticeHeight = splitNotice.length * 3.8 + 6;
-  checkPageBreak(noticeHeight + 4);
+  checkPageBreak(noticeHeight + 12);
 
   doc.setFillColor(241, 245, 249);
   doc.roundedRect(marginX, cursorY, contentWidth, noticeHeight, 1.5, 1.5, "F");
@@ -452,6 +477,14 @@ export async function exportDrugToGenePDF(reportData) {
     contentWidth - 10
   );
   doc.text(splitNoticeBody, marginX + 5, cursorY + 8);
+  cursorY += noticeHeight + 6;
+
+  // Step 11: Organization Signature
+  checkPageBreak(8);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.setTextColor(47, 84, 150);
+  doc.text("TECTUM TECHNO SPACE PRIVATE LIMITED", pageWidth / 2, cursorY, { align: "center" });
 
   // Footer on all pages
   const totalPages = doc.internal.getNumberOfPages();
@@ -460,8 +493,9 @@ export async function exportDrugToGenePDF(reportData) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
     doc.setTextColor(148, 163, 184);
+    const isDraft = reportData.caseStatus !== "Approved";
     doc.text(
-      `Pharmacogenomic CDS Report • ${reportId} • Page ${i} of ${totalPages}`,
+      `Pharmacogenomic CDS Report • ${reportId}${isDraft ? " [DRAFT - UNVERIFIED]" : " [VERIFIED & SIGNED]"} • Page ${i} of ${totalPages}`,
       pageWidth / 2,
       pageHeight - 8,
       { align: "center" }
@@ -471,4 +505,3 @@ export async function exportDrugToGenePDF(reportData) {
   const safeId = (reportId || "PGX-CDS").replace(/[^a-zA-Z0-9_-]/g, "_");
   doc.save(`Drug_Gene_CDS_Report_${safeId}.pdf`);
 }
-

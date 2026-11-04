@@ -45,7 +45,7 @@ function createCell(text, options = {}) {
   const {
     bold = false,
     color = COLORS.textDark,
-    size = 20, // 10pt (half-points in docx)
+    size = 20, // 10pt
     shading = null,
     width = null,
     align = AlignmentType.LEFT,
@@ -185,7 +185,7 @@ export async function exportDrugToGeneWord(reportData) {
                   spacing: { before: 0, after: 200 },
                   children: [
                     new TextRun({
-                      text: `Reporting Clinician: ${clinicianName}`,
+                      text: `Reporting Attending Clinician: ${clinicianName}`,
                       italic: true,
                       size: 18,
                       font: FONT_FAMILY,
@@ -210,7 +210,7 @@ export async function exportDrugToGeneWord(reportData) {
             ],
           }),
 
-          // Subtitle
+          // Subtitle / Tagline
           new Paragraph({
             spacing: { before: 0, after: 260 },
             children: [
@@ -224,7 +224,7 @@ export async function exportDrugToGeneWord(reportData) {
             ],
           }),
 
-          // Table 0: Metadata Table
+          // Table 0: Metadata Table (Step 9)
           new Table({
             width: { size: 9360, type: WidthType.DXA },
             borders: ALL_LIGHT_BORDERS,
@@ -257,6 +257,12 @@ export async function exportDrugToGeneWord(reportData) {
                 children: [
                   createCell("Report Date", { bold: true, width: 3600 }),
                   createCell(reportDate, { width: 5760 }),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  createCell("Reporting Clinician", { bold: true, width: 3600 }),
+                  createCell(clinicianName, { width: 5760 }),
                 ],
               }),
             ],
@@ -383,6 +389,26 @@ export async function exportDrugToGeneWord(reportData) {
                   createCell(profile.activity || "Reduced", { width: 5760 }),
                 ],
               }),
+              ...(profile.labName
+                ? [
+                    new TableRow({
+                      children: [
+                        createCell("Testing laboratory", { bold: true, width: 3600 }),
+                        createCell(`${profile.labName} (${profile.labMethod || "PCR"})`, { width: 5760 }),
+                      ],
+                    }),
+                  ]
+                : []),
+              ...(profile.sampleId
+                ? [
+                    new TableRow({
+                      children: [
+                        createCell("Sample accession ID", { bold: true, width: 3600 }),
+                        createCell(`${profile.sampleId} (Result Date: ${profile.resultDate || reportDate})`, { width: 5760 }),
+                      ],
+                    }),
+                  ]
+                : []),
             ],
           }),
 
@@ -407,7 +433,7 @@ export async function exportDrugToGeneWord(reportData) {
               new TextRun({
                 text: statusAssessment,
                 bold: true,
-                size: 22, // 11pt
+                size: 22,
                 font: FONT_FAMILY,
                 color: calloutAccent,
               }),
@@ -613,12 +639,37 @@ export async function exportDrugToGeneWord(reportData) {
               }),
             ],
           }),
+          ...(reportData.signoffInfo
+            ? [
+                createCalloutBox(
+                  "Prescriber Sign-off & Verification Certificate:",
+                  `Approved by: ${reportData.signoffInfo.approverName} | Medical License: ${reportData.signoffInfo.licenseNumber} | Timestamp: ${reportData.signoffInfo.timestamp} | Seal: ${reportData.signoffInfo.verificationHash}`,
+                  COLORS.standardGreen,
+                  COLORS.bgCalloutGreen
+                ),
+              ]
+            : []),
           createCalloutBox(
             "Important Notice:",
             "This is an illustrative synthetic report, not a real patient test result or prescription. Clinical recommendations require verified laboratory genotype data, relevant clinical information and review by the treating clinician. A drug without an established PGx association is not necessarily free of genetic influence. The traffic-light categories are decision-support indicators, not autonomous prescribing instructions.",
             COLORS.headerBlue,
             COLORS.bgNotice
           ),
+
+          // Footer Organization Signature (Step 11)
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { before: 240, after: 100 },
+            children: [
+              new TextRun({
+                text: "TECTUM TECHNO SPACE PRIVATE LIMITED",
+                bold: true,
+                size: 20,
+                font: FONT_FAMILY,
+                color: COLORS.headerBlue,
+              }),
+            ],
+          }),
         ],
       },
     ],
@@ -628,4 +679,3 @@ export async function exportDrugToGeneWord(reportData) {
   const safeId = (reportId || "PGX-CDS").replace(/[^a-zA-Z0-9_-]/g, "_");
   saveAs(blob, `Drug_Gene_CDS_Report_${safeId}.docx`);
 }
-
