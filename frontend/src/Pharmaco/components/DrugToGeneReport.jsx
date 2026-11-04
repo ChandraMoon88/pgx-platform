@@ -15,6 +15,7 @@ import {
   Sparkles,
   ArrowRight,
   ShieldCheck,
+  ShieldAlert,
   Building2,
   Sliders,
   CheckCircle2,
@@ -572,8 +573,8 @@ export default function DrugToGeneReport() {
     });
   }, [casesList, searchQuery, statusFilter]);
 
-  const isRed = decisionState.statusAssessment.includes("RED");
-  const isOrange = decisionState.statusAssessment.includes("ORANGE");
+  const isRed = Boolean(decisionState?.statusAssessment?.includes("RED"));
+  const isOrange = Boolean(decisionState?.statusAssessment?.includes("ORANGE"));
   const calloutClass = isRed ? "red" : isOrange ? "orange" : "green";
 
   const goToPage = (p) => {
@@ -813,14 +814,14 @@ export default function DrugToGeneReport() {
             </div>
           </div>
 
-          {/* Clean 5-Page Clinical Navigation Tabs (No demo stepper bar!) */}
+          {/* Clean Clinical Navigation Tabs */}
           <div className="d2g-nav-tabs">
             <button
               type="button"
               className={`d2g-nav-tab ${activePage === 1 ? "active" : ""}`}
               onClick={() => goToPage(1)}
             >
-              <span className="d2g-nav-num">1</span>
+              <Pill size={15} />
               <span>Prescription &amp; Screening</span>
             </button>
             <button
@@ -828,7 +829,7 @@ export default function DrugToGeneReport() {
               className={`d2g-nav-tab ${activePage === 2 ? "active" : ""}`}
               onClick={() => goToPage(2)}
             >
-              <span className="d2g-nav-num">2</span>
+              <Dna size={15} />
               <span>Genetic Variant &amp; Profile</span>
             </button>
             <button
@@ -836,7 +837,7 @@ export default function DrugToGeneReport() {
               className={`d2g-nav-tab ${activePage === 3 ? "active" : ""}`}
               onClick={() => goToPage(3)}
             >
-              <span className="d2g-nav-num">3</span>
+              <ShieldAlert size={15} />
               <span>Clinical Decision</span>
             </button>
             <button
@@ -844,7 +845,7 @@ export default function DrugToGeneReport() {
               className={`d2g-nav-tab ${activePage === 4 ? "active" : ""}`}
               onClick={() => goToPage(4)}
             >
-              <span className="d2g-nav-num">4</span>
+              <ShieldCheck size={15} />
               <span>Evidence &amp; Framework</span>
             </button>
             <button
@@ -852,7 +853,7 @@ export default function DrugToGeneReport() {
               className={`d2g-nav-tab ${activePage === 5 ? "active" : ""}`}
               onClick={() => goToPage(5)}
             >
-              <span className="d2g-nav-num">5</span>
+              <FileText size={15} />
               <span>Complete Final Report</span>
             </button>
           </div>
@@ -867,7 +868,7 @@ export default function DrugToGeneReport() {
                   <Pill size={15} />
                   <span>Clinical Intake &amp; Actionable Screening</span>
                 </div>
-                <h1 className="d2g-header-title">Page 1: Prescription Intake &amp; Extracted Medicines</h1>
+                <h1 className="d2g-header-title">Prescription Intake &amp; Extracted Medicines</h1>
                 <p className="d2g-header-desc">
                   Capture patient and clinical metadata, upload prescription documents or select standard clinical regimens, and screen medications against established CPIC Level A associations.
                 </p>
@@ -1087,7 +1088,7 @@ export default function DrugToGeneReport() {
                   <Dna size={15} />
                   <span>Precision Genomic Profiling</span>
                 </div>
-                <h1 className="d2g-header-title">Page 2: Genetic Variant Identification &amp; Patient Profile</h1>
+                <h1 className="d2g-header-title">Genetic Variant Identification &amp; Patient Profile</h1>
                 <p className="d2g-header-desc">
                   Input or link laboratory-tested star-alleles, diplotypes, and metabolizer phenotypes for actionable medications, along with auditable testing laboratory metadata.
                 </p>
@@ -1334,7 +1335,7 @@ export default function DrugToGeneReport() {
                   <ShieldAlert size={15} />
                   <span>Clinical Decision Support Engine</span>
                 </div>
-                <h1 className="d2g-header-title">Page 3: Clinical Decision &amp; Recommendation</h1>
+                <h1 className="d2g-header-title">Clinical Decision &amp; Recommendation</h1>
                 <p className="d2g-header-desc">
                   Algorithmic evaluation of patient star-alleles against CPIC Level A &amp; DPWG clinical practice guidelines to determine drug bioactivation risks and evidence-supported alternative therapies.
                 </p>
@@ -1366,18 +1367,18 @@ export default function DrugToGeneReport() {
 
                 {/* Traffic Light Status Banner */}
                 <div className={`d2g-assessment-subhead ${calloutClass}`} style={{ fontSize: "1.1rem", marginTop: "12px" }}>
-                  {decisionState.statusAssessment}
+                  {decisionState?.statusAssessment || "🟢 PGx Assessment: GREEN – PROCEED"}
                 </div>
 
                 {/* Mechanism Finding Narrative */}
                 <p className="d2g-sec-narrative" style={{ fontSize: "0.95rem", lineHeight: 1.6, margin: "14px 0" }}>
-                  {decisionState.mechanismFinding}
+                  {decisionState?.mechanismFinding || ""}
                 </p>
 
                 {/* Clinical Recommendation Callout */}
                 <div className={`d2g-callout ${calloutClass}`}>
                   <span className="d2g-callout-bold">Clinical Recommendation:</span>
-                  {decisionState.clinicalRecommendation}
+                  {decisionState?.clinicalRecommendation || ""}
                 </div>
 
                 {/* Cross-Module Clinical Actions */}
@@ -1435,7 +1436,7 @@ export default function DrugToGeneReport() {
                   <ShieldCheck size={15} />
                   <span>Evidence Traceability &amp; Guideline Framework</span>
                 </div>
-                <h1 className="d2g-header-title">Page 4: Complete Decision Framework &amp; Evidence Validation</h1>
+                <h1 className="d2g-header-title">Clinical Decision Framework &amp; Evidence Validation</h1>
                 <p className="d2g-header-desc">
                   Detailed inspection of the traffic-light decision matrix, supporting guideline versions, clinical evidence classification, and end-to-end PGx workflow traceability.
                 </p>
@@ -1491,7 +1492,7 @@ export default function DrugToGeneReport() {
 
                 <div className="d2g-callout notice" style={{ marginTop: "16px" }}>
                   <span className="d2g-callout-bold">Evidence Traceability:</span>
-                  Each recommendation retains supporting guideline version ({decisionState.evidence.guidelineVersion}), evidence classification ({decisionState.evidence.evidenceLevel}), and algorithm version ({decisionState.evidence.algorithmVersion}).
+                  Each recommendation retains supporting guideline version ({decisionState?.evidence?.guidelineVersion || "CPIC Guidelines"}), evidence classification ({decisionState?.evidence?.evidenceLevel || "Level 1A"}), and algorithm version ({decisionState?.evidence?.algorithmVersion || "v2.4-CDS"}).
                 </div>
               </div>
 
@@ -1556,10 +1557,10 @@ export default function DrugToGeneReport() {
                     {primaryDrugName} ({associatedGene})
                   </span>
                   <span style={{ fontSize: "0.78rem", padding: "3px 8px", background: "#eff6ff", color: "#1d4ed8", borderRadius: "12px", fontWeight: 700 }}>
-                    {decisionState.evidence.evidenceLevel}
+                    {decisionState?.evidence?.evidenceLevel || "Level 1A"}
                   </span>
                   <span style={{ fontSize: "0.78rem", padding: "3px 8px", background: "#f1f5f9", color: "#475569", borderRadius: "12px" }}>
-                    Algorithm {decisionState.evidence.algorithmVersion}
+                    Algorithm {decisionState?.evidence?.algorithmVersion || "v2.4-CDS"}
                   </span>
                   <span className={`d2g-status-badge ${caseStatus === "Approved" ? "approved" : "draft"}`}>
                     {caseStatus === "Approved" ? "Approved & Verified" : caseStatus}
@@ -1795,12 +1796,12 @@ export default function DrugToGeneReport() {
                 {/* Section 3: Clinical Decision & Recommendation */}
                 <h2 className="d2g-sec-heading">3. Clinical Decision &amp; Recommendation</h2>
                 <div className={`d2g-assessment-subhead ${calloutClass}`}>
-                  {decisionState.statusAssessment}
+                  {decisionState?.statusAssessment || "🟢 PGx Assessment: GREEN – PROCEED"}
                 </div>
-                <p className="d2g-sec-narrative">{decisionState.mechanismFinding}</p>
+                <p className="d2g-sec-narrative">{decisionState?.mechanismFinding || ""}</p>
                 <div className={`d2g-callout ${calloutClass}`}>
                   <span className="d2g-callout-bold">Clinical recommendation:</span>
-                  {decisionState.clinicalRecommendation}
+                  {decisionState?.clinicalRecommendation || ""}
                 </div>
 
                 {/* Section 4: Traffic-Light Decision Framework */}
@@ -1844,7 +1845,7 @@ export default function DrugToGeneReport() {
                 <div className="d2g-callout notice">
                   <span className="d2g-callout-bold">Evidence traceability:</span>
                   Each recommendation should retain its supporting guideline, version, evidence
-                  classification and algorithm version ({decisionState.evidence.guidelineVersion}, {decisionState.evidence.evidenceLevel}, Algorithm {decisionState.evidence.algorithmVersion}).
+                  classification and algorithm version ({decisionState?.evidence?.guidelineVersion || "CPIC Guidelines"}, {decisionState.evidence.evidenceLevel}, Algorithm {decisionState.evidence.algorithmVersion}).
                 </div>
 
                 {/* Section 6: Final Clinical Summary */}

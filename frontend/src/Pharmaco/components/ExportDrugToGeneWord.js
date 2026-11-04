@@ -12,7 +12,8 @@ import {
   BorderStyle,
   AlignmentType,
 } from "docx";
-import { saveAs } from "file-saver";
+import fileSaver from "file-saver";
+const saveAs = (fileSaver && fileSaver.saveAs) ? fileSaver.saveAs : fileSaver;
 
 const FONT_FAMILY = "Segoe UI";
 
