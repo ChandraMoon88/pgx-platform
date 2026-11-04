@@ -363,6 +363,11 @@ export async function exportDrugToGeneWord(reportData) {
             ],
           }),
 
+          // Fresh Page Break for Prescription Screening & Clinical Evaluations (Page 3)
+          new Paragraph({
+            children: [new PageBreak()],
+          }),
+
           // Section 2: Prescription Screening
           new Paragraph({
             heading: HeadingLevel.HEADING_2,
@@ -547,193 +552,6 @@ export async function exportDrugToGeneWord(reportData) {
           }),
           createCalloutBox("Clinical recommendation:", clinicalRecommendation, calloutAccent, calloutBg),
 
-          // Section 5: Traffic-Light Clinical Decision Framework
-          new Paragraph({
-            heading: HeadingLevel.HEADING_2,
-            spacing: { before: 360, after: 140 },
-            children: [
-              new TextRun({
-                text: "5. Traffic-Light Clinical Decision Framework",
-                bold: true,
-                size: 24,
-                font: FONT_FAMILY,
-                color: COLORS.headerBlue,
-              }),
-            ],
-          }),
-
-          // Table 3: Traffic Light Table
-          new Table({
-            width: { size: 9360, type: WidthType.DXA },
-            borders: ALL_LIGHT_BORDERS,
-            rows: [
-              new TableRow({
-                children: [
-                  createCell("Status", { bold: true, shading: COLORS.bgHeader, width: 2800 }),
-                  createCell("Interpretation", { bold: true, shading: COLORS.bgHeader, width: 3600 }),
-                  createCell("System action", { bold: true, shading: COLORS.bgHeader, width: 2960 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("🟢 GREEN – Proceed", { bold: true, color: COLORS.standardGreen, width: 2800 }),
-                  createCell("No actionable PGx concern identified", { width: 3600 }),
-                  createCell("Standard prescribing pathway", { width: 2960 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("🔴 RED – Avoid / Alternative", { bold: true, color: COLORS.alertRed, width: 2800 }),
-                  createCell("Clinically significant genetic concern", { width: 3600 }),
-                  createCell("Consider alternative medication", { width: 2960 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("🟠 ORANGE – Adjust", { bold: true, color: COLORS.alertOrange, width: 2800 }),
-                  createCell("Guideline-supported dose modification", { width: 3600 }),
-                  createCell("Review adjusted treatment regimen", { width: 2960 }),
-                ],
-              }),
-            ],
-          }),
-
-          // Section 6: Scientific Evidence & Guideline Traceability
-          new Paragraph({
-            heading: HeadingLevel.HEADING_2,
-            spacing: { before: 360, after: 100 },
-            children: [
-              new TextRun({
-                text: "6. Scientific Evidence, Guideline Traceability & Workflow",
-                bold: true,
-                size: 24,
-                font: FONT_FAMILY,
-                color: COLORS.headerBlue,
-              }),
-            ],
-          }),
-          new Paragraph({
-            spacing: { before: 0, after: 80, line: 260 },
-            children: [
-              new TextRun({
-                text: "The interpretation framework can incorporate:",
-                size: 20,
-                font: FONT_FAMILY,
-                color: COLORS.textDark,
-              }),
-            ],
-          }),
-          ...[
-            "CPIC clinical pharmacogenomic guidelines.",
-            "PharmGKB drug–gene and variant evidence.",
-            "FDA pharmacogenetic drug-label information.",
-            "Published clinical research and validated allele definitions.",
-          ].map(
-            (item) =>
-              new Paragraph({
-                bullet: { level: 0 },
-                spacing: { before: 40, after: 40, line: 240 },
-                children: [
-                  new TextRun({
-                    text: item,
-                    size: 20,
-                    font: FONT_FAMILY,
-                    color: COLORS.textDark,
-                  }),
-                ],
-              })
-          ),
-          new Paragraph({ spacing: { before: 100, after: 100 }, children: [] }),
-          createCalloutBox(
-            "Evidence traceability:",
-            "Each recommendation should retain its supporting guideline, version, evidence classification and algorithm version.",
-            COLORS.headerBlue,
-            COLORS.bgNotice
-          ),
-
-          // Section 6: Final Clinical Summary
-          new Paragraph({
-            heading: HeadingLevel.HEADING_2,
-            spacing: { before: 360, after: 100 },
-            children: [
-              new TextRun({
-                text: "6. Final Clinical Summary",
-                bold: true,
-                size: 24,
-                font: FONT_FAMILY,
-                color: COLORS.headerBlue,
-              }),
-            ],
-          }),
-          new Paragraph({
-            spacing: { before: 0, after: 100, line: 260 },
-            children: [
-              new TextRun({
-                text: "The Tectum platform translates patient-specific genetic information into actionable medication intelligence through a structured workflow:",
-                size: 20,
-                font: FONT_FAMILY,
-                color: COLORS.textDark,
-              }),
-            ],
-          }),
-          new Paragraph({
-            alignment: AlignmentType.CENTER,
-            spacing: { before: 60, after: 140 },
-            children: [
-              new TextRun({
-                text: "Prescription → Drug–Gene Mapping → Variant Identification → Genotype Interpretation → Clinical Decision → PGx Report",
-                bold: true,
-                size: 19,
-                font: FONT_FAMILY,
-                color: COLORS.headerBlue,
-              }),
-            ],
-          }),
-          new Paragraph({
-            spacing: { before: 40, after: 60 },
-            children: [
-              new TextRun({
-                text: "Tectum delivers:",
-                size: 20,
-                font: FONT_FAMILY,
-                color: COLORS.textDark,
-              }),
-            ],
-          }),
-          ...[
-            "Personalised medication assessment",
-            "Potential adverse-response identification",
-            "Alternative treatment insights",
-            "Evidence-supported recommendations",
-            "Auditable clinical reports",
-          ].map(
-            (item) =>
-              new Paragraph({
-                bullet: { level: 0 },
-                spacing: { before: 30, after: 30, line: 240 },
-                children: [
-                  new TextRun({
-                    text: item,
-                    size: 20,
-                    font: FONT_FAMILY,
-                    color: COLORS.textDark,
-                  }),
-                ],
-              })
-          ),
-          new Paragraph({
-            alignment: AlignmentType.CENTER,
-            spacing: { before: 180, after: 140 },
-            children: [
-              new TextRun({
-                text: "AI-Driven Pharmacogenomics | Precision Medicine | Clinical Decision Support",
-                bold: true,
-                size: 20,
-                font: FONT_FAMILY,
-                color: COLORS.textMuted,
-              }),
-            ],
-          }),
           ...(reportData.signoffInfo
             ? [
                 createCalloutBox(
@@ -746,25 +564,10 @@ export async function exportDrugToGeneWord(reportData) {
             : []),
           createCalloutBox(
             "Important Notice:",
-            "This is an illustrative synthetic report, not a real patient test result or prescription. Clinical recommendations require verified laboratory genotype data, relevant clinical information and review by the treating clinician. A drug without an established PGx association is not necessarily free of genetic influence. The traffic-light categories are decision-support indicators, not autonomous prescribing instructions.",
+            "Clinical recommendations require verified laboratory genotype data, relevant clinical information and review by the treating clinician. A drug without an established PGx association is not necessarily free of genetic influence. The traffic-light categories are decision-support indicators, not autonomous prescribing instructions.",
             COLORS.headerBlue,
             COLORS.bgNotice
           ),
-
-          // Footer Organization Signature (Step 11)
-          new Paragraph({
-            alignment: AlignmentType.CENTER,
-            spacing: { before: 240, after: 100 },
-            children: [
-              new TextRun({
-                text: "TECTUM TECHNO SPACE PRIVATE LIMITED",
-                bold: true,
-                size: 20,
-                font: FONT_FAMILY,
-                color: COLORS.headerBlue,
-              }),
-            ],
-          }),
         ],
       },
     ],

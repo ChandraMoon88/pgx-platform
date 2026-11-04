@@ -276,7 +276,11 @@ export async function exportDrugToGenePDF(reportData) {
     ]
   });
 
-  cursorY = doc.lastAutoTable.finalY + 8;
+  // =========================================================================
+  // PAGE 3: PRESCRIPTION SCREENING, GENETIC PROFILE & CLINICAL RECOMMENDATION
+  // =========================================================================
+  doc.addPage();
+  cursorY = 16;
 
   // Section 2: Prescription Screening & Drug–Gene Matching
   checkPageBreak(35);
@@ -441,145 +445,6 @@ export async function exportDrugToGenePDF(reportData) {
   doc.text(splitRec, marginX + 6, cursorY + 9.5);
   cursorY += recBoxHeight + 8;
 
-  // Section 5: Traffic-Light Clinical Decision Framework
-  checkPageBreak(40);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  doc.setTextColor(6, 78, 59);
-  doc.text("5. TRAFFIC-LIGHT CLINICAL DECISION FRAMEWORK", marginX, cursorY);
-  cursorY += 5;
-
-  autoTable(doc, {
-    startY: cursorY,
-    margin: { left: marginX, right: marginX },
-    theme: "grid",
-    head: [["Status", "Interpretation", "System Action"]],
-    body: [
-      ["🟢 GREEN – Proceed", "No actionable PGx concern identified", "Standard prescribing pathway"],
-      ["🔴 RED – Avoid / Alternative", "Clinically significant genetic concern", "Consider alternative medication"],
-      ["🟠 ORANGE – Adjust", "Guideline-supported dose modification", "Review adjusted treatment regimen"],
-    ],
-    headStyles: {
-      fillColor: [241, 245, 249],
-      textColor: [15, 23, 42],
-      fontStyle: "bold",
-      fontSize: 9,
-      cellPadding: 2.2,
-      lineColor: [203, 213, 225],
-      lineWidth: 0.15,
-    },
-    bodyStyles: {
-      textColor: [30, 41, 59],
-      fontSize: 8.5,
-      cellPadding: 2.2,
-      lineColor: [203, 213, 225],
-      lineWidth: 0.15,
-    },
-    columnStyles: {
-      0: { fontStyle: "bold", cellWidth: 55 },
-      1: { cellWidth: 65 },
-      2: { cellWidth: "auto" },
-    },
-    didParseCell: (data) => {
-      if (data.section === "body" && data.column.index === 0) {
-        if (data.row.index === 0) data.cell.styles.textColor = [22, 101, 52];
-        if (data.row.index === 1) data.cell.styles.textColor = [153, 27, 27];
-        if (data.row.index === 2) data.cell.styles.textColor = [154, 52, 18];
-      }
-    },
-  });
-
-  cursorY = doc.lastAutoTable.finalY + 8;
-
-  // Section 6: Scientific Evidence & Guideline Traceability
-  checkPageBreak(50);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  doc.setTextColor(6, 78, 59);
-  doc.text("6. SCIENTIFIC EVIDENCE, GUIDELINE TRACEABILITY & WORKFLOW", marginX, cursorY);
-  cursorY += 5;
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
-  doc.setTextColor(51, 65, 85);
-  doc.text("The interpretation framework incorporates peer-reviewed international guidelines:", marginX, cursorY);
-  cursorY += 4.5;
-
-  const evidencePoints = [
-    "CPIC Guidelines: Clinical Pharmacogenetics Implementation Consortium peer-reviewed Level A guidance.",
-    "PharmGKB: Curated pharmacogenomic knowledge base with variant-drug annotations.",
-    "FDA Labeling: Pharmacogenetic information approved in FDA medication package inserts.",
-    "Peer-Reviewed Research: Validated star-allele definitions and functional enzyme kinetic literature.",
-  ];
-
-  evidencePoints.forEach((pt) => {
-    doc.text(`•  ${pt}`, marginX + 3, cursorY);
-    cursorY += 4;
-  });
-  cursorY += 2;
-
-  // Evidence Traceability Callout Box
-  const traceText =
-    "Evidence traceability: Each recommendation retains supporting guideline version (CPIC Level A), evidence classification (Level 1A), and algorithm version (v2.4-CDS).";
-  const splitTrace = doc.splitTextToSize(traceText, contentWidth - 8);
-  const traceHeight = splitTrace.length * 3.8 + 5;
-  checkPageBreak(traceHeight + 4);
-
-  doc.setFillColor(241, 245, 249);
-  doc.roundedRect(marginX, cursorY, contentWidth, traceHeight, 1.5, 1.5, "F");
-  doc.setFillColor(47, 84, 150);
-  doc.rect(marginX, cursorY, 2.5, traceHeight, "F");
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.2);
-  doc.setTextColor(47, 84, 150);
-  doc.text("Evidence traceability:", marginX + 5, cursorY + 4.2);
-
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(30, 41, 59);
-  doc.text(
-    "Each recommendation retains supporting guideline version, evidence classification and algorithm version.",
-    marginX + 40,
-    cursorY + 4.2
-  );
-  cursorY += traceHeight + 8;
-
-  // Workflow Banner
-  checkPageBreak(30);
-  const workflowText =
-    "Prescription  →  Drug–Gene Mapping  →  Variant Identification  →  Genotype Interpretation  →  Clinical Decision  →  PGx Report";
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(marginX, cursorY, contentWidth, 7, 1, 1, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
-  doc.setTextColor(47, 84, 150);
-  doc.text(workflowText, pageWidth / 2, cursorY + 4.8, { align: "center" });
-  cursorY += 10;
-
-  // Tectum Delivers
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
-  doc.setTextColor(15, 23, 42);
-  doc.text("Tectum Delivers:", marginX, cursorY);
-  cursorY += 4.5;
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
-  doc.setTextColor(51, 65, 85);
-  const deliverables = [
-    "Personalised medication assessment",
-    "Potential adverse-response identification",
-    "Alternative treatment insights",
-    "Evidence-supported recommendations",
-    "Auditable clinical reports",
-  ];
-
-  deliverables.forEach((item) => {
-    doc.text(`•  ${item}`, marginX + 3, cursorY);
-    cursorY += 4;
-  });
-  cursorY += 4;
-
   // Prescriber Sign-off Certificate Box (if approved)
   if (reportData.signoffInfo) {
     checkPageBreak(25);
@@ -602,26 +467,9 @@ export async function exportDrugToGenePDF(reportData) {
     cursorY += 24;
   }
 
-  // Technology Partner Overview
-  checkPageBreak(30);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9.5);
-  doc.setTextColor(6, 78, 59);
-  doc.text("Technology & Clinical Intelligence Partner: Tectum Techno Space Pvt Ltd", marginX, cursorY);
-  cursorY += 4.5;
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(7.8);
-  doc.setTextColor(71, 85, 105);
-  const partnerDesc =
-    "Tectum Techno Space is India’s leading provider of AI, IoT, ML, and healthcare technology solutions. Certified by the International Trade Council and honored with prestigious awards like the Indian Achievers Award for Promising Startups.";
-  const splitPartner = doc.splitTextToSize(partnerDesc, contentWidth);
-  doc.text(splitPartner, marginX, cursorY);
-  cursorY += splitPartner.length * 3.5 + 4;
-
   // Important Notice Box
   const noticeText =
-    "Important Notice: This is an illustrative synthetic report, not a real patient test result or prescription. Clinical recommendations require verified laboratory genotype data, relevant clinical information and review by the treating clinician. A drug without an established PGx association is not necessarily free of genetic influence. The traffic-light categories are decision-support indicators, not autonomous prescribing instructions.";
+    "Important Notice: Clinical recommendations require verified laboratory genotype data, relevant clinical information and review by the treating clinician. A drug without an established PGx association is not necessarily free of genetic influence. The traffic-light categories are decision-support indicators, not autonomous prescribing instructions.";
   const splitNotice = doc.splitTextToSize(noticeText, contentWidth - 10);
   const noticeHeight = splitNotice.length * 3.5 + 6;
   checkPageBreak(noticeHeight + 12);
@@ -645,13 +493,6 @@ export async function exportDrugToGenePDF(reportData) {
   );
   doc.text(splitNoticeBody, marginX + 5, cursorY + 7.5);
   cursorY += noticeHeight + 5;
-
-  // Company Signature
-  checkPageBreak(8);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
-  doc.setTextColor(47, 84, 150);
-  doc.text("TECTUM TECHNO SPACE PRIVATE LIMITED", pageWidth / 2, cursorY, { align: "center" });
 
   // Page Numbers Footer on All Pages
   const totalPages = doc.internal.getNumberOfPages();

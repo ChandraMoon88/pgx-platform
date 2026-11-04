@@ -1945,8 +1945,38 @@ export default function DrugToGeneReport() {
                   </span>
                 </div>
 
+                {/* Visual Page Break: Fresh Page for Prescription Screening & Clinical Evaluations */}
+                <div
+                  className="pgx-page-break"
+                  style={{
+                    pageBreakBefore: "always",
+                    breakBefore: "page",
+                    margin: "2.25rem 0 1.75rem",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "1rem",
+                  }}
+                >
+                  <div style={{ flex: 1, height: "1.5px", background: "linear-gradient(90deg, transparent, #CBD5E1)" }} />
+                  <span style={{
+                    fontSize: "0.78rem",
+                    fontWeight: 800,
+                    color: "#475569",
+                    background: "#F1F5F9",
+                    border: "1.5px solid #CBD5E1",
+                    borderRadius: "9999px",
+                    padding: "4px 14px",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.06em",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.04)"
+                  }}>
+                    Page 3 &bull; Prescription Screening &amp; Precision Prescribing Guidance
+                  </span>
+                  <div style={{ flex: 1, height: "1.5px", background: "linear-gradient(90deg, #CBD5E1, transparent)" }} />
+                </div>
+
                 {/* 5. Section 2: Prescription Screening Table */}
-                <h2 className="d2g-sec-heading" style={{ fontSize: "1.25rem", fontWeight: 900, color: "#064E3B", margin: "24px 0 10px 0" }}>
+                <h2 className="d2g-sec-heading" style={{ fontSize: "1.38rem", fontWeight: 900, color: "#064E3B", margin: "24px 0 10px 0", letterSpacing: "-0.01em" }}>
                   2. PRESCRIPTION SCREENING &amp; DRUG–GENE MATCHING
                 </h2>
                 <p className="d2g-sec-narrative" style={{ fontSize: "0.92rem", lineHeight: 1.6, color: "#334155" }}>
@@ -1995,7 +2025,7 @@ export default function DrugToGeneReport() {
                 </table>
 
                 {/* 6. Section 3: Genetic Variant & Star-Allele Profile Table */}
-                <h2 className="d2g-sec-heading" style={{ fontSize: "1.25rem", fontWeight: 900, color: "#064E3B", margin: "28px 0 10px 0" }}>
+                <h2 className="d2g-sec-heading" style={{ fontSize: "1.38rem", fontWeight: 900, color: "#064E3B", margin: "28px 0 10px 0", letterSpacing: "-0.01em" }}>
                   3. GENETIC VARIANT &amp; STAR-ALLELE PROFILE
                 </h2>
                 <table className="d2g-table" style={{ width: "100%", borderCollapse: "collapse", marginBottom: "24px", fontSize: "0.88rem" }}>
@@ -2050,10 +2080,20 @@ export default function DrugToGeneReport() {
                 </table>
 
                 {/* 7. Section 4: Clinical Decision & Prescribing Guidance */}
-                <h2 className="d2g-sec-heading" style={{ fontSize: "1.25rem", fontWeight: 900, color: "#064E3B", margin: "28px 0 10px 0" }}>
+                <h2 className="d2g-sec-heading" style={{ fontSize: "1.38rem", fontWeight: 900, color: "#064E3B", margin: "28px 0 10px 0", letterSpacing: "-0.01em" }}>
                   4. CLINICAL DECISION &amp; PRESCRIBING GUIDANCE
                 </h2>
-                <div className={`d2g-assessment-subhead ${calloutClass}`} style={{ fontSize: "1.1rem", marginTop: "12px", fontWeight: 900 }}>
+                <div className={`d2g-assessment-subhead ${calloutClass}`} style={{
+                  fontSize: "1.05rem",
+                  marginTop: "12px",
+                  fontWeight: 900,
+                  display: "inline-block",
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  background: isRed ? "#FEE2E2" : isOrange ? "#FFEDD5" : "#DCFCE7",
+                  color: isRed ? "#991B1B" : isOrange ? "#9A3412" : "#14532D",
+                  border: `1.5px solid ${isRed ? "#DC2626" : isOrange ? "#EA580C" : "#16A34A"}`
+                }}>
                   {decisionState?.statusAssessment || "🟢 PGx Assessment: GREEN – PROCEED"}
                 </div>
                 <p className="d2g-sec-narrative" style={{ fontSize: "0.95rem", lineHeight: 1.65, color: "#334155", margin: "14px 0" }}>
@@ -2074,200 +2114,7 @@ export default function DrugToGeneReport() {
                   {decisionState?.clinicalRecommendation || ""}
                 </div>
 
-                {/* 8. Section 5: Traffic-Light Clinical Decision Framework */}
-                <h2 className="d2g-sec-heading" style={{ fontSize: "1.25rem", fontWeight: 900, color: "#064E3B", margin: "28px 0 10px 0" }}>
-                  5. TRAFFIC-LIGHT CLINICAL DECISION FRAMEWORK
-                </h2>
-                <table className="d2g-table" style={{ width: "100%", borderCollapse: "collapse", marginBottom: "24px", fontSize: "0.88rem" }}>
-                  <thead>
-                    <tr>
-                      <th style={{ width: "30%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Decision Status</th>
-                      <th style={{ width: "40%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Clinical Interpretation</th>
-                      <th style={{ width: "30%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>System Prescribing Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", color: "#166534", fontWeight: 800 }}>🟢 GREEN – Proceed</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>No actionable PGx concern identified</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>Standard prescribing pathway</td>
-                    </tr>
-                    <tr>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", color: "#991B1B", fontWeight: 800 }}>🔴 RED – Avoid / Alternative</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>Clinically significant genetic concern</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>Consider alternative medication</td>
-                    </tr>
-                    <tr>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", color: "#9A3412", fontWeight: 800 }}>🟠 ORANGE – Adjust</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>Guideline-supported dose modification</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>Review adjusted treatment regimen</td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                {/* 9. Section 6: Scientific Evidence & Guideline Traceability */}
-                <h2 className="d2g-sec-heading" style={{ fontSize: "1.25rem", fontWeight: 900, color: "#064E3B", margin: "28px 0 10px 0" }}>
-                  6. SCIENTIFIC EVIDENCE, GUIDELINE TRACEABILITY &amp; WORKFLOW
-                </h2>
-                <p className="d2g-sec-narrative" style={{ fontSize: "0.92rem", lineHeight: 1.6, color: "#334155" }}>
-                  The interpretation framework incorporates peer-reviewed international guidelines:
-                </p>
-                <ul className="d2g-bullet-list" style={{ margin: "6px 0 16px 20px", padding: 0, fontSize: "0.9rem", color: "#334155", lineHeight: 1.6 }}>
-                  <li><strong>CPIC Guidelines:</strong> Clinical Pharmacogenetics Implementation Consortium peer-reviewed Level A guidance.</li>
-                  <li><strong>PharmGKB:</strong> Curated pharmacogenomic knowledge base with variant-drug annotations.</li>
-                  <li><strong>FDA Labeling:</strong> Pharmacogenetic information approved in FDA medication package inserts.</li>
-                  <li><strong>Peer-Reviewed Research:</strong> Validated star-allele definitions and functional enzyme kinetic literature.</li>
-                </ul>
-
-                <div className="d2g-callout notice" style={{
-                  borderLeft: "5px solid #2F5496",
-                  background: "#F1F5F9",
-                  padding: "14px 18px",
-                  borderRadius: "0 6px 6px 0",
-                  margin: "14px 0 20px 0",
-                  fontSize: "0.9rem",
-                  lineHeight: 1.6
-                }}>
-                  <strong style={{ color: "#2F5496" }}>Evidence Traceability:</strong>{" "}
-                  Each recommendation retains supporting guideline version ({decisionState?.evidence?.guidelineVersion || "CPIC Guidelines"}), evidence classification ({decisionState?.evidence?.evidenceLevel || "Level 1A"}), and algorithm version ({decisionState?.evidence?.algorithmVersion || "v2.4-CDS"}).
-                </div>
-
-                <div className="d2g-workflow-banner" style={{
-                  background: "#F8FAFC",
-                  border: "1.5px solid #E2E8F0",
-                  borderRadius: "8px",
-                  padding: "12px 18px",
-                  margin: "16px 0 20px 0",
-                  textAlign: "center",
-                  fontWeight: 800,
-                  fontSize: "0.85rem",
-                  color: "#2F5496",
-                  letterSpacing: "0.4px"
-                }}>
-                  Prescription &nbsp;&rarr;&nbsp; Drug–Gene Mapping &nbsp;&rarr;&nbsp; Variant Identification &nbsp;&rarr;&nbsp; Genotype Interpretation &nbsp;&rarr;&nbsp; Clinical Decision &nbsp;&rarr;&nbsp; PGx Report
-                </div>
-
-                {/* Tectum Platform Capabilities Delivery (from TECTUM.docx) */}
-                <div style={{
-                  background: "#F8FAFC",
-                  border: "1px solid #E2E8F0",
-                  borderRadius: "8px",
-                  padding: "1.25rem 1.5rem",
-                  marginBottom: "1.75rem"
-                }}>
-                  <div style={{ fontSize: "1.05rem", fontWeight: 900, color: "#0F172A", marginBottom: "0.6rem" }}>
-                    Tectum Delivers:
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "0.75rem" }}>
-                    <div style={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "6px", padding: "0.6rem 0.85rem", fontSize: "0.86rem", fontWeight: 700, color: "#1E293B" }}>
-                      &bull; Personalised medication assessment
-                    </div>
-                    <div style={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "6px", padding: "0.6rem 0.85rem", fontSize: "0.86rem", fontWeight: 700, color: "#1E293B" }}>
-                      &bull; Potential adverse-response identification
-                    </div>
-                    <div style={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "6px", padding: "0.6rem 0.85rem", fontSize: "0.86rem", fontWeight: 700, color: "#1E293B" }}>
-                      &bull; Alternative treatment insights
-                    </div>
-                    <div style={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "6px", padding: "0.6rem 0.85rem", fontSize: "0.86rem", fontWeight: 700, color: "#1E293B" }}>
-                      &bull; Evidence-supported recommendations
-                    </div>
-                    <div style={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "6px", padding: "0.6rem 0.85rem", fontSize: "0.86rem", fontWeight: 700, color: "#1E293B" }}>
-                      &bull; Auditable clinical reports
-                    </div>
-                  </div>
-                </div>
-
-                {/* About Pharmacogenomics & Technology Partner (Tectum Techno Space Pvt Ltd - Matching Gene-to-Drug) */}
-                <section className="pgx-partner-section" style={{ marginTop: "2rem", marginBottom: "1.5rem" }}>
-                  <div style={{
-                    background: "#FFFFFF",
-                    border: "1.5px solid #CBD5E1",
-                    borderRadius: "12px",
-                    padding: "1.75rem 2rem",
-                    boxShadow: "0 2px 8px rgba(0,0,0,0.03)"
-                  }}>
-                    {/* Company Profile */}
-                    <div style={{ borderBottom: "1.5px solid #E2E8F0", paddingBottom: "1.25rem", marginBottom: "1.5rem" }}>
-                      <div style={{ display: "inline-block", background: "#ECFDF5", color: "#065F46", padding: "4px 12px", borderRadius: "6px", fontSize: "0.78rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "0.5rem", border: "1px solid #A7F3D0" }}>
-                        Technology &amp; Clinical Intelligence Partner
-                      </div>
-                      <h2 style={{ fontSize: "1.65rem", fontWeight: 900, color: "#064E3B", margin: "0 0 0.5rem 0", letterSpacing: "-0.01em" }}>
-                        Tectum Techno Space Pvt Ltd
-                      </h2>
-                      <p style={{ fontSize: "0.93rem", color: "#334155", lineHeight: 1.6, margin: 0 }}>
-                        Tectum Techno Space is India’s leading provider of AI, IoT, ML, and IT &amp; ITES services. We specialize in delivering innovative solutions for banking, finance, healthcare, surveillance, marketing, and customer support domains. Recognized for our quality and service excellence, we are certified by the International Trade Council and honored with prestigious awards like the Indian Achievers Award for Promising MSME and Startups. Partner with us to harness the power of cutting-edge technology and achieve transformative results for your business.
-                      </p>
-                    </div>
-
-                    {/* Pharmacogenomics (PGx) Overview */}
-                    <div style={{ marginBottom: "1.5rem" }}>
-                      <h3 style={{ fontSize: "1.35rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.5rem 0", letterSpacing: "-0.01em" }}>
-                        About Pharmacogenomics (PGx)
-                      </h3>
-                      <p style={{ fontSize: "0.92rem", color: "#334155", lineHeight: 1.6, margin: "0 0 0.75rem 0" }}>
-                        Pharmacogenomics (PGx) is the branch of precision medicine that studies how an individual's genetic makeup influences their response to medications. It uses genetic information to understand how a person may metabolize, respond to, or experience adverse reactions to different drugs.
-                      </p>
-                      <p style={{ fontSize: "0.92rem", color: "#334155", lineHeight: 1.6, margin: 0 }}>
-                        By analysing specific genes and genetic variations, pharmacogenomics helps healthcare professionals identify the most suitable medications, optimize dosages, reduce adverse drug reactions (ADRs), and improve treatment effectiveness.
-                      </p>
-                    </div>
-
-                    {/* Key Benefits of Pharmacogenomics */}
-                    <div>
-                      <div style={{ fontSize: "1.25rem", fontWeight: 900, color: "#0F172A", marginBottom: "0.85rem", letterSpacing: "-0.01em" }}>
-                        Key Benefits of Pharmacogenomics:
-                      </div>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem" }}>
-                        <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
-                          <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
-                            1. Personalized Medication
-                          </div>
-                          <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
-                            Helps identify medicines that may be more suitable for an individual.
-                          </div>
-                        </div>
-
-                        <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
-                          <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
-                            2. Optimized Dosage
-                          </div>
-                          <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
-                            Supports appropriate medication dosing based on genetic variations.
-                          </div>
-                        </div>
-
-                        <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
-                          <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
-                            3. Improved Drug Safety
-                          </div>
-                          <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
-                            Helps identify potential risks of adverse drug reactions.
-                          </div>
-                        </div>
-
-                        <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
-                          <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
-                            4. Better Treatment Outcomes
-                          </div>
-                          <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
-                            Supports more effective and informed treatment decisions.
-                          </div>
-                        </div>
-
-                        <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
-                          <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
-                            5. Precision Healthcare
-                          </div>
-                          <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
-                            Moves healthcare from a one-size-fits-all approach towards personalized treatment.
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </section>
-
-                {/* 10. Prescriber Digital Signature Certificate Box */}
+                {/* Prescriber Digital Signature Certificate Box */}
                 {caseStatus === "Approved" && signoffInfo && (
                   <div className="d2g-signoff-certificate" style={{
                     background: "#F0FDF4",
@@ -2293,11 +2140,7 @@ export default function DrugToGeneReport() {
                   </div>
                 )}
 
-                {/* 11. Disclaimer & Footer */}
-                <div className="d2g-tagline" style={{ textAlign: "center", fontWeight: 700, fontSize: "0.86rem", color: "#64748B", margin: "24px 0 14px 0", letterSpacing: "0.5px" }}>
-                  AI-Driven Pharmacogenomics | Precision Medicine | Clinical Decision Support
-                </div>
-
+                {/* Important Notice & Clinical Disclaimer */}
                 <div className="d2g-callout notice" style={{
                   borderLeft: "5px solid #2F5496",
                   background: "#F1F5F9",
@@ -2305,19 +2148,15 @@ export default function DrugToGeneReport() {
                   borderRadius: "0 6px 6px 0",
                   fontSize: "0.82rem",
                   lineHeight: 1.55,
-                  color: "#334155"
+                  color: "#334155",
+                  marginTop: "1.5rem"
                 }}>
                   <strong style={{ color: "#2F5496" }}>Important Notice:</strong>{" "}
-                  This is an illustrative synthetic report, not a real patient test result or
-                  prescription. Clinical recommendations require verified laboratory genotype data,
+                  Clinical recommendations require verified laboratory genotype data,
                   relevant clinical information and review by the treating clinician. A drug without an
                   established PGx association is not necessarily free of genetic influence. The
                   traffic-light categories are decision-support indicators, not autonomous prescribing
                   instructions.
-                </div>
-
-                <div style={{ textAlign: "center", marginTop: "24px", fontWeight: 900, fontSize: "0.95rem", color: "#2F5496", letterSpacing: "0.6px" }}>
-                  TECTUM TECHNO SPACE PRIVATE LIMITED
                 </div>
               </article>
             </div>
