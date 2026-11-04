@@ -24,7 +24,6 @@ import {
   Check,
   Clock,
   Lock,
-  ExternalLink,
   Layers,
   Activity,
   FileCheck2,
@@ -296,25 +295,6 @@ export default function DrugToGeneReport() {
     setDetectedAllele(preset.detectedAllele);
     setGenotype(preset.genotype);
     setMetabolizerPhenotype(preset.metabolizerPhenotype);
-  };
-
-  // Pull genotype from patient's Gene-to-Drug profile
-  const handlePullFromGeneToDrug = () => {
-    setDetectedAllele("*2");
-    setGenotype("*1/*2");
-    setMetabolizerPhenotype("Intermediate Metabolizer");
-    setRelevantVariant("rs4244285");
-    showToast("Pulled validated genotype (*1/*2, Intermediate Metabolizer) from Patient Gene-to-Drug Profile.");
-  };
-
-  // Link stored genotype
-  const handleLinkStoredGenotype = () => {
-    setDetectedAllele("*2");
-    setGenotype("*1/*2");
-    setMetabolizerPhenotype("Intermediate Metabolizer");
-    setSampleId("DNA-2026-CYP-0881");
-    setLabName("Vijaya Diagnostics Molecular Laboratory");
-    showToast("Linked archived molecular assay (Sample DNA-2026-CYP-0881).");
   };
 
   // OCR Upload handler
@@ -838,42 +818,6 @@ export default function DrugToGeneReport() {
             </div>
           </div>
 
-          {/* Clean Clinical Navigation Tabs (No numbers, no demo stepper bar!) */}
-          <div className="d2g-nav-tabs">
-            <button
-              type="button"
-              className={`d2g-nav-tab ${activePage === 1 ? "active" : ""}`}
-              onClick={() => goToPage(1)}
-            >
-              <Pill size={15} />
-              <span>Prescription &amp; Screening</span>
-            </button>
-            <button
-              type="button"
-              className={`d2g-nav-tab ${activePage === 2 ? "active" : ""}`}
-              onClick={() => goToPage(2)}
-            >
-              <Dna size={15} />
-              <span>Genetic Variant &amp; Profile</span>
-            </button>
-            <button
-              type="button"
-              className={`d2g-nav-tab ${activePage === 3 ? "active" : ""}`}
-              onClick={() => goToPage(3)}
-            >
-              <ShieldAlert size={15} />
-              <span>Clinical Decision &amp; Guidance</span>
-            </button>
-            <button
-              type="button"
-              className={`d2g-nav-tab ${activePage === 4 ? "active" : ""}`}
-              onClick={() => goToPage(4)}
-            >
-              <FileText size={15} />
-              <span>Full Pharmacogenomics Report</span>
-            </button>
-          </div>
-
           {/* ========================================================================= */}
           {/* VIEW 1: PRESCRIPTION UPLOAD & EXTRACT MEDICINES                           */}
           {/* ========================================================================= */}
@@ -886,7 +830,7 @@ export default function DrugToGeneReport() {
                 </div>
                 <h1 className="d2g-header-title">Prescription Intake &amp; Extracted Medicines</h1>
                 <p className="d2g-header-desc">
-                  Capture patient and clinical metadata, upload prescription documents or select standard clinical regimens, and screen medications against established CPIC Level A associations.
+                  Capture patient and clinical metadata, upload prescription documents, and screen medications against established CPIC Level A associations.
                 </p>
               </div>
 
@@ -953,7 +897,7 @@ export default function DrugToGeneReport() {
               <div className="d2g-card">
                 <h3 className="d2g-card-title">Prescription Intake &amp; OCR Extraction</h3>
                 <p className="d2g-card-subtitle">
-                  Upload a clinical prescription scan or tap a standard clinical regimen chip to extract medications.
+                  Upload a clinical prescription scan or document to extract medications.
                 </p>
 
                 {/* Upload Box */}
@@ -985,24 +929,6 @@ export default function DrugToGeneReport() {
                       {scanMessage}
                     </div>
                   )}
-                </div>
-
-                {/* Regimen Shortcut Chips */}
-                <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#475569", textTransform: "uppercase", marginBottom: "8px" }}>
-                  Or Choose Standard Clinical Regimen:
-                </div>
-                <div className="d2g-regimen-chips">
-                  {DRUG_TO_GENE_PRESETS.map((p) => (
-                    <button
-                      type="button"
-                      key={p.id}
-                      className={`d2g-regimen-chip ${selectedRegimenKey === p.id ? "active" : ""}`}
-                      onClick={() => handleSelectRegimenChip(p)}
-                    >
-                      <Pill size={14} />
-                      <span>{p.drugName} / {p.associatedGene}</span>
-                    </button>
-                  ))}
                 </div>
 
                 {/* Extracted Medicines & Drug-Gene Screening Table */}
@@ -1132,27 +1058,6 @@ export default function DrugToGeneReport() {
                     <p className="d2g-card-subtitle" style={{ margin: "4px 0 0 0" }}>
                       Enter or confirm molecular genotype findings for <strong>{primaryDrugName} ({associatedGene})</strong>.
                     </p>
-                  </div>
-
-                  <div style={{ display: "flex", gap: "8px" }}>
-                    <button
-                      type="button"
-                      className="d2g-btn d2g-btn-outline"
-                      style={{ fontSize: "0.78rem", padding: "5px 10px" }}
-                      onClick={handlePullFromGeneToDrug}
-                      title="Retrieve genotype from patient's Gene-to-Drug profile"
-                    >
-                      <Dna size={13} /> Pull from Gene-to-Drug Profile
-                    </button>
-                    <button
-                      type="button"
-                      className="d2g-btn d2g-btn-outline"
-                      style={{ fontSize: "0.78rem", padding: "5px 10px" }}
-                      onClick={handleLinkStoredGenotype}
-                      title="Link patient's stored molecular genotype record"
-                    >
-                      <ShieldCheck size={13} /> Link Stored Genotype
-                    </button>
                   </div>
                 </div>
 
@@ -1395,29 +1300,6 @@ export default function DrugToGeneReport() {
                 <div className={`d2g-callout ${calloutClass}`}>
                   <span className="d2g-callout-bold">Clinical Recommendation:</span>
                   {decisionState?.clinicalRecommendation || ""}
-                </div>
-
-                {/* Cross-Module Clinical Actions */}
-                <div style={{ marginTop: "20px", paddingTop: "14px", borderTop: "1px solid #f1f5f9", display: "flex", gap: "10px", flexWrap: "wrap" }}>
-                  <button
-                    type="button"
-                    className="d2g-btn d2g-btn-outline"
-                    style={{ fontSize: "0.82rem" }}
-                    onClick={() => {
-                      const medNames = prescribedMeds.map((m) => m.name.split("(")[0].trim()).join(",");
-                      navigate(`/workspace?tab=interactions&meds=${encodeURIComponent(medNames)}`);
-                    }}
-                  >
-                    <ExternalLink size={14} /> Check Drug-Drug Interactions (DDI)
-                  </button>
-                  <button
-                    type="button"
-                    className="d2g-btn d2g-btn-outline"
-                    style={{ fontSize: "0.82rem" }}
-                    onClick={() => navigate("/workspace?tab=adr")}
-                  >
-                    <Activity size={14} /> Check Adverse Drug Reactions (ADR)
-                  </button>
                 </div>
               </div>
 
