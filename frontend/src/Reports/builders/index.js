@@ -11,3 +11,4 @@ export { buildClinicalAuditTrailReport } from "./buildClinicalAuditTrailReport";
 export { buildDataImportReport } from "./buildDataImportReport";
 export { buildUsageQualityReport } from "./buildUsageQualityReport";
 export { buildKnowledgeBaseChangeReport } from "./buildKnowledgeBaseChangeReport";
+

@@ -448,3 +448,4 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
   const safeFilename = `${reportType}_${id}`.replace(/[^a-zA-Z0-9_-]/g, "_");
   doc.save(`${safeFilename}.pdf`);
 }
+

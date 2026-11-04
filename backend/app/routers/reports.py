@@ -574,3 +574,4 @@ def verify_report_public(token: str):
         raise HTTPException(status_code=404, detail="Invalid or unverified document authentication token.")
     finally:
         db.close()
+

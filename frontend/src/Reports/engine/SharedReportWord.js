@@ -603,3 +603,4 @@ export async function exportSharedReportWord(reportData, orgSettings = null) {
   const safeFilename = `${reportType}_${id}`.replace(/[^a-zA-Z0-9_-]/g, "_");
   saveAs(blob, `${safeFilename}.docx`);
 }
+

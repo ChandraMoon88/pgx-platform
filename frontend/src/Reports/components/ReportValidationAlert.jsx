@@ -126,3 +126,4 @@ export default function ReportValidationAlert({ validation, onToggleDemoMode }) 
     </div>
   );
 }
+

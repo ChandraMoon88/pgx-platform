@@ -233,3 +233,4 @@ export const DEFAULT_ORG_BRANDING = {
   disclaimer: "PharmaSafe PGx™ Clinical Decision Support System is validated under CAP/ISO-15189 protocols. Therapeutic prescribing remains the independent responsibility of the attending physician.",
   corporate_signature: "TECTUM TECHNO SPACE PRIVATE LIMITED",
 };
+

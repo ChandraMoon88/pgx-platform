@@ -50,8 +50,6 @@ import { exportDrugToGeneWord } from "./ExportDrugToGeneWord";
 import { exportDrugToGenePDF } from "./ExportDrugToGenePDF";
 import { REPORT_DISCLAIMER } from "./reportContent";
 import "./DrugToGeneReport.css";
-import SharedReportEngine from "../../Reports/engine/SharedReportEngine";
-import { buildDrugToGeneReport } from "../../Reports/builders/buildDrugToGeneReport";
 
 // Helper to screen any drug name against lookup table
 function screenDrugAgainstPGx(drugName) {
@@ -115,7 +113,13 @@ export default function DrugToGeneReport() {
 
   // ================= CLINICAL METADATA & BRANDING =================
   const defaultCenter = user?.clinical_center || "TECTUM / VIJAYA DIAGNOSTIC CENTRE";
-  const defaultClinician = user?.full_name ? `Dr. ${user.full_name}` : (user?.name ? `Dr. ${user.name}` : "Dr. Harsha Vardhan");
+  function formatDoctorName(name) {
+  if (!name || typeof name !== "string") return "Dr. Harsha Vardhan";
+  const cleaned = name.replace(/^(dr\.?|doctor)\s+/gi, "").replace(/^(dr\.?|doctor)\s+/gi, "").trim();
+  return cleaned ? `Dr. ${cleaned}` : "Dr. Harsha Vardhan";
+}
+
+  const defaultClinician = formatDoctorName(user?.full_name || user?.name || "Dr. Harsha Vardhan");
   const defaultLogo = user?.clinical_center_logo || "/tectum-logo.png";
 
   const initialPatientStr = useMemo(() => {
@@ -602,64 +606,6 @@ export default function DrugToGeneReport() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-
-  // Universal Report Engine Schema Translation
-  const builtReport = useMemo(() => {
-    const mrnParsed = patientId.includes("MRN:")
-      ? patientId.split("MRN:")[1].replace(")", "").trim()
-      : (patientId.includes("PGX-") ? patientId : "PGX-2026-001");
-
-    return buildDrugToGeneReport({
-      id: reportId,
-      patientName: patientDisplayName,
-      mrn: mrnParsed,
-      age: patientAge,
-      gender: patientGender,
-      dob: patientDob,
-      indication: testType,
-      prescribedMeds,
-      primaryDrugName,
-      associatedGene,
-      genotype,
-      metabolizerPhenotype,
-      predictedActivity,
-      decisionState,
-      labMetadata: {
-        labName,
-        method: labMethod,
-        sampleId,
-        resultDate,
-      },
-      status: caseStatus,
-      signoff: signoffInfo,
-      clinicianName,
-      centerName,
-    });
-  }, [
-    reportId,
-    patientDisplayName,
-    patientId,
-    patientAge,
-    patientGender,
-    patientDob,
-    testType,
-    prescribedMeds,
-    primaryDrugName,
-    associatedGene,
-    genotype,
-    metabolizerPhenotype,
-    predictedActivity,
-    decisionState,
-    labName,
-    labMethod,
-    sampleId,
-    resultDate,
-    caseStatus,
-    signoffInfo,
-    clinicianName,
-    centerName,
-  ]);
-
   return (
     <div className="d2g-wrapper" style={{ width: "100%", maxWidth: "100%", margin: 0, padding: "1.5rem 2rem", boxSizing: "border-box" }}>
       {/* Toast Notification */}
@@ -707,7 +653,7 @@ export default function DrugToGeneReport() {
               className="d2g-btn d2g-btn-primary"
               onClick={handleStartNewCase}
             >
-              <Plus size={16} /> + New Clinical Case
+              <Plus size={16} /> New Clinical Case
             </button>
           </div>
 
@@ -808,7 +754,7 @@ export default function DrugToGeneReport() {
                           </span>
                         </td>
                         <td>
-                          <div style={{ fontSize: "0.82rem", fontWeight: 600 }}>{c.clinicianName}</div>
+                          <div style={{ fontSize: "0.82rem", fontWeight: 600 }}>{formatDoctorName(c.clinicianName)}</div>
                           <div style={{ fontSize: "0.74rem", color: "#64748b" }}>{c.centerName}</div>
                         </td>
                         <td>
@@ -1500,18 +1446,880 @@ export default function DrugToGeneReport() {
           {/* VIEW 4: FULL PHARMACOGENOMICS REPORT (FORMATTED LIKE GENE-TO-DRUG REPORT)  */}
           {/* ========================================================================= */}
           {activePage === 4 && (
-            <div style={{ marginTop: "10px" }}>
-              <SharedReportEngine
-                report={builtReport}
-                onEdit={() => goToPage(1)}
-                onStatusChange={(newStatus, newSignoff) => {
-                  setCaseStatus(newStatus);
-                  setSignoffInfo(newSignoff);
-                }}
-                onSave={(updatedReport) => {
-                  handleSaveAsDraft(updatedReport.status);
-                }}
-              />
+            <div className="pgx-report" style={{ width: "100%", maxWidth: "100%", margin: 0, padding: 0 }}>
+              {/* Top Clinical Actions Header (matches ReportDashboard.jsx) */}
+              <header className="pgx-report-header pgx-no-print" style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: "1.5rem",
+                paddingBottom: "1rem",
+                borderBottom: "1px solid #E2E8F0",
+                flexWrap: "wrap",
+                gap: "10px"
+              }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#5638B7", fontWeight: 700 }}>
+                  <Dna size={20} />
+                  <span style={{ fontSize: "1.1rem" }}>Pharmacogenomic Drug–Gene Clinical Decision Support Report</span>
+                </div>
+                <div className="pgx-report-actions" style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+                  <button
+                    className="pgx-ghost-btn"
+                    onClick={() => goToPage(1)}
+                    type="button"
+                    style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}
+                  >
+                    <Sliders size={14} /> Modify Case
+                  </button>
+                  <button
+                    className="pgx-outline-btn"
+                    onClick={handleExportWord}
+                    disabled={isExportingWord}
+                    type="button"
+                    style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: 600 }}
+                  >
+                    <FileDown size={16} /> {isExportingWord ? "Exporting Word..." : "Export Word (.docx)"}
+                  </button>
+                  <button
+                    className="pgx-primary-btn"
+                    onClick={handleExportPDF}
+                    disabled={isExportingPdf}
+                    type="button"
+                    style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: 600 }}
+                  >
+                    <FileText size={16} /> {isExportingPdf ? "Exporting PDF..." : "Export PDF"}
+                  </button>
+                  <button
+                    className="pgx-ghost-btn"
+                    onClick={() => window.print()}
+                    type="button"
+                    style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}
+                  >
+                    <Printer size={15} /> Print
+                  </button>
+                  {caseStatus !== "Approved" && (
+                    <button
+                      className="d2g-btn d2g-btn-primary"
+                      style={{ background: "#16a34a", borderColor: "#15803d", padding: "6px 14px", fontSize: "0.85rem" }}
+                      onClick={() => setShowSignoffModal(true)}
+                    >
+                      <FileCheck2 size={15} /> Sign &amp; Approve
+                    </button>
+                  )}
+                  <button
+                    className="pgx-ghost-btn"
+                    onClick={handleStartNewCase}
+                    type="button"
+                  >
+                    <RotateCcw size={14} /> New Case
+                  </button>
+                </div>
+              </header>
+
+              {/* Draft Watermark Banner (if not approved) */}
+              {caseStatus !== "Approved" && (
+                <div className="d2g-watermark-banner" style={{ marginBottom: "1.5rem" }}>
+                  <div className="d2g-watermark-content">
+                    <AlertTriangle size={20} color="#b45309" />
+                    <div>
+                      <div className="d2g-watermark-title">Draft Clinical Decision Support Report — Pending Prescriber Sign-off</div>
+                      <div className="d2g-watermark-sub">
+                        This assessment is unverified and cannot be released to patient medical records without verified prescriber signature.
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="d2g-btn d2g-btn-primary"
+                    style={{ fontSize: "0.8rem", padding: "6px 12px", background: "#d97706" }}
+                    onClick={() => setShowSignoffModal(true)}
+                  >
+                    <Lock size={13} /> Prescriber Sign-off
+                  </button>
+                </div>
+              )}
+
+              {/* Main Report Document Sheet with Gene-to-Drug Styling */}
+              <article className="d2g-sheet" style={{ background: "#FFFFFF", border: "1.5px solid #CBD5E1", borderRadius: "10px", padding: "2.5rem 2.75rem", boxShadow: "0 4px 14px rgba(0,0,0,0.05)" }}>
+                {/* 1. Institutional Diagnostic Center Header (Exact Gene-to-Drug Card Style) */}
+                <div style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "1.25rem",
+                  padding: "1.15rem 1.5rem",
+                  marginBottom: "1.75rem",
+                  background: "linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%)",
+                  borderRadius: "10px",
+                  border: "1.5px solid #86EFAC",
+                  boxShadow: "0 1px 3px rgba(0,0,0,0.03)"
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "1.25rem" }}>
+                    <div style={{
+                      width: "56px",
+                      height: "56px",
+                      borderRadius: "8px",
+                      background: "#FFFFFF",
+                      border: "1.5px solid #E2E8F0",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "4px",
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+                      overflow: "hidden",
+                      flexShrink: 0
+                    }}>
+                      <img
+                        src={centerLogo}
+                        alt={centerName}
+                        style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                      />
+                    </div>
+                    <div>
+                      <div style={{
+                        fontSize: "1.35rem",
+                        fontWeight: 900,
+                        color: "#064E3B",
+                        letterSpacing: "-0.01em",
+                        textTransform: "uppercase"
+                      }}>
+                        {centerName || "TECTUM / VIJAYA DIAGNOSTIC CENTRE"}
+                      </div>
+                      <div style={{ fontSize: "0.88rem", fontWeight: 700, color: "#334155", marginTop: "2px" }}>
+                        Clinical Pharmacogenomics Laboratory &bull; Molecular Diagnostics Division
+                      </div>
+                      <div style={{ fontSize: "0.82rem", color: "#64748B", marginTop: "2px" }}>
+                        Reporting Attending Clinician: <strong style={{ color: "#0F172A" }}>{formatDoctorName(clinicianName)}</strong>
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.35rem" }}>
+                    <span style={{
+                      display: "inline-block",
+                      background: "#FFFFFF",
+                      color: "#14532D",
+                      border: "1px solid #86EFAC",
+                      padding: "4px 10px",
+                      borderRadius: "6px",
+                      fontSize: "0.78rem",
+                      fontWeight: 800,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.03em"
+                    }}>
+                      Accredited Clinical PGx Lab
+                    </span>
+                    <div style={{ fontSize: "0.8rem", color: "#64748B" }}>
+                      CPIC &bull; DPWG Level A Protocol
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Document Title Banner (Table 0 Style) */}
+                <div style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  paddingBottom: "1rem",
+                  marginBottom: "1.75rem",
+                  borderBottom: "2px solid #5638B7"
+                }}>
+                  <div>
+                    <span style={{ fontSize: "1.95rem", fontWeight: 900, color: "#5638B7", letterSpacing: "-0.02em" }}>
+                      PHARMACOGENOMICS REPORT
+                    </span>
+                    <div style={{ fontSize: "0.88rem", color: "#64748B", marginTop: "0.2rem", fontStyle: "italic" }}>
+                      Transforming Genetic Information into Personalised Medication Intelligence
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", background: "#F8FAFC", padding: "0.5rem 1rem", borderRadius: "8px", border: "1px solid #E2E8F0" }}>
+                    <User size={18} color="#0F172A" />
+                    <span style={{ fontWeight: 700, fontSize: "1rem", color: "#0F172A" }}>
+                      {patientDisplayName}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Page 1: Clinical Disclaimer & Guidelines Information (Matching Gene-to-Drug Report Style) */}
+                <div style={{
+                  marginBottom: "2.25rem",
+                  paddingBottom: "1.75rem",
+                  borderBottom: "2px solid #CBD5E1"
+                }}>
+                  <h2 style={{
+                    fontSize: "1.55rem",
+                    fontWeight: 900,
+                    color: "#064E3B",
+                    margin: "0 0 1.25rem 0",
+                    letterSpacing: "-0.01em"
+                  }}>
+                    {REPORT_DISCLAIMER.title}
+                  </h2>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: "1.15rem" }}>
+                    {REPORT_DISCLAIMER.sections.map((sec, idx) => (
+                      <div key={idx} style={{ lineHeight: 1.6 }}>
+                        <h3 style={{
+                          fontWeight: 900,
+                          fontSize: "1.15rem",
+                          color: "#0F172A",
+                          margin: "0 0 0.35rem 0",
+                          letterSpacing: "-0.01em"
+                        }}>
+                          {sec.heading}
+                        </h3>
+                        {sec.body && (
+                          <p style={{ margin: "0.2rem 0", fontSize: "0.95rem", color: "#334155", lineHeight: 1.6 }}>
+                            {sec.body}
+                          </p>
+                        )}
+                        {sec.paragraphs && sec.paragraphs.map((p, pIdx) => (
+                          <p key={pIdx} style={{ margin: "0.35rem 0", fontSize: "0.95rem", color: "#334155", lineHeight: 1.6 }}>
+                            {p}
+                          </p>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Visual Page Break: Fresh Page for Patient Demographics & Profile */}
+                <div
+                  className="pgx-page-break"
+                  style={{
+                    pageBreakBefore: "always",
+                    breakBefore: "page",
+                    margin: "2.25rem 0 1.75rem",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "1rem",
+                  }}
+                >
+                  <div style={{ flex: 1, height: "1.5px", background: "linear-gradient(90deg, transparent, #CBD5E1)" }} />
+                  <span style={{
+                    fontSize: "0.78rem",
+                    fontWeight: 800,
+                    color: "#475569",
+                    background: "#F1F5F9",
+                    border: "1.5px solid #CBD5E1",
+                    borderRadius: "9999px",
+                    padding: "4px 14px",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.06em",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.04)"
+                  }}>
+                    Page 2 &bull; Patient Demographics &amp; Clinical Baseline Profile
+                  </span>
+                  <div style={{ flex: 1, height: "1.5px", background: "linear-gradient(90deg, #CBD5E1, transparent)" }} />
+                </div>
+
+                {/* 3. Demographic Information & Clinical Parameters (Fresh Page, Table 1 Style) */}
+                <div
+                  className="pgx-demographics-section"
+                  style={{
+                    pageBreakBefore: "always",
+                    breakBefore: "page",
+                    border: "1.5px solid #CBD5E1",
+                    borderRadius: "8px",
+                    overflow: "hidden",
+                    marginBottom: "1.75rem"
+                  }}
+                >
+                  <div style={{
+                    background: "#F1F5F9",
+                    padding: "1rem 1.35rem",
+                    fontWeight: 900,
+                    fontSize: "1.38rem",
+                    color: "#0F172A",
+                    borderBottom: "1.5px solid #CBD5E1",
+                    letterSpacing: "0.01em"
+                  }}>
+                    1. DEMOGRAPHIC INFORMATION &amp; CLINICAL PARAMETERS
+                  </div>
+                  <div style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(3, 1fr)",
+                    gap: "1px",
+                    background: "#CBD5E1"
+                  }}>
+                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>PATIENT / CLINIC NAME</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{patientDisplayName}</div>
+                    </div>
+                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>AGE</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{patientAge}</div>
+                    </div>
+                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>GENDER</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{patientGender}</div>
+                    </div>
+
+                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>HEIGHT</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>168 cm</div>
+                    </div>
+                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>WEIGHT</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>72 kg</div>
+                    </div>
+                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>DATE OF BIRTH</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{patientDob}</div>
+                    </div>
+
+                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>PRIMARY MEDICINE UNDER EVALUATION</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#2563EB", marginTop: "0.2rem" }}>
+                        {primaryDrugName} ({associatedGene})
+                      </div>
+                    </div>
+                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>REPORT ID &amp; VERSION</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>
+                        {reportId} ({caseStatus === "Approved" ? "v1.0 Signed" : "v1.0 Draft"})
+                      </div>
+                    </div>
+                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B" }}>REPORT DATE</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{reportDate}</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. Summary Stats Cards (Matching Gene-to-Drug Table 2 Style) */}
+                <div style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                  gap: "1rem",
+                  marginBottom: "1.25rem"
+                }}>
+                  <div style={{
+                    background: "#F8FAFC",
+                    border: "1.5px solid #CBD5E1",
+                    borderRadius: "8px",
+                    padding: "1rem",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.25rem"
+                  }}>
+                    <span style={{ fontSize: "1.6rem", fontWeight: 900, color: "#2563EB" }}>
+                      {primaryDrugName}
+                    </span>
+                    <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>
+                      Evaluated Target Medication
+                    </span>
+                  </div>
+
+                  <div style={{
+                    background: "#F8FAFC",
+                    border: "1.5px solid #CBD5E1",
+                    borderRadius: "8px",
+                    padding: "1rem",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.25rem"
+                  }}>
+                    <span style={{ fontSize: "1.6rem", fontWeight: 900, color: "#0F172A" }}>
+                      {associatedGene} {genotype}
+                    </span>
+                    <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>
+                      Identified Diplotype
+                    </span>
+                  </div>
+
+                  <div style={{
+                    background: "#F8FAFC",
+                    border: "1.5px solid #CBD5E1",
+                    borderRadius: "8px",
+                    padding: "1rem",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.25rem"
+                  }}>
+                    <span style={{ fontSize: "1.45rem", fontWeight: 900, color: "#0F172A" }}>
+                      {metabolizerPhenotype}
+                    </span>
+                    <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>
+                      Metabolizer Phenotype
+                    </span>
+                  </div>
+
+                  <div style={{
+                    background: isRed ? "#FEF2F2" : isOrange ? "#FFFBEB" : "#F0FDF4",
+                    border: `1.5px solid ${isRed ? "#DC2626" : isOrange ? "#EA580C" : "#16A34A"}`,
+                    borderRadius: "8px",
+                    padding: "1rem",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.25rem"
+                  }}>
+                    <span style={{ fontSize: "1.45rem", fontWeight: 900, color: isRed ? "#DC2626" : isOrange ? "#EA580C" : "#16A34A" }}>
+                      {isRed ? "RED – AVOID" : isOrange ? "ORANGE – ADJUST" : "GREEN – PROCEED"}
+                    </span>
+                    <span style={{ fontSize: "0.75rem", fontWeight: 700, color: isRed ? "#991B1B" : isOrange ? "#9A3412" : "#14532D", textTransform: "uppercase" }}>
+                      Clinical Recommendation Action
+                    </span>
+                  </div>
+                </div>
+
+                {/* Recommendation Key Banner (Matching Gene-to-Drug Table 3) */}
+                <div style={{
+                  background: "#F8FAFC",
+                  border: "1.5px solid #CBD5E1",
+                  borderRadius: "8px",
+                  padding: "0.75rem 1rem",
+                  fontSize: "0.8rem",
+                  fontWeight: 800,
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: "0.75rem",
+                  marginBottom: "2rem"
+                }}>
+                  <span style={{ color: "#0F172A", fontWeight: 800, marginRight: "0.25rem" }}>RECOMMENDATION KEY:</span>
+                  <span style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.3rem",
+                    padding: "0.25rem 0.65rem",
+                    borderRadius: "6px",
+                    background: "#DCFCE7",
+                    color: "#14532D",
+                    border: "1.5px solid #16A34A",
+                    fontWeight: 800
+                  }}>
+                    STANDARD ★
+                  </span>
+                  <span style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.3rem",
+                    padding: "0.25rem 0.65rem",
+                    borderRadius: "6px",
+                    background: "#FEE2E2",
+                    color: "#991B1B",
+                    border: "1.5px solid #DC2626",
+                    fontWeight: 800
+                  }}>
+                    LACK OF EFFICACY Ø
+                  </span>
+                  <span style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.3rem",
+                    padding: "0.25rem 0.65rem",
+                    borderRadius: "6px",
+                    background: "#FEE2E2",
+                    color: "#991B1B",
+                    border: "1.5px solid #DC2626",
+                    fontWeight: 800
+                  }}>
+                    TOXICITY ⚠
+                  </span>
+                  <span style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.3rem",
+                    padding: "0.25rem 0.65rem",
+                    borderRadius: "6px",
+                    background: "#FFEDD5",
+                    color: "#9A3412",
+                    border: "1.5px solid #EA580C",
+                    fontWeight: 800
+                  }}>
+                    REDUCE ↓
+                  </span>
+                  <span style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.3rem",
+                    padding: "0.25rem 0.65rem",
+                    borderRadius: "6px",
+                    background: "#FFEDD5",
+                    color: "#9A3412",
+                    border: "1.5px solid #EA580C",
+                    fontWeight: 800
+                  }}>
+                    INCREASE ↑
+                  </span>
+                </div>
+
+                {/* 5. Section 2: Prescription Screening Table */}
+                <h2 className="d2g-sec-heading" style={{ fontSize: "1.25rem", fontWeight: 900, color: "#064E3B", margin: "24px 0 10px 0" }}>
+                  2. PRESCRIPTION SCREENING &amp; DRUG–GENE MATCHING
+                </h2>
+                <p className="d2g-sec-narrative" style={{ fontSize: "0.92rem", lineHeight: 1.6, color: "#334155" }}>
+                  The Tectum PGx Intelligence Engine screens prescribed medications against
+                  established pharmacogenomic drug–gene associations to identify medicines requiring
+                  genetic assessment.
+                </p>
+                <table className="d2g-table" style={{ width: "100%", borderCollapse: "collapse", marginBottom: "24px", fontSize: "0.88rem" }}>
+                  <thead>
+                    <tr>
+                      <th style={{ width: "35%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Prescribed Medication</th>
+                      <th style={{ width: "35%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Associated Gene</th>
+                      <th style={{ width: "30%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>PGx Clinical Assessment</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {prescribedMeds.map((med, index) => {
+                      const isAssessRed = (med.assessment || "").includes("🔴") || med.status === "RED";
+                      const isAssessOrange = (med.assessment || "").includes("🟠") || med.status === "ORANGE";
+                      const badgeBg = isAssessRed ? "#FEE2E2" : isAssessOrange ? "#FFEDD5" : "#DCFCE7";
+                      const badgeColor = isAssessRed ? "#991B1B" : isAssessOrange ? "#9A3412" : "#166534";
+                      const badgeBorder = isAssessRed ? "#FECACA" : isAssessOrange ? "#FED7AA" : "#BBF7D0";
+
+                      return (
+                        <tr key={index}>
+                          <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700 }}>{med.name}</td>
+                          <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", color: "#334155" }}>{med.gene}</td>
+                          <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>
+                            <span style={{
+                              display: "inline-block",
+                              background: badgeBg,
+                              color: badgeColor,
+                              border: `1px solid ${badgeBorder}`,
+                              padding: "4px 10px",
+                              borderRadius: "4px",
+                              fontWeight: 800,
+                              fontSize: "0.82rem"
+                            }}>
+                              {med.assessment}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+
+                {/* 6. Section 3: Genetic Variant & Star-Allele Profile Table */}
+                <h2 className="d2g-sec-heading" style={{ fontSize: "1.25rem", fontWeight: 900, color: "#064E3B", margin: "28px 0 10px 0" }}>
+                  3. GENETIC VARIANT &amp; STAR-ALLELE PROFILE
+                </h2>
+                <table className="d2g-table" style={{ width: "100%", borderCollapse: "collapse", marginBottom: "24px", fontSize: "0.88rem" }}>
+                  <thead>
+                    <tr>
+                      <th style={{ width: "35%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Clinical Genomic Parameter</th>
+                      <th style={{ width: "65%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Laboratory Assessment Finding</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700 }}>Evaluated Medication</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800 }}>{primaryDrugName}</td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700 }}>Target Pharmacogene</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, color: "#2f5496" }}>{associatedGene}</td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700 }}>Relevant Variant Marker</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>{relevantVariant}</td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700 }}>Detected Star-Allele</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800 }}>{detectedAllele}</td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700 }}>Genotype / Diplotype</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, color: "#0F172A" }}>{genotype}</td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700 }}>Metabolizer Phenotype</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800 }}>{metabolizerPhenotype}</td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700 }}>Predicted Enzyme Activity</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>{predictedActivity}</td>
+                    </tr>
+                    {labName && (
+                      <tr>
+                        <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700 }}>Testing Laboratory &amp; Assay Method</td>
+                        <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>{labName} ({labMethod})</td>
+                      </tr>
+                    )}
+                    {sampleId && (
+                      <tr>
+                        <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700 }}>Sample Accession ID &amp; Result Date</td>
+                        <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>{sampleId} (Result Date: {resultDate})</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+
+                {/* 7. Section 4: Clinical Decision & Prescribing Guidance */}
+                <h2 className="d2g-sec-heading" style={{ fontSize: "1.25rem", fontWeight: 900, color: "#064E3B", margin: "28px 0 10px 0" }}>
+                  4. CLINICAL DECISION &amp; PRESCRIBING GUIDANCE
+                </h2>
+                <div className={`d2g-assessment-subhead ${calloutClass}`} style={{ fontSize: "1.1rem", marginTop: "12px", fontWeight: 900 }}>
+                  {decisionState?.statusAssessment || "🟢 PGx Assessment: GREEN – PROCEED"}
+                </div>
+                <p className="d2g-sec-narrative" style={{ fontSize: "0.95rem", lineHeight: 1.65, color: "#334155", margin: "14px 0" }}>
+                  {decisionState?.mechanismFinding || ""}
+                </p>
+                <div className={`d2g-callout ${calloutClass}`} style={{
+                  borderLeft: `5px solid ${isRed ? "#991B1B" : isOrange ? "#9A3412" : "#166534"}`,
+                  background: isRed ? "#FEF2F2" : isOrange ? "#FFFBEB" : "#F0FDF4",
+                  padding: "16px 20px",
+                  borderRadius: "0 8px 8px 0",
+                  margin: "14px 0 24px 0",
+                  fontSize: "0.95rem",
+                  lineHeight: 1.65
+                }}>
+                  <strong style={{ display: "block", marginBottom: "6px", color: isRed ? "#991B1B" : isOrange ? "#9A3412" : "#166534" }}>
+                    Clinical Recommendation:
+                  </strong>
+                  {decisionState?.clinicalRecommendation || ""}
+                </div>
+
+                {/* 8. Section 5: Traffic-Light Clinical Decision Framework */}
+                <h2 className="d2g-sec-heading" style={{ fontSize: "1.25rem", fontWeight: 900, color: "#064E3B", margin: "28px 0 10px 0" }}>
+                  5. TRAFFIC-LIGHT CLINICAL DECISION FRAMEWORK
+                </h2>
+                <table className="d2g-table" style={{ width: "100%", borderCollapse: "collapse", marginBottom: "24px", fontSize: "0.88rem" }}>
+                  <thead>
+                    <tr>
+                      <th style={{ width: "30%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Decision Status</th>
+                      <th style={{ width: "40%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Clinical Interpretation</th>
+                      <th style={{ width: "30%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>System Prescribing Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", color: "#166534", fontWeight: 800 }}>🟢 GREEN – Proceed</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>No actionable PGx concern identified</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>Standard prescribing pathway</td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", color: "#991B1B", fontWeight: 800 }}>🔴 RED – Avoid / Alternative</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>Clinically significant genetic concern</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>Consider alternative medication</td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", color: "#9A3412", fontWeight: 800 }}>🟠 ORANGE – Adjust</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>Guideline-supported dose modification</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1" }}>Review adjusted treatment regimen</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                {/* 9. Section 6: Scientific Evidence & Guideline Traceability */}
+                <h2 className="d2g-sec-heading" style={{ fontSize: "1.25rem", fontWeight: 900, color: "#064E3B", margin: "28px 0 10px 0" }}>
+                  6. SCIENTIFIC EVIDENCE, GUIDELINE TRACEABILITY &amp; WORKFLOW
+                </h2>
+                <p className="d2g-sec-narrative" style={{ fontSize: "0.92rem", lineHeight: 1.6, color: "#334155" }}>
+                  The interpretation framework incorporates peer-reviewed international guidelines:
+                </p>
+                <ul className="d2g-bullet-list" style={{ margin: "6px 0 16px 20px", padding: 0, fontSize: "0.9rem", color: "#334155", lineHeight: 1.6 }}>
+                  <li><strong>CPIC Guidelines:</strong> Clinical Pharmacogenetics Implementation Consortium peer-reviewed Level A guidance.</li>
+                  <li><strong>PharmGKB:</strong> Curated pharmacogenomic knowledge base with variant-drug annotations.</li>
+                  <li><strong>FDA Labeling:</strong> Pharmacogenetic information approved in FDA medication package inserts.</li>
+                  <li><strong>Peer-Reviewed Research:</strong> Validated star-allele definitions and functional enzyme kinetic literature.</li>
+                </ul>
+
+                <div className="d2g-callout notice" style={{
+                  borderLeft: "5px solid #2F5496",
+                  background: "#F1F5F9",
+                  padding: "14px 18px",
+                  borderRadius: "0 6px 6px 0",
+                  margin: "14px 0 20px 0",
+                  fontSize: "0.9rem",
+                  lineHeight: 1.6
+                }}>
+                  <strong style={{ color: "#2F5496" }}>Evidence Traceability:</strong>{" "}
+                  Each recommendation retains supporting guideline version ({decisionState?.evidence?.guidelineVersion || "CPIC Guidelines"}), evidence classification ({decisionState?.evidence?.evidenceLevel || "Level 1A"}), and algorithm version ({decisionState?.evidence?.algorithmVersion || "v2.4-CDS"}).
+                </div>
+
+                <div className="d2g-workflow-banner" style={{
+                  background: "#F8FAFC",
+                  border: "1.5px solid #E2E8F0",
+                  borderRadius: "8px",
+                  padding: "12px 18px",
+                  margin: "16px 0 20px 0",
+                  textAlign: "center",
+                  fontWeight: 800,
+                  fontSize: "0.85rem",
+                  color: "#2F5496",
+                  letterSpacing: "0.4px"
+                }}>
+                  Prescription &nbsp;&rarr;&nbsp; Drug–Gene Mapping &nbsp;&rarr;&nbsp; Variant Identification &nbsp;&rarr;&nbsp; Genotype Interpretation &nbsp;&rarr;&nbsp; Clinical Decision &nbsp;&rarr;&nbsp; PGx Report
+                </div>
+
+                {/* Tectum Platform Capabilities Delivery (from TECTUM.docx) */}
+                <div style={{
+                  background: "#F8FAFC",
+                  border: "1px solid #E2E8F0",
+                  borderRadius: "8px",
+                  padding: "1.25rem 1.5rem",
+                  marginBottom: "1.75rem"
+                }}>
+                  <div style={{ fontSize: "1.05rem", fontWeight: 900, color: "#0F172A", marginBottom: "0.6rem" }}>
+                    Tectum Delivers:
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "0.75rem" }}>
+                    <div style={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "6px", padding: "0.6rem 0.85rem", fontSize: "0.86rem", fontWeight: 700, color: "#1E293B" }}>
+                      &bull; Personalised medication assessment
+                    </div>
+                    <div style={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "6px", padding: "0.6rem 0.85rem", fontSize: "0.86rem", fontWeight: 700, color: "#1E293B" }}>
+                      &bull; Potential adverse-response identification
+                    </div>
+                    <div style={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "6px", padding: "0.6rem 0.85rem", fontSize: "0.86rem", fontWeight: 700, color: "#1E293B" }}>
+                      &bull; Alternative treatment insights
+                    </div>
+                    <div style={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "6px", padding: "0.6rem 0.85rem", fontSize: "0.86rem", fontWeight: 700, color: "#1E293B" }}>
+                      &bull; Evidence-supported recommendations
+                    </div>
+                    <div style={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "6px", padding: "0.6rem 0.85rem", fontSize: "0.86rem", fontWeight: 700, color: "#1E293B" }}>
+                      &bull; Auditable clinical reports
+                    </div>
+                  </div>
+                </div>
+
+                {/* About Pharmacogenomics & Technology Partner (Tectum Techno Space Pvt Ltd - Matching Gene-to-Drug) */}
+                <section className="pgx-partner-section" style={{ marginTop: "2rem", marginBottom: "1.5rem" }}>
+                  <div style={{
+                    background: "#FFFFFF",
+                    border: "1.5px solid #CBD5E1",
+                    borderRadius: "12px",
+                    padding: "1.75rem 2rem",
+                    boxShadow: "0 2px 8px rgba(0,0,0,0.03)"
+                  }}>
+                    {/* Company Profile */}
+                    <div style={{ borderBottom: "1.5px solid #E2E8F0", paddingBottom: "1.25rem", marginBottom: "1.5rem" }}>
+                      <div style={{ display: "inline-block", background: "#ECFDF5", color: "#065F46", padding: "4px 12px", borderRadius: "6px", fontSize: "0.78rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "0.5rem", border: "1px solid #A7F3D0" }}>
+                        Technology &amp; Clinical Intelligence Partner
+                      </div>
+                      <h2 style={{ fontSize: "1.65rem", fontWeight: 900, color: "#064E3B", margin: "0 0 0.5rem 0", letterSpacing: "-0.01em" }}>
+                        Tectum Techno Space Pvt Ltd
+                      </h2>
+                      <p style={{ fontSize: "0.93rem", color: "#334155", lineHeight: 1.6, margin: 0 }}>
+                        Tectum Techno Space is India’s leading provider of AI, IoT, ML, and IT &amp; ITES services. We specialize in delivering innovative solutions for banking, finance, healthcare, surveillance, marketing, and customer support domains. Recognized for our quality and service excellence, we are certified by the International Trade Council and honored with prestigious awards like the Indian Achievers Award for Promising MSME and Startups. Partner with us to harness the power of cutting-edge technology and achieve transformative results for your business.
+                      </p>
+                    </div>
+
+                    {/* Pharmacogenomics (PGx) Overview */}
+                    <div style={{ marginBottom: "1.5rem" }}>
+                      <h3 style={{ fontSize: "1.35rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.5rem 0", letterSpacing: "-0.01em" }}>
+                        About Pharmacogenomics (PGx)
+                      </h3>
+                      <p style={{ fontSize: "0.92rem", color: "#334155", lineHeight: 1.6, margin: "0 0 0.75rem 0" }}>
+                        Pharmacogenomics (PGx) is the branch of precision medicine that studies how an individual's genetic makeup influences their response to medications. It uses genetic information to understand how a person may metabolize, respond to, or experience adverse reactions to different drugs.
+                      </p>
+                      <p style={{ fontSize: "0.92rem", color: "#334155", lineHeight: 1.6, margin: 0 }}>
+                        By analysing specific genes and genetic variations, pharmacogenomics helps healthcare professionals identify the most suitable medications, optimize dosages, reduce adverse drug reactions (ADRs), and improve treatment effectiveness.
+                      </p>
+                    </div>
+
+                    {/* Key Benefits of Pharmacogenomics */}
+                    <div>
+                      <div style={{ fontSize: "1.25rem", fontWeight: 900, color: "#0F172A", marginBottom: "0.85rem", letterSpacing: "-0.01em" }}>
+                        Key Benefits of Pharmacogenomics:
+                      </div>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem" }}>
+                        <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
+                          <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
+                            1. Personalized Medication
+                          </div>
+                          <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
+                            Helps identify medicines that may be more suitable for an individual.
+                          </div>
+                        </div>
+
+                        <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
+                          <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
+                            2. Optimized Dosage
+                          </div>
+                          <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
+                            Supports appropriate medication dosing based on genetic variations.
+                          </div>
+                        </div>
+
+                        <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
+                          <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
+                            3. Improved Drug Safety
+                          </div>
+                          <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
+                            Helps identify potential risks of adverse drug reactions.
+                          </div>
+                        </div>
+
+                        <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
+                          <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
+                            4. Better Treatment Outcomes
+                          </div>
+                          <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
+                            Supports more effective and informed treatment decisions.
+                          </div>
+                        </div>
+
+                        <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "1rem" }}>
+                          <div style={{ fontWeight: 700, color: "#065F46", fontSize: "0.95rem", marginBottom: "0.3rem" }}>
+                            5. Precision Healthcare
+                          </div>
+                          <div style={{ fontSize: "0.88rem", color: "#475569", lineHeight: 1.5 }}>
+                            Moves healthcare from a one-size-fits-all approach towards personalized treatment.
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 10. Prescriber Digital Signature Certificate Box */}
+                {caseStatus === "Approved" && signoffInfo && (
+                  <div className="d2g-signoff-certificate" style={{
+                    background: "#F0FDF4",
+                    border: "1.5px solid #86EFAC",
+                    borderRadius: "8px",
+                    padding: "16px 20px",
+                    margin: "24px 0",
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: "14px"
+                  }}>
+                    <ShieldCheck size={36} color="#16A34A" />
+                    <div className="d2g-cert-details">
+                      <div className="d2g-cert-title" style={{ fontSize: "1rem", fontWeight: 800, color: "#166534", marginBottom: "4px" }}>
+                        Prescriber Sign-off &amp; Digital Signature Certificate
+                      </div>
+                      <div className="d2g-cert-meta" style={{ fontSize: "0.85rem", color: "#15803D", lineHeight: 1.55 }}>
+                        <strong>Approved by:</strong> {signoffInfo.approverName} &bull; <strong>Medical Registration / License:</strong> {signoffInfo.licenseNumber}
+                        <br />
+                        <strong>Date &amp; Time:</strong> {signoffInfo.timestamp} &bull; <strong>Verification Seal:</strong> {signoffInfo.verificationHash}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 11. Disclaimer & Footer */}
+                <div className="d2g-tagline" style={{ textAlign: "center", fontWeight: 700, fontSize: "0.86rem", color: "#64748B", margin: "24px 0 14px 0", letterSpacing: "0.5px" }}>
+                  AI-Driven Pharmacogenomics | Precision Medicine | Clinical Decision Support
+                </div>
+
+                <div className="d2g-callout notice" style={{
+                  borderLeft: "5px solid #2F5496",
+                  background: "#F1F5F9",
+                  padding: "14px 18px",
+                  borderRadius: "0 6px 6px 0",
+                  fontSize: "0.82rem",
+                  lineHeight: 1.55,
+                  color: "#334155"
+                }}>
+                  <strong style={{ color: "#2F5496" }}>Important Notice:</strong>{" "}
+                  This is an illustrative synthetic report, not a real patient test result or
+                  prescription. Clinical recommendations require verified laboratory genotype data,
+                  relevant clinical information and review by the treating clinician. A drug without an
+                  established PGx association is not necessarily free of genetic influence. The
+                  traffic-light categories are decision-support indicators, not autonomous prescribing
+                  instructions.
+                </div>
+
+                <div style={{ textAlign: "center", marginTop: "24px", fontWeight: 900, fontSize: "0.95rem", color: "#2F5496", letterSpacing: "0.6px" }}>
+                  TECTUM TECHNO SPACE PRIVATE LIMITED
+                </div>
+              </article>
             </div>
           )}
         </div>

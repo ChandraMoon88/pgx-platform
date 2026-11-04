@@ -188,7 +188,7 @@ export async function exportDrugToGeneWord(reportData) {
                   spacing: { before: 0, after: 200 },
                   children: [
                     new TextRun({
-                      text: `Reporting Attending Clinician: ${clinicianName}`,
+                      text: `Reporting Attending Clinician: ${("Dr. " + (clinicianName || "").replace(/^(dr\.?|doctor)\s+/gi, "").replace(/^(dr\.?|doctor)\s+/gi, "").trim()).trim()}`, 
                       italic: true,
                       size: 18,
                       font: FONT_FAMILY,

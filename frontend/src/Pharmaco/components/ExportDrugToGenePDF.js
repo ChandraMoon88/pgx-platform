@@ -64,7 +64,9 @@ export async function exportDrugToGenePDF(reportData) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
-  doc.text(`Reporting Attending Clinician: Dr. ${clinicianName.replace(/^Dr\.\s*/, "")}`, marginX + 6, cursorY + 16);
+  const cleanDoc = (clinicianName || "").replace(/^(dr\.?|doctor)\s+/gi, "").replace(/^(dr\.?|doctor)\s+/gi, "").trim();
+  const docDisplay = cleanDoc ? `Dr. ${cleanDoc}` : "Dr. Harsha Vardhan";
+  doc.text(`Reporting Attending Clinician: ${docDisplay}`, marginX + 6, cursorY + 16);
 
   // Accredited Lab Badge (Top Right)
   doc.setFillColor(255, 255, 255);

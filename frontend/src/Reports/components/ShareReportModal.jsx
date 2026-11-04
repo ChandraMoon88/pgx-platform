@@ -384,3 +384,4 @@ export default function ShareReportModal({ isOpen, onClose, report }) {
     </div>
   );
 }
+

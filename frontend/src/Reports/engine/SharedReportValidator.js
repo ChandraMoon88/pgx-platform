@@ -128,3 +128,4 @@ export function validateReportData(report, isDemoMode = false, isSigning = false
     isDemoMode,
   };
 }
+
