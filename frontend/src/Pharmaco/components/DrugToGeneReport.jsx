@@ -1,14 +1,11 @@
-import React, { useState, useMemo, useRef } from "react";
+import React, { useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   UploadCloud,
   FileText,
   Download,
   Printer,
-  ChevronRight,
   ChevronLeft,
-  CheckCircle2,
-  AlertTriangle,
   RotateCcw,
   Plus,
   Trash2,
@@ -18,9 +15,8 @@ import {
   ArrowRight,
   ShieldCheck,
   Building2,
-  Activity,
-  Layers,
-  FileCheck2,
+  Sliders,
+  CheckCircle2,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { usePatient } from "../../context/PatientContext";
@@ -30,27 +26,18 @@ import { exportDrugToGeneWord } from "./ExportDrugToGeneWord";
 import { exportDrugToGenePDF } from "./ExportDrugToGenePDF";
 import "./DrugToGeneReport.css";
 
-const STEPS = [
-  { key: "prescription", number: 1, label: "Prescription" },
-  { key: "mapping", number: 2, label: "Drug–Gene Mapping" },
-  { key: "variant", number: 3, label: "Variant Identification" },
-  { key: "interpretation", number: 4, label: "Genotype Interpretation" },
-  { key: "decision", number: 5, label: "Clinical Decision" },
-  { key: "report", number: 6, label: "PGx Report" },
-];
-
 export default function DrugToGeneReport() {
   const [searchParams] = useSearchParams();
   const { user, token } = useAuth();
   const { patientInfo } = usePatient();
   const fileInputRef = useRef(null);
 
-  // Workflow current step: starts at prescription
-  const [currentStep, setCurrentStep] = useState(() => {
-    return searchParams.get("step") || "prescription";
+  // View state: "intake" (clinical screening & prescription input) or "report" (full CDS report)
+  const [view, setView] = useState(() => {
+    return searchParams.get("view") === "intake" ? "intake" : "report";
   });
 
-  // Active Preset (defaulting to Clopidogrel TECTUM demo)
+  // Active Curated Drug Preset (defaulting to Clopidogrel TECTUM sample)
   const [activePreset, setActivePreset] = useState(() => {
     const qDrug = (searchParams.get("drug") || "").toLowerCase().trim();
     if (qDrug) {
@@ -61,10 +48,10 @@ export default function DrugToGeneReport() {
       );
       if (match) return match;
     }
-    return DRUG_TO_GENE_PRESETS[0]; // Clopidogrel
+    return DRUG_TO_GENE_PRESETS[0]; // Clopidogrel (CYP2C19)
   });
 
-  // Patient & Clinical Profile (Step 1)
+  // Patient & Clinical Center Details
   const defaultCenter = user?.clinical_center || "TECTUM";
   const defaultClinician = user?.full_name ? `Dr. ${user.full_name}` : "Dr. Harsha Vardhan";
 
@@ -86,35 +73,29 @@ export default function DrugToGeneReport() {
     });
   });
 
-  // Extracted Prescription Medications (Step 1 -> Step 2)
-  const [prescribedMeds, setPrescribedMeds] = useState([
-    { name: "Drug A (Atorvastatin 40mg)", gene: "No established actionable association", assessment: "🟢 Standard prescribing pathway", status: "GREEN" },
-    { name: "Drug B (Metoprolol 50mg)", gene: "No established actionable association", assessment: "🟢 Standard prescribing pathway", status: "GREEN" },
-    { name: "Drug C (Aspirin 81mg)", gene: "No established actionable association", assessment: "🟢 Standard prescribing pathway", status: "GREEN" },
-    { name: "Clopidogrel 75mg (Drug D)", gene: "CYP2C19", assessment: "🔴 Genetic assessment required", status: "RED" },
-  ]);
-
+  // Extracted Prescribed Medications
+  const [prescribedMeds, setPrescribedMeds] = useState(activePreset.concomitantMeds);
   const [isScanning, setIsScanning] = useState(false);
   const [scanMessage, setScanMessage] = useState("");
   const [newMedInput, setNewMedInput] = useState("");
 
-  // Variant & Genotype State (Step 3 & 4)
+  // Pharmacogenomic Variant & Profile
   const [selectedVariant, setSelectedVariant] = useState(activePreset.relevantVariant);
   const [detectedAllele, setDetectedAllele] = useState(activePreset.detectedAllele);
   const [genotype, setGenotype] = useState(activePreset.genotype);
   const [metabolizerPhenotype, setMetabolizerPhenotype] = useState(activePreset.metabolizerPhenotype);
   const [predictedActivity, setPredictedActivity] = useState(activePreset.predictedActivity);
 
-  // Clinical Decision State (Step 5)
+  // Clinical Decision
   const [statusAssessment, setStatusAssessment] = useState(activePreset.statusAssessment);
   const [mechanismFinding, setMechanismFinding] = useState(activePreset.mechanismFinding);
   const [clinicalRecommendation, setClinicalRecommendation] = useState(activePreset.clinicalRecommendation);
 
-  // Exporters Loading state
+  // Export Loading States
   const [isExportingWord, setIsExportingWord] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
-  // Switch Preset Handler
+  // Apply Regimen Preset
   const handleApplyPreset = (preset) => {
     setActivePreset(preset);
     setSelectedVariant(preset.relevantVariant);
@@ -128,7 +109,7 @@ export default function DrugToGeneReport() {
     setPrescribedMeds(preset.concomitantMeds);
   };
 
-  // Prescription OCR Scanner
+  // Prescription AI OCR Upload
   const handlePrescriptionFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -149,7 +130,6 @@ export default function DrugToGeneReport() {
       if (res.ok && data?.Prescription && data.Prescription.length > 0) {
         const extracted = data.Prescription.map((p, i) => {
           const medName = p.MedicineName || `Medicine ${i + 1}`;
-          // Check if matches known CPIC actionable drugs
           const matchActionable = DRUG_TO_GENE_PRESETS.find((pre) =>
             medName.toLowerCase().includes(pre.drugName.toLowerCase())
           );
@@ -176,19 +156,19 @@ export default function DrugToGeneReport() {
         if (data.Doctor?.Name) {
           setClinicianName(`Dr. ${data.Doctor.Name}`);
         }
-        setScanMessage(`Extracted ${extracted.length} medications from prescription successfully.`);
+        setScanMessage(`Recognized ${extracted.length} medications from prescription.`);
       } else {
-        setScanMessage(data.detail || "Prescription uploaded. No medications detected automatically. You can add them below.");
+        setScanMessage("Prescription uploaded. Verify and adjust the recognized medications below.");
       }
     } catch (err) {
-      console.warn("OCR API fallback:", err);
-      setScanMessage("Prescription image loaded. Please verify the extracted medications below.");
+      console.warn("Prescription OCR fallback:", err);
+      setScanMessage("Prescription image loaded. Please review medications below.");
     } finally {
       setIsScanning(false);
     }
   };
 
-  // Manual Meds Manipulation
+  // Medication list handlers
   const handleAddMed = () => {
     if (!newMedInput.trim()) return;
     const medName = newMedInput.trim();
@@ -218,7 +198,7 @@ export default function DrugToGeneReport() {
     setPrescribedMeds((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Compile final report data object
+  // Full Report Payload
   const currentReportData = {
     reportId,
     patientId,
@@ -241,13 +221,14 @@ export default function DrugToGeneReport() {
     clinicalRecommendation,
   };
 
+  // Exporters
   const handleExportWord = async () => {
     try {
       setIsExportingWord(true);
       await exportDrugToGeneWord(currentReportData);
     } catch (err) {
       console.error(err);
-      alert("Failed to export Word file: " + err.message);
+      alert("Failed to export Word document: " + err.message);
     } finally {
       setIsExportingWord(false);
     }
@@ -265,130 +246,115 @@ export default function DrugToGeneReport() {
     }
   };
 
-  // Step indices
-  const currentStepObj = STEPS.find((s) => s.key === currentStep) || STEPS[0];
-  const stepIdx = STEPS.findIndex((s) => s.key === currentStep);
-
-  const goToStep = (stepKey) => {
-    setCurrentStep(stepKey);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  const isRed = statusAssessment.includes("RED");
+  const isOrange = statusAssessment.includes("ORANGE");
+  const calloutClass = isRed ? "red" : isOrange ? "orange" : "green";
 
   return (
     <div className="d2g-wrapper">
-      {/* 6-Step Clinical Stepper Bar */}
-      <div className="d2g-stepper">
-        {STEPS.map((s, idx) => {
-          const isCurrent = s.key === currentStep;
-          const isDone = idx < stepIdx;
-          return (
-            <React.Fragment key={s.key}>
-              <button
-                type="button"
-                className={`d2g-step-item ${isCurrent ? "active" : ""} ${isDone ? "completed" : ""}`}
-                onClick={() => goToStep(s.key)}
-              >
-                <div className="d2g-step-circle">
-                  {isDone ? <CheckCircle2 size={14} /> : s.number}
-                </div>
-                <span className="d2g-step-label">{s.label}</span>
-              </button>
-              {idx < STEPS.length - 1 && <span className="d2g-step-arrow">→</span>}
-            </React.Fragment>
-          );
-        })}
-      </div>
-
-      {/* ================= STEP 1: PRESCRIPTION UPLOAD & INTAKE ================= */}
-      {currentStep === "prescription" && (
-        <div className="d2g-card">
-          <div className="d2g-card-head">
-            <div className="d2g-card-title-group">
-              <h2>Step 1: Prescription Intake & Patient Baseline Profile</h2>
-              <p>Upload a clinical prescription photo/document or select a standard clinical regimen.</p>
+      {/* ================= INTAKE & SCREENING VIEW ================= */}
+      {view === "intake" && (
+        <div>
+          {/* Header Banner */}
+          <div className="d2g-header-banner">
+            <div className="d2g-eyebrow">
+              <Pill size={16} />
+              <span>Targeted Pharmacogenomics CDS</span>
             </div>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button
-                type="button"
-                className="d2g-btn d2g-btn-primary"
-                onClick={() => goToStep("mapping")}
-              >
-                Proceed to Drug–Gene Mapping <ChevronRight size={16} />
-              </button>
-            </div>
+            <h1 className="d2g-header-title">Prescription Screening & Pharmacogenomic Evaluation</h1>
+            <p className="d2g-header-desc">
+              Screen prescribed medications against CPIC Level A & DPWG pharmacogenomic associations,
+              identify actionable drug–gene interactions, and generate an auditable clinical decision support report.
+            </p>
           </div>
 
-          {/* Patient Baseline Fields */}
-          <div className="d2g-patient-meta-grid">
-            <div className="d2g-meta-field">
-              <label>Patient ID / Name</label>
-              <input
-                type="text"
-                value={patientId}
-                onChange={(e) => setPatientId(e.target.value)}
-              />
-            </div>
-            <div className="d2g-meta-field">
-              <label>Diagnostic Center / Hospital</label>
-              <input
-                type="text"
-                value={centerName}
-                onChange={(e) => setCenterName(e.target.value)}
-              />
-            </div>
-            <div className="d2g-meta-field">
-              <label>Attending Clinician</label>
-              <input
-                type="text"
-                value={clinicianName}
-                onChange={(e) => setClinicianName(e.target.value)}
-              />
-            </div>
-            <div className="d2g-meta-field">
-              <label>Report ID</label>
-              <input
-                type="text"
-                value={reportId}
-                onChange={(e) => setReportId(e.target.value)}
-              />
-            </div>
-          </div>
+          {/* Patient Demographics & Clinic Info */}
+          <div className="d2g-card">
+            <h3 className="d2g-card-title">Patient Profile & Clinical Metadata</h3>
+            <p className="d2g-card-subtitle">Demographics and institutional details for the clinical report header.</p>
 
-          {/* Prescription Dropzone */}
-          <div
-            className="d2g-upload-dropzone"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <input
-              type="file"
-              ref={fileInputRef}
-              style={{ display: "none" }}
-              accept="image/*,application/pdf"
-              onChange={handlePrescriptionFileUpload}
-            />
-            <UploadCloud className="d2g-upload-icon" />
-            <div className="d2g-upload-title">
-              {isScanning ? "Scanning Prescription with AI OCR..." : "Click to Upload Prescription Image / Scan"}
-            </div>
-            <div className="d2g-upload-subtitle">
-              Supports JPEG, PNG, WEBP prescription photos or clinical medication slips
-            </div>
-            {scanMessage && (
-              <div style={{ marginTop: "10px", fontSize: "0.85rem", color: "#166534", fontWeight: 700 }}>
-                {scanMessage}
+            <div className="d2g-meta-grid">
+              <div className="d2g-field">
+                <label>Patient ID / Name</label>
+                <input
+                  type="text"
+                  value={patientId}
+                  onChange={(e) => setPatientId(e.target.value)}
+                  placeholder="e.g. PGX-2026-001 (Synthetic Demo)"
+                />
               </div>
-            )}
+              <div className="d2g-field">
+                <label>Diagnostic Center / Hospital</label>
+                <input
+                  type="text"
+                  value={centerName}
+                  onChange={(e) => setCenterName(e.target.value)}
+                  placeholder="e.g. TECTUM / VIJAYA DIAGNOSTIC CENTRE"
+                />
+              </div>
+              <div className="d2g-field">
+                <label>Reporting Clinician</label>
+                <input
+                  type="text"
+                  value={clinicianName}
+                  onChange={(e) => setClinicianName(e.target.value)}
+                  placeholder="e.g. Dr. Harsha Vardhan"
+                />
+              </div>
+              <div className="d2g-field">
+                <label>Report ID</label>
+                <input
+                  type="text"
+                  value={reportId}
+                  onChange={(e) => setReportId(e.target.value)}
+                />
+              </div>
+            </div>
           </div>
 
-          {/* Quick-Select Clinical Sample Prescriptions */}
-          <div className="d2g-samples-bar">
-            <div className="d2g-samples-title">Or Quick-Load Guideline Clinical Regimens:</div>
-            <div className="d2g-sample-chips">
+          {/* Prescription Intake & Medication Screening */}
+          <div className="d2g-card">
+            <h3 className="d2g-card-title">Prescription Intake & Medication Screening</h3>
+            <p className="d2g-card-subtitle">
+              Upload prescription capture or select an established clinical regimen to parse prescribed medicines.
+            </p>
+
+            {/* Upload Dropzone */}
+            <div
+              className="d2g-upload-box"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <input
+                type="file"
+                ref={fileInputRef}
+                style={{ display: "none" }}
+                accept="image/*,application/pdf"
+                onChange={handlePrescriptionFileUpload}
+              />
+              <UploadCloud className="d2g-upload-icon" />
+              <div className="d2g-upload-text">
+                {isScanning ? "Scanning Prescription with AI OCR..." : "Upload Prescription Photo or Digital Scan"}
+              </div>
+              <div className="d2g-upload-subtext">
+                Supports camera captures, JPG, PNG, WEBP, or clinical medication orders
+              </div>
+              {scanMessage && (
+                <div style={{ marginTop: "10px", fontSize: "0.85rem", color: "#166534", fontWeight: 700 }}>
+                  {scanMessage}
+                </div>
+              )}
+            </div>
+
+            {/* Curated Guideline Regimens */}
+            <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#475569", textTransform: "uppercase", marginBottom: "8px" }}>
+              Standard Clinical Regimens:
+            </div>
+            <div className="d2g-regimen-chips">
               {DRUG_TO_GENE_PRESETS.map((p) => (
                 <button
                   type="button"
                   key={p.id}
-                  className={`d2g-sample-chip ${activePreset.id === p.id ? "active" : ""}`}
+                  className={`d2g-regimen-chip ${activePreset.id === p.id ? "active" : ""}`}
                   onClick={() => handleApplyPreset(p)}
                 >
                   <Pill size={14} />
@@ -396,529 +362,162 @@ export default function DrugToGeneReport() {
                 </button>
               ))}
             </div>
-          </div>
 
-          {/* Extracted Prescribed Medications List */}
-          <div className="d2g-meds-box">
-            <div className="d2g-meds-header">
-              <span className="d2g-meds-title">
-                Recognized Prescribed Medications ({prescribedMeds.length})
-              </span>
-              <div style={{ display: "flex", gap: "6px" }}>
-                <input
-                  type="text"
-                  placeholder="Add another medication..."
-                  value={newMedInput}
-                  onChange={(e) => setNewMedInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleAddMed()}
-                  style={{
-                    padding: "4px 8px",
-                    fontSize: "0.82rem",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: "6px",
-                  }}
-                />
-                <button
-                  type="button"
-                  className="d2g-btn d2g-btn-secondary"
-                  style={{ padding: "4px 10px", fontSize: "0.8rem" }}
-                  onClick={handleAddMed}
-                >
-                  <Plus size={13} /> Add
-                </button>
-              </div>
-            </div>
-
-            {prescribedMeds.map((med, idx) => (
-              <div key={idx} className="d2g-med-row">
-                <div className="d2g-med-info">
-                  <Pill size={16} color="#475569" />
-                  <span className="d2g-med-name">{med.name}</span>
-                  <span className="d2g-med-tag">{med.gene}</span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <span
+            {/* Recognized Medications List */}
+            <div className="d2g-intake-meds-box">
+              <div className="d2g-intake-meds-head">
+                <span className="d2g-intake-meds-title">
+                  Prescribed Medications to Screen ({prescribedMeds.length})
+                </span>
+                <div style={{ display: "flex", gap: "6px" }}>
+                  <input
+                    type="text"
+                    placeholder="Add prescribed drug..."
+                    value={newMedInput}
+                    onChange={(e) => setNewMedInput(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleAddMed()}
                     style={{
-                      fontSize: "0.8rem",
-                      fontWeight: 700,
-                      color: med.status === "RED" ? "#991b1b" : med.status === "ORANGE" ? "#9a3412" : "#166534",
+                      padding: "4px 10px",
+                      fontSize: "0.82rem",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "6px",
                     }}
-                  >
-                    {med.assessment}
-                  </span>
+                  />
                   <button
                     type="button"
-                    onClick={() => handleRemoveMed(idx)}
-                    style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer" }}
-                    title="Remove medication"
+                    className="d2g-btn d2g-btn-secondary"
+                    style={{ padding: "4px 10px", fontSize: "0.8rem" }}
+                    onClick={handleAddMed}
                   >
-                    <Trash2 size={15} />
+                    <Plus size={13} /> Add
                   </button>
                 </div>
               </div>
-            ))}
-          </div>
 
-          {/* Navigation Bar */}
-          <div className="d2g-nav-bar">
-            <span style={{ fontSize: "0.85rem", color: "#64748b" }}>
-              Next step will cross-reference extracted drugs against CPIC/PharmGKB PGx targets.
-            </span>
-            <button
-              type="button"
-              className="d2g-btn d2g-btn-primary"
-              onClick={() => goToStep("mapping")}
-            >
-              Proceed to Drug–Gene Mapping <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ================= STEP 2: DRUG TO GENE MAPPING ================= */}
-      {currentStep === "mapping" && (
-        <div className="d2g-card">
-          <div className="d2g-card-head">
-            <div className="d2g-card-title-group">
-              <h2>Step 2: Drug-to-Gene Mapping & Prescription Screening</h2>
-              <p>The PGx Intelligence Engine screens prescribed medications against established drug–gene associations.</p>
+              {prescribedMeds.map((med, idx) => (
+                <div key={idx} className="d2g-intake-med-row">
+                  <div className="d2g-intake-med-left">
+                    <Pill size={15} color="#475569" />
+                    <span style={{ fontWeight: 700, fontSize: "0.9rem", color: "#0f172a" }}>{med.name}</span>
+                    <span style={{ fontSize: "0.78rem", color: "#64748b" }}>{med.gene}</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <span
+                      style={{
+                        fontSize: "0.82rem",
+                        fontWeight: 700,
+                        color: med.status === "RED" ? "#991b1b" : med.status === "ORANGE" ? "#9a3412" : "#166534",
+                      }}
+                    >
+                      {med.assessment}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveMed(idx)}
+                      style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer" }}
+                      title="Remove"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
-            <div style={{ display: "flex", gap: "8px" }}>
+
+            {/* Target Pharmacogenomic Variant & Lab Call */}
+            <div className="d2g-genomic-params-box">
+              <h4 style={{ margin: "0 0 10px 0", fontSize: "0.9rem", color: "#0f172a" }}>
+                Target Pharmacogene & Laboratory Genotype:
+              </h4>
+              <div className="d2g-genomic-grid">
+                <div className="d2g-field">
+                  <label>Primary Drug</label>
+                  <input
+                    type="text"
+                    value={activePreset.drugName}
+                    readOnly
+                    style={{ background: "#f1f5f9" }}
+                  />
+                </div>
+                <div className="d2g-field">
+                  <label>Associated Gene</label>
+                  <input
+                    type="text"
+                    value={activePreset.associatedGene}
+                    readOnly
+                    style={{ background: "#f1f5f9", fontWeight: 700, color: "#2f5496" }}
+                  />
+                </div>
+                <div className="d2g-field">
+                  <label>Relevant Variant</label>
+                  <input
+                    type="text"
+                    value={selectedVariant}
+                    onChange={(e) => setSelectedVariant(e.target.value)}
+                  />
+                </div>
+                <div className="d2g-field">
+                  <label>Detected Allele</label>
+                  <input
+                    type="text"
+                    value={detectedAllele}
+                    onChange={(e) => setDetectedAllele(e.target.value)}
+                  />
+                </div>
+                <div className="d2g-field">
+                  <label>Genotype</label>
+                  <input
+                    type="text"
+                    value={genotype}
+                    onChange={(e) => setGenotype(e.target.value)}
+                  />
+                </div>
+                <div className="d2g-field">
+                  <label>Metabolizer Phenotype</label>
+                  <input
+                    type="text"
+                    value={metabolizerPhenotype}
+                    onChange={(e) => setMetabolizerPhenotype(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Actions */}
+            <div className="d2g-intake-actions">
               <button
                 type="button"
-                className="d2g-btn d2g-btn-secondary"
-                onClick={() => goToStep("prescription")}
+                className="d2g-btn d2g-btn-outline"
+                onClick={() => setView("report")}
               >
-                <ChevronLeft size={16} /> Back to Prescription
+                View Current Report
               </button>
               <button
                 type="button"
                 className="d2g-btn d2g-btn-primary"
-                onClick={() => goToStep("variant")}
+                onClick={() => {
+                  setView("report");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
               >
-                Proceed to Variant Identification <ChevronRight size={16} />
+                Generate Clinical Decision Support Report <ArrowRight size={16} />
               </button>
             </div>
-          </div>
-
-          <p className="d2g-sec-narrative" style={{ marginBottom: "16px" }}>
-            The Tectum PGx Intelligence Engine screens prescribed medications against
-            established pharmacogenomic drug–gene associations to identify medicines requiring
-            genetic assessment.
-          </p>
-
-          {/* Table 1: Prescription Screening Table */}
-          <table className="d2g-table">
-            <thead>
-              <tr>
-                <th style={{ width: "35%" }}>Prescribed medication</th>
-                <th style={{ width: "35%" }}>Associated gene</th>
-                <th style={{ width: "30%" }}>PGx assessment</th>
-              </tr>
-            </thead>
-            <tbody>
-              {prescribedMeds.map((med, index) => {
-                const isAssessRed = (med.assessment || "").includes("🔴") || med.status === "RED";
-                const isAssessOrange = (med.assessment || "").includes("🟠") || med.status === "ORANGE";
-                const badgeClass = isAssessRed
-                  ? "d2g-badge-red"
-                  : isAssessOrange
-                  ? "d2g-badge-orange"
-                  : "d2g-badge-green";
-                return (
-                  <tr key={index}>
-                    <td><strong>{med.name}</strong></td>
-                    <td>{med.gene}</td>
-                    <td className={badgeClass}>{med.assessment}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-
-          {/* Actionable Drug Identification Callout */}
-          <div className="d2g-actionable-card">
-            <div className="d2g-actionable-header">
-              <AlertTriangle size={20} />
-              <span>Target Pharmacogene Flagged for Evaluation: {activePreset.associatedGene}</span>
-            </div>
-            <p style={{ margin: 0, fontSize: "0.88rem", color: "#7f1d1d", lineHeight: 1.5 }}>
-              <strong>{activePreset.drugName}</strong> exhibits an actionable CPIC {activePreset.cpicLevel} pharmacogenomic
-              interaction with <strong>{activePreset.associatedGene}</strong>. Advancing to variant identification will
-              determine patient-specific alleles and loss-of-function status.
-            </p>
-          </div>
-
-          {/* Navigation Bar */}
-          <div className="d2g-nav-bar">
-            <button
-              type="button"
-              className="d2g-btn d2g-btn-secondary"
-              onClick={() => goToStep("prescription")}
-            >
-              <ChevronLeft size={16} /> Back to Prescription
-            </button>
-            <button
-              type="button"
-              className="d2g-btn d2g-btn-primary"
-              onClick={() => goToStep("variant")}
-            >
-              Proceed to Variant Identification <ChevronRight size={16} />
-            </button>
           </div>
         </div>
       )}
 
-      {/* ================= STEP 3: VARIANT IDENTIFICATION ================= */}
-      {currentStep === "variant" && (
-        <div className="d2g-card">
-          <div className="d2g-card-head">
-            <div className="d2g-card-title-group">
-              <h2>Step 3: Variant Identification from Genes</h2>
-              <p>Identify candidate single-nucleotide polymorphisms (SNPs) and loss-of-function alleles for {activePreset.associatedGene}.</p>
-            </div>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button
-                type="button"
-                className="d2g-btn d2g-btn-secondary"
-                onClick={() => goToStep("mapping")}
-              >
-                <ChevronLeft size={16} /> Back to Mapping
-              </button>
-              <button
-                type="button"
-                className="d2g-btn d2g-btn-primary"
-                onClick={() => goToStep("interpretation")}
-              >
-                Proceed to Genotype Interpretation <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
-
-          <div className="d2g-param-grid">
-            <div className="d2g-param-card">
-              <div className="d2g-param-label">Target Drug</div>
-              <div className="d2g-param-val" style={{ color: "#2563eb" }}>{activePreset.drugName}</div>
-              <div className="d2g-param-desc">{activePreset.drugClass}</div>
-            </div>
-
-            <div className="d2g-param-card">
-              <div className="d2g-param-label">Target Pharmacogene</div>
-              <div className="d2g-param-val" style={{ color: "#2f5496" }}>{activePreset.associatedGene}</div>
-              <div className="d2g-param-desc">CPIC {activePreset.cpicLevel} Therapeutic Guideline</div>
-            </div>
-
-            <div className="d2g-param-card">
-              <div className="d2g-param-label">Relevant Genomic Variant</div>
-              <div className="d2g-param-val">{selectedVariant}</div>
-              <div className="d2g-param-desc">Candidate SNP marker</div>
-            </div>
-
-            <div className="d2g-param-card">
-              <div className="d2g-param-label">Detected Allele</div>
-              <div className="d2g-param-val" style={{ color: "#991b1b" }}>{detectedAllele}</div>
-              <div className="d2g-param-desc">Loss-of-function variant allele</div>
-            </div>
-          </div>
-
-          {/* Variant Selector Form */}
-          <div style={{ background: "#f8fafc", padding: "16px 20px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <h4 style={{ margin: "0 0 10px 0", fontSize: "0.9rem", color: "#0f172a" }}>
-              Adjust or Verify Laboratory Variant Call:
-            </h4>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
-              <div>
-                <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
-                  Variant Identifier (rsID)
-                </label>
-                <input
-                  type="text"
-                  value={selectedVariant}
-                  onChange={(e) => setSelectedVariant(e.target.value)}
-                  style={{ width: "100%", padding: "8px", marginTop: "4px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
-                  Detected Star Allele
-                </label>
-                <input
-                  type="text"
-                  value={detectedAllele}
-                  onChange={(e) => setDetectedAllele(e.target.value)}
-                  style={{ width: "100%", padding: "8px", marginTop: "4px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Navigation Bar */}
-          <div className="d2g-nav-bar">
-            <button
-              type="button"
-              className="d2g-btn d2g-btn-secondary"
-              onClick={() => goToStep("mapping")}
-            >
-              <ChevronLeft size={16} /> Back to Mapping
-            </button>
-            <button
-              type="button"
-              className="d2g-btn d2g-btn-primary"
-              onClick={() => goToStep("interpretation")}
-            >
-              Proceed to Genotype Interpretation <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ================= STEP 4: GENOTYPE INTERPRETATION ================= */}
-      {currentStep === "interpretation" && (
-        <div className="d2g-card">
-          <div className="d2g-card-head">
-            <div className="d2g-card-title-group">
-              <h2>Step 4: Genotype Interpretation & Patient Profile</h2>
-              <p>Translate identified alleles into a diploid diplotype, metabolizer phenotype, and predicted enzyme activity score.</p>
-            </div>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button
-                type="button"
-                className="d2g-btn d2g-btn-secondary"
-                onClick={() => goToStep("variant")}
-              >
-                <ChevronLeft size={16} /> Back to Variant
-              </button>
-              <button
-                type="button"
-                className="d2g-btn d2g-btn-primary"
-                onClick={() => goToStep("decision")}
-              >
-                Proceed to Clinical Decision <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
-
-          {/* Table 2: Genetic Variant & Patient Profile Table */}
-          <table className="d2g-table">
-            <thead>
-              <tr>
-                <th style={{ width: "35%" }}>Parameter</th>
-                <th style={{ width: "65%" }}>Illustrative result</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Drug</strong></td>
-                <td><strong>{activePreset.drugName}</strong></td>
-              </tr>
-              <tr>
-                <td><strong>Gene</strong></td>
-                <td><strong style={{ color: "#2f5496" }}>{activePreset.associatedGene}</strong></td>
-              </tr>
-              <tr>
-                <td><strong>Relevant variant</strong></td>
-                <td>{selectedVariant}</td>
-              </tr>
-              <tr>
-                <td><strong>Detected allele</strong></td>
-                <td>{detectedAllele}</td>
-              </tr>
-              <tr>
-                <td><strong>Genotype</strong></td>
-                <td><strong>{genotype}</strong></td>
-              </tr>
-              <tr>
-                <td><strong>Metabolizer phenotype</strong></td>
-                <td><strong style={{ color: "#991b1b" }}>{metabolizerPhenotype}</strong></td>
-              </tr>
-              <tr>
-                <td><strong>Predicted enzyme activity</strong></td>
-                <td>{predictedActivity}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          {/* Genotype Edit Fields */}
-          <div style={{ background: "#f8fafc", padding: "16px 20px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <h4 style={{ margin: "0 0 10px 0", fontSize: "0.9rem", color: "#0f172a" }}>
-              Modify Diplotype or Phenotype Classification:
-            </h4>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px" }}>
-              <div>
-                <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#64748b" }}>Genotype</label>
-                <input
-                  type="text"
-                  value={genotype}
-                  onChange={(e) => setGenotype(e.target.value)}
-                  style={{ width: "100%", padding: "7px", marginTop: "3px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#64748b" }}>Metabolizer Phenotype</label>
-                <input
-                  type="text"
-                  value={metabolizerPhenotype}
-                  onChange={(e) => setMetabolizerPhenotype(e.target.value)}
-                  style={{ width: "100%", padding: "7px", marginTop: "3px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#64748b" }}>Predicted Activity</label>
-                <input
-                  type="text"
-                  value={predictedActivity}
-                  onChange={(e) => setPredictedActivity(e.target.value)}
-                  style={{ width: "100%", padding: "7px", marginTop: "3px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Navigation Bar */}
-          <div className="d2g-nav-bar">
-            <button
-              type="button"
-              className="d2g-btn d2g-btn-secondary"
-              onClick={() => goToStep("variant")}
-            >
-              <ChevronLeft size={16} /> Back to Variant
-            </button>
-            <button
-              type="button"
-              className="d2g-btn d2g-btn-primary"
-              onClick={() => goToStep("decision")}
-            >
-              Proceed to Clinical Decision <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ================= STEP 5: CLINICAL DECISION ================= */}
-      {currentStep === "decision" && (
-        <div className="d2g-card">
-          <div className="d2g-card-head">
-            <div className="d2g-card-title-group">
-              <h2>Step 5: Clinical Decision & Recommendation Synthesis</h2>
-              <p>Formulate actionable guidance, alternative treatment options, and assign traffic-light safety status.</p>
-            </div>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button
-                type="button"
-                className="d2g-btn d2g-btn-secondary"
-                onClick={() => goToStep("interpretation")}
-              >
-                <ChevronLeft size={16} /> Back to Interpretation
-              </button>
-              <button
-                type="button"
-                className="d2g-btn d2g-btn-success"
-                onClick={() => goToStep("report")}
-              >
-                Generate Final PGx Report <FileText size={16} />
-              </button>
-            </div>
-          </div>
-
-          {/* Assessment Banner */}
-          <div className={`d2g-decision-box ${statusAssessment.includes("RED") ? "red" : statusAssessment.includes("ORANGE") ? "orange" : "green"}`}>
-            <div className="d2g-decision-head">{statusAssessment}</div>
-            <div style={{ marginBottom: "10px", fontSize: "0.92rem", color: "#1e293b", lineHeight: 1.55 }}>
-              {mechanismFinding}
-            </div>
-            <div style={{ background: "rgba(255,255,255,0.7)", padding: "12px 14px", borderRadius: "6px", border: "1px solid rgba(0,0,0,0.06)" }}>
-              <strong>Clinical recommendation: </strong>
-              <span>{clinicalRecommendation}</span>
-            </div>
-          </div>
-
-          {/* Editable Finding & Recommendation */}
-          <div style={{ background: "#f8fafc", padding: "16px 20px", borderRadius: "8px", border: "1px solid #e2e8f0", marginBottom: "20px" }}>
-            <h4 style={{ margin: "0 0 10px 0", fontSize: "0.9rem", color: "#0f172a" }}>
-              Refine Clinical Narrative & Decision:
-            </h4>
-            <div style={{ marginBottom: "10px" }}>
-              <label style={{ fontSize: "0.75rem", fontWeight: 700, color: "#64748b" }}>Biological Mechanism Finding</label>
-              <textarea
-                rows={2}
-                value={mechanismFinding}
-                onChange={(e) => setMechanismFinding(e.target.value)}
-                style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-              />
-            </div>
-            <div>
-              <label style={{ fontSize: "0.75rem", fontWeight: 700, color: "#64748b" }}>Clinical Recommendation Guidance</label>
-              <textarea
-                rows={3}
-                value={clinicalRecommendation}
-                onChange={(e) => setClinicalRecommendation(e.target.value)}
-                style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-              />
-            </div>
-          </div>
-
-          {/* Traffic-Light Decision Framework */}
-          <h4 style={{ margin: "16px 0 8px 0", fontSize: "0.95rem", color: "#0f172a" }}>
-            Applicable Traffic-Light Decision Framework:
-          </h4>
-          <table className="d2g-table">
-            <thead>
-              <tr>
-                <th style={{ width: "30%" }}>Status</th>
-                <th style={{ width: "40%" }}>Interpretation</th>
-                <th style={{ width: "30%" }}>System action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="d2g-badge-green">🟢 GREEN – Proceed</td>
-                <td>No actionable PGx concern identified</td>
-                <td>Standard prescribing pathway</td>
-              </tr>
-              <tr>
-                <td className="d2g-badge-red">🔴 RED – Avoid / Alternative</td>
-                <td>Clinically significant genetic concern</td>
-                <td>Consider alternative medication</td>
-              </tr>
-              <tr>
-                <td className="d2g-badge-orange">🟠 ORANGE – Adjust</td>
-                <td>Guideline-supported dose modification</td>
-                <td>Review adjusted treatment regimen</td>
-              </tr>
-            </tbody>
-          </table>
-
-          {/* Navigation Bar */}
-          <div className="d2g-nav-bar">
-            <button
-              type="button"
-              className="d2g-btn d2g-btn-secondary"
-              onClick={() => goToStep("interpretation")}
-            >
-              <ChevronLeft size={16} /> Back to Interpretation
-            </button>
-            <button
-              type="button"
-              className="d2g-btn d2g-btn-success"
-              onClick={() => goToStep("report")}
-            >
-              Generate Final PGx Report <FileText size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ================= STEP 6: REPORT GENERATION (TECTUM.docx MATCH) ================= */}
-      {currentStep === "report" && (
+      {/* ================= FINAL CLINICAL REPORT VIEW (TECTUM.docx) ================= */}
+      {view === "report" && (
         <div>
-          {/* Top Export Toolbar */}
+          {/* Action Toolbar */}
           <div className="d2g-toolbar">
             <div className="d2g-toolbar-left">
-              <span style={{ fontSize: "0.9rem", fontWeight: 800, color: "#2f5496" }}>
-                Step 6: Clinical Decision Support Report Ready
+              <span style={{ fontSize: "0.95rem", fontWeight: 800, color: "#2f5496" }}>
+                Pharmacogenomic CDS Report: {activePreset.drugName} ({activePreset.associatedGene})
               </span>
-              <span style={{ fontSize: "0.82rem", color: "#64748b" }}>
-                Matching TECTUM sample layout with 6 sections
+              <span style={{ fontSize: "0.78rem", padding: "3px 8px", background: "#eff6ff", color: "#1d4ed8", borderRadius: "12px", fontWeight: 700 }}>
+                CPIC {activePreset.cpicLevel}
               </span>
             </div>
 
@@ -927,7 +526,7 @@ export default function DrugToGeneReport() {
                 className="d2g-btn d2g-btn-primary"
                 onClick={handleExportWord}
                 disabled={isExportingWord}
-                title="Download editable Microsoft Word .docx report"
+                title="Download editable Microsoft Word .docx report matching TECTUM.docx"
               >
                 <Download size={15} />
                 {isExportingWord ? "Exporting Word..." : "Export Word (.docx)"}
@@ -954,16 +553,28 @@ export default function DrugToGeneReport() {
 
               <button
                 className="d2g-btn d2g-btn-secondary"
-                onClick={() => goToStep("prescription")}
-                title="Start a new prescription screening"
+                onClick={() => setView("intake")}
+                title="Modify prescription medications or clinical parameters"
+              >
+                <Sliders size={15} />
+                Modify Case
+              </button>
+
+              <button
+                className="d2g-btn d2g-btn-secondary"
+                onClick={() => {
+                  handleApplyPreset(DRUG_TO_GENE_PRESETS[0]);
+                  setView("intake");
+                }}
+                title="Start a new screening intake"
               >
                 <RotateCcw size={15} />
-                New Screening
+                New Intake
               </button>
             </div>
           </div>
 
-          {/* Main Report Document Sheet (Visual Match to TECTUM.docx) */}
+          {/* Main Clinical Report Document Sheet (Matches TECTUM.docx) */}
           <article className="d2g-sheet">
             {/* Header */}
             <div className="d2g-doc-header">
@@ -1091,11 +702,11 @@ export default function DrugToGeneReport() {
 
             {/* Section 3: Clinical Decision & Recommendation */}
             <h2 className="d2g-sec-heading">3. Clinical Decision & Recommendation</h2>
-            <div className={`d2g-assessment-subhead ${statusAssessment.includes("RED") ? "red" : statusAssessment.includes("ORANGE") ? "orange" : "green"}`}>
+            <div className={`d2g-assessment-subhead ${calloutClass}`}>
               {statusAssessment}
             </div>
             <p className="d2g-sec-narrative">{mechanismFinding}</p>
-            <div className={`d2g-callout ${statusAssessment.includes("RED") ? "red" : statusAssessment.includes("ORANGE") ? "orange" : "green"}`}>
+            <div className={`d2g-callout ${calloutClass}`}>
               <span className="d2g-callout-bold">Clinical recommendation:</span>
               {clinicalRecommendation}
             </div>
