@@ -210,6 +210,7 @@ export function AuthProvider({ children }) {
     if (
       moduleKey === "dashboard" ||
       moduleKey === "gene_to_drug" ||
+      moduleKey === "drug_to_gene" ||
       moduleKey === "support"
     ) {
       return true;

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Search,
   Dna,
@@ -12,7 +13,8 @@ import {
   ExternalLink,
   Sparkles,
   RefreshCw,
-  X
+  X,
+  FileText
 } from "lucide-react";
 import { apiFetch } from "../api";
 import { useAuth } from "../context/AuthContext";
@@ -311,6 +313,7 @@ const CURATED_PGX_MONOGRAPHS = [
 
 export default function PgxMonographsPage() {
   const { token } = useAuth();
+  const navigate = useNavigate();
   const [monographs, setMonographs] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -459,7 +462,29 @@ export default function PgxMonographsPage() {
               Browse <strong>{total.toLocaleString()}</strong> peer-reviewed gene-drug associations, CPIC dosing rules, and therapeutic action guidelines.
             </p>
           </div>
-          <div className="pgx-mono-stats-card">
+          <div style={{ display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={() => navigate("/drug-to-gene-report")}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                padding: "10px 18px",
+                background: "#2563eb",
+                color: "#ffffff",
+                fontWeight: "700",
+                fontSize: "0.88rem",
+                borderRadius: "8px",
+                border: "none",
+                cursor: "pointer",
+                boxShadow: "0 2px 8px rgba(37,99,235,0.25)",
+              }}
+            >
+              <FileText size={16} />
+              Generate Drug–Gene CDS Report
+            </button>
+            <div className="pgx-mono-stats-card">
             <div className="mono-stat-item">
               <span className="mono-stat-val">{total.toLocaleString()}</span>
               <span className="mono-stat-lbl">Active Monographs</span>
@@ -471,6 +496,7 @@ export default function PgxMonographsPage() {
             </div>
           </div>
         </div>
+      </div>
 
         {/* Search & Filter Toolbar */}
         <div className="pgx-mono-toolbar">
@@ -763,6 +789,29 @@ export default function PgxMonographsPage() {
                   <span className="banner-lbl">Primary CYP</span>
                   <span className="banner-val">{selectedMonograph.primary_cyp || "N/A"}</span>
                 </div>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "16px" }}>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/drug-to-gene-report?drug=${encodeURIComponent(selectedMonograph.drug_name)}`)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "9px 16px",
+                    background: "#2563eb",
+                    color: "#ffffff",
+                    fontWeight: "700",
+                    fontSize: "0.85rem",
+                    borderRadius: "8px",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  <FileText size={15} />
+                  Generate Drug–Gene CDS Report for {selectedMonograph.drug_name}
+                </button>
               </div>
 
               {/* Dosing Recommendation Alert Box */}

@@ -223,6 +223,25 @@ export default function UserResultsDashboard() {
             <span>Analyze Genome</span>
           </Link>
           <Link
+            to="/drug-to-gene-report"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.45rem",
+              background: "#FFFFFF",
+              color: "#1E40AF",
+              padding: "0.7rem 1.25rem",
+              borderRadius: "8px",
+              fontWeight: 800,
+              fontSize: "0.9rem",
+              textDecoration: "none",
+              boxShadow: "0 2px 6px rgba(0,0,0,0.12)"
+            }}
+          >
+            <FileText size={16} color="#1E40AF" />
+            <span>Drug-to-Gene Report</span>
+          </Link>
+          <Link
             to="/support"
             style={{
               display: "inline-flex",
@@ -431,6 +450,24 @@ export default function UserResultsDashboard() {
                 >
                   <Dna size={16} />
                   <span>Launch Gene-to-Drug Analyzer</span>
+                </Link>
+                <Link
+                  to="/drug-to-gene-report"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.4rem",
+                    background: "#2563EB",
+                    color: "#FFFFFF",
+                    padding: "0.65rem 1.25rem",
+                    borderRadius: "6px",
+                    fontWeight: 800,
+                    fontSize: "0.88rem",
+                    textDecoration: "none"
+                  }}
+                >
+                  <FileText size={16} />
+                  <span>Launch Drug-to-Gene CDS Report</span>
                 </Link>
                 {!(isAdmin || hasAccess("demographics")) && (
                   <Link

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState, useMemo } from "react";
-import { UploadCloud, Loader2, AlertTriangle, RotateCcw, Dna, User, ChevronLeft } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { UploadCloud, Loader2, AlertTriangle, RotateCcw, Dna, User, ChevronLeft, FileText } from "lucide-react";
 
 import "./Pharmaco.css";
 import { apiFetch } from "../api";
@@ -15,6 +16,7 @@ function isAcceptedFile(file) {
 }
 
 function PharmacoPage() {
+  const navigate = useNavigate();
   const { patientInfo, setPatientInfo } = usePatient();
   const { user, token, registration, updateAnalysisCount, refreshQuota } = useAuth();
   const [status, setStatus] = useState("idle"); // idle | dragging | loading | error | ready
@@ -372,6 +374,44 @@ function PharmacoPage() {
   if (flowStep === "choose") {
     return (
       <div className="pharmaco-scope pgx-page">
+        <div style={{ display: "flex", justifyContent: "center", gap: "10px", marginBottom: "20px" }}>
+          <button
+            type="button"
+            style={{
+              padding: "8px 18px",
+              borderRadius: "20px",
+              background: "#059669",
+              color: "#ffffff",
+              fontWeight: "700",
+              fontSize: "0.88rem",
+              border: "none",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            <Dna size={16} /> Gene-to-Drug Profile Analyzer
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/drug-to-gene-report")}
+            style={{
+              padding: "8px 18px",
+              borderRadius: "20px",
+              background: "#ffffff",
+              color: "#2563eb",
+              border: "1.5px solid #bfdbfe",
+              fontWeight: "700",
+              fontSize: "0.88rem",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              cursor: "pointer",
+            }}
+          >
+            <FileText size={16} /> Drug-to-Gene CDS Report (TECTUM)
+          </button>
+        </div>
         <div className="pgx-upload-shell pgx-patient-choice">
           <div className="pgx-upload-header">
             <div className="pgx-eyebrow"><Dna size={16} /><span>Pharmacogenomics Report</span></div>
