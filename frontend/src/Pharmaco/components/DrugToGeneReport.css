@@ -543,6 +543,28 @@
   }
 }
 
+/* Foundational Reference Pages */
+.pgx-foundation-section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.pgx-reference-page-container {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+}
+
+.pgx-reference-page-container img {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}
+
 /* Print Styles */
 @media print {
   body {
@@ -551,6 +573,8 @@
   .d2g-toolbar,
   .d2g-header-banner,
   .d2g-card,
+  .pgx-report-header,
+  .d2g-watermark-banner,
   nav,
   aside,
   header {
@@ -565,6 +589,25 @@
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
+  }
+  .pgx-reference-page-container {
+    page-break-after: always !important;
+    break-after: page !important;
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .pgx-reference-page-container img {
+    max-width: 100% !important;
+    width: 100% !important;
+    height: 98vh !important;
+    object-fit: contain !important;
+  }
+  .pgx-page-break {
+    page-break-before: always !important;
+    break-before: page !important;
+    display: none !important;
   }
 }
 

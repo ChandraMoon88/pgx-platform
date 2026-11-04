@@ -2,19 +2,41 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { REPORT_DISCLAIMER } from "./reportContent";
 
+async function loadImageDataUrl(path) {
+  try {
+    const response = await fetch(path);
+    if (!response.ok) {
+      console.warn(`Unable to load reference page: ${path}`);
+      return null;
+    }
+    const blob = await response.blob();
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch (err) {
+    console.warn(`Error loading image from ${path}:`, err);
+    return null;
+  }
+}
+
 export async function exportDrugToGenePDF(reportData) {
   const {
     reportId = "TCT-PGX-2026-001",
-    patientId = "PGX-2026-001 (Synthetic Demo)",
-    testType = "Targeted Pharmacogenomic Assessment",
+    patientId = "Aarav Mehta (MRN: PGX-2026-001)",
     reportDate = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" }),
     centerName = "TECTUM / VIJAYA DIAGNOSTIC CENTRE",
     clinicianName = "Dr. Harsha Vardhan",
+    centerLogo = "/tectum-logo.png",
     concomitantMeds = [],
     profile = {},
     statusAssessment = "🔴 PGx Assessment: RED – CONSIDER ALTERNATIVE",
     mechanismFinding = "The identified CYP2C19 genotype indicates reduced conversion of clopidogrel into its active metabolite, potentially resulting in reduced antiplatelet response.",
     clinicalRecommendation = "For patients with acute coronary syndrome or undergoing percutaneous coronary intervention (PCI), consider an alternative antiplatelet medication, such as prasugrel or ticagrelor, subject to clinical suitability, contraindications and treating clinician approval.",
+    caseStatus = "Draft",
+    signoffInfo = null,
   } = reportData;
 
   const doc = new jsPDF({
@@ -23,158 +45,220 @@ export async function exportDrugToGenePDF(reportData) {
     format: "a4",
   });
 
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const marginX = 16;
-  const contentWidth = pageWidth - marginX * 2;
-  let cursorY = 16;
+  const pageWidth = 210;
+  const pageHeight = 297;
+  const margin = 12;
+  const contentWidth = pageWidth - margin * 2; // 186mm
 
-  const checkPageBreak = (neededHeight) => {
-    if (cursorY + neededHeight > pageHeight - 18) {
+  // Clean patient name
+  const pName = (patientId || "Aarav Mehta").split("(")[0].trim() || "Aarav Mehta";
+
+  // Clean clinician name to avoid duplicate "Dr."
+  const cleanDoc = (clinicianName || "").replace(/^((dr\.?|doctor)\s*)+/gi, "").trim();
+  const docDisplay = cleanDoc ? `Dr. ${cleanDoc}` : "Dr. Harsha Vardhan";
+
+  // =========================================================================
+  // PAGES 1 & 2: FOUNDATIONAL REFERENCE GUIDES (FULL-BLEED A4)
+  // =========================================================================
+  try {
+    const referencePages = await Promise.all([
+      loadImageDataUrl("/report-reference-page-1.jpg"),
+      loadImageDataUrl("/report-reference-page-2.jpg"),
+    ]);
+
+    if (referencePages[0]) {
+      doc.addImage(referencePages[0], "JPEG", 0, 0, pageWidth, pageHeight);
       doc.addPage();
-      cursorY = 18;
-      return true;
     }
-    return false;
-  };
+    if (referencePages[1]) {
+      doc.addImage(referencePages[1], "JPEG", 0, 0, pageWidth, pageHeight);
+      doc.addPage();
+    }
+  } catch (e) {
+    console.warn("Reference pages could not be embedded:", e);
+  }
 
-  const pName = patientId.split("(")[0].trim() || "Aarav Mehta";
+  // Ensure Page 3 begins fresh
+  if (doc.internal.getNumberOfPages() < 3) {
+    while (doc.internal.getNumberOfPages() < 3) {
+      doc.addPage();
+    }
+  }
+
+  // Set active page to 3 for Institutional Header & Disclaimer
+  doc.setPage(3);
 
   // =========================================================================
-  // PAGE 1: INSTITUTIONAL BRANDING, REPORT TITLE & CLINICAL DISCLAIMER
+  // PAGE 3: INSTITUTIONAL HEADER, DOCUMENT TITLE & CLINICAL DISCLAIMER
   // =========================================================================
+  let headerY = 12;
 
-  // Top Diagnostic Center Header Banner
-  doc.setFillColor(240, 253, 244);
-  doc.roundedRect(marginX, cursorY, contentWidth, 20, 2, 2, "F");
-  doc.setDrawColor(134, 239, 172);
-  doc.setLineWidth(0.4);
-  doc.roundedRect(marginX, cursorY, contentWidth, 20, 2, 2, "D");
+  // Diagnostic Center Logo
+  try {
+    const logoUrl = centerLogo || "/tectum-logo.png";
+    const logoDataUrl = logoUrl.startsWith("data:") ? logoUrl : await loadImageDataUrl(logoUrl);
+    if (logoDataUrl) {
+      doc.addImage(logoDataUrl, "PNG", margin, headerY - 1, 13, 13);
+    }
+  } catch (e) {
+    // Graceful fallback
+  }
 
+  // Diagnostic Center Title & Clinical Division
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
   doc.setTextColor(6, 78, 59); // Emerald dark
-  doc.text(centerName || "TECTUM / VIJAYA DIAGNOSTIC CENTRE", marginX + 6, cursorY + 6);
+  doc.text(centerName.toUpperCase(), margin + 16, headerY + 3.5);
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
   doc.setTextColor(71, 85, 105);
-  doc.text("Clinical Pharmacogenomics Laboratory • Molecular Diagnostics Division", marginX + 6, cursorY + 11);
+  doc.text("Clinical Pharmacogenomics Laboratory • Molecular Diagnostics Division", margin + 16, headerY + 8);
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(100, 116, 139);
-  const cleanDoc = (clinicianName || "").replace(/^(dr\.?|doctor)\s+/gi, "").replace(/^(dr\.?|doctor)\s+/gi, "").trim();
-  const docDisplay = cleanDoc ? `Dr. ${cleanDoc}` : "Dr. Harsha Vardhan";
-  doc.text(`Reporting Attending Clinician: ${docDisplay}`, marginX + 6, cursorY + 16);
+  doc.setFontSize(8.5);
+  doc.text(`Reporting Attending Clinician: ${docDisplay}`, margin + 16, headerY + 12);
 
   // Accredited Lab Badge (Top Right)
-  doc.setFillColor(255, 255, 255);
-  doc.setDrawColor(134, 239, 172);
+  doc.setFillColor(240, 253, 244);
+  doc.setDrawColor(22, 163, 74);
   doc.setLineWidth(0.3);
-  doc.roundedRect(pageWidth - marginX - 48, cursorY + 4, 44, 11, 2, 2, "FD");
+  doc.roundedRect(pageWidth - margin - 52, headerY - 1, 52, 11, 2, 2, "FD");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.5);
   doc.setTextColor(20, 83, 45);
-  doc.text("ACCREDITED CLINICAL LAB", pageWidth - marginX - 46, cursorY + 10.5);
+  doc.text("ACCREDITED CLINICAL LAB", pageWidth - margin - 49, headerY + 6);
 
-  cursorY += 26;
+  // Divider Line
+  doc.setDrawColor(6, 78, 59);
+  doc.setLineWidth(0.6);
+  doc.line(margin, headerY + 15, pageWidth - margin, headerY + 15);
 
   // Document Title Banner
+  const docTitleY = headerY + 23;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(19);
   doc.setTextColor(86, 56, 183); // Purple #5638B7
-  doc.text("PHARMACOGENOMICS REPORT", marginX, cursorY + 2);
+  doc.text("PHARMACOGENOMICS REPORT", margin, docTitleY);
 
-  // Patient Pill (Top Right)
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text("Comprehensive Star-Allele Clinical Pharmacogenomic Evaluation", margin, docTitleY + 5.5);
+
+  // Patient badge (top right of report title)
+  const patientText = `PATIENT: ${pName.toUpperCase()}`;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  const pTextWidth = doc.getTextWidth(patientText);
+  const pillW = Math.max(54, pTextWidth + 8);
+  const pillX = pageWidth - margin - pillW;
+
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.3);
-  doc.roundedRect(pageWidth - marginX - 54, cursorY - 4, 54, 11, 2, 2, "FD");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.5);
+  doc.roundedRect(pillX, docTitleY - 5, pillW, 13, 2, 2, "FD");
   doc.setTextColor(15, 23, 42);
-  doc.text(`PATIENT: ${pName.toUpperCase()}`, pageWidth - marginX - 51, cursorY + 3);
+  doc.text(patientText, pillX + 4, docTitleY + 3);
 
-  cursorY += 8;
-  doc.setFont("helvetica", "italic");
-  doc.setFontSize(9);
-  doc.setTextColor(100, 116, 139);
-  doc.text("Transforming Genetic Information into Personalised Medication Intelligence", marginX, cursorY);
-  cursorY += 4;
-
-  // Divider
+  // Purple divider line
   doc.setDrawColor(86, 56, 183);
   doc.setLineWidth(0.8);
-  doc.line(marginX, cursorY, pageWidth - marginX, cursorY);
-  cursorY += 8;
+  doc.line(margin, docTitleY + 9, pageWidth - margin, docTitleY + 9);
 
-  // Clinical Disclaimer & Guidelines Information (Structured Sections matching Gene-to-Drug)
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  doc.setTextColor(6, 78, 59);
-  doc.text(REPORT_DISCLAIMER.title, marginX, cursorY);
-  cursorY += 7;
+  // Table 0: Disclaimer & Clinical Reference Information (Matching ExportPDF.js)
+  const disclaimerRows = [
+    [
+      {
+        content: REPORT_DISCLAIMER.title.toUpperCase(),
+        styles: {
+          fontStyle: "bold",
+          fontSize: 12,
+          textColor: [6, 78, 59],
+          fillColor: [240, 253, 244],
+          cellPadding: { top: 3.5, bottom: 2, left: 3.5, right: 3.5 },
+        },
+      },
+    ],
+  ];
 
   REPORT_DISCLAIMER.sections.forEach((sec) => {
-    checkPageBreak(25);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.setTextColor(15, 23, 42);
-    doc.text(sec.heading, marginX, cursorY);
-    cursorY += 4.5;
+    disclaimerRows.push([
+      {
+        content: sec.heading.toUpperCase(),
+        styles: {
+          fontStyle: "bold",
+          fontSize: 10,
+          textColor: [15, 23, 42],
+          fillColor: [240, 253, 244],
+          cellPadding: { top: 2.5, bottom: 1, left: 3.5, right: 3.5 },
+        },
+      },
+    ]);
 
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8.5);
-    doc.setTextColor(51, 65, 85);
+    const bodyParagraphs = [sec.body, ...(sec.paragraphs || [])].filter(Boolean).join("\n");
+    disclaimerRows.push([
+      {
+        content: bodyParagraphs,
+        styles: {
+          fontSize: 8.5,
+          textColor: [51, 65, 85],
+          fillColor: [240, 253, 244],
+          cellPadding: { top: 1, bottom: 2.5, left: 3.5, right: 3.5 },
+        },
+      },
+    ]);
+  });
 
-    if (sec.body) {
-      const splitBody = doc.splitTextToSize(sec.body, contentWidth);
-      doc.text(splitBody, marginX, cursorY);
-      cursorY += splitBody.length * 3.8 + 3;
-    }
-
-    if (sec.paragraphs) {
-      sec.paragraphs.forEach((p) => {
-        const splitP = doc.splitTextToSize(p, contentWidth);
-        doc.text(splitP, marginX, cursorY);
-        cursorY += splitP.length * 3.8 + 2.5;
-      });
-      cursorY += 1.5;
-    }
+  autoTable(doc, {
+    startY: docTitleY + 12,
+    theme: "plain",
+    body: disclaimerRows,
+    styles: {
+      lineColor: [167, 243, 208],
+      lineWidth: 0.2,
+    },
+    margin: { left: margin, right: margin },
   });
 
   // =========================================================================
-  // PAGE 2: FRESH PAGE FOR PATIENT DEMOGRAPHICS & CLINICAL PARAMETERS
+  // PAGE 4: PATIENT DEMOGRAPHICS, SUMMARY METRICS & RECOMMENDATION KEY
   // =========================================================================
   doc.addPage();
-  cursorY = 16;
+  const page4Start = 16;
 
-  // Page 2 Heading
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(15);
-  doc.setTextColor(15, 23, 42);
-  doc.text("1. DEMOGRAPHIC INFORMATION & CLINICAL PARAMETERS", marginX, cursorY + 2);
+  doc.setFontSize(16);
+  doc.setTextColor(86, 56, 183);
+  doc.text("1. Demographic Information & Patient Profile", margin, page4Start + 3);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text("Individual patient baseline data and genomic profile metrics.", margin, page4Start + 8.5);
 
   // Patient badge
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.3);
-  doc.roundedRect(pageWidth - marginX - 54, cursorY - 4, 54, 11, 2, 2, "FD");
+  doc.roundedRect(pillX, page4Start - 3, pillW, 13, 2, 2, "FD");
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.5);
+  doc.setFontSize(9);
   doc.setTextColor(15, 23, 42);
-  doc.text(`PATIENT: ${pName.toUpperCase()}`, pageWidth - marginX - 51, cursorY + 3);
+  doc.text(patientText, pillX + 4, page4Start + 5);
 
-  cursorY += 8;
+  // Purple divider line
+  doc.setDrawColor(86, 56, 183);
+  doc.setLineWidth(0.8);
+  doc.line(margin, page4Start + 12, pageWidth - margin, page4Start + 12);
 
-  // 3-Column Demographic Grid Table (matching Gene-to-Drug Table 1)
-  const isApproved = reportData.caseStatus === "Approved";
+  // Table 1: Demographics Information Table (3 columns grid)
+  const isApproved = caseStatus === "Approved";
   autoTable(doc, {
-    startY: cursorY,
-    margin: { left: marginX, right: marginX },
+    startY: page4Start + 15,
+    margin: { left: margin, right: margin },
     theme: "grid",
-    head: [["Patient Demographics", "Clinical Parameter", "Genomic Evaluation"]],
+    head: [["Patient Demographics", "Clinical Parameters", "Genomic Evaluation"]],
     body: [
       [
         `PATIENT / CLINIC NAME\n${pName}`,
@@ -187,7 +271,7 @@ export async function exportDrugToGenePDF(reportData) {
         `DATE OF BIRTH\n1968-04-12`,
       ],
       [
-        `PRIMARY MEDICINE\n${profile.drug || "Clopidogrel"} (${profile.gene || "CYP2C19"})`,
+        `PRIMARY MEDICINE UNDER EVALUATION\n${profile.drug || "Clopidogrel"} (${profile.gene || "CYP2C19"})`,
         `REPORT ID & VERSION\n${reportId} (${isApproved ? "v1.0 Signed" : "v1.0 Draft"})`,
         `REPORT DATE\n${reportDate}`,
       ],
@@ -197,7 +281,7 @@ export async function exportDrugToGenePDF(reportData) {
       textColor: [15, 23, 42],
       fontStyle: "bold",
       fontSize: 9,
-      cellPadding: 2.2,
+      cellPadding: 2.5,
       lineColor: [203, 213, 225],
       lineWidth: 0.2,
     },
@@ -207,18 +291,24 @@ export async function exportDrugToGenePDF(reportData) {
       cellPadding: 3,
       lineColor: [203, 213, 225],
       lineWidth: 0.2,
+      overflow: "linebreak",
+    },
+    columnStyles: {
+      0: { cellWidth: 62 },
+      1: { cellWidth: 62 },
+      2: { cellWidth: 62 },
     },
   });
 
-  cursorY = doc.lastAutoTable.finalY + 8;
+  const demoBottomY = doc.lastAutoTable.finalY + 8;
 
-  // 4 Summary Metric Cards (Matching Gene-to-Drug Table 2)
-  const isRed = statusAssessment.includes("RED");
-  const isOrange = statusAssessment.includes("ORANGE");
+  // Table 2: 4 Summary Metric Cards (Matching Gene-to-Drug Table 2)
+  const isRed = (statusAssessment || "").includes("RED");
+  const isOrange = (statusAssessment || "").includes("ORANGE");
 
   autoTable(doc, {
-    startY: cursorY,
-    margin: { left: marginX, right: marginX },
+    startY: demoBottomY,
+    margin: { left: margin, right: margin },
     theme: "plain",
     body: [
       [
@@ -250,12 +340,12 @@ export async function exportDrugToGenePDF(reportData) {
     ]
   });
 
-  cursorY = doc.lastAutoTable.finalY + 8;
+  const cardsBottomY = doc.lastAutoTable.finalY + 8;
 
-  // Recommendation Key Banner (Matching Gene-to-Drug Table 3)
+  // Table 3: Recommendation Key Banner (Matching Gene-to-Drug Table 3)
   autoTable(doc, {
-    startY: cursorY,
-    margin: { left: marginX, right: marginX },
+    startY: cardsBottomY,
+    margin: { left: margin, right: margin },
     theme: "plain",
     body: [
       [
@@ -277,17 +367,43 @@ export async function exportDrugToGenePDF(reportData) {
   });
 
   // =========================================================================
-  // PAGE 3: PRESCRIPTION SCREENING, GENETIC PROFILE & CLINICAL RECOMMENDATION
+  // PAGE 5: PRESCRIPTION SCREENING, GENETIC PROFILE & CLINICAL GUIDANCE
   // =========================================================================
   doc.addPage();
-  cursorY = 16;
+  let cursorY = 16;
 
-  // Section 2: Prescription Screening & Drug–Gene Matching
-  checkPageBreak(35);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
+  doc.setFontSize(16);
+  doc.setTextColor(86, 56, 183);
+  doc.text("2. Prescription Screening & Clinical Evaluations", margin, cursorY + 3);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text("Precision medication screening, star-allele findings, and actionable prescribing guidance.", margin, cursorY + 8.5);
+
+  // Patient badge
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(203, 213, 225);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(pillX, cursorY - 3, pillW, 13, 2, 2, "FD");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.setTextColor(15, 23, 42);
+  doc.text(patientText, pillX + 4, cursorY + 5);
+
+  // Purple divider line
+  doc.setDrawColor(86, 56, 183);
+  doc.setLineWidth(0.8);
+  doc.line(margin, cursorY + 12, pageWidth - margin, cursorY + 12);
+
+  cursorY += 16;
+
+  // Section 2: Prescription Screening Table
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11.5);
   doc.setTextColor(6, 78, 59);
-  doc.text("2. PRESCRIPTION SCREENING & DRUG–GENE MATCHING", marginX, cursorY);
+  doc.text("2. PRESCRIPTION SCREENING & DRUG–GENE MATCHING", margin, cursorY);
   cursorY += 5;
 
   doc.setFont("helvetica", "normal");
@@ -296,10 +412,10 @@ export async function exportDrugToGenePDF(reportData) {
   const narrative1 =
     "The Tectum PGx Intelligence Engine screens prescribed medications against established pharmacogenomic drug–gene associations to identify medicines requiring genetic assessment.";
   const splitNarrative1 = doc.splitTextToSize(narrative1, contentWidth);
-  doc.text(splitNarrative1, marginX, cursorY);
+  doc.text(splitNarrative1, margin, cursorY);
   cursorY += splitNarrative1.length * 3.8 + 3;
 
-  const screeningBody = concomitantMeds.map((med) => [
+  const screeningBody = (concomitantMeds || []).map((med) => [
     med.name,
     med.gene,
     med.assessment,
@@ -307,7 +423,7 @@ export async function exportDrugToGenePDF(reportData) {
 
   autoTable(doc, {
     startY: cursorY,
-    margin: { left: marginX, right: marginX },
+    margin: { left: margin, right: margin },
     theme: "grid",
     head: [["Prescribed Medication", "Associated Gene", "PGx Clinical Assessment"]],
     body: screeningBody,
@@ -326,11 +442,12 @@ export async function exportDrugToGenePDF(reportData) {
       cellPadding: 2.2,
       lineColor: [203, 213, 225],
       lineWidth: 0.15,
+      overflow: "linebreak",
     },
     columnStyles: {
-      0: { cellWidth: 55, fontStyle: "bold" },
-      1: { cellWidth: 65 },
-      2: { fontStyle: "bold", cellWidth: "auto" },
+      0: { cellWidth: 62, fontStyle: "bold" },
+      1: { cellWidth: 62 },
+      2: { cellWidth: 62, fontStyle: "bold" },
     },
     didParseCell: (data) => {
       if (data.section === "body" && data.column.index === 2) {
@@ -348,12 +465,11 @@ export async function exportDrugToGenePDF(reportData) {
 
   cursorY = doc.lastAutoTable.finalY + 8;
 
-  // Section 3: Genetic Variant & Star-Allele Profile
-  checkPageBreak(55);
+  // Section 3: Genetic Variant & Star-Allele Profile Table
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
+  doc.setFontSize(11.5);
   doc.setTextColor(6, 78, 59);
-  doc.text("3. GENETIC VARIANT & STAR-ALLELE PROFILE", marginX, cursorY);
+  doc.text("3. GENETIC VARIANT & STAR-ALLELE PROFILE", margin, cursorY);
   cursorY += 5;
 
   const variantBody = [
@@ -370,7 +486,7 @@ export async function exportDrugToGenePDF(reportData) {
 
   autoTable(doc, {
     startY: cursorY,
-    margin: { left: marginX, right: marginX },
+    margin: { left: margin, right: margin },
     theme: "grid",
     head: [["Clinical Genomic Parameter", "Laboratory Assessment Finding"]],
     body: variantBody,
@@ -389,119 +505,128 @@ export async function exportDrugToGenePDF(reportData) {
       cellPadding: 2.2,
       lineColor: [203, 213, 225],
       lineWidth: 0.15,
+      overflow: "linebreak",
     },
     columnStyles: {
       0: { fontStyle: "bold", cellWidth: 65 },
-      1: { cellWidth: "auto" },
+      1: { cellWidth: 121 },
     },
   });
 
   cursorY = doc.lastAutoTable.finalY + 8;
 
   // Section 4: Clinical Decision & Prescribing Guidance
-  checkPageBreak(45);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
+  doc.setFontSize(11.5);
   doc.setTextColor(6, 78, 59);
-  doc.text("4. CLINICAL DECISION & PRESCRIBING GUIDANCE", marginX, cursorY);
+  doc.text("4. CLINICAL DECISION & PRESCRIBING GUIDANCE", margin, cursorY);
   cursorY += 5;
 
   // Status Banner
   const assessColor = isRed ? [153, 27, 27] : isOrange ? [154, 52, 18] : [22, 101, 52];
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(10.5);
+  doc.setFontSize(10);
   doc.setTextColor(...assessColor);
-  doc.text(statusAssessment, marginX, cursorY);
-  cursorY += 5.5;
+  doc.text(statusAssessment, margin, cursorY);
+  cursorY += 5;
 
   // Mechanism Finding Narrative
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.8);
+  doc.setFontSize(8.5);
   doc.setTextColor(51, 65, 85);
   const splitMech = doc.splitTextToSize(mechanismFinding, contentWidth);
-  doc.text(splitMech, marginX, cursorY);
-  cursorY += splitMech.length * 4 + 4;
+  doc.text(splitMech, margin, cursorY);
+  cursorY += splitMech.length * 3.8 + 4;
 
   // Recommendation Callout Box
-  const splitRec = doc.splitTextToSize(clinicalRecommendation, contentWidth - 10);
-  const recBoxHeight = splitRec.length * 4 + 8;
-  checkPageBreak(recBoxHeight + 6);
+  const splitRec = doc.splitTextToSize(clinicalRecommendation, contentWidth - 12);
+  const recBoxHeight = splitRec.length * 3.8 + 10;
+
+  // Check if callout box fits on page
+  if (cursorY + recBoxHeight > pageHeight - 20) {
+    doc.addPage();
+    cursorY = 16;
+  }
 
   const calloutBg = isRed ? [254, 242, 242] : isOrange ? [255, 251, 235] : [240, 253, 244];
   const calloutLine = isRed ? [153, 27, 27] : isOrange ? [154, 52, 18] : [22, 101, 52];
 
   doc.setFillColor(...calloutBg);
-  doc.roundedRect(marginX, cursorY, contentWidth, recBoxHeight, 1.5, 1.5, "F");
+  doc.roundedRect(margin, cursorY, contentWidth, recBoxHeight, 1.5, 1.5, "F");
   doc.setFillColor(...calloutLine);
-  doc.rect(marginX, cursorY, 2.5, recBoxHeight, "F");
+  doc.rect(margin, cursorY, 2.5, recBoxHeight, "F");
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
   doc.setTextColor(...calloutLine);
-  doc.text("Clinical Recommendation:", marginX + 6, cursorY + 5);
+  doc.text("Clinical Recommendation:", margin + 6, cursorY + 5);
 
   doc.setFont("helvetica", "normal");
   doc.setTextColor(30, 41, 59);
-  doc.text(splitRec, marginX + 6, cursorY + 9.5);
-  cursorY += recBoxHeight + 8;
+  doc.text(splitRec, margin + 6, cursorY + 9.5);
+  cursorY += recBoxHeight + 6;
 
   // Prescriber Sign-off Certificate Box (if approved)
-  if (reportData.signoffInfo) {
-    checkPageBreak(25);
+  if (signoffInfo) {
+    if (cursorY + 22 > pageHeight - 20) {
+      doc.addPage();
+      cursorY = 16;
+    }
+
     doc.setFillColor(240, 253, 244);
-    doc.roundedRect(marginX, cursorY, contentWidth, 18, 1.5, 1.5, "F");
+    doc.roundedRect(margin, cursorY, contentWidth, 18, 1.5, 1.5, "F");
     doc.setDrawColor(134, 239, 172);
     doc.setLineWidth(0.3);
-    doc.roundedRect(marginX, cursorY, contentWidth, 18, 1.5, 1.5, "D");
+    doc.roundedRect(margin, cursorY, contentWidth, 18, 1.5, 1.5, "D");
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
     doc.setTextColor(22, 101, 52);
-    doc.text("Prescriber Sign-off & Digital Signature Certificate", marginX + 5, cursorY + 5.5);
+    doc.text("Prescriber Sign-off & Digital Signature Certificate", margin + 5, cursorY + 5.5);
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(21, 128, 61);
-    doc.text(`Approved by: ${reportData.signoffInfo.approverName} | Registration: ${reportData.signoffInfo.licenseNumber}`, marginX + 5, cursorY + 10.5);
-    doc.text(`Date & Time: ${reportData.signoffInfo.timestamp} | Seal: ${reportData.signoffInfo.verificationHash}`, marginX + 5, cursorY + 15);
+    doc.text(`Approved by: ${signoffInfo.approverName} | Registration: ${signoffInfo.licenseNumber}`, margin + 5, cursorY + 10.5);
+    doc.text(`Date & Time: ${signoffInfo.timestamp} | Seal: ${signoffInfo.verificationHash}`, margin + 5, cursorY + 15);
     cursorY += 24;
   }
 
   // Important Notice Box
-  const noticeText =
-    "Important Notice: Clinical recommendations require verified laboratory genotype data, relevant clinical information and review by the treating clinician. A drug without an established PGx association is not necessarily free of genetic influence. The traffic-light categories are decision-support indicators, not autonomous prescribing instructions.";
-  const splitNotice = doc.splitTextToSize(noticeText, contentWidth - 10);
-  const noticeHeight = splitNotice.length * 3.5 + 6;
-  checkPageBreak(noticeHeight + 12);
+  const noticeBodyText =
+    "Clinical recommendations require verified laboratory genotype data, relevant clinical information and review by the treating clinician. A drug without an established PGx association is not necessarily free of genetic influence. The traffic-light categories are decision-support indicators, not autonomous prescribing instructions.";
+  const splitNotice = doc.splitTextToSize(noticeBodyText, contentWidth - 12);
+  const noticeHeight = splitNotice.length * 3.4 + 8;
+
+  if (cursorY + noticeHeight > pageHeight - 16) {
+    doc.addPage();
+    cursorY = 16;
+  }
 
   doc.setFillColor(241, 245, 249);
-  doc.roundedRect(marginX, cursorY, contentWidth, noticeHeight, 1.5, 1.5, "F");
+  doc.roundedRect(margin, cursorY, contentWidth, noticeHeight, 1.5, 1.5, "F");
   doc.setFillColor(47, 84, 150);
-  doc.rect(marginX, cursorY, 2.5, noticeHeight, "F");
+  doc.rect(margin, cursorY, 2.5, noticeHeight, "F");
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.8);
   doc.setTextColor(47, 84, 150);
-  doc.text("Important Notice:", marginX + 5, cursorY + 4);
+  doc.text("Important Notice:", margin + 5, cursorY + 4);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
   doc.setTextColor(51, 65, 85);
-  const splitNoticeBody = doc.splitTextToSize(
-    "Clinical recommendations require verified laboratory genotype data, relevant clinical information and review by the treating clinician. A drug without an established PGx association is not necessarily free of genetic influence. The traffic-light categories are decision-support indicators, not autonomous prescribing instructions.",
-    contentWidth - 10
-  );
-  doc.text(splitNoticeBody, marginX + 5, cursorY + 7.5);
-  cursorY += noticeHeight + 5;
+  doc.text(splitNotice, margin + 5, cursorY + 7.5);
 
-  // Page Numbers Footer on All Pages
+  // Running Footer on Pages 3 and later (skipping pages 1 & 2 full-bleed reference guides)
   const totalPages = doc.internal.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
+    if (i <= 2) continue; // Skip reference pages 1 and 2
     doc.setPage(i);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
     doc.setTextColor(148, 163, 184);
-    const isDraft = reportData.caseStatus !== "Approved";
+    const isDraft = caseStatus !== "Approved";
     doc.text(
       `Pharmacogenomic CDS Report • ${reportId}${isDraft ? " [DRAFT - UNVERIFIED]" : " [VERIFIED & SIGNED]"} • Page ${i} of ${totalPages}`,
       pageWidth / 2,

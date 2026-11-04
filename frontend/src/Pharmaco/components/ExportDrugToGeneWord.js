@@ -6,12 +6,12 @@ import {
   Table,
   TableRow,
   TableCell,
-  HeadingLevel,
   WidthType,
   ShadingType,
   BorderStyle,
   AlignmentType,
   PageBreak,
+  ImageRun,
 } from "docx";
 import fileSaver from "file-saver";
 import { REPORT_DISCLAIMER } from "./reportContent";
@@ -23,6 +23,9 @@ const COLORS = {
   headerBlue: "2F5496",
   textDark: "1E293B",
   textMuted: "64748B",
+  textSecondary: "475569",
+  purplePrimary: "5638B7",
+  emeraldPrimary: "064E3B",
   alertRed: "991B1B",
   alertOrange: "9A3412",
   standardGreen: "166534",
@@ -44,45 +47,535 @@ const ALL_LIGHT_BORDERS = {
   right: LIGHT_BORDER,
 };
 
-function createCell(text, options = {}) {
-  const {
-    bold = false,
-    color = COLORS.textDark,
-    size = 20, // 10pt
-    shading = null,
-    width = null,
-    align = AlignmentType.LEFT,
-    italic = false,
-  } = options;
+async function loadReferencePage(path) {
+  try {
+    const response = await fetch(path);
+    if (!response.ok) {
+      console.warn(`Unable to load reference page: ${path}`);
+      return null;
+    }
+    return await response.arrayBuffer();
+  } catch (err) {
+    console.warn(`Error loading reference image from ${path}:`, err);
+    return null;
+  }
+}
 
-  return new TableCell({
-    width: width ? { size: width, type: WidthType.DXA } : undefined,
-    shading: shading ? { fill: shading, type: ShadingType.CLEAR } : undefined,
-    margins: { top: 120, bottom: 120, left: 160, right: 160 },
-    borders: ALL_LIGHT_BORDERS,
+function referencePage(data) {
+  if (!data) return new Paragraph({ text: "" });
+  return new Paragraph({
+    alignment: AlignmentType.CENTER,
     children: [
+      new ImageRun({
+        data,
+        transformation: { width: 500, height: 707 },
+      }),
+    ],
+  });
+}
+
+function createCell(children, widthPct, opts = {}) {
+  return new TableCell({
+    width: { size: widthPct, type: WidthType.PERCENTAGE },
+    shading: opts.fill ? { type: ShadingType.CLEAR, fill: opts.fill } : undefined,
+    columnSpan: opts.columnSpan,
+    margins: {
+      top: opts.paddingTop ?? 100,
+      bottom: opts.paddingBottom ?? 100,
+      left: opts.paddingLeft ?? 140,
+      right: opts.paddingRight ?? 140,
+    },
+    borders: opts.borders || ALL_LIGHT_BORDERS,
+    children: Array.isArray(children) ? children : [children],
+  });
+}
+
+function fieldCell(label, value, widthPct, valueColor = COLORS.textDark) {
+  return createCell(
+    [
       new Paragraph({
-        alignment: align,
-        spacing: { before: 0, after: 0, line: 260 },
         children: [
           new TextRun({
-            text: String(text != null ? text : ""),
-            bold,
-            italic,
-            color,
-            size,
+            text: label,
+            bold: true,
+            size: 16, // 8pt
+            color: COLORS.textMuted,
             font: FONT_FAMILY,
           }),
+        ],
+        spacing: { after: 20 },
+      }),
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: String(value || "—"),
+            bold: true,
+            size: 20, // 10pt
+            color: valueColor,
+            font: FONT_FAMILY,
+          }),
+        ],
+      }),
+    ],
+    widthPct,
+    { fill: COLORS.bgSubtle }
+  );
+}
+
+// ── Top Header Table (Page 3) ───────────────────────────────────────────────
+function buildTopHeaderTable(patientName, reportData) {
+  const centerName = (reportData.centerName || "TECTUM / VIJAYA DIAGNOSTIC CENTRE").toUpperCase();
+  const divisionText = "Clinical Pharmacogenomics Laboratory · Molecular Diagnostics Division";
+  const rawDoc = reportData.clinicianName || "Dr. Harsha Vardhan";
+  const cleanDoc = rawDoc.replace(/^((dr\.?|doctor)\s*)+/gi, "").trim();
+  const docDisplay = cleanDoc ? `Dr. ${cleanDoc}` : "Dr. Harsha Vardhan";
+
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: {
+      top: NO_BORDER,
+      left: NO_BORDER,
+      right: NO_BORDER,
+      bottom: { style: BorderStyle.SINGLE, size: 16, color: COLORS.purplePrimary },
+    },
+    rows: [
+      // Row 1: Diagnostic Center Name & Accredited Lab
+      new TableRow({
+        children: [
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: centerName,
+                  bold: true,
+                  size: 26, // 13pt
+                  color: "064E3B",
+                  font: FONT_FAMILY,
+                }),
+                new TextRun({
+                  text: `\n${divisionText}`,
+                  bold: true,
+                  size: 18, // 9pt
+                  color: "475569",
+                  font: FONT_FAMILY,
+                }),
+                new TextRun({
+                  text: `\nReporting Attending Clinician: ${docDisplay}`,
+                  size: 18, // 9pt
+                  color: "64748B",
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            65,
+            { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+          ),
+          createCell(
+            new Paragraph({
+              alignment: AlignmentType.RIGHT,
+              children: [
+                new TextRun({
+                  text: "ACCREDITED CLINICAL LAB\nCPIC / DPWG Level A Protocol",
+                  bold: true,
+                  size: 17, // 8.5pt
+                  color: "14532D",
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            35,
+            { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+          ),
+        ],
+      }),
+      // Row 2: Document Title & Patient Badge
+      new TableRow({
+        children: [
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: "PHARMACOGENOMICS REPORT",
+                  bold: true,
+                  size: 36, // 18pt
+                  color: COLORS.purplePrimary,
+                  font: FONT_FAMILY,
+                }),
+                new TextRun({
+                  text: "\nComprehensive Star-Allele Clinical Pharmacogenomic Evaluation",
+                  size: 18, // 9pt
+                  color: COLORS.textSecondary,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            55,
+            { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+          ),
+          createCell(
+            new Paragraph({
+              alignment: AlignmentType.RIGHT,
+              children: [
+                new TextRun({
+                  text: `PATIENT: ${patientName.toUpperCase()}\nReport ID: ${reportData.reportId || "TCT-PGX-2026-001"}`,
+                  bold: true,
+                  size: 20, // 10pt
+                  color: COLORS.textDark,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            45,
+            { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+          ),
         ],
       }),
     ],
   });
 }
 
-function createCalloutBox(boldPrefix, content, accentColor = COLORS.alertRed, bgColor = COLORS.bgCallout) {
-  const leftBorder = { style: BorderStyle.SINGLE, size: 24, color: accentColor };
+// ── Disclaimer Paragraphs (Page 3) ───────────────────────────────────────────
+function buildDisclaimerParagraphs() {
+  const paras = [];
+  paras.push(
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: REPORT_DISCLAIMER.title.toUpperCase(),
+          bold: true,
+          size: 28, // 14pt
+          color: COLORS.emeraldPrimary,
+          font: FONT_FAMILY,
+        }),
+      ],
+      spacing: { before: 100, after: 60 },
+    })
+  );
+
+  REPORT_DISCLAIMER.sections.forEach((section) => {
+    paras.push(
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: section.heading.toUpperCase(),
+            bold: true,
+            size: 22, // 11pt
+            color: COLORS.textDark,
+            font: FONT_FAMILY,
+          }),
+        ],
+        spacing: { before: 70, after: 30 },
+      })
+    );
+    if (section.body) {
+      paras.push(
+        new Paragraph({
+          children: [
+            new TextRun({ text: section.body, size: 18, color: COLORS.textSecondary, font: FONT_FAMILY }),
+          ],
+          spacing: { after: 30 },
+        })
+      );
+    }
+    (section.paragraphs || []).forEach((para) => {
+      paras.push(
+        new Paragraph({
+          children: [
+            new TextRun({ text: para, size: 18, color: COLORS.textSecondary, font: FONT_FAMILY }),
+          ],
+          spacing: { after: 30 },
+        })
+      );
+    });
+  });
+  return paras;
+}
+
+// ── Demographics Table (Page 4) ─────────────────────────────────────────────
+function buildDemographicsTable(pName, reportData) {
+  const profile = reportData.profile || {};
+  const isApproved = reportData.caseStatus === "Approved";
+
   return new Table({
-    width: { size: 9360, type: WidthType.DXA },
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      // Row 0: Banner
+      new TableRow({
+        children: [
+          createCell(
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: "1. DEMOGRAPHIC INFORMATION & CLINICAL PARAMETERS",
+                  bold: true,
+                  size: 24, // 12pt
+                  color: COLORS.textDark,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            100,
+            { columnSpan: 3, fill: "F1F5F9" }
+          ),
+        ],
+      }),
+      // Row 1
+      new TableRow({
+        children: [
+          fieldCell("PATIENT / CLINIC NAME", pName, 34),
+          fieldCell("AGE", "58 years", 33),
+          fieldCell("GENDER", "Male", 33),
+        ],
+      }),
+      // Row 2
+      new TableRow({
+        children: [
+          fieldCell("HEIGHT", "168 cm", 34),
+          fieldCell("WEIGHT", "72 kg", 33),
+          fieldCell("DATE OF BIRTH", "1968-04-12", 33),
+        ],
+      }),
+      // Row 3
+      new TableRow({
+        children: [
+          fieldCell("PRIMARY MEDICINE UNDER EVALUATION", `${profile.drug || "Clopidogrel"} (${profile.gene || "CYP2C19"})`, 34, "2563EB"),
+          fieldCell("REPORT ID & VERSION", `${reportData.reportId || "TCT-PGX-2026-001"} (${isApproved ? "v1.0 Signed" : "v1.0 Draft"})`, 33),
+          fieldCell("REPORT DATE", reportData.reportDate || "04 November 2026", 33),
+        ],
+      }),
+    ],
+  });
+}
+
+// ── Summary Stats Cards (Page 4) ────────────────────────────────────────────
+function buildStatsCardsTable(reportData) {
+  const profile = reportData.profile || {};
+  const isRed = (reportData.statusAssessment || "").includes("RED");
+  const isOrange = (reportData.statusAssessment || "").includes("ORANGE");
+
+  const cardCell = (value, subtitle, valColor = COLORS.textDark, bgColor = COLORS.bgSubtle) => {
+    return createCell(
+      [
+        new Paragraph({
+          children: [
+            new TextRun({
+              text: String(value),
+              bold: true,
+              size: 26, // 13pt
+              color: valColor,
+              font: FONT_FAMILY,
+            }),
+          ],
+        }),
+        new Paragraph({
+          children: [
+            new TextRun({
+              text: subtitle,
+              bold: true,
+              size: 16, // 8pt
+              color: COLORS.textSecondary,
+              font: FONT_FAMILY,
+            }),
+          ],
+        }),
+      ],
+      25,
+      { fill: bgColor }
+    );
+  };
+
+  const actionText = isRed ? "RED – AVOID" : isOrange ? "ORANGE – ADJUST" : "GREEN – PROCEED";
+  const actionColor = isRed ? COLORS.alertRed : isOrange ? COLORS.alertOrange : COLORS.standardGreen;
+  const actionBg = isRed ? COLORS.bgCallout : isOrange ? COLORS.bgCalloutOrange : COLORS.bgCalloutGreen;
+
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        children: [
+          cardCell(profile.drug || "Clopidogrel", "EVALUATED TARGET MEDICATION", "2563EB"),
+          cardCell(`${profile.gene || "CYP2C19"} ${profile.genotype || "*1/*2"}`, "IDENTIFIED DIPLOTYPE"),
+          cardCell(profile.phenotype || "Intermediate Metabolizer", "METABOLIZER PHENOTYPE"),
+          cardCell(actionText, "CLINICAL RECOMMENDATION ACTION", actionColor, actionBg),
+        ],
+      }),
+    ],
+  });
+}
+
+// ── Recommendation Key Banner Table (Page 4) ────────────────────────────────
+function buildKeyBannerTable() {
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        children: [
+          createCell(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              children: [
+                new TextRun({
+                  text: "RECOMMENDATION KEY:   [STANDARD ★]   [LACK OF EFFICACY Ø]   [TOXICITY ⚠]   [REDUCE ↓]   [INCREASE ↑]",
+                  bold: true,
+                  size: 16, // 8pt
+                  color: COLORS.textDark,
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            100,
+            { fill: COLORS.bgSubtle }
+          ),
+        ],
+      }),
+    ],
+  });
+}
+
+// ── Prescription Screening Table (Page 5) ───────────────────────────────────
+function buildPrescriptionScreeningTable(reportData) {
+  const meds = reportData.concomitantMeds || [];
+
+  const rows = [
+    new TableRow({
+      children: [
+        createCell(
+          new Paragraph({
+            children: [
+              new TextRun({ text: "2. PRESCRIPTION SCREENING & DRUG–GENE MATCHING", bold: true, size: 24, color: COLORS.emeraldPrimary, font: FONT_FAMILY }),
+            ],
+          }),
+          100,
+          { columnSpan: 3, fill: "F1F5F9" }
+        ),
+      ],
+    }),
+    new TableRow({
+      children: [
+        createCell(new Paragraph({ children: [new TextRun({ text: "Prescribed Medication", bold: true, size: 18, font: FONT_FAMILY })] }), 34, { fill: "F1F5F9" }),
+        createCell(new Paragraph({ children: [new TextRun({ text: "Associated Gene", bold: true, size: 18, font: FONT_FAMILY })] }), 36, { fill: "F1F5F9" }),
+        createCell(new Paragraph({ children: [new TextRun({ text: "PGx Clinical Assessment", bold: true, size: 18, font: FONT_FAMILY })] }), 30, { fill: "F1F5F9" }),
+      ],
+    }),
+  ];
+
+  meds.forEach((m) => {
+    const isAssessRed = (m.assessment || "").includes("🔴") || m.status === "RED";
+    const isAssessOrange = (m.assessment || "").includes("🟠") || m.status === "ORANGE";
+    const assessColor = isAssessRed ? COLORS.alertRed : isAssessOrange ? COLORS.alertOrange : COLORS.standardGreen;
+    const assessBg = isAssessRed ? COLORS.bgCallout : isAssessOrange ? COLORS.bgCalloutOrange : COLORS.bgCalloutGreen;
+
+    rows.push(
+      new TableRow({
+        children: [
+          createCell(new Paragraph({ children: [new TextRun({ text: m.name, bold: true, size: 18, font: FONT_FAMILY })] }), 34),
+          createCell(new Paragraph({ children: [new TextRun({ text: m.gene, size: 18, font: FONT_FAMILY })] }), 36),
+          createCell(new Paragraph({ children: [new TextRun({ text: m.assessment, bold: true, size: 18, color: assessColor, font: FONT_FAMILY })] }), 30, { fill: assessBg }),
+        ],
+      })
+    );
+  });
+
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows,
+  });
+}
+
+// ── Genetic Variant Table (Page 5) ──────────────────────────────────────────
+function buildGeneticVariantTable(reportData) {
+  const profile = reportData.profile || {};
+  const items = [
+    ["Evaluated Medication", profile.drug || "Clopidogrel"],
+    ["Target Pharmacogene", profile.gene || "CYP2C19"],
+    ["Relevant Variant Marker", profile.variant || "rs4244285"],
+    ["Detected Star-Allele", profile.allele || "*2"],
+    ["Genotype / Diplotype", profile.genotype || "*1/*2"],
+    ["Metabolizer Phenotype", profile.phenotype || "Intermediate Metabolizer"],
+    ["Predicted Enzyme Activity", profile.activity || "Reduced"],
+    ["Testing Laboratory & Assay Method", `${profile.labName || "Vijaya Diagnostics"} (${profile.labMethod || "Targeted Genotyping Real-Time PCR"})`],
+    ["Sample Accession ID & Result Date", `${profile.sampleId || "DNA-2026-CYP-0881"} (Date: ${profile.resultDate || reportData.reportDate || "04 November 2026"})`],
+  ];
+
+  const rows = [
+    new TableRow({
+      children: [
+        createCell(
+          new Paragraph({
+            children: [
+              new TextRun({ text: "3. GENETIC VARIANT & STAR-ALLELE PROFILE", bold: true, size: 24, color: COLORS.emeraldPrimary, font: FONT_FAMILY }),
+            ],
+          }),
+          100,
+          { columnSpan: 2, fill: "F1F5F9" }
+        ),
+      ],
+    }),
+    new TableRow({
+      children: [
+        createCell(new Paragraph({ children: [new TextRun({ text: "Clinical Genomic Parameter", bold: true, size: 18, font: FONT_FAMILY })] }), 35, { fill: "F1F5F9" }),
+        createCell(new Paragraph({ children: [new TextRun({ text: "Laboratory Assessment Finding", bold: true, size: 18, font: FONT_FAMILY })] }), 65, { fill: "F1F5F9" }),
+      ],
+    }),
+  ];
+
+  items.forEach(([param, finding]) => {
+    rows.push(
+      new TableRow({
+        children: [
+          createCell(new Paragraph({ children: [new TextRun({ text: param, bold: true, size: 18, font: FONT_FAMILY })] }), 35),
+          createCell(new Paragraph({ children: [new TextRun({ text: finding, size: 18, font: FONT_FAMILY })] }), 65),
+        ],
+      })
+    );
+  });
+
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows,
+  });
+}
+
+// ── Section 4: Clinical Guidance Callout (Page 5) ────────────────────────────
+function buildClinicalGuidanceCallout(reportData) {
+  const isRed = (reportData.statusAssessment || "").includes("RED");
+  const isOrange = (reportData.statusAssessment || "").includes("ORANGE");
+  const calloutLineColor = isRed ? COLORS.alertRed : isOrange ? COLORS.alertOrange : COLORS.standardGreen;
+  const calloutBgColor = isRed ? COLORS.bgCallout : isOrange ? COLORS.bgCalloutOrange : COLORS.bgCalloutGreen;
+
+  const leftBorder = { style: BorderStyle.SINGLE, size: 24, color: calloutLineColor };
+
+  const paras = [];
+
+  paras.push(
+    new Paragraph({
+      children: [
+        new TextRun({ text: "4. CLINICAL DECISION & PRESCRIBING GUIDANCE", bold: true, size: 24, color: COLORS.emeraldPrimary, font: FONT_FAMILY }),
+      ],
+      spacing: { before: 140, after: 60 },
+    })
+  );
+
+  paras.push(
+    new Paragraph({
+      children: [
+        new TextRun({ text: reportData.statusAssessment || "🟢 PGx Assessment: GREEN – PROCEED", bold: true, size: 22, color: calloutLineColor, font: FONT_FAMILY }),
+      ],
+      spacing: { after: 60 },
+    })
+  );
+
+  paras.push(
+    new Paragraph({
+      children: [
+        new TextRun({ text: reportData.mechanismFinding || "", size: 19, color: COLORS.textDark, font: FONT_FAMILY }),
+      ],
+      spacing: { after: 100 },
+    })
+  );
+
+  const calloutTable = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
     borders: {
       top: NO_BORDER,
       bottom: NO_BORDER,
@@ -93,35 +586,92 @@ function createCalloutBox(boldPrefix, content, accentColor = COLORS.alertRed, bg
       new TableRow({
         children: [
           new TableCell({
-            width: { size: 9360, type: WidthType.DXA },
-            shading: { fill: bgColor, type: ShadingType.CLEAR },
-            margins: { top: 180, bottom: 180, left: 240, right: 200 },
-            borders: {
-              top: NO_BORDER,
-              bottom: NO_BORDER,
-              left: leftBorder,
-              right: NO_BORDER,
-            },
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            shading: { fill: calloutBgColor, type: ShadingType.CLEAR },
+            margins: { top: 140, bottom: 140, left: 180, right: 140 },
+            borders: { top: NO_BORDER, bottom: NO_BORDER, left: NO_BORDER, right: NO_BORDER },
             children: [
               new Paragraph({
-                spacing: { before: 0, after: 0, line: 280 },
                 children: [
-                  ...(boldPrefix
-                    ? [
-                        new TextRun({
-                          text: boldPrefix + " ",
-                          bold: true,
-                          size: 21,
-                          font: FONT_FAMILY,
-                          color: accentColor,
-                        }),
-                      ]
-                    : []),
+                  new TextRun({ text: "Clinical Recommendation:", bold: true, size: 20, color: calloutLineColor, font: FONT_FAMILY }),
+                ],
+                spacing: { after: 40 },
+              }),
+              new Paragraph({
+                children: [
+                  new TextRun({ text: reportData.clinicalRecommendation || "", size: 19, color: COLORS.textDark, font: FONT_FAMILY }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  });
+
+  paras.push(calloutTable);
+  return paras;
+}
+
+// ── Sign-off Box (Page 5) ───────────────────────────────────────────────────
+function buildSignoffBox(signoffInfo) {
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: ALL_LIGHT_BORDERS,
+    rows: [
+      new TableRow({
+        children: [
+          createCell(
+            [
+              new Paragraph({
+                children: [
+                  new TextRun({ text: "Prescriber Sign-off & Digital Signature Certificate", bold: true, size: 20, color: COLORS.standardGreen, font: FONT_FAMILY }),
+                ],
+                spacing: { after: 40 },
+              }),
+              new Paragraph({
+                children: [
+                  new TextRun({ text: `Approved by: ${signoffInfo.approverName} | Registration: ${signoffInfo.licenseNumber}\nDate & Time: ${signoffInfo.timestamp} | Seal: ${signoffInfo.verificationHash}`, size: 17, color: "15803D", font: FONT_FAMILY }),
+                ],
+              }),
+            ],
+            100,
+            { fill: COLORS.bgCalloutGreen }
+          ),
+        ],
+      }),
+    ],
+  });
+}
+
+// ── Notice Box (Page 5) ─────────────────────────────────────────────────────
+function buildNoticeBox() {
+  const leftBorder = { style: BorderStyle.SINGLE, size: 24, color: COLORS.headerBlue };
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: {
+      top: NO_BORDER,
+      bottom: NO_BORDER,
+      left: leftBorder,
+      right: NO_BORDER,
+    },
+    rows: [
+      new TableRow({
+        children: [
+          new TableCell({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            shading: { fill: COLORS.bgNotice, type: ShadingType.CLEAR },
+            margins: { top: 120, bottom: 120, left: 160, right: 120 },
+            borders: { top: NO_BORDER, bottom: NO_BORDER, left: NO_BORDER, right: NO_BORDER },
+            children: [
+              new Paragraph({
+                children: [
+                  new TextRun({ text: "Important Notice: ", bold: true, size: 17, color: COLORS.headerBlue, font: FONT_FAMILY }),
                   new TextRun({
-                    text: content,
-                    size: 20,
+                    text: "Clinical recommendations require verified laboratory genotype data, relevant clinical information and review by the treating clinician. A drug without an established PGx association is not necessarily free of genetic influence. The traffic-light categories are decision-support indicators, not autonomous prescribing instructions.",
+                    size: 16,
+                    color: COLORS.textSecondary,
                     font: FONT_FAMILY,
-                    color: COLORS.textDark,
                   }),
                 ],
               }),
@@ -133,25 +683,75 @@ function createCalloutBox(boldPrefix, content, accentColor = COLORS.alertRed, bg
   });
 }
 
+// ── Main Word Export Entry Point ─────────────────────────────────────────────
 export async function exportDrugToGeneWord(reportData) {
-  const {
-    reportId = "TCT-PGX-2026-001",
-    patientId = "PGX-2026-001 (Synthetic Demo)",
-    testType = "Targeted Pharmacogenomic Assessment",
-    reportDate = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" }),
-    centerName = "TECTUM",
-    clinicianName = "Dr. Harsha Vardhan",
-    concomitantMeds = [],
-    profile = {},
-    statusAssessment = "🔴 PGx Assessment: RED – CONSIDER ALTERNATIVE",
-    mechanismFinding = "The identified CYP2C19 genotype indicates reduced conversion of clopidogrel into its active metabolite, potentially resulting in reduced antiplatelet response.",
-    clinicalRecommendation = "For patients with acute coronary syndrome or undergoing percutaneous coronary intervention (PCI), consider an alternative antiplatelet medication, such as prasugrel or ticagrelor, subject to clinical suitability, contraindications and treating clinician approval.",
-  } = reportData;
+  const children = [];
+  const pName = (reportData.patientId || "Aarav Mehta").split("(")[0].trim() || "Aarav Mehta";
 
-  const isRed = statusAssessment.includes("RED");
-  const isOrange = statusAssessment.includes("ORANGE");
-  const calloutAccent = isRed ? COLORS.alertRed : isOrange ? COLORS.alertOrange : COLORS.standardGreen;
-  const calloutBg = isRed ? COLORS.bgCallout : isOrange ? COLORS.bgCalloutOrange : COLORS.bgCalloutGreen;
+  // Preload Page 1 & Page 2 reference images
+  try {
+    const referencePages = await Promise.all([
+      loadReferencePage("/report-reference-page-1.jpg"),
+      loadReferencePage("/report-reference-page-2.jpg"),
+    ]);
+
+    if (referencePages[0]) {
+      children.push(referencePage(referencePages[0]));
+      children.push(new Paragraph({ children: [new PageBreak()] }));
+    }
+    if (referencePages[1]) {
+      children.push(referencePage(referencePages[1]));
+      children.push(new Paragraph({ children: [new PageBreak()] }));
+    }
+  } catch (err) {
+    console.warn("Could not attach reference pages to Word doc:", err);
+  }
+
+  // 1. Top Header Table (Page 3)
+  children.push(buildTopHeaderTable(pName, reportData));
+  children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+
+  // 1.5 Clinical Disclaimer & Information (Page 3)
+  children.push(...buildDisclaimerParagraphs());
+
+  // PageBreak -> Page 4
+  children.push(new Paragraph({ children: [new PageBreak()] }));
+
+  // 2. Demographic Information & Patient Profile (Table 1)
+  children.push(buildDemographicsTable(pName, reportData));
+  children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+
+  // 3. Stats Cards Table (Table 2)
+  children.push(buildStatsCardsTable(reportData));
+  children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+
+  // 4. Recommendation Key Banner (Table 3)
+  children.push(buildKeyBannerTable());
+  children.push(new Paragraph({ text: "", spacing: { after: 160 } }));
+
+  // PageBreak -> Page 5
+  children.push(new Paragraph({ children: [new PageBreak()] }));
+
+  // Section 2: Prescription Screening Table
+  children.push(buildPrescriptionScreeningTable(reportData));
+  children.push(new Paragraph({ text: "", spacing: { after: 140 } }));
+
+  // Section 3: Genetic Variant Table
+  children.push(buildGeneticVariantTable(reportData));
+  children.push(new Paragraph({ text: "", spacing: { after: 140 } }));
+
+  // Section 4: Clinical Guidance Callout
+  children.push(...buildClinicalGuidanceCallout(reportData));
+  children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+
+  // Sign-off Box (if approved)
+  if (reportData.signoffInfo) {
+    children.push(buildSignoffBox(reportData.signoffInfo));
+    children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+  }
+
+  // Important Notice Box
+  children.push(buildNoticeBox());
 
   const doc = new Document({
     sections: [
@@ -161,419 +761,17 @@ export async function exportDrugToGeneWord(reportData) {
             margin: {
               top: 1000,
               bottom: 1000,
-              left: 1200,
-              right: 1200,
+              left: 1000,
+              right: 1000,
             },
           },
         },
-        children: [
-          // Header / Center Name
-          new Paragraph({
-            alignment: AlignmentType.RIGHT,
-            spacing: { before: 0, after: 120 },
-            children: [
-              new TextRun({
-                text: centerName || "TECTUM",
-                bold: true,
-                size: 28, // 14pt
-                font: FONT_FAMILY,
-                color: COLORS.headerBlue,
-              }),
-            ],
-          }),
-          ...(clinicianName
-            ? [
-                new Paragraph({
-                  alignment: AlignmentType.RIGHT,
-                  spacing: { before: 0, after: 200 },
-                  children: [
-                    new TextRun({
-                      text: `Reporting Attending Clinician: ${("Dr. " + (clinicianName || "").replace(/^(dr\.?|doctor)\s+/gi, "").replace(/^(dr\.?|doctor)\s+/gi, "").trim()).trim()}`, 
-                      italic: true,
-                      size: 18,
-                      font: FONT_FAMILY,
-                      color: COLORS.textMuted,
-                    }),
-                  ],
-                }),
-              ]
-            : []),
-
-          // Title
-          new Paragraph({
-            spacing: { before: 100, after: 80 },
-            children: [
-              new TextRun({
-                text: "Pharmacogenomic Drug–Gene Clinical Decision Support Report",
-                bold: true,
-                size: 30, // 15pt
-                font: FONT_FAMILY,
-                color: COLORS.headerBlue,
-              }),
-            ],
-          }),
-
-          // Subtitle / Tagline
-          new Paragraph({
-            spacing: { before: 0, after: 260 },
-            children: [
-              new TextRun({
-                text: "Transforming Genetic Information into Personalised Medication Intelligence",
-                italic: true,
-                size: 20, // 10pt
-                font: FONT_FAMILY,
-                color: COLORS.textMuted,
-              }),
-            ],
-          }),
-
-          // Clinical Disclaimer & Guidelines Information (Page 1)
-          new Paragraph({
-            heading: HeadingLevel.HEADING_2,
-            spacing: { before: 200, after: 120 },
-            children: [
-              new TextRun({
-                text: REPORT_DISCLAIMER.title,
-                bold: true,
-                size: 26,
-                font: FONT_FAMILY,
-                color: "064E3B",
-              }),
-            ],
-          }),
-          ...REPORT_DISCLAIMER.sections.flatMap((sec) => [
-            new Paragraph({
-              spacing: { before: 120, after: 40 },
-              children: [
-                new TextRun({
-                  text: sec.heading,
-                  bold: true,
-                  size: 20,
-                  font: FONT_FAMILY,
-                  color: COLORS.textDark,
-                }),
-              ],
-            }),
-            ...(sec.body
-              ? [
-                  new Paragraph({
-                    spacing: { before: 0, after: 60, line: 260 },
-                    children: [
-                      new TextRun({
-                        text: sec.body,
-                        size: 18,
-                        font: FONT_FAMILY,
-                        color: COLORS.textDark,
-                      }),
-                    ],
-                  }),
-                ]
-              : []),
-            ...(sec.paragraphs || []).map(
-              (p) =>
-                new Paragraph({
-                  spacing: { before: 0, after: 40, line: 260 },
-                  children: [
-                    new TextRun({
-                      text: p,
-                      size: 18,
-                      font: FONT_FAMILY,
-                      color: COLORS.textDark,
-                    }),
-                  ],
-                })
-            ),
-          ]),
-
-          // Fresh Page Break for Patient Demographics & Baseline Profile
-          new Paragraph({
-            children: [new PageBreak()],
-          }),
-
-          // Section 1: Demographic Information & Clinical Parameters
-          new Paragraph({
-            heading: HeadingLevel.HEADING_2,
-            spacing: { before: 200, after: 120 },
-            children: [
-              new TextRun({
-                text: "1. Demographic Information & Clinical Parameters",
-                bold: true,
-                size: 26,
-                font: FONT_FAMILY,
-                color: COLORS.headerBlue,
-              }),
-            ],
-          }),
-
-          // 3-Column Demographic Grid Table (Matching Gene-to-Drug Table 1 Style)
-          new Table({
-            width: { size: 9360, type: WidthType.DXA },
-            borders: ALL_LIGHT_BORDERS,
-            rows: [
-              new TableRow({
-                children: [
-                  createCell("PATIENT / CLINIC NAME\n" + (patientId.split("(")[0].trim() || "Aarav Mehta"), { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
-                  createCell("AGE\n58 years", { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
-                  createCell("GENDER\nMale", { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("HEIGHT\n168 cm", { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
-                  createCell("WEIGHT\n72 kg", { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
-                  createCell("DATE OF BIRTH\n1968-04-12", { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("PRIMARY MEDICINE\n" + (profile.drug || "Clopidogrel") + " (" + (profile.gene || "CYP2C19") + ")", { bold: true, shading: COLORS.bgSubtle, color: COLORS.headerBlue, width: 3120 }),
-                  createCell("REPORT ID & VERSION\n" + reportId + " (" + (reportData.caseStatus === "Approved" ? "v1.0 Signed" : "v1.0 Draft") + ")", { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
-                  createCell("REPORT DATE\n" + reportDate, { bold: true, shading: COLORS.bgSubtle, width: 3120 }),
-                ],
-              }),
-            ],
-          }),
-
-          // 4 Summary Metric Cards (Matching Gene-to-Drug Table 2 Style)
-          new Table({
-            width: { size: 9360, type: WidthType.DXA },
-            borders: ALL_LIGHT_BORDERS,
-            rows: [
-              new TableRow({
-                children: [
-                  createCell((profile.drug || "Clopidogrel") + "\nEVALUATED TARGET MEDICATION", { bold: true, size: 20, color: COLORS.headerBlue, shading: COLORS.bgSubtle, width: 2340 }),
-                  createCell((profile.gene || "CYP2C19") + " " + (profile.genotype || "*1/*2") + "\nIDENTIFIED DIPLOTYPE", { bold: true, size: 20, shading: COLORS.bgSubtle, width: 2340 }),
-                  createCell((profile.phenotype || "Intermediate Metabolizer") + "\nMETABOLIZER PHENOTYPE", { bold: true, size: 20, shading: COLORS.bgSubtle, width: 2340 }),
-                  createCell((isRed ? "RED – AVOID" : isOrange ? "ORANGE – ADJUST" : "GREEN – PROCEED") + "\nCLINICAL ACTION", { bold: true, size: 20, color: calloutAccent, shading: calloutBg, width: 2340 }),
-                ],
-              }),
-            ],
-          }),
-
-          // Recommendation Key Banner (Matching Gene-to-Drug Table 3 Style)
-          new Table({
-            width: { size: 9360, type: WidthType.DXA },
-            borders: ALL_LIGHT_BORDERS,
-            rows: [
-              new TableRow({
-                children: [
-                  createCell("RECOMMENDATION KEY:   [STANDARD ★]   [LACK OF EFFICACY Ø]   [TOXICITY ⚠]   [REDUCE ↓]   [INCREASE ↑]", { bold: true, align: AlignmentType.CENTER, shading: COLORS.bgSubtle, width: 9360 }),
-                ],
-              }),
-            ],
-          }),
-
-          // Fresh Page Break for Prescription Screening & Clinical Evaluations (Page 3)
-          new Paragraph({
-            children: [new PageBreak()],
-          }),
-
-          // Section 2: Prescription Screening
-          new Paragraph({
-            heading: HeadingLevel.HEADING_2,
-            spacing: { before: 360, after: 120 },
-            children: [
-              new TextRun({
-                text: "2. Prescription Screening & Drug–Gene Matching",
-                bold: true,
-                size: 24, // 12pt
-                font: FONT_FAMILY,
-                color: COLORS.headerBlue,
-              }),
-            ],
-          }),
-          new Paragraph({
-            spacing: { before: 0, after: 180, line: 260 },
-            children: [
-              new TextRun({
-                text: "The Tectum PGx Intelligence Engine screens prescribed medications against established pharmacogenomic drug–gene associations to identify medicines requiring genetic assessment.",
-                size: 20,
-                font: FONT_FAMILY,
-                color: COLORS.textDark,
-              }),
-            ],
-          }),
-
-          // Table 1: Prescription Screening Table
-          new Table({
-            width: { size: 9360, type: WidthType.DXA },
-            borders: ALL_LIGHT_BORDERS,
-            rows: [
-              new TableRow({
-                children: [
-                  createCell("Prescribed medication", { bold: true, shading: COLORS.bgHeader, width: 3200 }),
-                  createCell("Associated gene", { bold: true, shading: COLORS.bgHeader, width: 3200 }),
-                  createCell("PGx assessment", { bold: true, shading: COLORS.bgHeader, width: 2960 }),
-                ],
-              }),
-              ...concomitantMeds.map((med) => {
-                const isAssessRed = (med.assessment || "").includes("🔴") || med.status === "RED";
-                const isAssessOrange = (med.assessment || "").includes("🟠") || med.status === "ORANGE";
-                const badgeColor = isAssessRed ? COLORS.alertRed : isAssessOrange ? COLORS.alertOrange : COLORS.standardGreen;
-                return new TableRow({
-                  children: [
-                    createCell(med.name, { bold: isAssessRed || isAssessOrange, width: 3200 }),
-                    createCell(med.gene, { width: 3200 }),
-                    createCell(med.assessment, { bold: true, color: badgeColor, width: 2960 }),
-                  ],
-                });
-              }),
-            ],
-          }),
-
-          // Section 3: Genetic Variant & Star-Allele Profile
-          new Paragraph({
-            heading: HeadingLevel.HEADING_2,
-            spacing: { before: 360, after: 140 },
-            children: [
-              new TextRun({
-                text: "3. Genetic Variant & Star-Allele Profile",
-                bold: true,
-                size: 24,
-                font: FONT_FAMILY,
-                color: COLORS.headerBlue,
-              }),
-            ],
-          }),
-
-          // Table 2: Genetic Variant Table
-          new Table({
-            width: { size: 9360, type: WidthType.DXA },
-            borders: ALL_LIGHT_BORDERS,
-            rows: [
-              new TableRow({
-                children: [
-                  createCell("Parameter", { bold: true, shading: COLORS.bgHeader, width: 3600 }),
-                  createCell("Illustrative result", { bold: true, shading: COLORS.bgHeader, width: 5760 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("Drug", { bold: true, width: 3600 }),
-                  createCell(profile.drug || "Clopidogrel", { width: 5760 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("Gene", { bold: true, width: 3600 }),
-                  createCell(profile.gene || "CYP2C19", { bold: true, color: COLORS.headerBlue, width: 5760 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("Relevant variant", { bold: true, width: 3600 }),
-                  createCell(profile.variant || "rs4244285", { width: 5760 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("Detected allele", { bold: true, width: 3600 }),
-                  createCell(profile.allele || "*2", { width: 5760 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("Genotype", { bold: true, width: 3600 }),
-                  createCell(profile.genotype || "*1/*2", { bold: true, width: 5760 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("Metabolizer phenotype", { bold: true, width: 3600 }),
-                  createCell(profile.phenotype || "Intermediate Metabolizer", { bold: true, width: 5760 }),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  createCell("Predicted enzyme activity", { bold: true, width: 3600 }),
-                  createCell(profile.activity || "Reduced", { width: 5760 }),
-                ],
-              }),
-              ...(profile.labName
-                ? [
-                    new TableRow({
-                      children: [
-                        createCell("Testing laboratory", { bold: true, width: 3600 }),
-                        createCell(`${profile.labName} (${profile.labMethod || "PCR"})`, { width: 5760 }),
-                      ],
-                    }),
-                  ]
-                : []),
-              ...(profile.sampleId
-                ? [
-                    new TableRow({
-                      children: [
-                        createCell("Sample accession ID", { bold: true, width: 3600 }),
-                        createCell(`${profile.sampleId} (Result Date: ${profile.resultDate || reportDate})`, { width: 5760 }),
-                      ],
-                    }),
-                  ]
-                : []),
-            ],
-          }),
-
-          // Section 4: Clinical Decision & Prescribing Guidance
-          new Paragraph({
-            heading: HeadingLevel.HEADING_2,
-            spacing: { before: 360, after: 120 },
-            children: [
-              new TextRun({
-                text: "4. Clinical Decision & Prescribing Guidance",
-                bold: true,
-                size: 24,
-                font: FONT_FAMILY,
-                color: COLORS.headerBlue,
-              }),
-            ],
-          }),
-          new Paragraph({
-            heading: HeadingLevel.HEADING_3,
-            spacing: { before: 60, after: 120 },
-            children: [
-              new TextRun({
-                text: statusAssessment,
-                bold: true,
-                size: 22,
-                font: FONT_FAMILY,
-                color: calloutAccent,
-              }),
-            ],
-          }),
-          new Paragraph({
-            spacing: { before: 0, after: 160, line: 260 },
-            children: [
-              new TextRun({
-                text: mechanismFinding,
-                size: 20,
-                font: FONT_FAMILY,
-                color: COLORS.textDark,
-              }),
-            ],
-          }),
-          createCalloutBox("Clinical recommendation:", clinicalRecommendation, calloutAccent, calloutBg),
-
-          ...(reportData.signoffInfo
-            ? [
-                createCalloutBox(
-                  "Prescriber Sign-off & Verification Certificate:",
-                  `Approved by: ${reportData.signoffInfo.approverName} | Medical License: ${reportData.signoffInfo.licenseNumber} | Timestamp: ${reportData.signoffInfo.timestamp} | Seal: ${reportData.signoffInfo.verificationHash}`,
-                  COLORS.standardGreen,
-                  COLORS.bgCalloutGreen
-                ),
-              ]
-            : []),
-          createCalloutBox(
-            "Important Notice:",
-            "Clinical recommendations require verified laboratory genotype data, relevant clinical information and review by the treating clinician. A drug without an established PGx association is not necessarily free of genetic influence. The traffic-light categories are decision-support indicators, not autonomous prescribing instructions.",
-            COLORS.headerBlue,
-            COLORS.bgNotice
-          ),
-        ],
+        children,
       },
     ],
   });
 
   const blob = await Packer.toBlob(doc);
-  const safeId = (reportId || "PGX-CDS").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const safeId = (reportData.reportId || "PGX-CDS").replace(/[^a-zA-Z0-9_-]/g, "_");
   saveAs(blob, `Drug_Gene_CDS_Report_${safeId}.docx`);
 }
