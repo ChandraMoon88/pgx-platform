@@ -628,3 +628,4 @@ export async function exportDrugToGeneWord(reportData) {
   const safeId = (reportId || "PGX-CDS").replace(/[^a-zA-Z0-9_-]/g, "_");
   saveAs(blob, `Drug_Gene_CDS_Report_${safeId}.docx`);
 }
+
