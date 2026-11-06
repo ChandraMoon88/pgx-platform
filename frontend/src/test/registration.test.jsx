@@ -47,10 +47,6 @@ describe("registration gate", () => {
     renderApp("/pgx-report");
     registerAsPatient();
 
-    // registration form should be gone, replaced by the PGx upload screen
-    // (the page originally requested before the redirect). The patient's
-    // name legitimately appears twice now -- once in the header session
-    // pill, once in the page's own "preparing this report for" line.
     expect(screen.queryByText(/who is this session for/i)).toBeNull();
     expect(screen.getByText(/upload a raw genotype file/i)).toBeTruthy();
     expect(screen.getAllByText(/jane doe/i).length).toBeGreaterThan(0);
@@ -61,9 +57,6 @@ describe("registration gate", () => {
     registerAsPatient();
     cleanup();
 
-    // A fresh mount (simulating a reload/new navigation) at a different
-    // gated route should NOT show the registration gate again -- context
-    // rehydrates from localStorage exactly like a real browser session.
     renderApp("/workspace");
     expect(screen.queryByText(/who is this session for/i)).toBeNull();
   });
@@ -75,13 +68,9 @@ describe("registration gate", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /new session/i }));
 
-    // Ending a session returns to Home (not straight back into registration --
-    // matches how a logout normally behaves), and the patient indicator is gone.
     expect(screen.queryByText(/jane doe/i)).toBeNull();
     expect(screen.getByRole("link", { name: /open workspace/i })).toBeTruthy();
 
-    // The next attempt to enter a module re-triggers the gate, proving the
-    // session was actually cleared and not just visually reset.
     fireEvent.click(screen.getByRole("link", { name: /open workspace/i }));
     expect(screen.getByText(/who is this session for/i)).toBeTruthy();
   });

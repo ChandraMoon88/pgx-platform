@@ -17,7 +17,6 @@ const DrugFood = () => {
 
       <div className="df-card-wrapper">
 
-        {/* Card 1 */}
         <div className="df-card">
 
           <div className="df-header">
@@ -43,7 +42,6 @@ const DrugFood = () => {
           )}
         </div>
 
-        {/* Card 2 */}
         <div className="df-card">
 
           <div className="df-header">

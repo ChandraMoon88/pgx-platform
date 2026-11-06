@@ -20,7 +20,6 @@ import { formatRecommendation, REPORT_DISCLAIMER } from "./reportContent";
 
 const FONT_FAMILY = "Segoe UI";
 
-// Theme Palette matching Pharmacogenomic_Report_chandra.docx
 const COLORS = {
   purplePrimary: "5638B7",
   purpleDark: "4A2DA3",
@@ -88,7 +87,7 @@ function fieldCell(label, value, widthPct) {
           new TextRun({
             text: label,
             bold: true,
-            size: 18, // 9pt
+            size: 18, 
             color: COLORS.textMuted,
             font: FONT_FAMILY,
           }),
@@ -100,7 +99,7 @@ function fieldCell(label, value, widthPct) {
           new TextRun({
             text: value || "—",
             bold: true,
-            size: 22, // 11pt
+            size: 22, 
             color: COLORS.textDark,
             font: FONT_FAMILY,
           }),
@@ -112,7 +111,6 @@ function fieldCell(label, value, widthPct) {
   );
 }
 
-// ── Table 0: Top Header Table ───────────────────────────────────────────────
 function buildTopHeaderTable(patientName, centerInfo = {}) {
   const hasCustomCenter = Boolean(centerInfo?.name && centerInfo.name.trim());
   const centerName = hasCustomCenter
@@ -135,7 +133,6 @@ function buildTopHeaderTable(patientName, centerInfo = {}) {
       bottom: { style: BorderStyle.SINGLE, size: 16, color: COLORS.purplePrimary },
     },
     rows: [
-      // Row 1: Diagnostic Center Name & Accredited Lab
       new TableRow({
         children: [
           createCell(
@@ -144,20 +141,20 @@ function buildTopHeaderTable(patientName, centerInfo = {}) {
                 new TextRun({
                   text: centerName,
                   bold: true,
-                  size: 28, // 14pt
+                  size: 28, 
                   color: "064E3B",
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
                   text: `\n${divisionText}`,
                   bold: true,
-                  size: 19, // 9.5pt
+                  size: 19, 
                   color: "475569",
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
                   text: `\nReporting Attending Clinician: Dr. ${clinicianName}`,
-                  size: 20, // 10pt
+                  size: 20, 
                   color: "64748B",
                   font: FONT_FAMILY,
                 }),
@@ -173,7 +170,7 @@ function buildTopHeaderTable(patientName, centerInfo = {}) {
                 new TextRun({
                   text: badgeText,
                   bold: true,
-                  size: 18, // 9pt
+                  size: 18, 
                   color: "14532D",
                   font: FONT_FAMILY,
                 }),
@@ -184,7 +181,6 @@ function buildTopHeaderTable(patientName, centerInfo = {}) {
           ),
         ],
       }),
-      // Row 2: Document Title & Patient Badge
       new TableRow({
         children: [
           createCell(
@@ -193,13 +189,13 @@ function buildTopHeaderTable(patientName, centerInfo = {}) {
                 new TextRun({
                   text: "PHARMACOGENOMICS REPORT",
                   bold: true,
-                  size: 38, // 19pt
+                  size: 38, 
                   color: COLORS.purplePrimary,
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
                   text: "\nComprehensive Star-Allele Clinical Pharmacogenomic Evaluation",
-                  size: 19, // 9.5pt
+                  size: 19, 
                   color: COLORS.textSecondary,
                   font: FONT_FAMILY,
                 }),
@@ -215,7 +211,7 @@ function buildTopHeaderTable(patientName, centerInfo = {}) {
                 new TextRun({
                   text: `PATIENT: ${patientName || "chandra"}\n74 Pharmacogenes Evaluated`,
                   bold: true,
-                  size: 21, // 10.5pt
+                  size: 21, 
                   color: COLORS.textDark,
                   font: FONT_FAMILY,
                 }),
@@ -230,7 +226,6 @@ function buildTopHeaderTable(patientName, centerInfo = {}) {
   });
 }
 
-// ── Table 1: Demographics Information Table ─────────────────────────────────
 function buildDemographicsTable(patientInfo, analysis) {
   const pName = patientInfo?.patientName || "chandra";
   const ageStr = patientInfo?.age ? `${patientInfo.age} years` : "10 years";
@@ -244,7 +239,6 @@ function buildDemographicsTable(patientInfo, analysis) {
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
-      // Row 0: Banner
       new TableRow({
         children: [
           createCell(
@@ -253,7 +247,7 @@ function buildDemographicsTable(patientInfo, analysis) {
                 new TextRun({
                   text: "1. DEMOGRAPHIC INFORMATION & FILE ANALYSIS",
                   bold: true,
-                  size: 26, // 13pt
+                  size: 26, 
                   color: COLORS.textDark,
                   font: FONT_FAMILY,
                 }),
@@ -264,7 +258,6 @@ function buildDemographicsTable(patientInfo, analysis) {
           ),
         ],
       }),
-      // Row 1
       new TableRow({
         children: [
           fieldCell("PATIENT / CLINIC NAME", pName, 34),
@@ -272,7 +265,6 @@ function buildDemographicsTable(patientInfo, analysis) {
           fieldCell("GENDER", genderStr, 33),
         ],
       }),
-      // Row 2
       new TableRow({
         children: [
           fieldCell("HEIGHT", heightStr, 34),
@@ -280,7 +272,6 @@ function buildDemographicsTable(patientInfo, analysis) {
           fieldCell("DATE OF BIRTH", dobStr, 33),
         ],
       }),
-      // Row 3
       new TableRow({
         children: [
           fieldCell("GENES ANALYZED", "74 Pharmacogenes Analyzed", 34),
@@ -292,7 +283,6 @@ function buildDemographicsTable(patientInfo, analysis) {
   });
 }
 
-// ── Table 2: Summary Stats Cards (2x2) ──────────────────────────────────────
 function buildStatsCardsTable(analysis, totalMedicines, alertsCount, specialtiesAffected) {
   const cardCell = (value, subtitle, isAlert = false) => {
     return createCell(
@@ -302,7 +292,7 @@ function buildStatsCardsTable(analysis, totalMedicines, alertsCount, specialties
             new TextRun({
               text: String(value),
               bold: true,
-              size: 32, // 16pt
+              size: 32, 
               color: isAlert ? COLORS.alertRed : COLORS.textDark,
               font: FONT_FAMILY,
             }),
@@ -313,7 +303,7 @@ function buildStatsCardsTable(analysis, totalMedicines, alertsCount, specialties
             new TextRun({
               text: subtitle,
               bold: true,
-              size: 20, // 10pt
+              size: 20, 
               color: COLORS.textSecondary,
               font: FONT_FAMILY,
             }),
@@ -344,7 +334,6 @@ function buildStatsCardsTable(analysis, totalMedicines, alertsCount, specialties
   });
 }
 
-// ── Table 3: Recommendation Key Banner ──────────────────────────────────────
 function buildKeyBannerTable() {
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
@@ -357,7 +346,7 @@ function buildKeyBannerTable() {
                 new TextRun({
                   text: "RECOMMENDATION KEY:    ",
                   bold: true,
-                  size: 20, // 10pt
+                  size: 20, 
                   color: COLORS.textSecondary,
                   font: FONT_FAMILY,
                 }),
@@ -407,7 +396,6 @@ function buildKeyBannerTable() {
   });
 }
 
-// ── Specialty Tables (Section 2) ────────────────────────────────────────────
 function buildSpecialtyBanner(specialtyIndex, specialtyName, medicineCount, alertCount) {
   const alertText = alertCount > 0 ? `, ${alertCount} alert${alertCount > 1 ? "s" : ""}` : "";
   return new Table({
@@ -421,13 +409,13 @@ function buildSpecialtyBanner(specialtyIndex, specialtyName, medicineCount, aler
                 new TextRun({
                   text: `${specialtyIndex}. ${specialtyName}`,
                   bold: true,
-                  size: 28, // 14pt
+                  size: 28, 
                   color: COLORS.textDark,
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
                   text: `  —  ${medicineCount} medicines${alertText}`,
-                  size: 20, // 10pt
+                  size: 20, 
                   color: alertCount > 0 ? COLORS.alertRed : COLORS.textMuted,
                   bold: alertCount > 0,
                   font: FONT_FAMILY,
@@ -451,7 +439,7 @@ function buildSpecialtyTable(rows) {
           new TextRun({
             text,
             bold: true,
-            size: 18, // 9pt
+            size: 18, 
             color: COLORS.textSecondary,
             font: FONT_FAMILY,
           }),
@@ -491,7 +479,7 @@ function buildSpecialtyTable(rows) {
                 new TextRun({
                   text: r.medicine,
                   bold: true,
-                  size: 20, // 10pt
+                  size: 20, 
                   color: COLORS.textDark,
                   font: FONT_FAMILY,
                 }),
@@ -505,7 +493,7 @@ function buildSpecialtyTable(rows) {
               children: [
                 new TextRun({
                   text: r.drug_class,
-                  size: 19, // 9.5pt
+                  size: 19, 
                   color: COLORS.textSecondary,
                   font: FONT_FAMILY,
                 }),
@@ -535,7 +523,7 @@ function buildSpecialtyTable(rows) {
                 new TextRun({
                   text: formatRecommendation(r.recommendation),
                   bold: true,
-                  size: 20, // 10pt bold
+                  size: 20, 
                   color: recColor,
                   font: FONT_FAMILY,
                 }),
@@ -570,7 +558,6 @@ function buildSpecialtyTable(rows) {
   });
 }
 
-// ── Table 28: Summary of Non-Standard Recommendations ───────────────────────
 function buildNonStandardSummaryTable(alertRows) {
   const headerCell = (text, width) =>
     createCell(
@@ -673,7 +660,6 @@ function buildNonStandardSummaryTable(alertRows) {
   });
 }
 
-// ── Table 29: Key Message Callout Box ───────────────────────────────────────
 function buildKeyMessageBox() {
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
@@ -687,7 +673,7 @@ function buildKeyMessageBox() {
                   new TextRun({
                     text: "The Key Message",
                     bold: true,
-                    size: 18, // 9pt
+                    size: 18, 
                     color: COLORS.purpleDark,
                     font: FONT_FAMILY,
                   }),
@@ -729,7 +715,6 @@ function buildKeyMessageBox() {
   });
 }
 
-// ── Table 30: Associated Gene List & Pharmacogene Panel ─────────────────────
 function buildPharmacogenesTable() {
   const headerCell = (text, width) =>
     createCell(
@@ -770,7 +755,7 @@ function buildPharmacogenesTable() {
                 new TextRun({
                   text: item.gene,
                   bold: true,
-                  size: 20, // 10pt bold
+                  size: 20, 
                   color: COLORS.purpleDark,
                   font: FONT_FAMILY,
                 }),
@@ -783,7 +768,7 @@ function buildPharmacogenesTable() {
               children: [
                 new TextRun({
                   text: item.role,
-                  size: 19, // 9.5pt
+                  size: 19, 
                   color: COLORS.textSecondary,
                   font: FONT_FAMILY,
                 }),
@@ -796,7 +781,7 @@ function buildPharmacogenesTable() {
               children: [
                 new TextRun({
                   text: item.medications,
-                  size: 19, // 9.5pt
+                  size: 19, 
                   color: COLORS.purpleDark,
                   font: FONT_FAMILY,
                 }),
@@ -809,7 +794,7 @@ function buildPharmacogenesTable() {
               children: [
                 new TextRun({
                   text: item.significance,
-                  size: 19, // 9.5pt
+                  size: 19, 
                   color: COLORS.textDark,
                   font: FONT_FAMILY,
                 }),
@@ -822,7 +807,7 @@ function buildPharmacogenesTable() {
               children: [
                 new TextRun({
                   text: item.guidelines,
-                  size: 19, // 9.5pt
+                  size: 19, 
                   color: COLORS.textMuted,
                   font: FONT_FAMILY,
                 }),
@@ -841,8 +826,6 @@ function buildPharmacogenesTable() {
   });
 }
 
-// ── Main Word Document Exporter ─────────────────────────────────────────────
-// ── Table 0: Disclaimer & Clinical Guidance (BEFORE Demographics, ZERO dots) ──
 function buildDisclaimerParagraphs() {
   const paras = [];
   paras.push(
@@ -851,7 +834,7 @@ function buildDisclaimerParagraphs() {
         new TextRun({
           text: REPORT_DISCLAIMER.title.toUpperCase(),
           bold: true,
-          size: 32, // 16pt
+          size: 32, 
           color: COLORS.emeraldPrimary,
           font: FONT_FAMILY,
         }),
@@ -864,7 +847,7 @@ function buildDisclaimerParagraphs() {
     paras.push(
       new Paragraph({
         children: [
-          new TextRun({ text: section.heading.toUpperCase(), bold: true, size: 26, color: COLORS.textDark, font: FONT_FAMILY }) // 13pt bold
+          new TextRun({ text: section.heading.toUpperCase(), bold: true, size: 26, color: COLORS.textDark, font: FONT_FAMILY }) 
         ],
         spacing: { before: 80, after: 40 },
       })
@@ -873,7 +856,7 @@ function buildDisclaimerParagraphs() {
       paras.push(
         new Paragraph({
           children: [
-            new TextRun({ text: section.body, size: 20, color: COLORS.textSecondary, font: FONT_FAMILY }) // 10pt
+            new TextRun({ text: section.body, size: 20, color: COLORS.textSecondary, font: FONT_FAMILY }) 
           ],
           spacing: { after: 40 },
         })
@@ -883,7 +866,7 @@ function buildDisclaimerParagraphs() {
       paras.push(
         new Paragraph({
           children: [
-            new TextRun({ text: para, size: 20, color: COLORS.textSecondary, font: FONT_FAMILY }) // 10pt
+            new TextRun({ text: para, size: 20, color: COLORS.textSecondary, font: FONT_FAMILY }) 
           ],
           spacing: { after: 40 },
         })
@@ -908,21 +891,16 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
     new Paragraph({ children: [new PageBreak()] })
   );
 
-  // 1. Top Header Table (Table 0), beginning on page 3 after the references.
   children.push(buildTopHeaderTable(pName, centerInfo));
   children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
 
-  // 1.5 Clinical Disclaimer & Information (BEFORE Demographics, ZERO dots)
   children.push(...buildDisclaimerParagraphs());
 
-  // ── Fresh Page Break: Patient Demographics begins on a fresh page ─────────
   children.push(new Paragraph({ children: [new PageBreak()] }));
 
-  // 2. Demographic Information & File Analysis (Table 1)
   children.push(buildDemographicsTable(patientInfo, analysis));
   children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
 
-  // Group full recommendation table by specialty
   const fullRows = analysis.full_recommendation_table || [];
   const rowsBySpecialty = new Map();
   SPECIALTIES_ORDER.forEach((spec) => rowsBySpecialty.set(spec, []));
@@ -940,15 +918,12 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
     ([, rows]) => rows.some((r) => r.severity && r.severity !== "Minimal")
   ).length;
 
-  // 3. Stats Cards Table (Table 2)
   children.push(buildStatsCardsTable(analysis, fullRows.length, alertRows.length, specialtiesAffected));
   children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
 
-  // 4. Recommendation Key Banner (Table 3)
   children.push(buildKeyBannerTable());
   children.push(new Paragraph({ text: "", spacing: { after: 200 } }));
 
-  // 5. Section 2: Pharmacogenomics Clinical Report
   children.push(
     new Paragraph({ children: [new PageBreak()] }),
     new Paragraph({
@@ -956,7 +931,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
         new TextRun({
           text: "2. Pharmacogenomics Clinical Report",
           bold: true,
-          size: 40, // 20pt // 16pt
+          size: 40, 
           color: COLORS.textDark,
           font: FONT_FAMILY,
         }),
@@ -967,7 +942,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
       children: [
         new TextRun({
           text: "The pharmacogenomics clinical findings for all evaluated medications are detailed below. Every evaluated medicine is presented with its associated gene, clinical severity, tier recommendation, actionable guidance, and genomic evidence.",
-          size: 22, // 11pt
+          size: 22, 
           color: COLORS.textMuted,
           font: FONT_FAMILY,
         }),
@@ -976,7 +951,6 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
     })
   );
 
-  // Render the 12 Specialties
   let specIndex = 1;
   SPECIALTIES_ORDER.forEach((specName) => {
     const specRows = rowsBySpecialty.get(specName) || [];
@@ -993,7 +967,6 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
     specIndex++;
   });
 
-  // 6. Section 3: Summary of Non-Standard Recommendations (Cross-Reference)
   if (alertRows.length > 0) {
     children.push(
       new Paragraph({ children: [new PageBreak()] }),
@@ -1002,7 +975,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
           new TextRun({
             text: "3. Summary of Non-Standard Recommendations (Cross-Reference)",
             bold: true,
-            size: 40, // 20pt
+            size: 40, 
             color: COLORS.textDark,
             font: FONT_FAMILY,
           }),
@@ -1027,7 +1000,6 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
     );
   }
 
-  // 7. Section 4: Associated Gene List & Pharmacogene Panel
   children.push(
     new Paragraph({ children: [new PageBreak()] }),
     new Paragraph({
@@ -1035,7 +1007,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
         new TextRun({
           text: "4. Associated Gene List & Pharmacogene Panel",
           bold: true,
-          size: 40, // 20pt
+          size: 40, 
           color: COLORS.textDark,
           font: FONT_FAMILY,
         }),
@@ -1057,7 +1029,6 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
     new Paragraph({ text: "", spacing: { after: 200 } })
   );
 
-  // 8. Section 5: Patient guide and the final disclaimer
   children.push(
     new Paragraph({ children: [new PageBreak()] }),
     new Paragraph({
@@ -1065,7 +1036,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
         new TextRun({
           text: "5. A Patient Guide to Your Personalized Medicine",
           bold: true,
-          size: 40, // 20pt
+          size: 40, 
           color: COLORS.textDark,
           font: FONT_FAMILY,
         }),
@@ -1079,7 +1050,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
         new TextRun({
           text: "What Should the Patient Do With This Information?",
           bold: true,
-          size: 26, // 13pt bold
+          size: 26, 
           color: COLORS.textDark,
           font: FONT_FAMILY,
         }),
@@ -1090,7 +1061,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
       children: [
         new TextRun({
           text: "Do not start, stop, or change a medicine solely on the basis of this report. Instead:",
-          size: 20, // 10pt
+          size: 20, 
           color: COLORS.textSecondary,
           font: FONT_FAMILY,
         }),
@@ -1124,7 +1095,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
         new TextRun({
           text: "NOTE: “Standard” does not mean risk-free or guaranteed to work; it means no special genetic adjustment is indicated.",
           bold: true,
-          size: 19, // 9.5pt bold
+          size: 19, 
           color: COLORS.textSecondary,
           font: FONT_FAMILY,
         }),
@@ -1136,7 +1107,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
         new TextRun({
           text: "About Pharmacogenomics (PGx) & Key Benefits",
           bold: true,
-          size: 26, // 13pt bold
+          size: 26, 
           color: COLORS.purpleDark,
           font: FONT_FAMILY,
         }),
@@ -1147,7 +1118,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
       children: [
         new TextRun({
           text: "Pharmacogenomics (PGx) is the branch of precision medicine that studies how an individual's genetic makeup influences their response to medications. It uses genetic information to understand how a person may metabolize, respond to, or experience adverse reactions to different drugs.",
-          size: 20, // 10pt
+          size: 20, 
           color: COLORS.textDark,
           font: FONT_FAMILY,
         }),
@@ -1158,7 +1129,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
       children: [
         new TextRun({
           text: "By analysing specific genes and genetic variations, pharmacogenomics helps healthcare professionals identify the most suitable medications, optimize dosages, reduce adverse drug reactions (ADRs), and improve treatment effectiveness.",
-          size: 20, // 10pt
+          size: 20, 
           color: COLORS.textDark,
           font: FONT_FAMILY,
         }),
@@ -1170,7 +1141,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
         new TextRun({
           text: "Key Benefits of Pharmacogenomics:",
           bold: true,
-          size: 22, // 11pt bold
+          size: 22, 
           color: COLORS.purpleDark,
           font: FONT_FAMILY,
         }),
@@ -1192,7 +1163,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
         new TextRun({
           text: "Technology & Clinical Intelligence Partner: Tectum Techno Space Pvt Ltd",
           bold: true,
-          size: 26, // 13pt bold
+          size: 26, 
           color: COLORS.purpleDark,
           font: FONT_FAMILY,
         }),
@@ -1203,7 +1174,7 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
       children: [
         new TextRun({
           text: "Tectum Techno Space is India’s leading provider of AI, IoT, ML, and IT & ITES services. We specialize in delivering innovative solutions for banking, finance, healthcare, surveillance, marketing, and customer support domains. Recognized for our quality and service excellence, we are certified by the International Trade Council and honored with prestigious awards like the Indian Achievers Award for Promising MSME and Startups. Partner with us to harness the power of cutting-edge technology and achieve transformative results for your business.",
-          size: 20, // 10pt
+          size: 20, 
           color: COLORS.textSecondary,
           font: FONT_FAMILY,
         }),

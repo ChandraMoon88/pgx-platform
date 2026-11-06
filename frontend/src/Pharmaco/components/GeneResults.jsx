@@ -6,7 +6,7 @@ const TIER_CLASS = ["tier-0", "tier-1", "tier-2", "tier-3", "tier-4"];
 function GeneCard({ gene }) {
   const [open, setOpen] = useState(false);
   const tierClass = TIER_CLASS[gene.tier] ?? "tier-2";
-  const hasDetail = true; // always expandable — even a clean "*1/*1" result should show what was actually tested
+  const hasDetail = true; 
 
   return (
     <div className={`pgx-gene-card ${tierClass}`}>

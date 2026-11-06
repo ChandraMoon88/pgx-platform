@@ -1,16 +1,7 @@
-"""
-Tests for pharma AI endpoints:
-  GET  /api/autocomplete
-  POST /api/analyze-interactions
-  POST /api/analyze-food
-  POST /api/search-symptoms
-  POST /api/dietary-suggestions
-"""
 import pytest
 from httpx import AsyncClient
 
 
-# ── Autocomplete ────────────────────────────────────────────────────────────────
 
 @pytest.mark.integration
 async def test_autocomplete_empty(async_client: AsyncClient):
@@ -23,7 +14,7 @@ async def test_autocomplete_empty(async_client: AsyncClient):
 async def test_autocomplete_single_char(async_client: AsyncClient):
     resp = await async_client.get("/api/autocomplete", params={"q": "a"})
     assert resp.status_code == 200
-    assert resp.json() == []    # min 2 chars required
+    assert resp.json() == []
 
 
 @pytest.mark.integration
@@ -33,7 +24,6 @@ async def test_autocomplete_returns_list(async_client: AsyncClient, seed_product
     assert isinstance(resp.json(), list)
 
 
-# ── Analyze interactions ────────────────────────────────────────────────────────
 
 @pytest.mark.integration
 async def test_interactions_basic(async_client: AsyncClient, seed_products, seed_pgx, mock_gemini_text):
@@ -48,7 +38,6 @@ async def test_interactions_basic(async_client: AsyncClient, seed_products, seed
     assert "drug_details" in data
     assert "pgx" in data
     assert data["risk_level"] in ("HIGH", "MODERATE", "LOW", "UNKNOWN")
-    # Gemini was called (not from cache since fresh session)
     mock_gemini_text.assert_called_once()
 
 
@@ -59,7 +48,6 @@ async def test_interactions_risk_extracted(async_client: AsyncClient, seed_produ
         json={"chronic": ["Metformin"], "current": ["Warfarin"]},
     )
     assert resp.status_code == 200
-    # MOCK_GEMINI_TEXT contains "MODERATE" so that should be extracted
     assert resp.json()["risk_level"] == "MODERATE"
 
 
@@ -71,13 +59,11 @@ async def test_interactions_insight_is_html(async_client: AsyncClient, mock_gemi
     )
     assert resp.status_code == 200
     insight = resp.json()["insight"]
-    # Markdown should have been converted to HTML
     assert "<" in insight and ">" in insight
 
 
 @pytest.mark.integration
 async def test_interactions_empty_lists(async_client: AsyncClient, mock_gemini_text):
-    """Empty drug lists should still return a valid response (Gemini handles it)."""
     resp = await async_client.post(
         "/api/analyze-interactions",
         json={"chronic": [], "current": []},
@@ -86,7 +72,6 @@ async def test_interactions_empty_lists(async_client: AsyncClient, mock_gemini_t
     assert "insight" in resp.json()
 
 
-# ── Analyze food ─────────────────────────────────────────────────────────────────
 
 @pytest.mark.integration
 async def test_food_interaction_basic(async_client: AsyncClient, seed_products, seed_pgx, mock_gemini_text):
@@ -113,7 +98,6 @@ async def test_food_interaction_drug_details_present(async_client: AsyncClient, 
     assert any("Paracetamol" in str(d) for d in drug_details)
 
 
-# ── Search symptoms ─────────────────────────────────────────────────────────────
 
 @pytest.mark.integration
 async def test_symptom_search_basic(async_client: AsyncClient, seed_products, mock_gemini_text):
@@ -137,7 +121,6 @@ async def test_symptom_search_empty(async_client: AsyncClient, mock_gemini_text)
     assert resp.status_code == 200
 
 
-# ── Dietary suggestions ─────────────────────────────────────────────────────────
 
 @pytest.mark.integration
 async def test_dietary_suggestions_basic(async_client: AsyncClient, mock_gemini_text):

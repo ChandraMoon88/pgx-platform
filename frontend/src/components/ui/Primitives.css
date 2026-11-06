@@ -1,4 +1,4 @@
-/* ---- Button ---- */
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -51,7 +51,7 @@
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ---- Card ---- */
+
 .ui-card {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -59,7 +59,7 @@
   box-shadow: var(--shadow-sm);
 }
 
-/* ---- Chip ---- */
+
 .ui-chip {
   display: inline-flex;
   align-items: center;
@@ -87,7 +87,7 @@
 }
 .ui-chip-remove:hover { opacity: 1; }
 
-/* ---- Spinner ---- */
+
 .ui-spinner {
   display: inline-block;
   border: 2.5px solid var(--surface-sunken);
@@ -96,7 +96,7 @@
   animation: spin 0.7s linear infinite;
 }
 
-/* ---- Error note ---- */
+
 .ui-error-note {
   display: flex;
   align-items: flex-start;
@@ -122,7 +122,7 @@
   place-items: center;
 }
 
-/* ---- Empty state ---- */
+
 .ui-empty-state {
   display: flex;
   flex-direction: column;
@@ -136,7 +136,7 @@
 .ui-empty-title { font-weight: 600; color: var(--ink-soft); font-size: 15px; }
 .ui-empty-desc { font-size: 13.5px; max-width: 360px; }
 
-/* ---- Field ---- */
+
 .ui-field {
   display: flex;
   flex-direction: column;
@@ -153,7 +153,7 @@
   color: var(--muted);
 }
 
-/* ---- Risk badge ---- */
+
 .ui-risk-badge {
   display: inline-flex;
   align-items: center;

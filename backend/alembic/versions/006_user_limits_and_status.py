@@ -1,4 +1,3 @@
-"""Add per-user report limits and account status."""
 from alembic import op
 
 

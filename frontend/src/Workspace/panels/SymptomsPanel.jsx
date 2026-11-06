@@ -80,7 +80,6 @@ export default function SymptomsPanel({ goToTab }) {
 
   return (
     <div className="result-panel pgx-input-layout-panel">
-      {/* Hero Header matching pharamacogen */}
       <div className="pgx-hero-header">
         <h1 className="pgx-hero-title">Search by Symptoms</h1>
         <p className="pgx-hero-subtitle">
@@ -88,7 +87,6 @@ export default function SymptomsPanel({ goToTab }) {
         </p>
       </div>
 
-      {/* Input Section Layout matching pharamacogen */}
       <Card className="pgx-input-card-section">
         <div className="pgx-input-group">
           <label className="pgx-group-label">Clinical Symptoms</label>
@@ -118,7 +116,6 @@ export default function SymptomsPanel({ goToTab }) {
           </button>
         </div>
 
-        {/* Action Button */}
         <Button
           variant="primary"
           className="pgx-analyze-submit-btn"
@@ -131,10 +128,8 @@ export default function SymptomsPanel({ goToTab }) {
         <ErrorNote>{error}</ErrorNote>
       </Card>
 
-      {/* Output Results Display with 2 Toggles */}
       {result && (
         <div className="result-body pgx-results-body">
-          {/* 2 Toggle Switch Bar */}
           <div className="pgx-output-toggles">
             <button
               type="button"
@@ -155,7 +150,6 @@ export default function SymptomsPanel({ goToTab }) {
             </button>
           </div>
 
-          {/* TOGGLE 1: Gemini Insight & Extracted Drug Information */}
           {activeOutputTab === "clinical" && (
             <div className="pgx-toggle-content">
               {result.insight && (
@@ -184,7 +178,6 @@ export default function SymptomsPanel({ goToTab }) {
             </div>
           )}
 
-          {/* TOGGLE 2: Pharmacogenomics (PGx) Output */}
           {activeOutputTab === "pgx" && (
             <div className="pgx-toggle-content">
               <PgxList items={result.pgx} />

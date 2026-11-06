@@ -1,17 +1,3 @@
-"""
-ORM models for the unified Postgres schema.
-
-Two original tables (from ETL):
-  * Product          -- every DRUG and OTC item in the catalog
-  * PgxAnnotation    -- pharmacogenomics annotations
-
-One new table (from upload system):
-  * FileUpload       -- tracks every file upload through its lifecycle
-
-Both Product and PgxAnnotation now carry a row_hash column used for
-full-record deduplication on upload: a new record is skipped only if
-ALL its field values exactly match an existing row, not just the ID.
-"""
 import uuid
 from datetime import datetime
 from typing import Optional
@@ -42,7 +28,6 @@ class Product(Base):
     alpha_section: Mapped[Optional[str]] = mapped_column(Text, nullable=True, index=True)
     category: Mapped[Optional[str]] = mapped_column(Text, nullable=True, index=True)
 
-    # Full-record deduplication fingerprint (migration 002)
     row_hash: Mapped[Optional[str]] = mapped_column(Text, nullable=True, index=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -57,7 +42,6 @@ class Product(Base):
 
 
 class PgxDrugMonograph(Base):
-    """Curated clinical pharmacogenomic drug monographs from CPIC / PharmGKB."""
     __tablename__ = "pgx_drug_monographs"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -99,14 +83,12 @@ class PgxAnnotation(Base):
     annotation_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     raw_data: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
 
-    # Full-record deduplication fingerprint (migration 002)
     row_hash: Mapped[Optional[str]] = mapped_column(Text, nullable=True, index=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class FileUpload(Base):
-    """Tracks every file upload from receipt through preview to commit."""
 
     __tablename__ = "file_uploads"
 
@@ -114,11 +96,10 @@ class FileUpload(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     filename: Mapped[str] = mapped_column(Text, nullable=False)
-    file_type: Mapped[str] = mapped_column(Text, nullable=False)      # CSV|XLSX|JSON|TXT|PDF|DOCX
-    detected_target: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # products|pgx_annotations|prescription
+    file_type: Mapped[str] = mapped_column(Text, nullable=False)
+    detected_target: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     detection_confidence: Mapped[Optional[float]] = mapped_column(Numeric, nullable=True)
 
-    # pending → previewed → committed | failed
     status: Mapped[str] = mapped_column(Text, nullable=False, default="pending", index=True)
 
     total_rows: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
@@ -126,11 +107,8 @@ class FileUpload(Base):
     skipped_rows: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
-    # Auto-detected column mapping stored for the confirm step
     column_mapping: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
-    # First 10 rows after mapping applied (for preview UI)
     preview_data: Mapped[Optional[list]] = mapped_column(JSONB, nullable=True)
-    # Temp file path on disk (cleaned after commit)
     temp_file_path: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(

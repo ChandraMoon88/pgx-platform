@@ -21,7 +21,6 @@ function DietarySuggestions() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showPGX, setShowPGX] = useState(false);
 
-  // 🔍 AUTOCOMPLETE API CALL
   useEffect(() => {
 
     if (input.length < 2) {
@@ -58,7 +57,6 @@ function DietarySuggestions() {
 
   const visibleSuggestions = input.length < 2 ? [] : suggestions;
 
-  // ➕ ADD MEDICATION
   const addMedication = () => {
 
     if (!input.trim()) return;
@@ -148,7 +146,6 @@ function DietarySuggestions() {
 
       <div className="diet-card">
 
-        {/* INPUT */}
         <label>Medications</label>
 
         <div className="input-box">
@@ -172,7 +169,6 @@ function DietarySuggestions() {
 
         </div>
 
-        {/* DROPDOWN */}
         {showDropdown && visibleSuggestions.length > 0 && (
 
           <div className="dropdown">
@@ -196,7 +192,6 @@ function DietarySuggestions() {
           </div>
         )}
 
-        {/* LIST */}
         <div className="list">
 
           {medications.map((med, index) => (
@@ -268,7 +263,6 @@ function DietarySuggestions() {
               Suggestions
             </button>
 
-            {/* PGX BUTTON */}
             <button
               className={`toggle-btn ${
                 showPGX
@@ -290,14 +284,10 @@ function DietarySuggestions() {
 
       </div>
 
-      {/* ===================== */}
-      {/* SUGGESTIONS */}
-      {/* ===================== */}
       {showSuggestions && result && (
 
         <div className="info-section">
 
-          {/* AI */}
           <div className="info-card">
 
             <h3> Clinical Recommendation</h3>
@@ -310,7 +300,6 @@ function DietarySuggestions() {
 
           </div>
 
-          {/* DRUG INFO */}
           <div className="info-card">
 
             <h3> Drug Information</h3>
@@ -343,9 +332,6 @@ function DietarySuggestions() {
         </div>
       )}
 
-      {/* ===================== */}
-      {/* PGX */}
-      {/* ===================== */}
       {showPGX && result && (
 
         <div className="pgx-container">

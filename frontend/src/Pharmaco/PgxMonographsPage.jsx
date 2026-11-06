@@ -27,7 +27,6 @@ import "./PgxMonographs.css";
 
 const CPIC_LEVELS = ["ALL", "Level A", "Level B", "Level B/C", "Level C"];
 
-// Curated comprehensive baseline monographs library for instant search & filtering
 const CURATED_PGX_MONOGRAPHS = [
   {
     id: 1,
@@ -321,11 +320,10 @@ export default function PgxMonographsPage() {
   const [loading, setLoading] = useState(false);
   const [selectedMonograph, setSelectedMonograph] = useState(null);
 
-  // Multi-specialist selection and clinical filters
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedGene, setSelectedGene] = useState("ALL");
   const [selectedCpic, setSelectedCpic] = useState("ALL");
-  const [selectedSpecs, setSelectedSpecs] = useState([]); // Array of multi-selected specializations
+  const [selectedSpecs, setSelectedSpecs] = useState([]); 
   const [selectedIndication, setSelectedIndication] = useState("ALL");
   const [selectedEvidence, setSelectedEvidence] = useState("ALL");
   const [selectedGuideline, setSelectedGuideline] = useState("ALL");
@@ -343,7 +341,6 @@ export default function PgxMonographsPage() {
     });
   };
 
-  // Indications dynamically aggregated from ALL selected specializations
   const availableIndications = React.useMemo(() => {
     if (selectedSpecs.length === 0) {
       return CLINICAL_SPECIALIZATIONS.flatMap((s) => s.indications);
@@ -383,7 +380,6 @@ export default function PgxMonographsPage() {
       console.warn("Backend monographs endpoint fallback to curated clinical repository:", err);
     }
 
-    // Comprehensive client-side filtering over curated library
     let filtered = [...CURATED_PGX_MONOGRAPHS];
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
@@ -450,7 +446,6 @@ export default function PgxMonographsPage() {
 
   return (
     <div className="pgx-monographs-page">
-      {/* Page Header */}
       <div className="pgx-mono-header">
         <div className="pgx-mono-title-row">
           <div className="pgx-mono-title-wrap">
@@ -498,7 +493,6 @@ export default function PgxMonographsPage() {
         </div>
       </div>
 
-        {/* Search & Filter Toolbar */}
         <div className="pgx-mono-toolbar">
           <div className="pgx-mono-search-box">
             <Search size={18} className="search-icon" />
@@ -534,9 +528,7 @@ export default function PgxMonographsPage() {
           </div>
         </div>
 
-        {/* Multi-Specialist Selector & Dynamic Clinical Filters */}
         <div className="pgx-clinical-filters-card" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-          {/* Multi-Select Specialist Pill Selector */}
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
               <label style={{ fontSize: "0.85rem", fontWeight: 700, color: "#1e293b", textTransform: "uppercase", letterSpacing: "0.04em" }}>
@@ -589,7 +581,6 @@ export default function PgxMonographsPage() {
             </div>
           </div>
 
-          {/* Indication, Evidence Level, and Guideline Source Grid */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem" }}>
             <div className="clinical-filter-item">
               <label>Indication ({availableIndications.length} available)</label>
@@ -651,7 +642,6 @@ export default function PgxMonographsPage() {
         </div>
       </div>
 
-      {/* Main Content Table & Cards */}
       <div className="pgx-mono-body">
         {loading ? (
           <div className="pgx-mono-loading">
@@ -728,7 +718,6 @@ export default function PgxMonographsPage() {
           </div>
         )}
 
-        {/* Pagination Controls */}
         <div className="pgx-mono-pagination">
           <div className="pgx-page-info">
             Showing <strong>{monographs.length}</strong> of <strong>{total.toLocaleString()}</strong> clinical monographs (Page {page} of {totalPages})
@@ -753,7 +742,6 @@ export default function PgxMonographsPage() {
         </div>
       </div>
 
-      {/* Monograph Detail Modal */}
       {selectedMonograph && (
         <div className="mono-modal-overlay" onClick={() => setSelectedMonograph(null)}>
           <div className="mono-modal-card" onClick={(e) => e.stopPropagation()}>
@@ -771,7 +759,6 @@ export default function PgxMonographsPage() {
             </div>
 
             <div className="mono-modal-body">
-              {/* Primary Genomic Target Banner */}
               <div className="mono-genomic-banner">
                 <div className="banner-item">
                   <span className="banner-lbl">Pharmacogene</span>
@@ -814,7 +801,6 @@ export default function PgxMonographsPage() {
                 </button>
               </div>
 
-              {/* Dosing Recommendation Alert Box */}
               <div className="mono-action-box">
                 <div className="action-box-head">
                   <ShieldAlert size={18} color="#dc2626" />
@@ -825,13 +811,11 @@ export default function PgxMonographsPage() {
                 </p>
               </div>
 
-              {/* Mechanism of Action */}
               <div className="mono-section">
                 <h4>Mechanism of Action</h4>
                 <p>{selectedMonograph.mechanism_of_action || "Pharmacodynamic and pharmacokinetic pathways mediated by hepatic cytochrome P450 enzymes."}</p>
               </div>
 
-              {/* Pharmacokinetic Parameters Grid */}
               <div className="mono-pk-grid">
                 <div className="pk-cell">
                   <span className="pk-label">Half-Life</span>
@@ -859,7 +843,6 @@ export default function PgxMonographsPage() {
                 </div>
               </div>
 
-              {/* Common ADRs */}
               {selectedMonograph.common_adr && (
                 <div className="mono-section">
                   <h4>Common Adverse Drug Reactions (ADRs)</h4>
@@ -871,7 +854,6 @@ export default function PgxMonographsPage() {
                 </div>
               )}
 
-              {/* Regulatory & External References */}
               <div className="mono-refs">
                 {selectedMonograph.pharmgkb_id && (
                   <a

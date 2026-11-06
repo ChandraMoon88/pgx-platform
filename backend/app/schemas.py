@@ -1,19 +1,8 @@
-"""
-Pydantic schemas for request validation and response shaping.
-
-Response shapes are kept deliberately close to what the old Flask
-prototypes returned (see README "API compatibility notes") so the
-existing frontend needs minimal changes -- ideally just pointing at
-one base URL instead of three.
-"""
 from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-# ---------------------------------------------------------------------------
-# Catalog (products / search / categories)
-# ---------------------------------------------------------------------------
 
 class ProductOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -44,7 +33,7 @@ class ProductListResponse(BaseModel):
 
 class SearchSuggestion(BaseModel):
     term: str
-    type: str  # "Product" | "Brand" | "Generic"
+    type: str
 
 
 class CategoryNode(BaseModel):
@@ -52,24 +41,12 @@ class CategoryNode(BaseModel):
     subs: list[str]
 
 
-# ---------------------------------------------------------------------------
-# Pharma AI (interactions / food / symptoms / dietary)
-# ---------------------------------------------------------------------------
-#
-# These lists come straight from user-entered form fields (drug names, food
-# items, symptoms) and get baked into a Gemini prompt. Without limits here,
-# a client could submit an empty request (wastes a Gemini call on nothing),
-# a single absurdly long string (prompt-injection / cost blowup), or
-# thousands of items (cost blowup / timeout). The validators below reject
-# bad input at the API boundary with a clear 422 error instead of letting
-# it reach Gemini, the cache layer, or the database.
 
 MAX_ITEMS_PER_LIST = 25
 MAX_ITEM_LENGTH = 200
 
 
 def _clean_string_list(items: list[str]) -> list[str]:
-    """Trim whitespace, drop empties/dupes (case-insensitive), enforce limits."""
     if not isinstance(items, list):
         raise ValueError("must be a list of strings")
     seen: set[str] = set()
@@ -167,9 +144,6 @@ class DietarySuggestionResponse(BaseModel):
     insight: str
 
 
-# ---------------------------------------------------------------------------
-# Prescription OCR (was the Streamlit "MediScript AI" tool)
-# ---------------------------------------------------------------------------
 
 class PatientInfo(BaseModel):
     Name: str = ""
@@ -208,30 +182,26 @@ class HealthResponse(BaseModel):
     gemini_configured: bool
 
 
-# ---------------------------------------------------------------------------
-# File upload (preview-then-confirm flow)
-# ---------------------------------------------------------------------------
 
 class ColumnMappingItem(BaseModel):
     source_column: str
-    target_column: Optional[str] = None  # None = unmapped / ignored
+    target_column: Optional[str] = None
 
 
 class UploadPreviewResponse(BaseModel):
     upload_id: str
     filename: str
     file_type: str
-    detected_target: str                 # "products" | "pgx_annotations" | "prescription"
-    detection_confidence: float          # 0.0 – 1.0
-    column_mapping: dict[str, Optional[str]]  # {source_col: target_col | None}
-    preview_rows: list[dict[str, Any]]   # first 10 rows after mapping applied
+    detected_target: str
+    detection_confidence: float
+    column_mapping: dict[str, Optional[str]]
+    preview_rows: list[dict[str, Any]]
     total_rows: int
-    message: Optional[str] = None        # e.g. prescription redirect notice
+    message: Optional[str] = None
 
 
 class UploadConfirmRequest(BaseModel):
     upload_id: str
-    # Optional: frontend can override auto-detected mapping before committing
     column_mapping: Optional[dict[str, Optional[str]]] = None
 
 
@@ -260,9 +230,6 @@ class UploadStatusResponse(BaseModel):
     committed_at: Any = None
 
 
-# ---------------------------------------------------------------------------
-# PGx (pharmacogenomics star-allele report)
-# ---------------------------------------------------------------------------
 
 class PgxDetectedVariant(BaseModel):
     rsid: str
@@ -325,8 +292,6 @@ class PgxLiteratureHit(BaseModel):
 
 
 class PgxPatientInfo(BaseModel):
-    """Optional demographic header info, passed through from the frontend's
-    patient/hospital registration step. Never persisted - display only."""
     name: Optional[str] = None
     date_of_birth: Optional[str] = None
     age: Optional[str] = None
@@ -361,12 +326,9 @@ class PgxAnalysisResponse(BaseModel):
     )
 
 
-# ---------------------------------------------------------------------------
-# Auth & Patient Registration Schemas
-# ---------------------------------------------------------------------------
 
 class LoginRequest(BaseModel):
-    user_type: Optional[str] = Field(default="patient")  # "patient" | "hospital"
+    user_type: Optional[str] = Field(default="patient")
     email: str = Field(..., min_length=3, max_length=255)
     password: str = Field(..., min_length=1, max_length=72)
 
@@ -416,7 +378,7 @@ class UserCreateRequest(BaseModel):
 
 class PatientRegistrationRequest(BaseModel):
     user_id: Optional[int] = None
-    registration_type: str = Field(default="patient")  # "patient" | "hospital"
+    registration_type: str = Field(default="patient")
     name: str = Field(..., min_length=1, max_length=255)
     dob: Optional[str] = None
     age: Optional[int] = None
@@ -430,9 +392,6 @@ class PatientRegistrationRequest(BaseModel):
     temperature: Optional[str] = None
 
 
-# ---------------------------------------------------------------------------
-# Clinical Decision Support (CDS) Workflow Schemas
-# ---------------------------------------------------------------------------
 
 class ClinicalPatientCreate(BaseModel):
     name: str = Field(..., min_length=1)
@@ -718,7 +677,7 @@ class CDSHooksSuggestion(BaseModel):
 
 class CDSHooksCard(BaseModel):
     summary: str
-    indicator: str  # info, warning, critical
+    indicator: str
     detail: Optional[str] = None
     source: dict = Field(default_factory=dict)
     suggestions: list[CDSHooksSuggestion] = Field(default_factory=list)

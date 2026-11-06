@@ -1,6 +1,4 @@
-/* ==========================================================================
-   Pharmacogenomic Drug Monographs Page (Enterprise Clinical Design)
-   ========================================================================== */
+
 
 .pgx-monographs-page {
   padding: 24px 32px 64px;
@@ -10,7 +8,7 @@
   color: #1e293b;
 }
 
-/* Header */
+
 .pgx-mono-header {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -94,7 +92,7 @@
   background: #e2e8f0;
 }
 
-/* Toolbar */
+
 .pgx-mono-toolbar {
   display: flex;
   gap: 20px;
@@ -191,7 +189,7 @@
   border-color: #059669;
 }
 
-/* Clinical Filters Card from Indications.docx */
+
 .pgx-clinical-filters-card {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -234,7 +232,7 @@
   box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
 }
 
-/* Quick Chips */
+
 .pgx-chips-row {
   display: flex;
   flex-direction: column;
@@ -310,7 +308,7 @@
   border-color: #6d28d9;
 }
 
-/* Table */
+
 .pgx-mono-body {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -414,7 +412,7 @@
   overflow: hidden;
 }
 
-/* CPIC Badges */
+
 .cpic-badge {
   display: inline-block;
   padding: 4px 9px;
@@ -460,7 +458,7 @@
   color: #ffffff;
 }
 
-/* Pagination */
+
 .pgx-mono-pagination {
   display: flex;
   justify-content: space-between;
@@ -512,7 +510,7 @@
   font-size: 13.5px;
 }
 
-/* Empty & Loading */
+
 .pgx-mono-loading,
 .pgx-mono-empty {
   padding: 64px 24px;
@@ -545,7 +543,7 @@
   cursor: pointer;
 }
 
-/* Modal */
+
 .mono-modal-overlay {
   position: fixed;
   inset: 0;

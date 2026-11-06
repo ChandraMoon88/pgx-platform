@@ -5,7 +5,7 @@
   padding-bottom: 60px;
 }
 
-/* ---- Hero Section ---- */
+
 .find-drugs-hero {
   background: #ffffff;
   color: #0f172a;
@@ -31,7 +31,7 @@
   margin: 0;
 }
 
-/* Subtitle text directly above search bar */
+
 .find-drugs-subtitle {
   font-size: 14.5px;
   color: #64748b;
@@ -41,7 +41,7 @@
   font-weight: 500;
 }
 
-/* ---- Search Form ---- */
+
 .find-drugs-search-form {
   position: relative;
   display: flex;
@@ -120,7 +120,7 @@
   transform: translateY(-1px);
 }
 
-/* ---- Suggestions Dropdown ---- */
+
 .suggestions-dropdown {
   position: absolute;
   top: 56px;
@@ -167,7 +167,7 @@
   font-size: 14px;
 }
 
-/* ---- Main Container ---- */
+
 .find-drugs-body-container {
   max-width: 1480px;
   margin: 32px auto 0;
@@ -194,7 +194,7 @@
   margin: 0;
 }
 
-/* ---- 1. A-Z Classification Section: ALL IN 1 SINGLE LINE ---- */
+
 .az-letters-single-line {
   display: flex;
   flex-direction: row;
@@ -234,7 +234,7 @@
   box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
 }
 
-/* ---- 2. Classifications Section: 1 COLUMN ROWS LAYOUT ---- */
+
 .dept-single-col-rows {
   display: flex;
   flex-direction: column;
@@ -302,7 +302,7 @@
   align-items: center;
 }
 
-/* 1-Column Sub-Classifications Rows */
+
 .dept-subclass-rows-container {
   background: #ffffff;
   border-top: 1px solid #e2e8f0;

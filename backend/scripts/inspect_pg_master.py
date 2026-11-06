@@ -1,6 +1,3 @@
-"""
-Inspect master clinical reference and operational tables directly in PostgreSQL (pgx_platform).
-"""
 import psycopg2
 from psycopg2.extras import RealDictCursor
 

@@ -1,22 +1,3 @@
-"""
-Production workflow orchestrator.
-
-Automates the full deployment sequence so no manual steps are needed:
-
-    python -m scripts.orchestrate [--mode full|migrate|validate|start]
-
-Modes:
-  full       (default) -- init schema + migrate data + validate + start API
-  migrate    -- run DB migrations only (schema + data)
-  validate   -- run data quality checks only
-  start      -- start the API server only (assumes DB is already set up)
-  setup      -- first-time setup: check prerequisites + create .env from template
-
-Why this exists:
-  The old codebase required running 5+ manual commands in the right order.
-  This script encodes the correct order, adds dependency checks, and gives
-  clear error messages when something isn't ready.
-"""
 from __future__ import annotations
 
 import argparse
@@ -30,7 +11,6 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 
-# ── ANSI colours ──────────────────────────────────────────────────────────────
 
 def green(s): return f"\033[92m{s}\033[0m"
 def red(s):   return f"\033[91m{s}\033[0m"
@@ -43,7 +23,6 @@ def fail(msg): print(red(f"  ✗ {msg}")); sys.exit(1)
 def warn(msg): print(yellow(f"  ⚠ {msg}"))
 
 
-# ── Prerequisite checks ───────────────────────────────────────────────────────
 
 def check_env() -> None:
     step("Checking environment variables")
@@ -98,7 +77,6 @@ def check_redis_connection() -> None:
         warn(f"Redis not reachable ({e}) — app will run without cache")
 
 
-# ── Workflow steps ────────────────────────────────────────────────────────────
 
 def run_schema_migrations() -> None:
     step("Applying database schema migrations (Alembic)")
@@ -163,11 +141,10 @@ def run_server(workers: int = 0) -> None:
             "--log-level", "info",
         ]
 
-    os.execvp(cmd[0], cmd)   # replace current process (clean signal handling)
+    os.execvp(cmd[0], cmd)
 
 
 def run_setup() -> None:
-    """First-time setup: create .env from template, check prerequisites."""
     step("First-time setup")
 
     env_file = ROOT / ".env"
@@ -198,7 +175,6 @@ def run_setup() -> None:
     print("  3. Run: python -m scripts.orchestrate --mode full")
 
 
-# ── Entry point ───────────────────────────────────────────────────────────────
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -245,7 +221,7 @@ def main() -> None:
     if args.mode in ("full", "start"):
         elapsed = time.time() - start
         print(f"\n{green(f'Setup completed in {elapsed:.1f}s')}")
-        run_server()   # os.execvp — this call does not return
+        run_server()
 
 
 if __name__ == "__main__":

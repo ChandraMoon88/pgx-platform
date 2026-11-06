@@ -215,7 +215,6 @@ function RecommendationTable({ rows = [] }) {
     );
   }, [rows, query]);
 
-  // Group by SPECIALTIES_ORDER
   const groupedBySpecialty = useMemo(() => {
     const map = new Map();
     SPECIALTIES_ORDER.forEach((spec) => map.set(spec, []));

@@ -86,7 +86,6 @@ export default function KnowledgeBaseAdmin() {
 
   return (
     <div className="uam-page-container">
-      {/* Header */}
       <div className="uam-header-card">
         <div className="uam-header-left">
           <div className="uam-header-icon-box">
@@ -134,7 +133,6 @@ export default function KnowledgeBaseAdmin() {
         </div>
       )}
 
-      {/* Summary Metrics */}
       <div
         style={{
           display: "grid",
@@ -184,7 +182,6 @@ export default function KnowledgeBaseAdmin() {
         </div>
       </div>
 
-      {/* Release Pipeline */}
       <div className="uam-user-list-card" style={{ padding: "1.5rem" }}>
         <h2 style={{ fontSize: "1.1rem", fontWeight: 700, color: "#0f172a", marginBottom: "1rem" }}>
           Clinical Guideline Release Pipeline

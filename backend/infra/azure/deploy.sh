@@ -1,29 +1,13 @@
 #!/usr/bin/env bash
-# Azure Deployment Script
-# Deploys the Pharma API to Azure with:
-#   - Azure Container Apps (serverless containers, auto-scale, consumption pricing)
-#   - Azure Database for PostgreSQL Flexible Server (managed, auto-backup)
-#   - Azure Cache for Redis (managed, geo-redundant optional)
-#   - Azure Container Registry (ACR) for Docker images
-#   - Azure Key Vault for secrets
-#
-# Prerequisites:
-#   - Azure CLI installed and logged in (az login)
-#   - Docker installed
-#
-# Usage:
-#   chmod +x infra/azure/deploy.sh
-#   ./infra/azure/deploy.sh [--env dev|qa|prod] [--location eastus]
 
 set -euo pipefail
 
-# ── Config ────────────────────────────────────────────────────────────────────
 
 APP_NAME="${APP_NAME:-pharma-api}"
 ENV="${ENV:-dev}"
-AZURE_LOCATION="${AZURE_LOCATION:-eastus}"    # Change to your preferred region
+AZURE_LOCATION="${AZURE_LOCATION:-eastus}"
 RESOURCE_GROUP="${APP_NAME}-${ENV}-rg"
-ACR_NAME="${APP_NAME//-/}${ENV}acr"           # ACR names: alphanumeric only
+ACR_NAME="${APP_NAME//-/}${ENV}acr"
 DB_SERVER="${APP_NAME}-db-${ENV}"
 REDIS_NAME="${APP_NAME}-redis-${ENV}"
 KEYVAULT_NAME="${APP_NAME}-kv-${ENV}"
@@ -48,7 +32,6 @@ IMAGE_TAG=$(git rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M%S)
 
 info "Subscription: ${SUBSCRIPTION_ID} | Location: ${AZURE_LOCATION} | Env: ${ENV}"
 
-# ── Resource Group ─────────────────────────────────────────────────────────────
 
 info "Step 1: Creating resource group..."
 az group create \
@@ -57,7 +40,6 @@ az group create \
     --output none
 info "Resource group: ${RESOURCE_GROUP}"
 
-# ── Azure Container Registry ───────────────────────────────────────────────────
 
 info "Step 2: Ensuring Azure Container Registry exists..."
 az acr create \
@@ -74,7 +56,6 @@ ACR_LOGIN_SERVER=$(az acr show \
 
 info "ACR: ${ACR_LOGIN_SERVER}"
 
-# Build and push image
 info "Step 3: Building and pushing Docker image to ACR..."
 az acr login --name "${ACR_NAME}"
 IMAGE_URI="${ACR_LOGIN_SERVER}/${APP_NAME}:${IMAGE_TAG}"
@@ -82,7 +63,6 @@ docker build -t "${IMAGE_URI}" .
 docker push "${IMAGE_URI}"
 info "Image pushed: ${IMAGE_URI}"
 
-# ── Key Vault ─────────────────────────────────────────────────────────────────
 
 info "Step 4: Ensuring Key Vault exists..."
 az keyvault create \
@@ -92,7 +72,6 @@ az keyvault create \
     --sku standard \
     --output none 2>/dev/null || true
 
-# ── Azure Database for PostgreSQL ─────────────────────────────────────────────
 
 info "Step 5: Checking Azure PostgreSQL Flexible Server..."
 DB_EXISTS=$(az postgres flexible-server show \
@@ -123,7 +102,6 @@ if [[ "${DB_EXISTS}" == "NOT_FOUND" ]]; then
         --database-name pharma_db \
         --output none
 
-    # Store in Key Vault
     az keyvault secret set \
         --vault-name "${KEYVAULT_NAME}" \
         --name "db-password" \
@@ -138,7 +116,6 @@ DB_FQDN=$(az postgres flexible-server show \
     --query fullyQualifiedDomainName -o tsv)
 info "PostgreSQL FQDN: ${DB_FQDN}"
 
-# ── Azure Cache for Redis ──────────────────────────────────────────────────────
 
 info "Step 6: Checking Azure Cache for Redis..."
 REDIS_EXISTS=$(az redis show \
@@ -167,7 +144,6 @@ REDIS_KEY=$(az redis list-keys \
     --query primaryKey -o tsv)
 info "Redis host: ${REDIS_HOST}"
 
-# ── Retrieve secrets ──────────────────────────────────────────────────────────
 
 DB_PASSWORD=$(az keyvault secret show \
     --vault-name "${KEYVAULT_NAME}" \
@@ -178,7 +154,6 @@ GEMINI_KEY=$(az keyvault secret show \
     --name "gemini-key" \
     --query value -o tsv 2>/dev/null || echo "")
 
-# ── Container Apps Environment ────────────────────────────────────────────────
 
 info "Step 7: Ensuring Container Apps environment exists..."
 az containerapp env create \
@@ -187,7 +162,6 @@ az containerapp env create \
     --location "${AZURE_LOCATION}" \
     --output none 2>/dev/null || true
 
-# ── Deploy Container App ───────────────────────────────────────────────────────
 
 info "Step 8: Deploying Container App..."
 ACR_PASSWORD=$(az acr credential show --name "${ACR_NAME}" --query "passwords[0].value" -o tsv)

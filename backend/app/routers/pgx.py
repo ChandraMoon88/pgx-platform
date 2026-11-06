@@ -1,18 +1,3 @@
-"""
-Pharmacogenomics (PGx) star-allele report endpoints.
-
-  POST /api/pgx/analyze    multipart/form-data, field name "file" -- upload a
-                            raw genotype export (any of the 3 supported
-                            formats; auto-detected). Returns the full
-                            diplotype/phenotype/summary-grid analysis.
-  GET  /api/pgx/reference   the built-in gene/SNP/drug panel, for a
-                            "what does this tool check?" info panel.
-
-This endpoint is intentionally stateless: the uploaded file is parsed and
-analyzed in memory and never written to disk or persisted to the database.
-Only the (already-existing) `pgx_annotations` literature table is read, to
-surface supplementary evidence for whichever variants were detected.
-"""
 import logging
 import re
 
@@ -37,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/pgx", tags=["pgx"])
 
-MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024  # 50 MB -- raw 23andMe-style exports can run 15-30 MB
+MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".txt", ".csv", ".tsv"}
 MAX_MEDICATIONS = 50
 MAX_MEDICATION_NAME_LENGTH = 200
@@ -45,10 +30,6 @@ REPORT_LIMIT = 5
 
 
 def _parse_current_medications(raw: str) -> list[str]:
-    """Splits a free-text textarea value (one medication per line, or
-    comma-separated) into a clean, bounded list. Never raises - malformed
-    input just yields fewer/no entries rather than failing the whole
-    analysis, since this is supplementary context, not the core result."""
     if not raw:
         return []
     parts = [p.strip() for p in re.split(r"[\n,]+", raw) if p.strip()]
@@ -94,7 +75,6 @@ async def analyze_genome_file(
     claims: dict = Depends(require_user),
     session: AsyncSession = Depends(get_db),
 ):
-    # ── Report quota enforcement (maximum five reports per non-admin user). ──
     user_row = None
     user_analysis_count = 0
     token_user_id = int(claims["sub"])
@@ -142,17 +122,16 @@ async def analyze_genome_file(
         parse_result = parse_genome_file(raw_bytes, filename)
     except GenomeFileParseError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
-    except Exception as e:  # pragma: no cover - defensive catch-all
+    except Exception as e:
         logger.exception("Unexpected error parsing PGx genome file")
         raise HTTPException(status_code=500, detail="Failed to parse the uploaded file.") from e
 
     try:
         analysis = pgx_engine_service.analyze(parse_result, current_medications=meds, patient_age=age)
-    except Exception as e:  # pragma: no cover - defensive catch-all
+    except Exception as e:
         logger.exception("Unexpected error running PGx analysis engine")
         raise HTTPException(status_code=500, detail="Failed to analyze the parsed genotype data.") from e
 
-    # Increment upload counter for this user upon successful analysis
     if user_id is not None and user_row:
         new_count = (user_row.get("analysis_count") or 0) + 1
         await session.execute(
@@ -171,7 +150,7 @@ async def analyze_genome_file(
     literature_hits = []
     try:
         literature_hits = await pgx_engine_service.fetch_literature_hits(session, detected_rsids)
-    except Exception as e:  # pragma: no cover - literature lookup is best-effort
+    except Exception as e:
         logger.warning("PGx literature cross-reference unavailable: %s", e)
 
     return PgxAnalysisResponse(
@@ -214,9 +193,6 @@ async def analyze_genome_file(
 
 @router.get("/reference")
 async def get_reference_panel():
-    """Returns the built-in gene/SNP/drug panel this tool checks -- used by
-    the frontend to show an informational 'what does this test cover?' panel
-    before the user uploads anything."""
     genes = []
     for gene, meta in GENE_META.items():
         snp_count = sum(1 for s in SNP_PANEL.values() if s.gene == gene)
@@ -247,7 +223,6 @@ async def get_pgx_monographs(
     page_size: int = 25,
     session: AsyncSession = Depends(get_db),
 ):
-    """Searches and paginates through clinical pharmacogenomic drug monographs with multi-specialty filters."""
     from sqlalchemy import select, func, or_
     from app.models import PgxDrugMonograph
 
@@ -272,7 +247,6 @@ async def get_pgx_monographs(
     if cpic_level and cpic_level.strip() and cpic_level.upper() != "ALL":
         stmt = stmt.where(func.lower(PgxDrugMonograph.cpic_level).like(f"%{cpic_level.strip().lower()}%"))
 
-    # Multi-specialization filter
     if specialization and specialization.strip() and specialization.upper() != "ALL":
         specs = [s.strip().lower() for s in specialization.split(",") if s.strip() and s.strip().lower() != "all"]
         if specs:

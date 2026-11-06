@@ -1,8 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 
-/* =========================
-   PAGE
-========================= */
+
 .sym-container {
   min-height: 100vh;
   background: #ffffff;
@@ -16,9 +14,7 @@
   font-family: "Segoe UI", Inter, Arial, sans-serif;
 }
 
-/* =========================
-   TITLE
-========================= */
+
 .sym-title {
   font-size: 36px;
   font-weight: 700;
@@ -40,9 +36,7 @@
   text-align: center;
 }
 
-/* =========================
-   MAIN CARD
-========================= */
+
 .sym-card {
   width: 95%;
 
@@ -65,9 +59,7 @@
   transform: translateY(-2px);
 }
 
-/* =========================
-   SECTION
-========================= */
+
 .sym-section {
   margin-bottom: 28px;
 
@@ -83,18 +75,14 @@
   font-weight: 600;
 }
 
-/* =========================
-   INPUT WRAPPER
-========================= */
+
 .autocomplete-wrapper {
   position: relative;
 
   width: 100%;
 }
 
-/* =========================
-   INPUT ROW
-========================= */
+
 .row {
   display: flex;
 
@@ -109,9 +97,7 @@
   overflow: visible;
 }
 
-/* =========================
-   INPUT
-========================= */
+
 .row input {
   flex: 1;
 
@@ -140,9 +126,7 @@
   color: #64748b;
 }
 
-/* =========================
-   REMOVE BUTTON
-========================= */
+
 .remove-btn {
   width: 42px;
   height: 42px;
@@ -171,9 +155,7 @@
   transform: scale(1.03);
 }
 
-/* =========================
-   ADD BUTTON
-========================= */
+
 .add-btn {
   width: 100%;
 
@@ -201,9 +183,7 @@
   transform: translateY(-2px);
 }
 
-/* =========================
-   ANALYZE BUTTON
-========================= */
+
 .analyze-btn {
   width: 100%;
 
@@ -237,9 +217,7 @@
   box-shadow: 0 10px 24px rgba(5, 150, 105, 0.25);
 }
 
-/* =========================
-   DROPDOWN
-========================= */
+
 .dropdown {
   position: absolute;
 
@@ -284,18 +262,14 @@
   color: #059669;
 }
 
-/* =========================
-   RESULT SECTION
-========================= */
+
 .result-section {
   margin-top: 30px;
 
   width: 100%;
 }
 
-/* =========================
-   RESULT CONTAINER
-========================= */
+
 .result-container {
   display: flex;
   flex-direction: column;
@@ -305,9 +279,7 @@
   width: 100%;
 }
 
-/* =========================
-   RESULT CARDS
-========================= */
+
 .section-card {
   padding: 18px;
 
@@ -353,9 +325,7 @@
   line-height: 1.6;
 }
 
-/* =========================
-   SUMMARY CARD
-========================= */
+
 .summary-card {
   padding: 16px;
 
@@ -371,9 +341,7 @@
 }
 
 
-/* =========================
-   SCROLLBAR
-========================= */
+
 .dropdown::-webkit-scrollbar {
   width: 6px;
 }
@@ -384,9 +352,7 @@
   border-radius: 999px;
 }
 
-/* =========================
-   ANIMATION
-========================= */
+
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -399,9 +365,7 @@
   }
 }
 
-/* =========================
-   MOBILE
-========================= */
+
 @media (max-width: 768px) {
 
   .sym-container {
@@ -434,9 +398,7 @@
   }
 }
 
-/* =========================
-   INPUT + ADD WRAPPER
-========================= */
+
 .input-add-wrapper {
   display: flex;
   align-items: center;
@@ -449,9 +411,7 @@
   flex: 1;
 }
 
-/* =========================
-   ADD BUTTON
-========================= */
+
 .add-btn {
   width: 45px;
   height: 45px;
@@ -485,7 +445,7 @@
   transform: scale(0.95);
 }
 
-/* CENTER BUTTONS */
+
 .top-result-buttons {
   display: flex;
   justify-content: center;
@@ -499,7 +459,7 @@
   flex-wrap: wrap;
 }
 
-/* TOGGLE BUTTON */
+
 .toggle-btn {
   min-width: 180px;
 
@@ -522,14 +482,14 @@
   box-shadow: 0 4px 12px rgba(0,0,0,0.06);
 }
 
-/* HOVER */
+
 .toggle-btn:hover {
   transform: translateY(-2px);
 
   background: #ecfdf5;
 }
 
-/* ACTIVE BUTTON */
+
 .active-btn {
   background: linear-gradient(
     135deg,

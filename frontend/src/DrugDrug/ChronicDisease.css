@@ -1,4 +1,4 @@
-/* ===== PAGE ===== */
+
 .cd-container {
   min-height: 100vh;
   background: #ffffff;
@@ -12,13 +12,13 @@
   font-family: "Segoe UI", Inter, Arial, sans-serif;
 } 
 
-/* center card */
+
 .cd-card {
   max-width: 980px;
   margin: 0 auto;
 }
 
-/* ===== TITLE ===== */
+
 .cd-title {
   font-size: 30px;
   font-weight: 600;
@@ -29,7 +29,7 @@
   text-align: center;
 }
 
-/* ===== MAIN CARD ===== */
+
 .cd-card {
   width: 95%;
 
@@ -58,7 +58,7 @@
   font-weight: 600;
 }
 
-/* ===== INPUT + BUTTON WRAPPER ===== */
+
 .input-wrapper {
   display: flex;
 
@@ -69,7 +69,7 @@
   width: 100%;
 }
 
-/* ===== INPUT ===== */
+
 .input-wrapper input {
   flex: 1;
 
@@ -94,7 +94,7 @@
   box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
 }
 
-/* ===== ADD BUTTON ===== */
+
 .add-btn {
   width: 38px !important;
   height: 38px !important;
@@ -132,7 +132,7 @@
   transform: scale(1.03);
 }
 
-/* ===== AUTOCOMPLETE ===== */
+
 .autocomplete-dropdown {
   position: absolute;
 
@@ -167,7 +167,7 @@
   background: #eef4ff;
 }
 
-/* ===== TAGS ===== */
+
 .tag-container {
   margin-top: 12px;
 
@@ -214,7 +214,7 @@
   fill: #000000 !important;
 }
 
-/* ===== ANALYZE BUTTON ===== */
+
 .analyze-btn {
   width: 100%;
 
@@ -248,14 +248,14 @@
   transform: translateY(-2px);
 }
 
-/* ===== RESULT ===== */
+
 .result-container {
   margin-top: 30px;
 
   width: 95%;
 }
 
-/* ===== PGX ===== */
+
 .pgx-pill-card {
   background: #059669;
 
@@ -278,7 +278,7 @@
   background: #047857;
 }
 
-/* ===== PGX DETAILS ===== */
+
 .pgx-details {
   margin-top: 15px;
 
@@ -288,7 +288,7 @@
   gap: 15px;
 }
 
-/* ===== PGX CARD ===== */
+
 .pgx-info-card {
   background: white;
 
@@ -303,7 +303,7 @@
   animation: fadeInUp 0.4s ease;
 }
 
-/* ===== HEADER ===== */
+
 .pgx-header {
   display: flex;
   justify-content: space-between;
@@ -367,7 +367,7 @@
   color: #64748b;
 }
 
-/* ===== RISK CARD ===== */
+
 .risk-card {
   margin-top: 20px;
 
@@ -400,7 +400,7 @@
   color: #334155;
 }
 
-/* ===== SUMMARY ===== */
+
 .summary-card {
   margin-top: 15px;
 
@@ -417,7 +417,7 @@
   color: #374151;
 }
 
-/* ===== CLEAN CARDS ===== */
+
 .clean-cards {
   margin-top: 20px;
 
@@ -426,7 +426,7 @@
   gap: 18px;
 }
 
-/* ===== INDIVIDUAL CARD ===== */
+
 .clean-card {
   background: white;
 
@@ -443,12 +443,12 @@
   animation: fadeInUp 0.5s ease;
 }
 
-/* ===== HOVER ===== */
+
 .clean-card:hover {
   transform: translateY(-3px);
 }
 
-/* ===== TITLE ===== */
+
 .clean-card h3 {
   margin-bottom: 10px;
 
@@ -457,7 +457,7 @@
   font-size: 18px;
 }
 
-/* ===== BULLETS ===== */
+
 .clean-card ul {
   padding-left: 18px;
 }
@@ -472,7 +472,7 @@
   line-height: 1.6;
 }
 
-/* ===== ANIMATION ===== */
+
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -485,7 +485,7 @@
   }
 }
 
-/* ===== RESULT TABS ===== */
+
 .result-tabs {
   display: flex;
 
@@ -499,7 +499,7 @@
   justify-content: center;
 }
 
-/* ===== TAB BUTTON ===== */
+
 .tab-btn {
   position: relative;
 
@@ -527,14 +527,14 @@
   overflow: hidden;
 }
 
-/* ===== TAB HOVER ===== */
+
 .tab-btn:hover {
   transform: translateY(-2px);
 
   background: #d4e6ff;
 }
 
-/* ===== ACTIVE TAB ===== */
+
 .active-tab {
   background: #059669;
 
@@ -545,17 +545,17 @@
   transform: translateY(-1px);
 }
 
-/* ===== ACTIVE HOVER ===== */
+
 .active-tab:hover {
   background: #0b3c91;
 }
 
-/* ===== CLICK EFFECT ===== */
+
 .tab-btn:active {
   transform: scale(0.98);
 }
 
-/* ===== FORCE BLACK CLOSE ICON ===== */
+
 button svg,
 button i,
 button span {
@@ -563,7 +563,7 @@ button span {
   fill: #000000 !important;
 }
 
-/* ===== MOBILE ===== */
+
 @media (max-width: 768px) {
   .cd-card {
     width: 100%;

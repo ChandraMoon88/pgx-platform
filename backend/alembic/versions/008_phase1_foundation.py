@@ -1,4 +1,3 @@
-"""Add Phase 1 identity, tenancy, and audit-integrity foundations."""
 
 from alembic import op
 

@@ -33,9 +33,6 @@ function SummaryGrid({
     ? recommendationTypes
     : ["Lack of Efficacy", "Lack of Safety", "Increased Dose", "Reduced Dose"];
 
-  // level -> type -> drug -> source, so each drug chip can show where its
-  // recommendation actually comes from (CPIC / DPWG / PharmGKB / FDA Label)
-  // rather than presenting every entry as if it carried the same weight.
   const sourceLookup = useMemo(() => {
     const lookup = {};
     for (const note of recommendationNotes || []) {

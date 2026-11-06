@@ -1,8 +1,3 @@
-"""
-Seeder script to populate PostgreSQL (pgx_platform) with all master reference tables,
-clinical workflow entities, phenoconversion rules, and CPIC star alleles.
-Pure PostgreSQL — No SQLite.
-"""
 from __future__ import annotations
 
 import json
@@ -19,7 +14,6 @@ FIXTURES_PATH = Path(__file__).resolve().parent.parent / "app" / "db" / "fixture
 
 def seed_all():
     settings = get_settings()
-    # Normalize asyncpg URL to standard psycopg2 URL if needed
     dsn = settings.DATABASE_URL_SYNC or str(settings.DATABASE_URL).replace("+asyncpg", "")
 
     pg_conn = psycopg2.connect(dsn)
@@ -34,7 +28,6 @@ def seed_all():
     with open(FIXTURES_PATH, "r", encoding="utf-8") as f:
         fixtures = json.load(f)
 
-    # 1. Master Specialties
     specs = fixtures.get("master_specialties", [])
     print(f"Seeding master_specialties ({len(specs)} rows)...")
     pg_cur.execute("TRUNCATE TABLE master_specialties RESTART IDENTITY CASCADE;")
@@ -48,7 +41,6 @@ def seed_all():
             (s['id'], s['name'], s['description'], s.get('icon'), s.get('sort_order', 1))
         )
 
-    # 2. Master Genes
     genes = fixtures.get("master_genes", [])
     print(f"Seeding master_genes ({len(genes)} rows)...")
     pg_cur.execute("TRUNCATE TABLE master_genes RESTART IDENTITY CASCADE;")
@@ -62,7 +54,6 @@ def seed_all():
             (g['symbol'], g['full_name'], g.get('chromosome'), g.get('cpic_level'), g.get('function'), g.get('pharmacogene_class'))
         )
 
-    # 3. Master Alleles
     alleles = fixtures.get("master_alleles", [])
     print(f"Seeding master_alleles ({len(alleles)} rows)...")
     pg_cur.execute("TRUNCATE TABLE master_alleles RESTART IDENTITY CASCADE;")
@@ -81,7 +72,6 @@ def seed_all():
             )
         )
 
-    # 4. Master Phenoconversion Rules
     rules = fixtures.get("master_phenoconversion_rules", [])
     print(f"Seeding master_phenoconversion_rules ({len(rules)} rows)...")
     pg_cur.execute("TRUNCATE TABLE master_phenoconversion_rules RESTART IDENTITY CASCADE;")
@@ -98,7 +88,6 @@ def seed_all():
             )
         )
 
-    # 5. Master Diagnostic Tests
     tests = fixtures.get("master_diagnostic_tests", [])
     print(f"Seeding master_diagnostic_tests ({len(tests)} rows)...")
     pg_cur.execute("TRUNCATE TABLE master_diagnostic_tests RESTART IDENTITY CASCADE;")
@@ -114,7 +103,6 @@ def seed_all():
             (t['id'], t['name'], t['specialty_id'], t.get('category'), t.get('unit'), t.get('loinc_code'), ref_l, ref_h, t.get('description'))
         )
 
-    # 6. Master PGx Rules
     pgx_rules = fixtures.get("master_pgx_rules", [])
     print(f"Seeding master_pgx_rules ({len(pgx_rules)} rows)...")
     pg_cur.execute("TRUNCATE TABLE master_pgx_rules RESTART IDENTITY CASCADE;")
@@ -131,7 +119,6 @@ def seed_all():
             )
         )
 
-    # 7. Master Drug Interactions
     ddis = fixtures.get("master_drug_interactions", [])
     print(f"Seeding master_drug_interactions ({len(ddis)} rows)...")
     pg_cur.execute("TRUNCATE TABLE master_drug_interactions RESTART IDENTITY CASCADE;")
@@ -144,7 +131,6 @@ def seed_all():
             (d['drug_a'], d['drug_b'], d['severity'], d.get('mechanism'), d.get('clinical_effect'), d.get('recommendation'), d.get('source'))
         )
 
-    # 8. Clinical Patients
     patients = fixtures.get("clinical_patients", [])
     print(f"Seeding clinical_patients ({len(patients)} rows)...")
     pg_cur.execute("TRUNCATE TABLE clinical_patients RESTART IDENTITY CASCADE;")
@@ -181,7 +167,6 @@ def seed_all():
             )
         )
 
-    # 9. Clinical Protocol Selections
     protos = fixtures.get("clinical_protocol_selections", [])
     print(f"Seeding clinical_protocol_selections ({len(protos)} rows)...")
     pg_cur.execute("TRUNCATE TABLE clinical_protocol_selections RESTART IDENTITY CASCADE;")
@@ -195,7 +180,6 @@ def seed_all():
             (pr['patient_id'], pr['specialty_id'], json.dumps(pr['selected_test_ids']) if isinstance(pr['selected_test_ids'], (list, dict)) else pr['selected_test_ids'])
         )
 
-    # 10. Clinical Lab Results
     labs = fixtures.get("clinical_lab_results", [])
     print(f"Seeding clinical_lab_results ({len(labs)} rows)...")
     pg_cur.execute("TRUNCATE TABLE clinical_lab_results RESTART IDENTITY CASCADE;")
@@ -213,7 +197,6 @@ def seed_all():
             )
         )
 
-    # 11. Clinical Medication List
     meds = fixtures.get("clinical_medication_list", [])
     print(f"Seeding clinical_medication_list ({len(meds)} rows)...")
     pg_cur.execute("TRUNCATE TABLE clinical_medication_list RESTART IDENTITY CASCADE;")
@@ -231,7 +214,6 @@ def seed_all():
             )
         )
 
-    # 12. Clinical CDS Evaluations
     evals = fixtures.get("clinical_cds_evaluations", [])
     print(f"Seeding clinical_cds_evaluations ({len(evals)} rows)...")
     pg_cur.execute("TRUNCATE TABLE clinical_cds_evaluations RESTART IDENTITY CASCADE;")
@@ -254,7 +236,6 @@ def seed_all():
             )
         )
 
-    # 13. Clinical Audit Logs
     logs = fixtures.get("clinical_audit_logs", [])
     print(f"Seeding clinical_audit_logs ({len(logs)} rows)...")
     pg_cur.execute("TRUNCATE TABLE clinical_audit_logs RESTART IDENTITY CASCADE;")
@@ -267,7 +248,6 @@ def seed_all():
             (l['patient_id'], l['action'], l.get('details'), l.get('user_identity', 'system_cds_engine'), l.get('ip_address', '127.0.0.1'), l['timestamp'])
         )
 
-    # 14. Dataset Manifest
     manifest = fixtures.get("dataset_manifest", [])
     print(f"Seeding dataset_manifest ({len(manifest)} rows)...")
     pg_cur.execute("TRUNCATE TABLE dataset_manifest RESTART IDENTITY CASCADE;")

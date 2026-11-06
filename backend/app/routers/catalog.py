@@ -1,16 +1,3 @@
-"""
-Catalog endpoints — replaces backend/server.py.
-
-  GET /api/categories
-  GET /api/search?q=
-  GET /api/products?q=&alpha=&category=&product_type=&page=&page_size=
-  GET /api/products/meta
-  GET /api/products/{product_id}
-
-Categories and individual product pages are Redis-cached since they
-change only when the ETL re-runs (not per-request). Search suggestions
-are cached for 5 minutes to absorb burst typeahead traffic.
-"""
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -57,7 +44,6 @@ async def get_products(
     page_size: int = Query(50, ge=1, le=200),
     session: AsyncSession = Depends(get_db),
 ):
-    # Returns a bare JSON array for frontend compatibility (unchanged from old server.py)
     items, _ = await svc.list_products(
         session, q=q, alpha=alpha, category=category,
         product_type=product_type, page=page, page_size=page_size,
@@ -75,7 +61,6 @@ async def get_products_meta(
     page_size: int = Query(50, ge=1, le=200),
     session: AsyncSession = Depends(get_db),
 ):
-    """Same filters as /api/products but wrapped with pagination metadata."""
     items, total = await svc.list_products(
         session, q=q, alpha=alpha, category=category,
         product_type=product_type, page=page, page_size=page_size,

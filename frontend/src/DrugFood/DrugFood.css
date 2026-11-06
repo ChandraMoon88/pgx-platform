@@ -1,6 +1,6 @@
-/* DrugFood.css */
 
-/* PAGE */
+
+
 .df-container {
   min-height: 100vh;
   background: #ffffff;
@@ -14,7 +14,7 @@
   font-family: "Segoe UI", Inter, Arial, sans-serif;
 }
 
-/* TITLE */
+
 .df-title {
   text-align: center;
 
@@ -26,7 +26,7 @@
   margin-bottom: 30px;
 }
 
-/* CARD WRAPPER */
+
 .df-card-wrapper {
   width: 100%;
 
@@ -38,7 +38,7 @@
   gap: 18px;
 }
 
-/* CARD */
+
 .df-card {
   width: 85%;
 
@@ -55,20 +55,20 @@
   transition: all 0.3s ease;
 }
 
-/* HOVER */
+
 .df-card:hover {
   transform: translateY(-2px);
 
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.1);
 }
 
-/* HEADER */
+
 .df-header {
   display: flex;
   align-items: center;
 }
 
-/* HEADING */
+
 .df-card h3 {
   font-size: 19px;
   color: #1f2937;
@@ -80,14 +80,14 @@
   cursor: pointer;
 }
 
-/* DROPDOWN */
+
 .df-dropdown {
   margin-top: 12px;
 
   animation: fadeIn 0.3s ease;
 }
 
-/* DESCRIPTION */
+
 .df-dropdown p {
   font-size: 15px;
   line-height: 1.5;
@@ -100,7 +100,7 @@
   margin-bottom: 10px;
 }
 
-/* BUTTON */
+
 .explore-btn {
   display: inline-block;
 
@@ -122,14 +122,14 @@
   transition: all 0.3s ease;
 }
 
-/* BUTTON HOVER */
+
 .explore-btn:hover {
   background: #047857;
 
   transform: scale(1.03);
 }
 
-/* ANIMATION */
+
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -142,7 +142,7 @@
   }
 }
 
-/* MOBILE */
+
 @media (max-width: 768px) {
   .df-card {
     width: 100%;

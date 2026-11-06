@@ -1,17 +1,7 @@
-"""
-Tests for catalog endpoints:
-  GET /api/health
-  GET /api/categories
-  GET /api/search
-  GET /api/products
-  GET /api/products/meta
-  GET /api/products/{id}
-"""
 import pytest
 from httpx import AsyncClient
 
 
-# ── Health ─────────────────────────────────────────────────────────────────────
 
 @pytest.mark.integration
 async def test_health_ok(async_client: AsyncClient):
@@ -23,11 +13,9 @@ async def test_health_ok(async_client: AsyncClient):
     assert "gemini_configured" in data
 
 
-# ── Categories ─────────────────────────────────────────────────────────────────
 
 @pytest.mark.integration
 async def test_categories_empty_db(async_client: AsyncClient):
-    """Returns empty dict when no products exist."""
     resp = await async_client.get("/api/categories")
     assert resp.status_code == 200
     assert isinstance(resp.json(), dict)
@@ -39,12 +27,10 @@ async def test_categories_with_data(async_client: AsyncClient, seed_products):
     assert resp.status_code == 200
     data = resp.json()
     assert isinstance(data, dict)
-    # Seeded data has "1. Analgesics" and "2. Antibiotics"
     categories_flat = [v["name"] for v in data.values()]
     assert any("Analgesic" in c or "Antibiotic" in c for c in categories_flat)
 
 
-# ── Search (typeahead) ─────────────────────────────────────────────────────────
 
 @pytest.mark.integration
 async def test_search_empty_query(async_client: AsyncClient):
@@ -79,7 +65,6 @@ async def test_search_by_brand(async_client: AsyncClient, seed_products):
     assert len(brands) > 0
 
 
-# ── Products listing ───────────────────────────────────────────────────────────
 
 @pytest.mark.integration
 async def test_products_list_default(async_client: AsyncClient, seed_products):
@@ -141,7 +126,6 @@ async def test_products_meta_includes_total(async_client: AsyncClient, seed_prod
     assert data["total"] >= 3
 
 
-# ── Single product ─────────────────────────────────────────────────────────────
 
 @pytest.mark.integration
 async def test_get_product_by_id(async_client: AsyncClient, seed_products, db_session):
@@ -164,7 +148,6 @@ async def test_get_product_not_found(async_client: AsyncClient):
     assert "not found" in resp.json()["detail"].lower()
 
 
-# ── Response shape validation ──────────────────────────────────────────────────
 
 @pytest.mark.integration
 async def test_product_response_has_required_fields(async_client: AsyncClient, seed_products):

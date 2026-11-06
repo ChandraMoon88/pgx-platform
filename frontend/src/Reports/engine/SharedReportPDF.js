@@ -105,7 +105,7 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12.5);
-  doc.setTextColor(6, 78, 59); // Emerald dark
+  doc.setTextColor(6, 78, 59); 
   doc.text(branding.organization_name, marginX + 6, cursorY + 6);
 
   doc.setFont("helvetica", "bold");
@@ -132,7 +132,7 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(17);
-  doc.setTextColor(86, 56, 183); // Purple #5638B7
+  doc.setTextColor(86, 56, 183); 
   const splitTitle = doc.splitTextToSize(title.toUpperCase(), contentWidth - 55);
   doc.text(splitTitle, marginX, cursorY + 2);
 

@@ -1,22 +1,3 @@
-"""
-File upload endpoints — preview-then-confirm flow.
-
-Step 1:  POST /api/upload
-         Upload any file. Get back: detected table, column mapping,
-         10-row preview. Nothing is written to the database yet.
-
-Step 2:  POST /api/upload/confirm
-         Send the upload_id (+ optional mapping corrections).
-         Data is deduplicated and bulk-inserted into Postgres.
-
-Utility: GET  /api/upload/status/{upload_id}
-         GET  /api/upload/history
-
-Supported file types: CSV, XLSX, XLS, JSON, TXT, TSV, PDF, DOCX
-
-Rate limit: 10 uploads/minute per IP (same as prescription OCR --
-file parsing is CPU-intensive).
-"""
 from __future__ import annotations
 
 import asyncio
@@ -47,26 +28,15 @@ router = APIRouter(prefix="/api/upload", tags=["upload"])
 logger = logging.getLogger(__name__)
 
 ALLOWED_EXTENSIONS = {"csv", "xlsx", "xls", "json", "txt", "tsv", "pdf", "docx", "doc"}
-MAX_FILE_SIZE = 100 * 1024 * 1024   # 100 MB
+MAX_FILE_SIZE = 100 * 1024 * 1024
 
 
-# ---------------------------------------------------------------------------
-# Step 1: Upload + Preview
-# ---------------------------------------------------------------------------
 
 @router.post("", response_model=UploadPreviewResponse)
 async def upload_file(
     file: UploadFile = File(...),
     session: AsyncSession = Depends(get_db),
 ):
-    """
-    Accepts any supported file, parses it, and returns a preview with the
-    auto-detected column mapping. Nothing is written to the database yet.
-
-    The returned `upload_id` is used in the confirm step.
-    The `column_mapping` can be edited by the frontend before confirming.
-    """
-    # ── Validate ──────────────────────────────────────────────────────────
     filename = file.filename or "upload"
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if ext not in ALLOWED_EXTENSIONS:
@@ -84,13 +54,11 @@ async def upload_file(
     if len(raw_bytes) > MAX_FILE_SIZE:
         raise HTTPException(status_code=413, detail="File too large (max 100 MB).")
 
-    # ── Parse ─────────────────────────────────────────────────────────────
     try:
         parsed = await parser.parse_uploaded_file(raw_bytes, filename)
     except (ValueError, RuntimeError) as e:
         raise HTTPException(status_code=422, detail=str(e))
 
-    # ── PDF → prescription redirect ────────────────────────────────────────
     if parsed.redirect_to_prescription:
         upload_id = str(uuid.uuid4())
         await _save_upload_record(
@@ -112,16 +80,12 @@ async def upload_file(
     if not parsed.rows:
         raise HTTPException(status_code=422, detail="No data rows found in file.")
 
-    # ── Detect target table ───────────────────────────────────────────────
     target_table, confidence = mapper.detect_target_table(parsed.columns)
 
-    # ── Auto-map columns ──────────────────────────────────────────────────
     column_mapping = mapper.auto_map_columns(parsed.columns, target_table)
 
-    # ── Build preview (first 10 rows after mapping applied) ───────────────
     preview_mapped = mapper.apply_mapping(parsed.rows[:10], column_mapping)
 
-    # ── Save upload record to DB ──────────────────────────────────────────
     upload_id = parsed.upload_id
     await _save_upload_record(
         session, upload_id, filename, parsed.file_type,
@@ -144,26 +108,12 @@ async def upload_file(
     )
 
 
-# ---------------------------------------------------------------------------
-# Step 2: Confirm + Commit
-# ---------------------------------------------------------------------------
 
 @router.post("/confirm", response_model=UploadConfirmResponse)
 async def confirm_upload(
     payload: UploadConfirmRequest,
     session: AsyncSession = Depends(get_db),
 ):
-    """
-    Commits a previously previewed upload to the database.
-
-    Optionally accepts a corrected `column_mapping` to override the
-    auto-detected mapping from the preview step.
-
-    Full-record deduplication is applied: rows whose every field value
-    exactly matches an existing row are skipped; rows with any difference
-    are inserted as new records.
-    """
-    # ── Load upload record ─────────────────────────────────────────────────
     row = (
         await session.execute(
             text("SELECT * FROM file_uploads WHERE id = :id"),
@@ -192,12 +142,10 @@ async def confirm_upload(
             ),
         )
 
-    # Use overridden mapping if provided, else fall back to auto-detected
     column_mapping: dict = payload.column_mapping or dict(row["column_mapping"] or {})
     target_table: str = row["detected_target"] or "products"
     temp_path: str = row["temp_file_path"] or ""
 
-    # ── Re-parse the temp file ─────────────────────────────────────────────
     try:
         raw_rows = await asyncio.to_thread(parser.reparse_from_temp, temp_path)
     except FileNotFoundError as e:
@@ -207,10 +155,8 @@ async def confirm_upload(
         await _mark_failed(session, payload.upload_id, str(e))
         raise HTTPException(status_code=422, detail=f"Re-parse failed: {e}")
 
-    # ── Apply column mapping ───────────────────────────────────────────────
     mapped_rows = mapper.apply_mapping(raw_rows, column_mapping)
 
-    # ── Deduplicate + insert ───────────────────────────────────────────────
     try:
         inserted, skipped = await conflict.check_and_insert_rows(
             session, mapped_rows, target_table
@@ -220,7 +166,6 @@ async def confirm_upload(
         logger.exception("Insert failed for upload %s", payload.upload_id)
         raise HTTPException(status_code=500, detail=f"Database insert failed: {e}")
 
-    # ── Update upload record ───────────────────────────────────────────────
     await session.execute(
         text(
             """
@@ -237,12 +182,10 @@ async def confirm_upload(
     )
     await session.commit()
 
-    # ── Clean up temp file in background ──────────────────────────────────
     asyncio.get_event_loop().run_in_executor(
         None, parser.cleanup_temp_file, row["id"]
     )
 
-    # ── Invalidate relevant caches ─────────────────────────────────────────
     from app.cache import cache
     if target_table == "products":
         await cache.delete("pharma:categories")
@@ -263,9 +206,6 @@ async def confirm_upload(
     )
 
 
-# ---------------------------------------------------------------------------
-# Utility endpoints
-# ---------------------------------------------------------------------------
 
 @router.get("/status/{upload_id}", response_model=UploadStatusResponse)
 async def get_upload_status(upload_id: str, session: AsyncSession = Depends(get_db)):
@@ -284,7 +224,6 @@ async def upload_history(
     limit: int = 20,
     session: AsyncSession = Depends(get_db),
 ):
-    """Returns the most recent uploads, newest first."""
     rows = (
         await session.execute(
             text(
@@ -296,9 +235,6 @@ async def upload_history(
     return [_row_to_status(dict(r)) for r in rows]
 
 
-# ---------------------------------------------------------------------------
-# Internal helpers
-# ---------------------------------------------------------------------------
 
 async def _save_upload_record(
     session: AsyncSession,

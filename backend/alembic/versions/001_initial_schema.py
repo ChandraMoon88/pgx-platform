@@ -1,19 +1,3 @@
-"""Initial schema: products and pgx_annotations tables
-
-Revision ID: 001
-Revises:
-Create Date: 2026-07-01
-
-This migration creates the baseline schema that etl/init_db.sql also creates.
-If you already ran etl/init_db.py, mark this migration
-as already applied WITHOUT running it:
-
-    alembic stamp 001
-
-Then run only future migrations normally:
-
-    alembic upgrade head
-"""
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -27,7 +11,6 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # pg_trgm powers fuzzy search (% operator, similarity())
     op.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
 
     op.create_table(

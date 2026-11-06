@@ -52,7 +52,7 @@ function createCell(text, options = {}) {
   const {
     bold = false,
     color = COLORS.textDark,
-    size = 20, // 10pt
+    size = 20, 
     shading = null,
     width = null,
     align = AlignmentType.LEFT,
@@ -174,7 +174,7 @@ export async function exportSharedReportWord(reportData, orgSettings = null) {
         new TextRun({
           text: branding.organization_name.toUpperCase(),
           bold: true,
-          size: 26, // 13pt
+          size: 26, 
           font: FONT_FAMILY,
           color: COLORS.headerGreen,
         }),
@@ -206,7 +206,7 @@ export async function exportSharedReportWord(reportData, orgSettings = null) {
         new TextRun({
           text: title.toUpperCase(),
           bold: true,
-          size: 32, // 16pt
+          size: 32, 
           font: FONT_FAMILY,
           color: COLORS.headerPurple,
         }),

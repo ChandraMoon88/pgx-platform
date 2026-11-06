@@ -1,4 +1,3 @@
-"""Complete the user columns used by the authenticated API."""
 from alembic import op
 
 
@@ -9,8 +8,6 @@ depends_on = None
 
 
 def upgrade():
-    # IF NOT EXISTS keeps this safe for databases where these columns were
-    # added by the original application before Alembic was introduced.
     op.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS name VARCHAR(255) NOT NULL DEFAULT ''")
     op.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS mobile VARCHAR(50)")
     op.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS address TEXT")

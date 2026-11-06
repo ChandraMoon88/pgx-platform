@@ -1,12 +1,3 @@
-"""
-Precision Clinical Decision Support (CDS) Engine
-Implements the 10-Stage PGx Medication-Safety Workflow (v1.0):
-- Stage 4: Class A Pre-treatment Hard Stops (Abacavir, Carbamazepine, DPYD, G6PD, Siponimod, Eliglustat)
-- Stage 4: Class B Precautionary Contraindications (Thioridazine, Deuruxolitinib, Codeine, Aminoglycosides)
-- Stage 6: Genotype -> Phenotype translation & Phenoconversion layer (inhibitor/inducer adjustments)
-- Stage 7: Multi-specialty safety analysis (Cardiorenal, Metabolic, Oncology, Nephrology, Neuro/Psych)
-- Stage 8: Guideline-ranked alternative pharmacotherapies (CPIC / DPWG / FDA Tier 1)
-"""
 
 from typing import Dict, Any, List, Optional
 import math
@@ -17,7 +8,6 @@ def _parse_float(val: Any, default: Optional[float] = None) -> Optional[float]:
         return default
     try:
         cleaned = str(val).replace(",", "").strip()
-        # Handle ranges or units attached like '8.2%'
         import re
         m = re.search(r"[-+]?\d*\.?\d+", cleaned)
         if m:
@@ -32,13 +22,8 @@ def evaluate_patient_cds(
     specialty_id: str,
     labs: Dict[str, Any]
 ) -> Dict[str, Any]:
-    """
-    Main CDS pipeline dispatching based on patient clinical profile,
-    biomarkers, and specialty indications.
-    """
     spec = (specialty_id or patient.get("specialty_id") or "diabetes").lower()
 
-    # Check Class A and Class B contraindications
     global_class_a_b = _check_class_a_and_b(patient, labs)
     if "diabetes" in spec or "metabolic" in spec or "endocrin" in spec:
         res = _evaluate_diabetes(patient, labs)
@@ -66,17 +51,12 @@ def evaluate_patient_cds(
 
 
 def _check_class_a_and_b(patient: Dict[str, Any], labs: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """
-    Evaluates Class A (Pre-treatment testing required before 1st dose)
-    and Class B (Contraindicated or avoid if status is known) per FDA/CPIC.
-    """
     drug = (patient.get("current_drug") or "").lower()
     gene = (patient.get("gene") or "").upper()
     variant = (patient.get("variant") or "").upper()
     genotype = (patient.get("genotype") or "").upper()
     phenotype = (patient.get("phenotype") or "").lower()
 
-    # 1. Fluoropyrimidines (Capecitabine / 5-Fluorouracil) + DPYD
     if any(d in drug for d in ["capecitabine", "fluorouracil", "5-fu", "xeloda"]):
         is_dpyd_deficient = (
             "DPYD" in gene or
@@ -131,7 +111,6 @@ def _check_class_a_and_b(patient: Dict[str, Any], labs: Dict[str, Any]) -> Optio
                 "evidenceLevel": "FDA Boxed Warning & CPIC Level 1A Guideline"
             }
 
-    # 2. Abacavir + HLA-B*57:01
     if "abacavir" in drug or "ziagen" in drug or "triumeq" in drug or "epzicom" in drug:
         if "57:01" in variant or "57:01" in genotype or "positive" in phenotype:
             return {
@@ -158,7 +137,6 @@ def _check_class_a_and_b(patient: Dict[str, Any], labs: Dict[str, Any]) -> Optio
                 "evidenceLevel": "FDA Boxed Warning & CPIC Level 1A"
             }
 
-    # 3. Carbamazepine + HLA-B*15:02
     if "carbamazepine" in drug or "tegretol" in drug:
         if "15:02" in variant or "15:02" in genotype or "positive" in phenotype:
             return {
@@ -185,7 +163,6 @@ def _check_class_a_and_b(patient: Dict[str, Any], labs: Dict[str, Any]) -> Optio
                 "evidenceLevel": "FDA Boxed Warning & CPIC Level 1A"
             }
 
-    # 4. Codeine / Tramadol + CYP2D6 Ultrarapid Metabolizer (Class B)
     if any(d in drug for d in ["codeine", "tramadol", "ultram"]):
         if "ultrarapid" in phenotype or "*1/*1xN" in genotype or "*2/*2xN" in genotype:
             return {
@@ -212,7 +189,6 @@ def _check_class_a_and_b(patient: Dict[str, Any], labs: Dict[str, Any]) -> Optio
                 "evidenceLevel": "FDA Boxed Warning & CPIC Level 1A"
             }
 
-    # 5. Codeine / Tramadol + CYP2D6 Poor Metabolizer (Lack of efficacy / phenoconversion)
     if any(d in drug for d in ["codeine", "tramadol", "ultram"]):
         if "poor" in phenotype or "*4/*4" in genotype or "*5/*5" in genotype or "phenoconvert" in phenotype:
             return {
@@ -247,7 +223,6 @@ def _check_class_a_and_b(patient: Dict[str, Any], labs: Dict[str, Any]) -> Optio
                 "evidenceLevel": "CPIC Level 1A Dosing Guideline & FDA Warning"
             }
 
-    # 6. Clopidogrel + CYP2C19 Loss of Function (*2, *3, or Poor/Intermediate Metabolizer)
     if any(d in drug for d in ["clopidogrel", "plavix"]):
         is_cyp2c19_deficient = (
             "CYP2C19" in gene or
@@ -299,7 +274,6 @@ def _check_class_a_and_b(patient: Dict[str, Any], labs: Dict[str, Any]) -> Optio
                 "evidenceLevel": "FDA Boxed Warning & CPIC Level 1A Antiplatelet Guideline"
             }
 
-    # 7. Allopurinol + HLA-B*58:01
     if "allopurinol" in drug or "zyloprim" in drug:
         if "58:01" in variant or "58:01" in genotype or "positive" in phenotype:
             return {
@@ -326,7 +300,6 @@ def _check_class_a_and_b(patient: Dict[str, Any], labs: Dict[str, Any]) -> Optio
                 "evidenceLevel": "FDA Boxed Warning & CPIC Level 1A Guideline"
             }
 
-    # 8. Rasburicase / Pegloticase + G6PD
     if any(d in drug for d in ["rasburicase", "pegloticase", "elitek", "krystexxa"]):
         if "G6PD" in gene or "deficient" in phenotype or "positive" in phenotype:
             return {
@@ -369,7 +342,6 @@ def _evaluate_diabetes(patient: Dict[str, Any], labs: Dict[str, Any]) -> Dict[st
 
     factors: List[Dict[str, Any]] = []
 
-    # 1. Renal impairment evaluation
     if egfr < 30:
         current_status = "CONTRAINDICATED / STOP IMMEDIATELY"
         action = "DISCONTINUE Metformin immediately!"
@@ -394,7 +366,6 @@ def _evaluate_diabetes(patient: Dict[str, Any], labs: Dict[str, Any]) -> Dict[st
             f"requires adding evidence-based cardiorenal agents."
         )
 
-    # 2. Pharmacogenomics evaluation
     gene = patient.get("gene") or ""
     genotype = patient.get("genotype") or ""
     if "SLC22A1" in gene or "OCT1" in gene or "rs622342" in genotype or genotype == "CC":
@@ -405,7 +376,6 @@ def _evaluate_diabetes(patient: Dict[str, Any], labs: Dict[str, Any]) -> Dict[st
             "type": "genomic"
         })
 
-    # 3. B12 Deficiency evaluation
     if b12 and b12 < 200:
         factors.append({
             "title": f"Vitamin B12 Deficiency ({b12} pg/mL, Normal: 200-900)",
@@ -414,7 +384,6 @@ def _evaluate_diabetes(patient: Dict[str, Any], labs: Dict[str, Any]) -> Dict[st
             "type": "adverse"
         })
 
-    # 4. Albuminuria evaluation
     if acr and acr >= 30:
         factors.append({
             "title": f"Persistent Microalbuminuria: Urine ACR {acr} mg/g (Normal <30 mg/g)",
@@ -423,7 +392,6 @@ def _evaluate_diabetes(patient: Dict[str, Any], labs: Dict[str, Any]) -> Dict[st
             "type": "organ"
         })
 
-    # Alternatives
     alternatives = [
         {
             "rank": 1,
@@ -567,7 +535,6 @@ def _evaluate_nephrology(patient: Dict[str, Any], labs: Dict[str, Any]) -> Dict[
 
 
 def _evaluate_oncology(patient: Dict[str, Any], labs: Dict[str, Any]) -> Dict[str, Any]:
-    # Handled via global class A/B check or fallback
     return {
         "primaryReason": "Oncologic Pharmacotherapy Surveillance",
         "currentDrugStatus": "Active Surveillance",

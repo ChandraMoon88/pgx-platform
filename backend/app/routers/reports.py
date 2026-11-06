@@ -1,9 +1,3 @@
-"""
-FastAPI Router: Shared Clinical Report Engine Backend
-Supports unified report persistence, versioning (Draft -> In Review -> Final -> Superseded),
-cryptographic sign-off verification, secure sharing with expiration, and 21 CFR Part 11 audit logging.
-Backed natively by PostgreSQL.
-"""
 import json
 import uuid
 import hashlib
@@ -29,7 +23,6 @@ public_report_router = APIRouter(
 settings = get_settings()
 
 def init_reports_db():
-    """Ensure PostgreSQL schema for shared reports system exists."""
     try:
         db = get_cds_db()
         db.execute("""
@@ -128,7 +121,6 @@ def list_reports(
     patient_id: Optional[str] = None,
     current_user: dict = Depends(require_user),
 ):
-    """Retrieve all reports for user's organization."""
     org_id = current_user.get("organization_id", "default")
     db = get_cds_db()
     try:
@@ -200,7 +192,6 @@ def get_report_detail(
     report_id: str,
     current_user: dict = Depends(require_user),
 ):
-    """Get single report with version history and share links."""
     org_id = current_user.get("organization_id", "default")
     db = get_cds_db()
     try:
@@ -265,7 +256,6 @@ def save_report(
     body: ReportCreatePayload,
     current_user: dict = Depends(require_user),
 ):
-    """Create or update a clinical report."""
     org_id = current_user.get("organization_id", "default")
     user_name = current_user.get("name", "Clinician")
     rep_id = body.id or f"TCT-PGX-{datetime.datetime.now().year}-{str(uuid.uuid4())[:8].upper()}"
@@ -352,7 +342,6 @@ def sign_report(
     body: ReportSignoffPayload,
     current_user: dict = Depends(require_user),
 ):
-    """Digitally sign off report, locking it as Final and generating verification token."""
     if not body.approver_name.strip() or not body.license_number.strip():
         raise HTTPException(
             status_code=400,
@@ -425,7 +414,6 @@ def create_share_link(
     body: ReportSharePayload,
     current_user: dict = Depends(require_user),
 ):
-    """Generate secure expiring share link for ordering physician."""
     org_id = current_user.get("organization_id", "default")
     user_name = current_user.get("name", "Clinician")
     db = get_cds_db()
@@ -466,7 +454,6 @@ def revoke_share(
     share_id: str,
     current_user: dict = Depends(require_user),
 ):
-    """Revoke active share link."""
     user_name = current_user.get("name", "Clinician")
     db = get_cds_db()
     try:
@@ -487,7 +474,6 @@ def revoke_share(
 
 @public_report_router.get("/verify-report/{token}")
 def verify_report_public(token: str):
-    """Public verification gateway verifying digital provenance and authenticity."""
     clean_token = token.strip().upper()
     db = get_cds_db()
     try:

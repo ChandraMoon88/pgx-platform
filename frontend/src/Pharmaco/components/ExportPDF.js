@@ -3,13 +3,6 @@ import autoTable from "jspdf-autotable";
 import { SPECIALTIES_ORDER, PHARMACOGENES_PANEL_TABLE } from "./pgxPanelData";
 import { formatRecommendation, REPORT_DISCLAIMER } from "./reportContent";
 
-/**
- * Directly generates and downloads a clinical-grade PDF report
- * matching the layout, tables, colors, and content of Pharmacogenomic_Report_chandra.docx.
- *
- * Directly saves as a .pdf file download (like Word download) with ZERO browser print popups
- * and ZERO blank pages.
- */
 async function loadImageDataUrl(path) {
   const response = await fetch(path);
   if (!response.ok) {
@@ -55,7 +48,6 @@ function generateRecommendationKeyCanvasDataUrl() {
 
     ctx.scale(scale, scale);
 
-    // Outer container
     ctx.fillStyle = "#F8FAFC";
     ctx.beginPath();
     ctx.roundRect(1, 1, 858, 50, 8);
@@ -64,13 +56,11 @@ function generateRecommendationKeyCanvasDataUrl() {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Label
     ctx.fillStyle = "#0F172A";
     ctx.font = "bold 13px system-ui, -apple-system, sans-serif";
     ctx.textBaseline = "middle";
     ctx.fillText("RECOMMENDATION KEY:", 16, 26);
 
-    // Badges matching 1.png
     const badges = [
       { text: "STANDARD ★", bg: "#DCFCE7", border: "#16A34A", color: "#14532D", width: 112 },
       { text: "LACK OF EFFICACY Ø", bg: "#FEE2E2", border: "#DC2626", color: "#991B1B", width: 168 },
@@ -112,7 +102,6 @@ function drawThickRecommendationSymbol(doc, recText, cellX, cellY, cellWidth, ce
   const symY = cellY + (cellHeight / 2);
 
   if (rec.includes("LACK") || rec.includes("INEFFIC") || rec.includes("EFFICACY")) {
-    // Slashed Circle (Ø) - Thick Dark Red [153, 27, 27]
     doc.saveGraphicsState && doc.saveGraphicsState();
     doc.setDrawColor(153, 27, 27);
     doc.setLineWidth(0.65);
@@ -121,7 +110,6 @@ function drawThickRecommendationSymbol(doc, recText, cellX, cellY, cellWidth, ce
     doc.line(symX - 2.1, symY + 2.1, symX + 2.1, symY - 2.1);
     doc.restoreGraphicsState && doc.restoreGraphicsState();
   } else if (rec.includes("TOXIC") || rec.includes("SAFETY")) {
-    // Warning Triangle (⚠) - Thick Dark Red [153, 27, 27]
     doc.saveGraphicsState && doc.saveGraphicsState();
     doc.setDrawColor(153, 27, 27);
     doc.setFillColor(153, 27, 27);
@@ -132,7 +120,6 @@ function drawThickRecommendationSymbol(doc, recText, cellX, cellY, cellWidth, ce
     doc.circle(symX, symY + 1.2, 0.2, "FD");
     doc.restoreGraphicsState && doc.restoreGraphicsState();
   } else if (rec.includes("REDUC")) {
-    // Down Arrow (↓) - Thick Dark Amber [154, 52, 18]
     doc.saveGraphicsState && doc.saveGraphicsState();
     doc.setDrawColor(154, 52, 18);
     doc.setFillColor(154, 52, 18);
@@ -141,7 +128,6 @@ function drawThickRecommendationSymbol(doc, recText, cellX, cellY, cellWidth, ce
     doc.triangle(symX, symY + 2.3, symX - 1.5, symY + 0.3, symX + 1.5, symY + 0.3, "FD");
     doc.restoreGraphicsState && doc.restoreGraphicsState();
   } else if (rec.includes("INCREAS")) {
-    // Up Arrow (↑) - Thick Dark Amber [154, 52, 18]
     doc.saveGraphicsState && doc.saveGraphicsState();
     doc.setDrawColor(154, 52, 18);
     doc.setFillColor(154, 52, 18);
@@ -150,7 +136,6 @@ function drawThickRecommendationSymbol(doc, recText, cellX, cellY, cellWidth, ce
     doc.triangle(symX, symY - 2.3, symX - 1.5, symY - 0.3, symX + 1.5, symY - 0.3, "FD");
     doc.restoreGraphicsState && doc.restoreGraphicsState();
   } else {
-    // Standard Star (★) - Thick Dark Green [20, 83, 45]
     doc.saveGraphicsState && doc.saveGraphicsState();
     doc.setFillColor(20, 83, 45);
     doc.setDrawColor(20, 83, 45);
@@ -184,7 +169,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   const fullRows = analysis?.full_recommendation_table || [];
   const alertRows = fullRows.filter((r) => r.severity && r.severity !== "Minimal");
 
-  // Calculate unique specialties affected
   const specs = new Set();
   alertRows.forEach((r) => {
     if (r.specialty) specs.add(r.specialty);
@@ -194,12 +178,11 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   const totalMeds = fullRows.length || 189;
   const patientVariants = analysis?.variants_detected || 628;
 
-  // Initialize PDF (A4 Portrait, mm units)
   const doc = new jsPDF("p", "mm", "a4");
   const pageWidth = 210;
   const pageHeight = 297;
   const margin = 12;
-  const contentWidth = pageWidth - margin * 2; // 186mm
+  const contentWidth = pageWidth - margin * 2; 
 
   const referencePages = await Promise.all([
     loadImageDataUrl("/report-reference-page-1.jpg"),
@@ -212,7 +195,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   doc.deletePage(doc.internal.getNumberOfPages());
   doc.addPage();
 
-  // Helper to ensure next block doesn't start at extreme bottom of page
   function getNextStartY(neededSpace = 30) {
     const lastY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 16;
     if (lastY + neededSpace > pageHeight - 16) {
@@ -222,7 +204,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     return lastY + 4;
   }
 
-  // ── 1. Clinician Diagnostic Center / Hospital Title & Logo Header (Page 1) ───────
   const hasCustomCenter = Boolean(centerInfo?.name && centerInfo.name.trim());
   const centerName = hasCustomCenter ? centerInfo.name.trim().toUpperCase() : "PHARMASAFE PGX™ CLINICAL DECISION SUPPORT";
   const divisionName = hasCustomCenter
@@ -234,20 +215,17 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
 
   let headerY = 12;
 
-  // Draw Diagnostic Center Logo
   try {
     const logoDataUrl = centerLogo.startsWith("data:") ? centerLogo : await loadImageDataUrl(centerLogo);
     if (logoDataUrl) {
       doc.addImage(logoDataUrl, "PNG", margin, headerY - 1, 13, 13);
     }
   } catch (e) {
-    // Graceful fallback if image unavailable
   }
 
-  // Diagnostic Center Title & Clinical Division
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13.5);
-  doc.setTextColor(6, 78, 59); // Emerald dark
+  doc.setTextColor(6, 78, 59); 
   doc.text(centerName, margin + 16, headerY + 3.5);
 
   doc.setFont("helvetica", "bold");
@@ -257,7 +235,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   doc.setFont("helvetica", "normal");
   doc.text(`Reporting Clinician: Dr. ${clinicianName}`, margin + 16, headerY + 12);
 
-  // Accredited Lab / Platform Badge (top right)
   doc.setFillColor(240, 253, 244);
   doc.setDrawColor(22, 163, 74);
   doc.setLineWidth(0.3);
@@ -267,12 +244,10 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   doc.setTextColor(20, 83, 45);
   doc.text(badgeText, pageWidth - margin - 49, headerY + 6);
 
-  // Subtle divider line
   doc.setDrawColor(6, 78, 59);
   doc.setLineWidth(0.6);
   doc.line(margin, headerY + 15, pageWidth - margin, headerY + 15);
 
-  // ── 1.5 Document Title (Enlarged, Bold & Prominent) ──────────────────────────
   const docTitleY = headerY + 23;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
@@ -284,7 +259,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   doc.setTextColor(100, 116, 139);
   doc.text("Comprehensive Star-Allele Clinical Pharmacogenomic Evaluation", margin, docTitleY + 5.5);
 
-  // Patient badge (top right of report title)
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.3);
@@ -294,12 +268,10 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   doc.setTextColor(15, 23, 42);
   doc.text(`PATIENT: ${pName.toUpperCase()}`, pageWidth - margin - 52, docTitleY + 3);
 
-  // Purple divider line
   doc.setDrawColor(86, 56, 183);
   doc.setLineWidth(0.8);
   doc.line(margin, docTitleY + 9, pageWidth - margin, docTitleY + 9);
 
-  // ── Table 0: Disclaimer & Clinical Reference Information (Structured Headings & Subheadings) ──
   const disclaimerRows = [
     [{
       content: REPORT_DISCLAIMER.title.toUpperCase(),
@@ -348,10 +320,8 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     margin: { left: margin, right: margin }
   });
 
-  // ── Fresh Page for Patient Demographics ────────────────────────────────────
   doc.addPage();
 
-  // Top Section Heading on the fresh demographics page
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
   doc.setTextColor(86, 56, 183);
@@ -362,7 +332,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   doc.setTextColor(100, 116, 139);
   doc.text("Individual patient baseline data and genomic profile metrics.", margin, 26);
 
-  // Patient badge (top right of fresh demographics page)
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.3);
@@ -372,12 +341,10 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   doc.setTextColor(15, 23, 42);
   doc.text(`PATIENT: ${pName.toUpperCase()}`, pageWidth - margin - 52, 22);
 
-  // Purple divider line
   doc.setDrawColor(86, 56, 183);
   doc.setLineWidth(0.8);
   doc.line(margin, 29, pageWidth - margin, 29);
 
-  // ── Table 1: Demographic Information & File Analysis ──────────────────────
   autoTable(doc, {
     startY: 33,
     theme: "plain",
@@ -412,7 +379,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     margin: { left: margin, right: margin }
   });
 
-  // ── Table 2: 4 Summary Stat Cards ─────────────────────────────────────────
   autoTable(doc, {
     startY: doc.lastAutoTable.finalY + 3,
     theme: "plain",
@@ -432,17 +398,14 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     margin: { left: margin, right: margin }
   });
 
-  // ── Table 3: Recommendation Key Banner (Matching 1.png) ───────────────────
   const keyBannerDataUrl = generateRecommendationKeyCanvasDataUrl();
   const bannerY = doc.lastAutoTable.finalY + 3;
   if (keyBannerDataUrl) {
-    const bannerHeightMm = (52 / 860) * contentWidth; // ~11.2 mm
+    const bannerHeightMm = (52 / 860) * contentWidth; 
     doc.addImage(keyBannerDataUrl, "PNG", margin, bannerY, contentWidth, bannerHeightMm);
     doc.lastAutoTable = { finalY: bannerY + bannerHeightMm };
   }
 
-  // Keep the demographic summary page clean; clinical tables begin on a
-  // dedicated page with the same section rhythm used by the Word export.
   doc.addPage();
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
@@ -455,7 +418,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
   let specialtyStartY = 30;
   let renderedSpecialties = 0;
 
-  // ── Section 2: Specialty Groups (Tables 4 to 27) ──────────────────────────
   SPECIALTIES_ORDER.forEach((specialty, idx) => {
     const specialtyRows = fullRows.filter((r) => r.specialty === specialty);
     if (!specialtyRows.length) return;
@@ -505,12 +467,10 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
           if (!rowData) return;
           const sev = rowData[2];
 
-          // Alternate row subtle shading
           if (data.row.index % 2 === 1) {
             data.cell.styles.fillColor = [248, 250, 252];
           }
 
-          // Severity Column Styling
           if (data.column.index === 2) {
             data.cell.styles.fontStyle = "bold";
             if (sev === "Major") {
@@ -525,7 +485,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
             }
           }
 
-          // Recommendation Column Styling
           if (data.column.index === 3) {
             data.cell.styles.fontStyle = "bold";
             const rec = rowData[3];
@@ -553,7 +512,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     renderedSpecialties += 1;
   });
 
-  // ── Table 28: Summary of Non-Standard Recommendations (With 1.png Key Banner) ──
   if (alertRows.length > 0) {
     doc.addPage();
     doc.setFont("helvetica", "bold");
@@ -620,7 +578,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     });
   }
 
-  // ── Table 29: Associated Gene List & Pharmacogene Panel (30 Genes) ─────────
   const geneBody = PHARMACOGENES_PANEL_TABLE.map((g) => [
     g.gene,
     g.role,
@@ -655,7 +612,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     }
   });
 
-  // ── Table 30: Patient Guide, Benefits & Tectum Techno Space Overview ───────
   doc.addPage();
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
@@ -675,7 +631,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     margin: { left: margin, right: margin }
   });
 
-  // Pharmacogenomics Overview & 5 Key Benefits Table (High-Legibility 9.5pt & Bold Headings)
   autoTable(doc, {
     startY: doc.lastAutoTable.finalY + 3.5,
     theme: "plain",
@@ -700,7 +655,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     margin: { left: margin, right: margin }
   });
 
-  // Tectum Techno Space Pvt Ltd Institutional Partner Profile Table
   autoTable(doc, {
     startY: doc.lastAutoTable.finalY + 3.5,
     theme: "plain",
@@ -718,9 +672,7 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     styles: { lineColor: [203, 213, 225], lineWidth: 0.4 },
     margin: { left: margin, right: margin }
   });
-// Disclaimer moved before Demographics
 
-  // ── Running Headers & Footers (Every Page) ─────────────────────────────────
   const totalPages = doc.internal.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
@@ -729,7 +681,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
       continue;
     }
 
-    // Running Header (Pages 2+)
     if (i > 1) {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.5);
@@ -742,7 +693,6 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
       doc.line(margin, 10, pageWidth - margin, 10);
     }
 
-    // Keep the content area aligned to the report's table margins.
     doc.setDrawColor(226, 232, 240);
     doc.setLineWidth(0.2);
     doc.line(margin, 288, pageWidth - margin, 288);
@@ -755,6 +705,5 @@ export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}) 
     doc.text(`Page ${i} of ${totalPages}`, pageWidth - margin, 292, { align: "right" });
   }
 
-  // ── Direct Download (Save As PDF file, like Word .docx) ────────────────────
   doc.save(`Pharmacogenomic_Report_${pName}.pdf`);
 }

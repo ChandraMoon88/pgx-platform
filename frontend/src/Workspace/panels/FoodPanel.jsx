@@ -7,7 +7,6 @@ import PgxList from "../components/PgxList";
 import { Plus, X, Pill, FileText, Dna } from "lucide-react";
 import "./ResultPanels.css";
 
-// Autocomplete Input Row Component for Drugs
 const AutocompleteRow = ({ value, onChange, onRemove, placeholder }) => {
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -150,7 +149,6 @@ export default function FoodPanel({ goToTab }) {
       return;
     }
 
-    // Sync back to context
     validDrugs.forEach((d) => add("current", d));
 
     setLoading(true);
@@ -180,7 +178,6 @@ export default function FoodPanel({ goToTab }) {
 
   return (
     <div className="result-panel pgx-input-layout-panel">
-      {/* Hero Header matching pharamacogen */}
       <div className="pgx-hero-header">
         <h1 className="pgx-hero-title">Drug Food Interactions</h1>
         <p className="pgx-hero-subtitle">
@@ -188,9 +185,7 @@ export default function FoodPanel({ goToTab }) {
         </p>
       </div>
 
-      {/* Input Section Layout matching pharamacogen */}
       <Card className="pgx-input-card-section">
-        {/* Group 1: Food Items */}
         <div className="pgx-input-group">
           <label className="pgx-group-label">Food Items</label>
           <div className="pgx-entries-list">
@@ -219,7 +214,6 @@ export default function FoodPanel({ goToTab }) {
           </button>
         </div>
 
-        {/* Group 2: Drug Names */}
         <div className="pgx-input-group" style={{ marginTop: 24 }}>
           <label className="pgx-group-label">Drug Names</label>
           <div className="pgx-entries-list">
@@ -238,7 +232,6 @@ export default function FoodPanel({ goToTab }) {
           </button>
         </div>
 
-        {/* Action Button */}
         <Button
           variant="primary"
           className="pgx-analyze-submit-btn"
@@ -251,10 +244,8 @@ export default function FoodPanel({ goToTab }) {
         <ErrorNote>{error}</ErrorNote>
       </Card>
 
-      {/* Output Results Display with 2 Toggles */}
       {result && (
         <div className="result-body pgx-results-body">
-          {/* 2 Toggle Switch Bar */}
           <div className="pgx-output-toggles">
             <button
               type="button"
@@ -275,7 +266,6 @@ export default function FoodPanel({ goToTab }) {
             </button>
           </div>
 
-          {/* TOGGLE 1: Gemini Insight & Extracted Drug Information */}
           {activeOutputTab === "clinical" && (
             <div className="pgx-toggle-content">
               {result.insight && (
@@ -288,7 +278,6 @@ export default function FoodPanel({ goToTab }) {
             </div>
           )}
 
-          {/* TOGGLE 2: Pharmacogenomics (PGx) Output */}
           {activeOutputTab === "pgx" && (
             <div className="pgx-toggle-content">
               <PgxList items={result.pgx} />

@@ -19,7 +19,6 @@ export default function Home() {
 
   return (
     <div className="home">
-      {/* Pure White Clinical Search Section (No Green Background) */}
       <section className="cims-hero-banner">
         <div className="hero-content-container">
           <span className="hero-kicker-badge">
@@ -72,7 +71,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Clinical Feature Callout (Respects Module Authorization) */}
       <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 24px" }}>
         <div style={{
           background: "#ffffff",
@@ -254,9 +252,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Clean Organized Text Sections (No Card Containers) */}
       <div className="home-info-container">
-        {/* Section 1: About Tectum Techno-space */}
         <section className="info-text-section">
           <h2 className="info-heading">About Tectum Techno-space</h2>
           <div className="info-body">
@@ -271,7 +267,6 @@ export default function Home() {
 
         <div className="section-divider" aria-hidden="true" />
 
-        {/* Section 2: About Pharmacogenomics */}
         <section className="info-text-section">
           <h2 className="info-heading">About Pharmacogenomics</h2>
           <div className="info-body">

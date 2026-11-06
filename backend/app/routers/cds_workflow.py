@@ -1,11 +1,3 @@
-"""
-Clinical Decision Support (CDS) & 10-Stage PGx Medication-Safety Workflow Router
-Connects clinical patient intake, medication reconciliation, diagnostic ordering,
-biomarker/genotype laboratory entry, algorithmic safety analysis, dual-layer phenoconversion,
-prescriber digital sign-off, EHR consult note synthesis, FHIR Genomics STU3 export,
-CDS Hooks interoperability, and 21 CFR Part 11 immutable audit trail.
-All backed natively by PostgreSQL (pgx_platform).
-"""
 
 import os
 import json
@@ -99,14 +91,12 @@ def calculate_bmi(weight_kg: Optional[float], height_cm: Optional[float]):
 
 
 def calculate_bsa(weight_kg: Optional[float], height_cm: Optional[float]) -> Optional[float]:
-    """Mosteller BSA formula: sqrt( (height_cm * weight_kg) / 3600 )"""
     if not weight_kg or not height_cm or height_cm <= 0 or weight_kg <= 0:
         return None
     return round(((height_cm * weight_kg) / 3600.0) ** 0.5, 2)
 
 
 def parse_json_field(val: Any, default: Any = None) -> Any:
-    """Safely parse PostgreSQL JSONB or stringified JSON into Python objects."""
     if val is None:
         return [] if default is None else default
     if isinstance(val, (list, dict)):
@@ -133,9 +123,6 @@ def _get_owned_patient(cur, patient_id: str, claims: dict, conn=None):
 
 
 
-# -------------------------------------------------------------
-# 1. PATIENT INTAKE & DIRECTORY ENDPOINTS (Stages 1 & 2)
-# -------------------------------------------------------------
 @router.get("/patients", response_model=List[ClinicalPatientResponse])
 @router.get("/cds/patients", response_model=List[ClinicalPatientResponse])
 @async_thread_route
@@ -145,7 +132,6 @@ def get_patients(
     case_status: Optional[str] = Query(None, alias="status", description="Filter by case status"),
     claims: dict = Depends(require_user),
 ):
-    """Retrieve all patient records with summary counts and status from PostgreSQL"""
     conn = get_cds_db()
     cur = conn.cursor()
 
@@ -171,7 +157,6 @@ def get_patients(
         p = dict(row)
         pid = p["id"]
 
-        # Fetch protocol tests
         proto_row = cur.execute("SELECT selected_test_ids FROM clinical_protocol_selections WHERE patient_id = ?", (pid,)).fetchone()
         test_ids = parse_json_field(proto_row["selected_test_ids"] if proto_row else [])
 
@@ -192,11 +177,6 @@ def get_patients(
 @router.post("/cds/patients", response_model=ClinicalPatientResponse, status_code=status.HTTP_201_CREATED)
 @async_thread_route
 def create_patient_intake(patient_in: ClinicalPatientCreate, claims: dict = Depends(require_user)):
-    """
-    Stage 1 & 2 Patient Intake:
-    Registers a new patient with full clinical demographics, vitals,
-    current medication, and consent verification.
-    """
     conn = get_cds_db()
     cur = conn.cursor()
 
@@ -261,13 +241,11 @@ def create_patient_intake(patient_in: ClinicalPatientCreate, claims: dict = Depe
         claims.get("sub", "unknown")
     ))
 
-    # Initialize protocol entry
     cur.execute("""
     INSERT INTO clinical_protocol_selections (patient_id, specialty_id, selected_test_ids)
     VALUES (?, ?, ?);
     """, (patient_id, patient_in.specialty_id or "cardiology", json.dumps([])))
 
-    # Also automatically add primary drug to clinical_medication_list
     if patient_in.current_drug:
         cur.execute("""
         INSERT INTO clinical_medication_list (patient_id, drug_name, dose, frequency, route, indication, prescriber, is_active)
@@ -301,7 +279,6 @@ def create_patient_intake(patient_in: ClinicalPatientCreate, claims: dict = Depe
 @router.get("/cds/patients/{patient_id}", response_model=ClinicalPatientResponse)
 @async_thread_route
 def get_patient_detail(patient_id: str, claims: dict = Depends(require_user)):
-    """Retrieve complete patient profile, active protocol, and lab summary"""
     conn = get_cds_db()
     cur = conn.cursor()
 
@@ -337,7 +314,6 @@ def update_patient_profile(
     patient_update: ClinicalPatientUpdate,
     claims: dict = Depends(require_user),
 ):
-    """Update patient demographics, vitals, or clinical presentation"""
     conn = get_cds_db()
     cur = conn.cursor()
 
@@ -394,7 +370,6 @@ def update_patient_status(
     status_update: ClinicalPatientStatusUpdate,
     claims: dict = Depends(require_user),
 ):
-    """Move a case through the worklist without deleting clinical records."""
     conn = get_cds_db()
     cur = conn.cursor()
     organization_id = claims.get("organization_id", "default")
@@ -434,7 +409,6 @@ def update_genetic_consent(
     consent_update: ClinicalConsentUpdate,
     claims: dict = Depends(require_user),
 ):
-    """Record or withdraw explicit genetic-data consent for a clinical case."""
     conn = get_cds_db()
     cur = conn.cursor()
     _, organization_id = _get_owned_patient(cur, patient_id, claims, conn)
@@ -473,14 +447,10 @@ def update_genetic_consent(
     }
 
 
-# -------------------------------------------------------------
-# 2. MEDICATION RECONCILIATION ENDPOINTS (Stage 3)
-# -------------------------------------------------------------
 @router.get("/patients/{patient_id}/medications", response_model=List[ClinicalMedicationResponse])
 @router.get("/cds/patients/{patient_id}/medications", response_model=List[ClinicalMedicationResponse])
 @async_thread_route
 def get_patient_medications(patient_id: str, claims: dict = Depends(require_user)):
-    """Retrieve active medication list for Stage 3 Medication Reconciliation"""
     conn = get_cds_db()
     cur = conn.cursor()
     organization_id = claims.get("organization_id", "default")
@@ -507,7 +477,6 @@ def add_patient_medication(
     med_in: ClinicalMedicationCreate,
     claims: dict = Depends(require_user),
 ):
-    """Add a verified prescription, OTC, or herbal supplement to patient's active regimen"""
     conn = get_cds_db()
     cur = conn.cursor()
     organization_id = claims.get("organization_id", "default")
@@ -576,7 +545,6 @@ def delete_patient_medication(
     med_id: int,
     claims: dict = Depends(require_user),
 ):
-    """Remove or discontinue a medication from patient's active profile"""
     conn = get_cds_db()
     cur = conn.cursor()
     organization_id = claims.get("organization_id", "default")
@@ -614,7 +582,6 @@ def update_medication_reconciliation_status(
     status_update: ClinicalMedicationStatusUpdate,
     claims: dict = Depends(require_user),
 ):
-    """Record an explicit empty medication-history determination."""
     conn = get_cds_db()
     cur = conn.cursor()
     _, organization_id = _get_owned_patient(cur, patient_id, claims, conn)
@@ -652,14 +619,10 @@ def update_medication_reconciliation_status(
     return {"patient_id": patient_id, "status": status_update.status}
 
 
-# -------------------------------------------------------------
-# 3. DIAGNOSTIC PROTOCOL ORDERS (Stage 4)
-# -------------------------------------------------------------
 @router.get("/patients/{patient_id}/protocol", response_model=ClinicalProtocolResponse)
 @router.get("/cds/patients/{patient_id}/protocol", response_model=ClinicalProtocolResponse)
 @async_thread_route
 def get_patient_protocol(patient_id: str, claims: dict = Depends(require_user)):
-    """Retrieve ordered diagnostic test protocol for the patient"""
     conn = get_cds_db()
     cur = conn.cursor()
     _get_owned_patient(cur, patient_id, claims, conn)
@@ -684,10 +647,6 @@ def update_patient_protocol(
     proto_update: ClinicalProtocolUpdate,
     claims: dict = Depends(require_user),
 ):
-    """
-    Stage 4 Protocol Selection:
-    Updates ordered diagnostic tests and panels for the active clinical specialty.
-    """
     conn = get_cds_db()
     cur = conn.cursor()
     _, organization_id = _get_owned_patient(cur, patient_id, claims, conn)
@@ -720,9 +679,6 @@ def update_patient_protocol(
     return ClinicalProtocolResponse(**res)
 
 
-# -------------------------------------------------------------
-# MASTER DIAGNOSTIC TEST CATALOG (Stages 4 & 5)
-# -------------------------------------------------------------
 @router.get("/diagnostic-tests")
 @router.get("/cds/diagnostic-tests")
 @async_thread_route
@@ -731,7 +687,6 @@ def get_diagnostic_tests(
     search: Optional[str] = Query(None),
     claims: dict = Depends(require_user),
 ):
-    """Retrieve catalog of master diagnostic tests across clinical specialties"""
     conn = None
     try:
         conn = get_cds_db()
@@ -778,7 +733,6 @@ def get_diagnostic_tests(
 @router.get("/cds/specialties")
 @async_thread_route
 def get_specialties(claims: dict = Depends(require_user)):
-    """Retrieve all 12 master clinical specialties"""
     conn = None
     try:
         conn = get_cds_db()
@@ -805,14 +759,10 @@ def get_specialties(claims: dict = Depends(require_user)):
     return []
 
 
-# -------------------------------------------------------------
-# 4. BIOMARKERS & LOINC LABS (Stage 5)
-# -------------------------------------------------------------
 @router.get("/patients/{patient_id}/labs", response_model=List[ClinicalLabResultResponse])
 @router.get("/cds/patients/{patient_id}/labs", response_model=List[ClinicalLabResultResponse])
 @async_thread_route
 def get_patient_labs(patient_id: str, claims: dict = Depends(require_user)):
-    """Retrieve all entered biomarker and genotype observations for patient"""
     conn = get_cds_db()
     cur = conn.cursor()
     _get_owned_patient(cur, patient_id, claims, conn)
@@ -831,10 +781,6 @@ def batch_save_patient_labs(
     batch: ClinicalLabBatchSave,
     claims: dict = Depends(require_user),
 ):
-    """
-    Stage 5 Biomarker & Genotype Entry:
-    Persists values, automated flags, units, and timestamps directly into PostgreSQL.
-    """
     conn = get_cds_db()
     cur = conn.cursor()
     _, organization_id = _get_owned_patient(cur, patient_id, claims, conn)
@@ -881,18 +827,10 @@ def batch_save_patient_labs(
     return results
 
 
-# -------------------------------------------------------------
-# 5. CLINICAL DECISION SUPPORT & EVALUATION (Stages 6 & 7)
-# -------------------------------------------------------------
 @router.post("/patients/{patient_id}/evaluate-cds", response_model=ClinicalCDSEvaluationResponse)
 @router.post("/cds/patients/{patient_id}/evaluate-cds", response_model=ClinicalCDSEvaluationResponse)
 @async_thread_route
 def run_cds_evaluation(patient_id: str, claims: dict = Depends(require_user)):
-    """
-    Executes Clinical Decision Support algorithm:
-    Synthesizes renal safety staging, pharmacogenomics, dual-layer phenoconversion, and lab flags
-    into ranked clinical recommendations.
-    """
     conn = get_cds_db()
     cur = conn.cursor()
 
@@ -916,16 +854,13 @@ def run_cds_evaluation(patient_id: str, claims: dict = Depends(require_user)):
         } for lab in labs
     }
 
-    # Fetch active medications to model Layer 2 Phenoconversion
     med_rows = cur.execute("SELECT drug_name FROM clinical_medication_list WHERE patient_id = ? AND is_active = True", (patient_id,)).fetchall()
     active_drugs = [m["drug_name"].strip() for m in med_rows if m["drug_name"]]
     if p.get("current_drug") and p.get("current_drug") not in active_drugs:
         active_drugs.append(p.get("current_drug"))
 
-    # Core CDS Evaluation
     eval_res = evaluate_patient_cds(p, p["specialty_id"], lab_dict)
 
-    # Layer 2 Phenoconversion Check against master_phenoconversion_rules
     pheno_alerts = []
     pheno_rules = cur.execute("SELECT * FROM master_phenoconversion_rules").fetchall()
     for rule in pheno_rules:
@@ -986,7 +921,6 @@ def run_cds_evaluation(patient_id: str, claims: dict = Depends(require_user)):
 @router.get("/cds/patients/{patient_id}/evaluations", response_model=List[ClinicalCDSEvaluationResponse])
 @async_thread_route
 def get_evaluations_history(patient_id: str, claims: dict = Depends(require_user)):
-    """Fetch past CDS evaluations for this patient"""
     conn = get_cds_db()
     cur = conn.cursor()
     _get_owned_patient(cur, patient_id, claims, conn)
@@ -1007,9 +941,6 @@ def get_evaluations_history(patient_id: str, claims: dict = Depends(require_user
     return results
 
 
-# -------------------------------------------------------------
-# 6. CLINICIAN DIGITAL SIGN-OFF (Stage 8)
-# -------------------------------------------------------------
 @router.post("/patients/{patient_id}/decision", response_model=ClinicalCDSEvaluationResponse)
 @router.post("/cds/patients/{patient_id}/decision", response_model=ClinicalCDSEvaluationResponse)
 @async_thread_route
@@ -1018,10 +949,6 @@ def record_physician_decision(
     decision_in: ClinicalDecisionUpdate,
     claims: dict = Depends(require_user),
 ):
-    """
-    Record prescriber clinical sign-off, prescription, or decision override
-    with 21 CFR Part 11 cryptographic digital signature verification.
-    """
     conn = get_cds_db()
     cur = conn.cursor()
     _, organization_id = _get_owned_patient(cur, patient_id, claims, conn)
@@ -1042,7 +969,6 @@ def record_physician_decision(
     decision_val = decision_in.decision or decision_in.physician_decision or "Approved"
     prescriber = decision_in.prescriber_name or "Licensed Attending Clinician"
 
-    # 21 CFR Part 11 Digital Signature Hash
     sig_payload = f"{patient_id}|{eval_id}|{decision_val}|{prescriber}|{datetime.datetime.utcnow().isoformat()}"
     sig_hash = hashlib.sha256(sig_payload.encode()).hexdigest()[:16].upper()
 
@@ -1072,14 +998,10 @@ def record_physician_decision(
     return ClinicalCDSEvaluationResponse(**e_dict)
 
 
-# -------------------------------------------------------------
-# 7. CONSULT REPORTS & EHR EXPORT SUITE (Stage 9)
-# -------------------------------------------------------------
 @router.get("/patients/{patient_id}/consult-report")
 @router.get("/cds/patients/{patient_id}/consult-report")
 @async_thread_route
 def generate_ehr_consult_note(patient_id: str, claims: dict = Depends(require_user)):
-    """Generate comprehensive EHR consultation note from database records"""
     conn = get_cds_db()
     cur = conn.cursor()
 
@@ -1212,7 +1134,6 @@ def save_consult_report(
     report_in: ClinicalConsultReportCreate,
     claims: dict = Depends(require_user),
 ):
-    """Save an electronic EHR consult report document to PostgreSQL"""
     conn = get_cds_db()
     cur = conn.cursor()
     _, organization_id = _get_owned_patient(cur, patient_id, claims, conn)
@@ -1245,17 +1166,10 @@ def save_consult_report(
     return ClinicalConsultReportResponse(**rep_dict)
 
 
-# -------------------------------------------------------------
-# 8. EMERGENCY WALLET CARD & FHIR GENOMICS (Stage 9)
-# -------------------------------------------------------------
 @router.get("/patients/{patient_id}/wallet-card")
 @router.get("/cds/patients/{patient_id}/wallet-card")
 @async_thread_route
 def get_patient_wallet_card(patient_id: str, claims: dict = Depends(require_user)):
-    """
-    Generates minimal, privacy-preserving PGx Wallet Card data with QR payload
-    as specified in Stage 9 of the clinical workflow.
-    """
     conn = get_cds_db()
     cur = conn.cursor()
 
@@ -1306,11 +1220,6 @@ def get_patient_wallet_card(patient_id: str, claims: dict = Depends(require_user
 @router.get("/cds/patients/{patient_id}/fhir-report")
 @async_thread_route
 def get_fhir_genomics_report(patient_id: str, claims: dict = Depends(require_user)):
-    """
-    HL7 FHIR Genomics Reporting Implementation Guide (STU3) Export:
-    Returns full FHIR Bundle containing Patient, DiagnosticReport,
-    Observations for variants/phenotypes, and DetectedIssue for Class A boxed warnings.
-    """
     conn = get_cds_db()
     cur = conn.cursor()
     p_row, _ = _get_owned_patient(cur, patient_id, claims, conn)
@@ -1326,7 +1235,6 @@ def get_fhir_genomics_report(patient_id: str, claims: dict = Depends(require_use
     now_iso = datetime.datetime.utcnow().isoformat() + "Z"
 
     entries = [
-        # 1. FHIR Patient Resource
         {
             "fullUrl": f"urn:uuid:patient-{p['id']}",
             "resource": {
@@ -1338,7 +1246,6 @@ def get_fhir_genomics_report(patient_id: str, claims: dict = Depends(require_use
                 "birthDate": p["date_of_birth"] or "1970-01-01"
             }
         },
-        # 2. FHIR DiagnosticReport Resource
         {
             "fullUrl": f"urn:uuid:report-{p['id']}",
             "resource": {
@@ -1367,7 +1274,6 @@ def get_fhir_genomics_report(patient_id: str, claims: dict = Depends(require_use
                 "conclusion": latest_eval["primary_reason"] if latest_eval else "Standard Genomic Analysis Complete"
             }
         },
-        # 3. Observation: Pharmacogene Diplotype / Star Allele
         {
             "fullUrl": f"urn:uuid:obs-diplotype-{p['id']}",
             "resource": {
@@ -1386,7 +1292,6 @@ def get_fhir_genomics_report(patient_id: str, claims: dict = Depends(require_use
                 }
             }
         },
-        # 4. Observation: Predicted Metabolizer Phenotype
         {
             "fullUrl": f"urn:uuid:obs-phenotype-{p['id']}",
             "resource": {
@@ -1404,7 +1309,6 @@ def get_fhir_genomics_report(patient_id: str, claims: dict = Depends(require_use
         }
     ]
 
-    # 5. DetectedIssue for Class A Boxed Warning / Contraindications
     if latest_eval and ("CONTRAINDICATED" in (latest_eval.get("current_drug_status") or "") or "CLASS A" in (latest_eval.get("primary_reason") or "")):
         entries.append({
             "fullUrl": f"urn:uuid:issue-{p['id']}",
@@ -1438,13 +1342,9 @@ def get_fhir_genomics_report(patient_id: str, claims: dict = Depends(require_use
     }
 
 
-# -------------------------------------------------------------
-# 9. CDS HOOKS INTEROPERABILITY (medication-prescribe)
-# -------------------------------------------------------------
 @router.get("/cds-hooks/discovery")
 @async_thread_route
 def cds_hooks_discovery():
-    """CDS Hooks discovery endpoint exposing available precision safety services"""
     return {
         "services": [
             {
@@ -1467,10 +1367,6 @@ def cds_hooks_medication_prescribe(
     payload: Dict[str, Any],
     claims: dict = Depends(require_user),
 ):
-    """
-    CDS Hooks endpoint for 'medication-prescribe':
-    Evaluates proposed prescription orders against active patient genomics and returns CDS Cards.
-    """
     context = payload.get("context", {})
     patient_id = context.get("patientId")
     medications = context.get("medications", [])
@@ -1523,14 +1419,10 @@ def cds_hooks_medication_prescribe(
     return CDSHooksResponse(cards=cards)
 
 
-# -------------------------------------------------------------
-# 10. AUDIT LOG & COMPLIANCE (Stage 10)
-# -------------------------------------------------------------
 def _get_audit_logs_sync(
     patient_id: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=500),
 ):
-    """Retrieve 21 CFR Part 11 system audit logs for medical record and regulatory compliance"""
     conn = get_cds_db()
     cur = conn.cursor()
 

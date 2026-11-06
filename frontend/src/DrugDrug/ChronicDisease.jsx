@@ -51,8 +51,6 @@ function ChronicDisease() {
       const data = await response.json();
 
       if (!response.ok) {
-        // FastAPI validation (422) and our HTTPException errors (502) both
-        // return { detail: "..." } -- surface that message, not a blank panel.
         const message = Array.isArray(data?.detail)
           ? data.detail.map((d) => d.msg).join(" ")
           : data?.detail || "Unable to analyze interactions. Please try again.";

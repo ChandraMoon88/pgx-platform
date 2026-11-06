@@ -1,20 +1,3 @@
-"""
-Shared pytest fixtures for the entire test suite.
-
-Architecture:
-  - Uses a real Postgres test database (pharma_test) for integration tests.
-    SQL injection / DB query logic can only be tested reliably against the
-    real engine (pg_trgm, JSONB, COPY all need Postgres).
-  - Gemini API calls are always mocked -- they cost money and are slow.
-  - Redis is mocked to a no-op cache so tests don't need a Redis instance.
-
-Environment for running tests:
-  1. Start Postgres: docker compose -f docker-compose.test.yml up -d db
-  2. Apply schema:   TEST_DB=1 alembic upgrade head
-  3. Run tests:      pytest
-
-In CI (GitHub Actions), Postgres is started as a service container automatically.
-"""
 import asyncio
 import json
 import os
@@ -29,39 +12,31 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-# ── Test database URL ─────────────────────────────────────────────────────────
 
 TEST_DB_URL = os.environ.get(
     "TEST_DATABASE_URL",
     "postgresql+asyncpg://postgres:postgres@localhost:5432/pgx_platform",
 )
 
-# ── Override settings before importing the app ────────────────────────────────
 
 os.environ.setdefault("DATABASE_URL", TEST_DB_URL)
 os.environ.setdefault("DATABASE_URL_SYNC", TEST_DB_URL.replace("+asyncpg", ""))
-os.environ.setdefault("REDIS_URL", "")          # disable Redis in tests
+os.environ.setdefault("REDIS_URL", "")
 os.environ.setdefault("GEMINI_API_KEY", "test-key-not-real")
 os.environ.setdefault("ENVIRONMENT", "test")
 
-# ── Engine / session fixtures ─────────────────────────────────────────────────
 
 
 
 
 @pytest_asyncio.fixture(scope="session")
 async def test_engine():
-    """Creates the test DB schema once per session, drops it after."""
-    # pytest-asyncio may use a different event loop per test; asyncpg
-    # connections must not be reused across those loops.
     engine = create_async_engine(TEST_DB_URL, future=True, poolclass=NullPool)
 
     async with engine.begin() as conn:
-        # Enable pg_trgm extension
         await conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
         await conn.execute(text("CREATE EXTENSION IF NOT EXISTS pgcrypto"))
 
-        # Create tables
         await conn.execute(text("""
             CREATE TABLE IF NOT EXISTS products (
                 id BIGSERIAL PRIMARY KEY,
@@ -135,10 +110,6 @@ async def test_engine():
 
 @pytest_asyncio.fixture
 async def db_session(test_engine) -> AsyncGenerator[AsyncSession, None]:
-    """
-    Provides a clean DB session per test, using a transaction that is
-    rolled back after each test (so tests don't contaminate each other).
-    """
     session_factory = async_sessionmaker(test_engine, expire_on_commit=False)
     async with session_factory() as session:
         async with session.begin():
@@ -146,11 +117,9 @@ async def db_session(test_engine) -> AsyncGenerator[AsyncSession, None]:
             await session.rollback()
 
 
-# ── Seed data ─────────────────────────────────────────────────────────────────
 
 @pytest_asyncio.fixture
 async def seed_products(db_session: AsyncSession):
-    """Inserts a small set of known products for query tests."""
     await db_session.execute(text("""
         INSERT INTO products (product_type, original_id, name, brand, generic_name,
             mrp, mrp_value, primary_use, side_effects, prescription_required,
@@ -171,7 +140,6 @@ async def seed_products(db_session: AsyncSession):
 
 @pytest_asyncio.fixture
 async def seed_pgx(db_session: AsyncSession):
-    """Inserts a small set of PGx annotations."""
     await db_session.execute(text("""
         INSERT INTO pgx_annotations (chemical_name, gene_symbols, pmid,
             variation_name, annotation_text, row_hash)
@@ -185,7 +153,6 @@ async def seed_pgx(db_session: AsyncSession):
     await db_session.commit()
 
 
-# ── Gemini mock ───────────────────────────────────────────────────────────────
 
 MOCK_GEMINI_TEXT = (
     "## Drug Interaction Analysis\n\n"
@@ -207,7 +174,6 @@ MOCK_GEMINI_PRESCRIPTION = json.dumps({
 
 @pytest.fixture
 def mock_gemini_text():
-    """Mocks all Gemini text generation calls."""
     with patch(
         "app.services.gemini_service._call_gemini_text_sync",
         return_value=MOCK_GEMINI_TEXT,
@@ -217,7 +183,6 @@ def mock_gemini_text():
 
 @pytest.fixture
 def mock_gemini_vision():
-    """Mocks Gemini Vision for prescription OCR."""
     with patch(
         "app.services.gemini_service._call_gemini_vision_sync",
         return_value=MOCK_GEMINI_PRESCRIPTION,
@@ -225,11 +190,9 @@ def mock_gemini_vision():
         yield m
 
 
-# ── HTTP test clients ─────────────────────────────────────────────────────────
 
 @pytest.fixture
 def override_db(test_engine):
-    """FastAPI dependency override so routes use the test DB session."""
     from app.database import get_db
     from app.main import app
 
@@ -245,7 +208,6 @@ def override_db(test_engine):
 
 @pytest_asyncio.fixture
 async def async_client(override_db) -> AsyncGenerator[AsyncClient, None]:
-    """Async HTTP client for testing async endpoints."""
     from app.main import app
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
@@ -253,6 +215,5 @@ async def async_client(override_db) -> AsyncGenerator[AsyncClient, None]:
 
 @pytest.fixture
 def sync_client(override_db) -> TestClient:
-    """Sync HTTP client for simple endpoint tests."""
     from app.main import app
     return TestClient(app, raise_server_exceptions=True)

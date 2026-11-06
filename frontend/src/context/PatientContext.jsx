@@ -35,8 +35,6 @@ export function PatientProvider({ children }) {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(withMeta));
     } catch {
-      // Storage can fail (private browsing, quota) -- registration still
-      // works for the rest of this session, it just won't survive a reload.
     }
   }, []);
 
@@ -45,7 +43,6 @@ export function PatientProvider({ children }) {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
-      // best-effort
     }
   }, []);
 
@@ -62,10 +59,6 @@ export function PatientProvider({ children }) {
   return <PatientContext.Provider value={value}>{children}</PatientContext.Provider>;
 }
 
-// Provider + its paired hook are intentionally co-located; splitting them
-// into separate files would scatter one logical unit across two files for
-// a dev-only Fast-Refresh nicety. Matches the same pattern as MedicationContext.
-// eslint-disable-next-line react-refresh/only-export-components
 export function usePatient() {
   const ctx = useContext(PatientContext);
   if (!ctx) {

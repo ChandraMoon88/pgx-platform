@@ -1,30 +1,11 @@
 #!/usr/bin/env bash
-# GCP Deployment Script
-# Deploys the Pharma API to Google Cloud with:
-#   - Cloud Run (serverless containers, auto-scales to zero when idle)
-#   - Cloud SQL PostgreSQL (managed, auto-backup, private IP)
-#   - Memorystore Redis (managed Redis, no maintenance)
-#   - Artifact Registry for Docker images
-#   - Cloud Secret Manager for credentials
-#
-# Cost note: Cloud Run scales to ZERO when not in use (pay per request).
-# For a low-traffic pharma portal this is often the cheapest GCP option.
-#
-# Prerequisites:
-#   - gcloud CLI installed and authenticated (gcloud auth login)
-#   - Docker installed
-#
-# Usage:
-#   chmod +x infra/gcp/deploy.sh
-#   ./infra/gcp/deploy.sh [--env dev|qa|prod] [--project YOUR_PROJECT_ID]
 
 set -euo pipefail
 
-# ── Config ────────────────────────────────────────────────────────────────────
 
 APP_NAME="${APP_NAME:-pharma-api}"
 GCP_PROJECT="${GCP_PROJECT:-$(gcloud config get-value project 2>/dev/null)}"
-GCP_REGION="${GCP_REGION:-asia-south1}"         # Mumbai -- change to yours
+GCP_REGION="${GCP_REGION:-asia-south1}"
 ENV="${ENV:-dev}"
 
 REPO_NAME="${APP_NAME}-repo"
@@ -54,7 +35,6 @@ IMAGE_URI="${ARTIFACT_REGISTRY}/${APP_NAME}:${IMAGE_TAG}"
 
 info "Project: ${GCP_PROJECT} | Region: ${GCP_REGION} | Env: ${ENV}"
 
-# ── Enable required APIs ───────────────────────────────────────────────────────
 
 info "Step 1: Enabling required GCP APIs..."
 gcloud services enable \
@@ -67,7 +47,6 @@ gcloud services enable \
     --project="${GCP_PROJECT}" --quiet
 info "APIs enabled"
 
-# ── Artifact Registry ─────────────────────────────────────────────────────────
 
 info "Step 2: Ensuring Artifact Registry repository exists..."
 gcloud artifacts repositories create "${REPO_NAME}" \
@@ -77,14 +56,12 @@ gcloud artifacts repositories create "${REPO_NAME}" \
 
 gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
 
-# ── Build and push ─────────────────────────────────────────────────────────────
 
 info "Step 3: Building and pushing Docker image..."
 docker build -t "${IMAGE_URI}" .
 docker push "${IMAGE_URI}"
 info "Image: ${IMAGE_URI}"
 
-# ── Cloud SQL ─────────────────────────────────────────────────────────────────
 
 info "Step 4: Checking Cloud SQL instance..."
 DB_EXISTS=$(gcloud sql instances describe "${DB_INSTANCE}" \
@@ -115,7 +92,6 @@ if [[ "${DB_EXISTS}" == "NOT_FOUND" ]]; then
         --instance="${DB_INSTANCE}" \
         --project="${GCP_PROJECT}"
 
-    # Store in Secret Manager
     echo -n "${DB_PASSWORD}" | gcloud secrets create "${APP_NAME}-${ENV}-db-password" \
         --data-file=- --project="${GCP_PROJECT}" 2>/dev/null || \
     echo -n "${DB_PASSWORD}" | gcloud secrets versions add "${APP_NAME}-${ENV}-db-password" \
@@ -128,7 +104,6 @@ DB_IP=$(gcloud sql instances describe "${DB_INSTANCE}" \
     --format="value(ipAddresses[0].ipAddress)")
 info "Cloud SQL IP: ${DB_IP}"
 
-# ── Memorystore Redis ─────────────────────────────────────────────────────────
 
 info "Step 5: Checking Memorystore Redis..."
 REDIS_EXISTS=$(gcloud redis instances describe "${REDIS_INSTANCE}" \
@@ -151,7 +126,6 @@ REDIS_IP=$(gcloud redis instances describe "${REDIS_INSTANCE}" \
     --format="value(host)")
 info "Redis IP: ${REDIS_IP}"
 
-# ── Retrieve secrets ──────────────────────────────────────────────────────────
 
 DB_PASSWORD=$(gcloud secrets versions access latest \
     --secret="${APP_NAME}-${ENV}-db-password" \
@@ -160,7 +134,6 @@ GEMINI_KEY=$(gcloud secrets versions access latest \
     --secret="${APP_NAME}-${ENV}-gemini-key" \
     --project="${GCP_PROJECT}" 2>/dev/null || echo "")
 
-# ── Deploy to Cloud Run ───────────────────────────────────────────────────────
 
 info "Step 6: Deploying to Cloud Run..."
 gcloud run deploy "${SERVICE_NAME}" \
@@ -199,7 +172,6 @@ warn "  gcloud run jobs create migrate-${ENV} --image ${IMAGE_URI} \\"
 warn "    --command alembic --args 'upgrade,head' --region ${GCP_REGION}"
 warn "  gcloud run jobs execute migrate-${ENV} --region ${GCP_REGION}"
 
-# Health check
 info "Verifying deployment..."
 sleep 5
 HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${SERVICE_URL}/api/health" || echo "000")

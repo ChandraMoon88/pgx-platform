@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { useMedications } from "../../context/MedicationContext";
 
-// Standard Naranjo Causality Assessment Scale
 const NARANJO_QUESTIONS = [
   { id: 1, text: "Are there previous conclusive reports on this adverse reaction?", yes: 1, no: 0, unknown: 0 },
   { id: 2, text: "Did the adverse event appear after the suspected drug was administered?", yes: 2, no: -1, unknown: 0 },
@@ -53,7 +52,6 @@ export default function ADRCheckerPanel() {
   const [evaluated, setEvaluated] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  // Compute Naranjo Score
   const calculateNaranjo = () => {
     let score = 0;
     NARANJO_QUESTIONS.forEach((q) => {
@@ -115,7 +113,6 @@ export default function ADRCheckerPanel() {
 
   return (
     <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "1.5rem" }}>
-      {/* Header */}
       <div style={{ marginBottom: "1.75rem" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "0.5rem" }}>
           <div
@@ -143,7 +140,6 @@ export default function ADRCheckerPanel() {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(440px, 1fr))", gap: "1.5rem" }}>
-        {/* Left Column: Clinical Presentation Intake */}
         <div
           style={{
             background: "#ffffff",
@@ -307,7 +303,6 @@ export default function ADRCheckerPanel() {
           </form>
         </div>
 
-        {/* Right Column: Naranjo Algorithm Questionnaire */}
         <div
           style={{
             background: "#ffffff",
@@ -356,7 +351,6 @@ export default function ADRCheckerPanel() {
         </div>
       </div>
 
-      {/* Causality Assessment Results */}
       {evaluated && (
         <div
           style={{

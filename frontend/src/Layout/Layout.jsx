@@ -3,7 +3,6 @@ import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
   Activity,
   AlertTriangle,
-  BookOpen,
   Camera,
   ChevronDown,
   ChevronLeft,
@@ -67,12 +66,6 @@ const CLINICAL_NAV_GROUPS = [
         path: "/drug-to-gene-report",
         label: "Drug-to-Gene CDS Report",
         icon: FileText,
-        moduleKey: "drug_to_gene",
-      },
-      {
-        path: "/pgx-monographs",
-        label: "Drug-to-Gene Monographs",
-        icon: BookOpen,
         moduleKey: "drug_to_gene",
       },
     ],

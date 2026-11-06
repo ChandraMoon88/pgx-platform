@@ -27,7 +27,6 @@ export default function PatientRegistration() {
   const { setPatientInfo } = usePatient();
   const { user, token } = useAuth();
 
-  // Form state matching frame_10s.png walkthrough
   const [patientId, setPatientId] = useState("TECTUM-DEMO-001");
   const [name, setName] = useState("Aarav Mehta");
   const [age, setAge] = useState("58");
@@ -40,7 +39,6 @@ export default function PatientRegistration() {
     })
   );
 
-  // Indication & context
   const [specialization, setSpecialization] = useState("Cardiovascular");
   const [indicationCode, setIndicationCode] = useState("ACS");
   const [comorbidities, setComorbidities] = useState("Hypertension, Type 2 Diabetes");
@@ -77,13 +75,11 @@ export default function PatientRegistration() {
     return err;
   };
 
-  // Get indications for selected specialization
   const currentSpecObj = CLINICAL_SPECIALIZATIONS.find(
     (s) => s.specialization === specialization
   );
   const indicationsList = currentSpecObj ? currentSpecObj.indications : [];
 
-  // Handle specialization change
   const handleSpecChange = (e) => {
     const newSpec = e.target.value;
     setSpecialization(newSpec);
@@ -95,7 +91,6 @@ export default function PatientRegistration() {
     }
   };
 
-  // 1-Click Load Demo Profiles (from video and clinical doc)
   const handleLoadDemo = (demo) => {
     setPatientId(demo.id);
     setName(demo.name);
@@ -109,7 +104,6 @@ export default function PatientRegistration() {
     setTimeout(() => setSuccessMsg(""), 4000);
   };
 
-  // Save patient profile with strict data validation
   const handleSaveAndProceed = async (targetRoute = "/workspace?tab=meds") => {
     const nameErr = validateField("name", name);
     const idErr = validateField("patientId", patientId);
@@ -138,10 +132,8 @@ export default function PatientRegistration() {
       timestamp: Date.now(),
     };
 
-    // Update frontend context
     setPatientInfo(patientData);
 
-    // Sync to PostgreSQL backend if available
     try {
       await apiFetch("/api/auth/register-patient", {
         method: "POST",
@@ -156,7 +148,6 @@ export default function PatientRegistration() {
         }),
       }, token);
     } catch {
-      // Graceful fallback to context storage
     }
 
     setSaving(false);
@@ -166,7 +157,6 @@ export default function PatientRegistration() {
   return (
     <div className="registration-container">
       <div className="registration-card">
-        {/* Header matching frame_10s.png */}
         <div className="reg-header">
           <div className="reg-badge">
             <UserCheck size={18} color="#059669" />
@@ -178,7 +168,6 @@ export default function PatientRegistration() {
           </p>
         </div>
 
-        {/* 1-Click Quick Load Profiles */}
         <div className="reg-quick-cases">
           <span className="quick-cases-label">
             <Sparkles size={14} color="#059669" /> Load Clinical Specimen:
@@ -211,7 +200,6 @@ export default function PatientRegistration() {
             handleSaveAndProceed("/workspace?tab=meds");
           }}
         >
-          {/* Section 1: Demographics */}
           <div className="reg-section">
             <h3 className="section-heading">
               <UserCheck size={18} color="#059669" />
@@ -315,7 +303,6 @@ export default function PatientRegistration() {
             </div>
           </div>
 
-          {/* Section 2: Clinical Indication & Context */}
           <div className="reg-section">
             <h3 className="section-heading">
               <Activity size={18} color="#059669" />
@@ -377,7 +364,6 @@ export default function PatientRegistration() {
             </div>
           </div>
 
-          {/* Action Row */}
           <div className="reg-actions-row">
             <button
               type="submit"

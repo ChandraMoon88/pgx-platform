@@ -1,4 +1,3 @@
-"""Add explicit genetic-data consent fields for Phase 2."""
 
 from alembic import op
 

@@ -1,28 +1,3 @@
-"""
-Security compliance middleware.
-
-Adds security headers to every API response that are not already handled
-by Nginx, so the app is secure even when deployed without Nginx (local dev,
-behind a different reverse proxy, etc.).
-
-Headers added:
-  Content-Security-Policy     -- restricts resource origins (API-only service)
-  Strict-Transport-Security   -- force HTTPS for 1 year
-  X-Content-Type-Options      -- prevents MIME sniffing
-  X-Frame-Options             -- blocks clickjacking
-  X-XSS-Protection            -- legacy XSS filter
-  Permissions-Policy          -- disables browser features we don't need
-  Referrer-Policy             -- limits referrer leakage
-  Cache-Control               -- prevents caching of medical data responses
-
-Input sanitization guard (OWASP A03 - Injection):
-  Rejects requests whose query parameters contain SQL injection or shell
-  injection patterns. This is defence-in-depth -- SQLAlchemy parameterized
-  queries already prevent actual injection, but early rejection:
-    - Creates an audit log entry of the attempt
-    - Reduces load from automated scanners
-    - Satisfies compliance requirements
-"""
 import logging
 import re
 
@@ -32,7 +7,6 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 logger = logging.getLogger(__name__)
 
-# ── Security headers ──────────────────────────────────────────────────────────
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
@@ -58,10 +32,7 @@ SECURITY_HEADERS = {
 
 CACHEABLE_PATHS = {"/docs", "/redoc", "/openapi.json"}
 
-# ── Injection detection patterns ──────────────────────────────────────────────
 
-# SQL injection: covers quoted injections, UNION-based, stacked queries,
-# comment sequences, and common stored procedure calls
 _SQL_INJECTION_PATTERN = re.compile(
     r"""
     (
@@ -88,7 +59,6 @@ _SQL_INJECTION_PATTERN = re.compile(
     re.IGNORECASE | re.VERBOSE,
 )
 
-# Shell injection / path traversal
 _SHELL_INJECTION_PATTERN = re.compile(
     r"(\.\./|\.\.\\|/etc/passwd|/etc/shadow|/bin/sh|/bin/bash"
     r"|cmd\.exe|powershell|`[^`]+`|\$\([^)]+\)|\beval\b)",

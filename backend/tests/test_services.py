@@ -1,8 +1,3 @@
-"""
-Unit tests for service layer logic.
-These tests are purely in-Python (no DB, no HTTP, no Gemini).
-They run fastest and give the most precise coverage.
-"""
 import json
 
 import pytest
@@ -23,7 +18,6 @@ from app.services.file_parser_service import (
 )
 
 
-# ── Column mapper: target detection ───────────────────────────────────────────
 
 @pytest.mark.unit
 def test_detects_products_from_drug_columns():
@@ -57,10 +51,9 @@ def test_empty_columns_defaults_to_products():
 @pytest.mark.unit
 def test_single_generic_column():
     table, conf = detect_target_table(["data"])
-    assert table in ("products", "pgx_annotations")  # just don't crash
+    assert table in ("products", "pgx_annotations")
 
 
-# ── Column mapper: auto mapping ────────────────────────────────────────────────
 
 @pytest.mark.unit
 def test_maps_product_name_to_name():
@@ -71,7 +64,6 @@ def test_maps_product_name_to_name():
 @pytest.mark.unit
 def test_maps_mrp():
     mapping = auto_map_columns(["MRP", "Price", "Cost", "Rate"], "products")
-    # All of these should map to "mrp"
     for col in ["MRP", "Price", "Cost", "Rate"]:
         assert mapping.get(col) == "mrp", f"Expected {col} -> mrp, got {mapping.get(col)}"
 
@@ -110,7 +102,6 @@ def test_get_unmapped_columns():
     assert set(unmapped) == {"Junk", "Also Junk"}
 
 
-# ── Column mapper: apply mapping ───────────────────────────────────────────────
 
 @pytest.mark.unit
 def test_apply_mapping_basic():
@@ -134,10 +125,9 @@ def test_apply_mapping_empty_values_excluded():
     rows = [{"Name": "Drug A", "MRP": ""}]
     mapping = {"Name": "name", "MRP": "mrp"}
     result = apply_mapping(rows, mapping)
-    assert "mrp" not in result[0]   # empty string excluded
+    assert "mrp" not in result[0]
 
 
-# ── Row hash deduplication ─────────────────────────────────────────────────────
 
 @pytest.mark.unit
 def test_hash_same_data_same_result():
@@ -188,7 +178,6 @@ def test_hash_order_independent():
     assert compute_row_hash(r1) == compute_row_hash(r2)
 
 
-# ── File parser: CSV ───────────────────────────────────────────────────────────
 
 @pytest.mark.unit
 def test_parse_csv_basic():
@@ -217,11 +206,9 @@ def test_parse_csv_semicolon_delimiter():
 def test_parse_csv_drops_empty_columns():
     data = b"Name,,Brand\nDrug,,GSK\n"
     rows, _, _ = _parse_csv(data, "")
-    # The unnamed empty column should be dropped
     assert "" not in rows[0].keys() or rows[0].get("") is None
 
 
-# ── File parser: JSON ──────────────────────────────────────────────────────────
 
 @pytest.mark.unit
 def test_parse_json_array():
@@ -259,7 +246,6 @@ def test_parse_json_invalid():
         _parse_json(b"not json at all {{{", "")
 
 
-# ── File parser: TXT ───────────────────────────────────────────────────────────
 
 @pytest.mark.unit
 def test_parse_txt_tab_delimited():

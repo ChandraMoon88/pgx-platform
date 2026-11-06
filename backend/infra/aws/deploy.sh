@@ -1,28 +1,11 @@
 #!/usr/bin/env bash
-# AWS Deployment Script
-# Deploys the Pharma API to AWS ECS Fargate with:
-#   - RDS PostgreSQL (managed, auto-backup, Multi-AZ optional)
-#   - ElastiCache Redis (managed, no Redis maintenance)
-#   - ECS Fargate Spot (up to 70% cheaper than on-demand)
-#   - ECR for Docker image storage
-#   - ALB (Application Load Balancer) as the public entry point
-#
-# Prerequisites:
-#   - AWS CLI installed and configured (aws configure)
-#   - Docker installed
-#   - jq installed (brew install jq / apt install jq)
-#
-# Usage:
-#   chmod +x infra/aws/deploy.sh
-#   ./infra/aws/deploy.sh [--env dev|qa|prod] [--region us-east-1]
 
 set -euo pipefail
 
-# ── Config (override with environment variables) ──────────────────────────────
 
 APP_NAME="${APP_NAME:-pharma-api}"
-AWS_REGION="${AWS_REGION:-ap-south-1}"          # Mumbai -- change to your region
-ENV="${ENV:-dev}"                                # dev | qa | prod
+AWS_REGION="${AWS_REGION:-ap-south-1}"
+ENV="${ENV:-dev}"
 ECR_REPO="${APP_NAME}-${ENV}"
 CLUSTER_NAME="${APP_NAME}-${ENV}"
 SERVICE_NAME="${APP_NAME}-service"
@@ -30,21 +13,16 @@ TASK_FAMILY="${APP_NAME}-task"
 DB_INSTANCE="${APP_NAME}-db-${ENV}"
 REDIS_CLUSTER="${APP_NAME}-redis-${ENV}"
 
-# CPU / Memory for Fargate tasks (adjust for your workload)
-# dev:  512 CPU / 1024 MB  (cheapest)
-# prod: 1024 CPU / 2048 MB (2 vCPU / 2GB)
 TASK_CPU="${TASK_CPU:-512}"
 TASK_MEMORY="${TASK_MEMORY:-1024}"
 DESIRED_COUNT="${DESIRED_COUNT:-2}"
 
-# ── Colours ───────────────────────────────────────────────────────────────────
 
 GREEN='\033[0;32m'; YELLOW='\033[1;33m'; RED='\033[0;31m'; NC='\033[0m'
 info()    { echo -e "${GREEN}[INFO]${NC} $*"; }
 warn()    { echo -e "${YELLOW}[WARN]${NC} $*"; }
 error()   { echo -e "${RED}[ERROR]${NC} $*"; exit 1; }
 
-# ── Parse args ────────────────────────────────────────────────────────────────
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -60,7 +38,6 @@ ECR_URI="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}"
 info "Deploying ${APP_NAME} to AWS (env=${ENV}, region=${AWS_REGION})"
 info "Account: ${ACCOUNT_ID}"
 
-# ── Step 1: Create ECR repository (if not exists) ─────────────────────────────
 
 info "Step 1: Ensuring ECR repository exists..."
 aws ecr describe-repositories --repository-names "${ECR_REPO}" \
@@ -73,7 +50,6 @@ aws ecr create-repository \
     --query 'repository.repositoryUri' --output text
 info "ECR: ${ECR_URI}"
 
-# ── Step 2: Build and push Docker image ───────────────────────────────────────
 
 info "Step 2: Building and pushing Docker image..."
 IMAGE_TAG=$(git rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M%S)
@@ -88,7 +64,6 @@ docker push "${IMAGE_URI}"
 docker push "${LATEST_URI}"
 info "Image pushed: ${IMAGE_URI}"
 
-# ── Step 3: Ensure RDS PostgreSQL exists ──────────────────────────────────────
 
 info "Step 3: Checking RDS PostgreSQL..."
 DB_EXISTS=$(aws rds describe-db-instances \
@@ -117,7 +92,6 @@ if [[ "${DB_EXISTS}" == "NOT_FOUND" ]]; then
         --region "${AWS_REGION}" \
         --output text > /dev/null
 
-    # Store credentials in AWS Secrets Manager
     aws secretsmanager create-secret \
         --name "${APP_NAME}/${ENV}/db-password" \
         --secret-string "{\"password\":\"${DB_PASSWORD}\"}" \
@@ -140,7 +114,6 @@ DB_ENDPOINT=$(aws rds describe-db-instances \
     --output text)
 info "RDS endpoint: ${DB_ENDPOINT}"
 
-# ── Step 4: Ensure ElastiCache Redis exists ───────────────────────────────────
 
 info "Step 4: Checking ElastiCache Redis..."
 REDIS_EXISTS=$(aws elasticache describe-cache-clusters \
@@ -161,7 +134,6 @@ if [[ "${REDIS_EXISTS}" == "NOT_FOUND" ]]; then
     info "ElastiCache creation started. Continuing (it will be ready soon)..."
 fi
 
-# ── Step 5: ECS cluster ────────────────────────────────────────────────────────
 
 info "Step 5: Ensuring ECS cluster exists..."
 aws ecs create-cluster \
@@ -174,11 +146,9 @@ aws ecs create-cluster \
     python3 -c "import sys,json; d=json.load(sys.stdin); print('  Cluster:', d.get('cluster',{}).get('clusterName','exists'))" || true
 info "Cluster: ${CLUSTER_NAME}"
 
-# ── Step 6: Register ECS task definition ──────────────────────────────────────
 
 info "Step 6: Registering ECS task definition..."
 
-# Retrieve secrets from AWS Secrets Manager
 DB_PASSWORD=$(aws secretsmanager get-secret-value \
     --secret-id "${APP_NAME}/${ENV}/db-password" \
     --region "${AWS_REGION}" \
@@ -237,7 +207,6 @@ TASK_DEF=$(cat <<TASKDEF
 TASKDEF
 )
 
-# Create CloudWatch log group
 aws logs create-log-group --log-group-name "/ecs/${APP_NAME}-${ENV}" \
     --region "${AWS_REGION}" 2>/dev/null || true
 
@@ -248,7 +217,6 @@ TASK_ARN=$(echo "${TASK_DEF}" | aws ecs register-task-definition \
     --output text)
 info "Task definition: ${TASK_ARN}"
 
-# ── Step 7: Update or create ECS service ──────────────────────────────────────
 
 info "Step 7: Deploying ECS service (Fargate Spot for cost savings)..."
 

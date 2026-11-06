@@ -72,7 +72,6 @@ export default function DrugDetailList({ items }) {
                 </div>
               </div>
 
-              {/* Primary Highlights always visible */}
               <div className="drug-row-highlights">
                 {d.primary_use && (
                   <div className="highlight-item">
@@ -88,7 +87,6 @@ export default function DrugDetailList({ items }) {
                 )}
               </div>
 
-              {/* Full Technical Specifications Collapsible */}
               {isOpen && (
                 <div className="drug-row-collapsible">
                   <div className="tech-specs-table-container">

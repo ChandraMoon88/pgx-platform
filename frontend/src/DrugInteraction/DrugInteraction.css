@@ -1,4 +1,4 @@
-/* PAGE */
+
 .interaction-page {
   min-height: 100vh;
   background: #f3f6fb;
@@ -6,7 +6,7 @@
   padding: 40px 20px;
 }
 
-/* TITLE */
+
 .title {
   text-align: center;
 
@@ -18,7 +18,7 @@
   margin-bottom: 30px;
 }
 
-/* CARD WRAPPER */
+
 .card-wrapper {
   width: 100%;
 
@@ -30,7 +30,7 @@
   gap: 18px;
 }
 
-/* CARD */
+
 .interaction-card {
   width: 85%;
 
@@ -45,14 +45,14 @@
   transition: all 0.3s ease;
 }
 
-/* HOVER */
+
 .interaction-card:hover {
   transform: translateY(-2px);
 
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.1);
 }
 
-/* HEADING */
+
 .interaction-card h3 {
   font-size: 19px;
   color: #1f2937;
@@ -64,7 +64,7 @@
   cursor: pointer;
 }
 
-/* DESCRIPTION */
+
 .interaction-card p {
   font-size: 15px;
   line-height: 1.5;
@@ -77,7 +77,7 @@
   margin-bottom: 10px;
 }
 
-/* BUTTON */
+
 .interaction-card button {
   display: inline-block;
 
@@ -99,7 +99,7 @@
   transition: all 0.3s ease;
 }
 
-/* BUTTON HOVER */
+
 .interaction-card button:hover {
   background: #047857;
 

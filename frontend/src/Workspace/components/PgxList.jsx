@@ -13,7 +13,6 @@ export default function PgxList({ items }) {
     return String(val).trim();
   };
 
-  // Deduplicate
   const seen = new Set();
   const uniquePgx = [];
 

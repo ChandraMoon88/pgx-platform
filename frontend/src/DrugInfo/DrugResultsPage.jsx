@@ -4,7 +4,6 @@ import BASE_URL from "../api";
 import { Search as SearchIcon, ArrowLeft, Pill, AlertCircle, RefreshCw } from "lucide-react";
 import "./DrugResultsPage.css";
 
-// Component to handle drug product image using ONLY extracted Image_URL from CSV (No Stock Images)
 const DrugProductImage = ({ drug }) => {
   const [imgError, setImgError] = useState(false);
 
@@ -29,7 +28,6 @@ const DrugProductImage = ({ drug }) => {
     );
   }
 
-  // Clean Medical Pill Badge Fallback when image is missing or offline (NO stock images)
   return (
     <div className="card-img-wrap medical-pill-badge-wrap" title={drug.name || "Medication"}>
       <div className="medical-pill-badge">
@@ -62,7 +60,6 @@ export default function DrugResultsPage() {
     fetchProducts(searchVal, alphaVal, categoryVal);
   }, [searchVal, alphaVal, categoryVal]);
 
-  // Autocomplete fetch
   useEffect(() => {
     if (query.trim().length < 2) {
       setSuggestions([]);
@@ -84,7 +81,6 @@ export default function DrugResultsPage() {
     return () => clearTimeout(timer);
   }, [query]);
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handleOutsideClick = (e) => {
       if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
@@ -149,7 +145,6 @@ export default function DrugResultsPage() {
 
   return (
     <div className="drug-results-page">
-      {/* Search Header Banner */}
       <section className="results-hero">
         <div className="results-hero-container">
           <div className="results-nav-bar">
@@ -180,7 +175,6 @@ export default function DrugResultsPage() {
               SEARCH
             </button>
 
-            {/* Suggestions dropdown */}
             {showSuggestions && query.trim().length >= 2 && (
               <div className="results-suggestions-dropdown">
                 {suggestions.length === 0 ? (
@@ -204,7 +198,6 @@ export default function DrugResultsPage() {
         </div>
       </section>
 
-      {/* Main Results Container */}
       <div className="results-body-container">
         <div className="results-meta-bar">
           <div className="filter-summary">
@@ -218,7 +211,6 @@ export default function DrugResultsPage() {
           </button>
         </div>
 
-        {/* Results List: 1 Column Row Layout */}
         <section className="results-list-section">
           {loading ? (
             <div className="results-loading-state">
@@ -254,7 +246,6 @@ export default function DrugResultsPage() {
                   <div key={drug.id || drug.uid || idx} className="drug-row-card">
                     <div className="row-card-header">
                       <div className="header-left">
-                        {/* Drug Product Image extracted directly from CSV */}
                         <DrugProductImage drug={drug} />
 
                         <div className="title-block">

@@ -33,13 +33,12 @@ export default function Workspace() {
 
   const tabParam = searchParams.get("tab");
   const requestedTab = tabParam === "symptoms" ? "adr" : tabParam;
-  // Check permission for requested tab
   const rawTab = TABS.some((t) => t.id === requestedTab) ? requestedTab : "meds";
   const activeTab = hasAccess(TABS.find((t) => t.id === rawTab)?.moduleKey || "prescription")
     ? rawTab
     : "meds";
 
-  const [chartOpen, setChartOpen] = useState(false); // mobile drawer
+  const [chartOpen, setChartOpen] = useState(false); 
 
   const { chronic, current, add, remove, totalCount, lastAutoFill, maxItems } = useMedications();
 
@@ -50,7 +49,6 @@ export default function Workspace() {
 
   const ActivePanel = PANELS[activeTab];
 
-  // Hide sidebar on all interaction/scan panels for a clean 1-column layout
   const isNoSidebarTab =
     activeTab === "meds" ||
     activeTab === "interactions" ||
@@ -59,7 +57,6 @@ export default function Workspace() {
 
   return (
     <div className={`ws-shell ${isNoSidebarTab ? "ws-shell-no-sidebar" : ""}`}>
-      {/* ---------- Persistent chart rail ---------- */}
       {!isNoSidebarTab && (
         <aside className={`ws-chart ${chartOpen ? "ws-chart-open" : ""}`}>
           <div className="ws-chart-perf" aria-hidden="true" />
@@ -114,7 +111,6 @@ export default function Workspace() {
 
       {chartOpen && !isNoSidebarTab && <div className="ws-chart-backdrop" onClick={() => setChartOpen(false)} />}
 
-      {/* ---------- Main workspace ---------- */}
       <div className="ws-main">
         {!isNoSidebarTab && (
           <button className="ws-chart-toggle" onClick={() => setChartOpen(true)}>
@@ -122,7 +118,6 @@ export default function Workspace() {
           </button>
         )}
 
-        {/* Main Panel Content */}
         <div className="ws-panel" role="tabpanel">
           <ActivePanel goToTab={setTab} />
         </div>

@@ -1,20 +1,3 @@
-"""
-Raw-source ETL: builds Postgres directly from the original CSV / XLSX files
-(the ones visible in the data/ folder screenshot: "Drugs Mar 25 - Part 1/2 of 2.xlsx",
-"OTC Mar 25.xlsx", "Drugs Image URL(Sheet1).csv", "OTC Image URL(Sheet1).csv",
-plus any PharmGKB automated-annotations CSV for PGx data).
-
-Use this when:
-  * You have a new monthly data drop (fresh XLSX exports from the vendor)
-    and want to load PostgreSQL from scratch directly from raw files.
-  * You're setting up for the first time on a machine that only has the raw
-    files.
-
-Usage:
-    python -m etl.load_raw_sources
-    python -m etl.load_raw_sources --data-dir /path/to/data
-    python -m etl.load_raw_sources --dry-run          # parse only, no DB writes
-"""
 from __future__ import annotations
 
 import argparse
@@ -32,15 +15,11 @@ import pandas as pd
 import psycopg2
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
-from app.config import get_settings  # noqa: E402
-from app.services.conflict_handler_service import compute_row_hash  # noqa: E402
+from app.config import get_settings
+from app.services.conflict_handler_service import compute_row_hash
 
-# ---------------------------------------------------------------------------
-# Column-name normalisation maps (mirrors build_db.py / preprocess_data.py)
-# ---------------------------------------------------------------------------
 
 DRUG_COL_MAP = {
-    # target postgres field  :  candidate source column names (checked in order)
     "original_id":         ["Product ID", "ID", "product_id"],
     "name":                ["Product Name", "product_name", "Name"],
     "brand":               ["Manufacturer", "Marketer", "Brand"],
@@ -70,15 +49,11 @@ OTC_COL_MAP = {
     "category":            ["Category", "Therapeutic Category"],
 }
 
-# For the image-URL CSV files -- maps product ID -> image URL, then joined
-# onto the main product DataFrame before DB insert (mirrors the join in
-# the original build_db.py).
 IMG_ID_CANDIDATES = ["Product ID", "ID", "product_id"]
 IMG_URL_CANDIDATES = ["Image URL", "image_url", "ProductImage", "URL"]
 
 
 def pick_col(df: pd.DataFrame, candidates: list[str]) -> Optional[str]:
-    """Returns the first column name in `candidates` that exists in `df`."""
     lower_map = {c.lower(): c for c in df.columns}
     for c in candidates:
         if c.lower() in lower_map:
@@ -116,7 +91,6 @@ def clean_image_url(raw: Any) -> Optional[str]:
 
 
 def build_image_url_map(csv_path: Path) -> dict[str, str]:
-    """Reads an image-URL CSV and returns {product_id: image_url}."""
     if not csv_path.exists():
         return {}
     try:
@@ -150,9 +124,6 @@ def copy_batch(pg_cur, table: str, columns: list[str], rows: list[tuple]) -> Non
     pg_cur.copy_expert(f"COPY {table} ({col_list}) FROM STDIN WITH (FORMAT csv)", buf)
 
 
-# ---------------------------------------------------------------------------
-# Load DRUG / OTC spreadsheets
-# ---------------------------------------------------------------------------
 
 def load_product_files(
     data_dir: Path,
@@ -160,12 +131,6 @@ def load_product_files(
     batch_size: int = 50_000,
     dry_run: bool = False,
 ) -> int:
-    """
-    Discovers all drug and OTC source files in data_dir (both XLSX parts +
-    image-URL CSVs), normalises columns, joins images, and bulk-loads into
-    the `products` table.
-    """
-    # --- discover source files ---
     search_dirs = [data_dir, data_dir / "raw"]
     drug_files = []
     otc_files = []
@@ -198,7 +163,6 @@ def load_product_files(
     otc_img_map = build_image_url_map(otc_img_csv)
     print(f"  Image maps: {len(drug_img_map):,} drug URLs, {len(otc_img_map):,} OTC URLs")
 
-    # --- read & concatenate ---
     def read_file(path: str) -> pd.DataFrame:
         p = Path(path)
         if p.suffix.lower() in (".xlsx", ".xls"):
@@ -315,9 +279,6 @@ def load_product_files(
     return total
 
 
-# ---------------------------------------------------------------------------
-# Load PGx annotations CSV (PharmGKB automated-annotations format)
-# ---------------------------------------------------------------------------
 
 PGX_COL_MAP = {
     "chemical_name": ["Chemical Name", "chemical_name", "Drug", "Drugs", "Chemical"],
@@ -413,9 +374,6 @@ def load_pgx_files(
     return total
 
 
-# ---------------------------------------------------------------------------
-# Entry point
-# ---------------------------------------------------------------------------
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)

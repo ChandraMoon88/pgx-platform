@@ -61,7 +61,6 @@ export default function SupportComplaints() {
     return DEFAULT_TICKETS;
   });
 
-  // Form State
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState("Technical Issue / Bug Report");
   const [priority, setPriority] = useState("Standard");
@@ -125,14 +124,12 @@ export default function SupportComplaints() {
     setAdminReplyText((prev) => ({ ...prev, [ticketId]: "" }));
   };
 
-  // Visible tickets: Clinicians see their own tickets, Admins see all tickets
   const visibleTickets = isAdmin
     ? tickets
     : tickets.filter((t) => t.userId === user?.id || t.userEmail === user?.email);
 
   return (
     <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "1.5rem 1.25rem 3rem" }}>
-      {/* Header Banner */}
       <div style={{
         background: "linear-gradient(135deg, #064E3B 0%, #065F46 100%)",
         borderRadius: "12px",
@@ -197,7 +194,6 @@ export default function SupportComplaints() {
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: isAdmin ? "1fr" : "1fr 1fr", gap: "1.75rem" }}>
-        {/* Clinician Ticket Submission Form (Only shown to clinicians or when admin wants to compose) */}
         {!isAdmin && (
           <div style={{
             background: "#FFFFFF",
@@ -331,7 +327,6 @@ export default function SupportComplaints() {
           </div>
         )}
 
-        {/* Tickets History List */}
         <div style={{
           background: "#FFFFFF",
           border: "1.5px solid #CBD5E1",
@@ -413,7 +408,6 @@ export default function SupportComplaints() {
                       <span>{new Date(t.createdAt).toLocaleDateString()} at {new Date(t.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                     </div>
 
-                    {/* Admin Response Box */}
                     {t.adminReply && (
                       <div style={{
                         background: "#F0FDF4",
@@ -437,7 +431,6 @@ export default function SupportComplaints() {
                       </div>
                     )}
 
-                    {/* Admin Action Controls (Only for Administrator Role) */}
                     {isAdmin && !isResolved && (
                       <div style={{ marginTop: "1rem", paddingTop: "0.85rem", borderTop: "1px dashed #CBD5E1" }}>
                         <div style={{ fontSize: "0.82rem", fontWeight: 800, color: "#0F172A", marginBottom: "0.4rem" }}>

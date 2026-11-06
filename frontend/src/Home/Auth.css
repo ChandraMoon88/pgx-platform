@@ -1,6 +1,4 @@
-/* =========================================================================
-   Clinical Authentication & Signup Styles (Pure White, Emerald & Slate)
-   ========================================================================= */
+
 
 .auth-page {
   min-height: 100vh;
@@ -115,7 +113,7 @@
   line-height: 1.5;
 }
 
-/* Access Notice */
+
 .auth-access-notice {
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
@@ -133,7 +131,7 @@
   color: #047857;
 }
 
-/* Alerts */
+
 .auth-alert {
   padding: 11px 14px;
   border-radius: 8px;
@@ -156,7 +154,7 @@
   color: #166534;
 }
 
-/* Form Grid */
+
 .auth-form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -237,7 +237,6 @@ export default function FindDrugsPage() {
 
   const searchBoxRef = useRef(null);
 
-  // Autocomplete suggestion fetch
   useEffect(() => {
     if (query.trim().length < 2) {
       setSuggestions([]);
@@ -259,7 +258,6 @@ export default function FindDrugsPage() {
     return () => clearTimeout(timer);
   }, [query]);
 
-  // Close suggestions dropdown on outside click
   useEffect(() => {
     const handleOutsideClick = (e) => {
       if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
@@ -296,7 +294,6 @@ export default function FindDrugsPage() {
 
   return (
     <div className="find-drugs-page">
-      {/* Search Header Banner */}
       <section className="find-drugs-hero">
         <div className="find-drugs-hero-container">
           <h1 className="find-drugs-title">Find Drugs &amp; Medical Information</h1>
@@ -333,7 +330,6 @@ export default function FindDrugsPage() {
               SEARCH
             </button>
 
-            {/* Autocomplete Suggestions Box */}
             {showSuggestions && query.trim().length >= 2 && (
               <div className="suggestions-dropdown">
                 {suggestions.length === 0 ? (
@@ -358,7 +354,6 @@ export default function FindDrugsPage() {
       </section>
 
       <div className="find-drugs-body-container">
-        {/* A-Z Classification Section: ALL IN 1 SINGLE LINE */}
         <section className="az-classification-section">
           <div className="section-header">
             <h3>Browse Drugs (A to Z)</h3>
@@ -377,7 +372,6 @@ export default function FindDrugsPage() {
           </div>
         </section>
 
-        {/* Classifications Section */}
         <section className="dept-classification-section">
           <div className="section-header">
             <h3>Classifications</h3>
@@ -404,7 +398,6 @@ export default function FindDrugsPage() {
                     </div>
                   </div>
 
-                  {/* 1-Column Sub-Classifications Rows matching drug_info schema */}
                   {isOpen && dept.subs && dept.subs.length > 0 && (
                     <div className="dept-subclass-rows-container">
                       {dept.subs.map((subName, sIdx) => (

@@ -42,7 +42,7 @@ export default function ReportCenter() {
     return VALID_SAMPLE_REPORTS;
   });
 
-  const [activeTab, setActiveTab] = useState("all"); // "all", "patient", "clinical", "operational", "tests"
+  const [activeTab, setActiveTab] = useState("all"); 
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedReport, setSelectedReport] = useState(null);

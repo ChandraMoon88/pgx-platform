@@ -1,7 +1,3 @@
-"""
-Curated 189 clinical pharmacogenomics panel matching Pharmacogenomic_Report_chandra.docx.
-Organized across the 12 medical specialties.
-"""
 
 SPECIALTIES_ORDER = [
     "Anti-cancer",
@@ -18,7 +14,6 @@ SPECIALTIES_ORDER = [
     "Urology",
 ]
 
-# (medicine, specialty, drug_class, primary_gene)
 PANEL_189_MEDICINES = [
     ('docetaxel', 'Anti-cancer', 'Anti-cancer', 'CYP3A5'),
     ('oxaliplatin', 'Anti-cancer', 'Anti-cancer', 'TPMT'),

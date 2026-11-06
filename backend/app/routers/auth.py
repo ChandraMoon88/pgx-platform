@@ -1,13 +1,3 @@
-"""
-Auth & User Access Control Endpoints for PostgreSQL persistence.
-
-  POST /api/auth/signup
-  POST /api/auth/login
-  GET  /api/admin/users
-  PUT  /api/admin/users/{user_id}/permissions
-  POST /api/auth/register-patient
-  GET  /api/auth/patient-info?user_id=...
-"""
 import json
 import logging
 import re
@@ -229,7 +219,6 @@ async def get_user_quota(
     claims: dict = Depends(require_user),
     session: AsyncSession = Depends(get_db),
 ):
-    """Fetches the current analysis quota and usage for a given user."""
     if int(claims["sub"]) != user_id and claims.get("role") != "admin":
         raise HTTPException(status_code=403, detail="You may only access your own quota.")
     row = (
@@ -261,7 +250,6 @@ async def update_user_profile(
     claims: dict = Depends(require_user),
     session: AsyncSession = Depends(get_db),
 ):
-    """Clinician updates their personal and clinical diagnostic center profile details."""
     user_id = int(claims["sub"])
 
     try:
@@ -328,7 +316,6 @@ async def update_user_profile(
 
 @admin_router.get("/users")
 async def list_users(session: AsyncSession = Depends(get_db)):
-    """List registered users together with their account-owned patient profiles."""
     res = await session.execute(
         text(
             """
@@ -387,7 +374,6 @@ async def update_user_permissions(
     payload: UserPermissionUpdate,
     session: AsyncSession = Depends(get_db),
 ):
-    """Admin updates the module access rights for a specific user."""
     user_row = (
         await session.execute(
             text("SELECT id, email, role FROM users WHERE id = :uid"),
@@ -414,7 +400,6 @@ async def update_user_permissions(
 
 @admin_router.post("/users/{user_id}/reset-quota")
 async def reset_user_quota(user_id: int, session: AsyncSession = Depends(get_db)):
-    """Admin resets a user's pharmacogenomic analysis quota back to 0."""
     user_row = (
         await session.execute(
             text("SELECT id, email FROM users WHERE id = :uid"),
@@ -760,7 +745,6 @@ async def get_patient_list(
     claims: dict = Depends(require_user),
     session: AsyncSession = Depends(get_db),
 ):
-    """Return every saved patient profile belonging to the requested account."""
     if int(claims["sub"]) != user_id and claims.get("role") != "admin":
         raise HTTPException(status_code=403, detail="You may only access your own patients.")
     rows = (

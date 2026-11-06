@@ -1,19 +1,4 @@
 #!/usr/bin/env bash
-#
-# server-setup.sh — One-time provisioning for 159.89.175.248 (IP-only, no domain).
-#
-# Run this ONCE on the server itself (not locally):
-#   scp server-setup.sh root@159.89.175.248:~/
-#   ssh root@159.89.175.248
-#   chmod +x server-setup.sh && ./server-setup.sh
-#
-# What it does:
-#   1. Installs Docker + Docker Compose plugin
-#   2. Configures UFW firewall: allow SSH (22), HTTP (80), HTTPS (443) only
-#   3. Installs fail2ban to protect SSH from brute-force
-#   4. Creates a swap file (helps on 1-2GB RAM droplets)
-#   5. Creates the app directory used by deploy.sh
-#   6. Sets up basic Docker log rotation
 
 set -euo pipefail
 

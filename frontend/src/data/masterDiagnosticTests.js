@@ -1,7 +1,3 @@
-/**
- * Master Diagnostic Tests Catalog (205 Tests across 12 Clinical Specialties)
- * Sourced directly from PostgreSQL / master_diagnostic_tests fixtures.
- */
 
 export const MASTER_SPECIALTIES = [
   {

@@ -3,12 +3,6 @@ import { apiFetch } from "../api";
 import { Chip } from "./ui/Primitives";
 import "./MedInput.css";
 
-/**
- * Generic autocomplete tag input. Not tied to the medication chart context,
- * so it doubles as the food-item input too -- one implementation instead of
- * four near-identical copies (the old ChronicDisease/CurrentPrescription/
- * Dietrarey/FoodBeforeMedication pages each had their own).
- */
 export default function MedInput({
   items,
   onAdd,
@@ -38,7 +32,7 @@ export default function MedInput({
   useEffect(() => {
     if (!enableAutocomplete) return;
     const trimmed = query.trim();
-    if (trimmed.length < 2) return; // short-query clearing happens in onChange instead
+    if (trimmed.length < 2) return; 
     const timer = setTimeout(async () => {
       try {
         const res = await apiFetch(`/api/autocomplete?q=${encodeURIComponent(trimmed)}`);

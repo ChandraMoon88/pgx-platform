@@ -15,7 +15,7 @@ export default function CatalogPanel() {
   const initialSearch = searchParams.get("search") || "";
 
   const [query, setQuery] = useState(initialSearch);
-  const [typeFilter, setTypeFilter] = useState(""); // "", "DRUG", "OTC"
+  const [typeFilter, setTypeFilter] = useState(""); 
   const [page, setPage] = useState(1);
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
@@ -32,7 +32,6 @@ export default function CatalogPanel() {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(fetchProducts, 300);
     return () => clearTimeout(debounceRef.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, typeFilter, page]);
 
   const fetchProducts = async () => {

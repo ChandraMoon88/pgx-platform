@@ -19,11 +19,11 @@ function PharmacoPage() {
   const navigate = useNavigate();
   const { patientInfo, setPatientInfo } = usePatient();
   const { user, token, registration, updateAnalysisCount, refreshQuota } = useAuth();
-  const [status, setStatus] = useState("idle"); // idle | dragging | loading | error | ready
+  const [status, setStatus] = useState("idle"); 
   const [errorMessage, setErrorMessage] = useState("");
   const [fileName, setFileName] = useState("");
   const [analysis, setAnalysis] = useState(null);
-  const [flowStep, setFlowStep] = useState("choose"); // choose | patients | demographics | upload
+  const [flowStep, setFlowStep] = useState("choose"); 
   const [savedPatients, setSavedPatients] = useState([]);
   const [patientsLoading, setPatientsLoading] = useState(false);
   const [patientsError, setPatientsError] = useState("");
@@ -82,11 +82,9 @@ function PharmacoPage() {
     try {
       window.localStorage.setItem(patientProfilesKey, JSON.stringify(next));
     } catch {
-      // The selected profile remains usable for the current report.
     }
   }, [loadLocalPatientProfiles, patientProfilesKey, user?.id]);
 
-  // Patient demographics input state before upload, matching Table 1 of docx
   const [patientForm, setPatientForm] = useState({
     patientName: user?.name || registration?.name || ownedPatientInfo?.patientName || "",
     age: ownedPatientInfo?.age ? String(ownedPatientInfo.age) : "",
@@ -186,7 +184,6 @@ function PharmacoPage() {
           const body = await response.json();
           if (body?.detail) detail = body.detail;
         } catch {
-          // response wasn't JSON — keep the generic message
         }
         throw new Error(detail);
       }
@@ -199,14 +196,12 @@ function PharmacoPage() {
       try {
         localStorage.setItem("latest_pgx_analysis", JSON.stringify(data));
       } catch (e) {
-        // storage quota fallback
       }
       setReportCounter((count) => {
         const next = count + 1;
         try {
           window.sessionStorage.setItem(`pharmasafe:report-counter:${user?.id || "guest"}`, String(next));
         } catch {
-          // The visible counter remains valid for this session.
         }
         return next;
       });
@@ -358,7 +353,6 @@ function PharmacoPage() {
         }),
       }, token);
     } catch {
-      // Local account-scoped storage still keeps the profile available.
     }
     setFlowStep("upload");
   };
@@ -374,44 +368,6 @@ function PharmacoPage() {
   if (flowStep === "choose") {
     return (
       <div className="pharmaco-scope pgx-page">
-        <div style={{ display: "flex", justifyContent: "center", gap: "10px", marginBottom: "20px" }}>
-          <button
-            type="button"
-            style={{
-              padding: "8px 18px",
-              borderRadius: "20px",
-              background: "#059669",
-              color: "#ffffff",
-              fontWeight: "700",
-              fontSize: "0.88rem",
-              border: "none",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-            }}
-          >
-            <Dna size={16} /> Gene-to-Drug Profile Analyzer
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate("/drug-to-gene-report")}
-            style={{
-              padding: "8px 18px",
-              borderRadius: "20px",
-              background: "#ffffff",
-              color: "#2563eb",
-              border: "1.5px solid #bfdbfe",
-              fontWeight: "700",
-              fontSize: "0.88rem",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              cursor: "pointer",
-            }}
-          >
-            <FileText size={16} /> Drug-to-Gene CDS Report (TECTUM)
-          </button>
-        </div>
         <div className="pgx-upload-shell pgx-patient-choice">
           <div className="pgx-upload-header">
             <div className="pgx-eyebrow"><Dna size={16} /><span>Pharmacogenomics Report</span></div>
@@ -535,7 +491,6 @@ function PharmacoPage() {
         )}
 
         {flowStep === "demographics" && (
-        /* Patient Demographics Input Form */
         <div style={{
           background: "#FFFFFF",
           border: "1px solid #E2E8F0",

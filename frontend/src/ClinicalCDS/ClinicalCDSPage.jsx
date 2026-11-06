@@ -28,7 +28,6 @@ import { QRCodeSVG } from "qrcode.react";
 import { MASTER_SPECIALTIES, MASTER_DIAGNOSTIC_TESTS } from "../data/masterDiagnosticTests";
 import "./ClinicalCDS.css";
 
-// Clinical Workflow Stepper definitions
 const STAGES = [
   { id: "census", label: "Triage & Census", icon: Activity },
   { id: "intake", label: "Intake & Consent", icon: UserCheck },
@@ -45,7 +44,6 @@ export default function ClinicalCDSPage() {
   const navigate = useNavigate();
   const { token } = useAuth();
 
-  // State
   const [patients, setPatients] = useState([]);
   const [activePatientId, setActivePatientId] = useState("");
   const [activeStage, setActiveStage] = useState(() => {
@@ -57,12 +55,10 @@ export default function ClinicalCDSPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
-  // Filters
   const [specialtyFilter, setSpecialtyFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Active Patient Details & Sub-states
   const [activePatient, setActivePatient] = useState(null);
   const [protocol, setProtocol] = useState({ selected_test_ids: [] });
   const [labResults, setLabResults] = useState([]);
@@ -74,7 +70,6 @@ export default function ClinicalCDSPage() {
   const [protocolSearchQuery, setProtocolSearchQuery] = useState("");
   const [addTestSelectId, setAddTestSelectId] = useState("");
 
-  // New Patient Form State
   const [newPatient, setNewPatient] = useState({
     name: "",
     mrn: "",
@@ -106,19 +101,16 @@ export default function ClinicalCDSPage() {
     medication_reconciliation_status: "not_recorded"
   });
 
-  // Prescriber Sign-off State
   const [decisionPayload, setDecisionPayload] = useState({
     physician_decision: "Approved",
     prescriber_name: "Dr. Sarah Alistair, PharmD, BCPS",
     notes: "Clinical CDS recommendations reviewed. Cardiorenal and pharmacogenomic indications verified."
   });
 
-  // Load initial patients
   useEffect(() => {
     fetchPatients();
   }, []);
 
-  // Sync activeStage with URL parameter (?stage=...)
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const stageParam = params.get("stage");
@@ -127,7 +119,6 @@ export default function ClinicalCDSPage() {
     }
   }, [location.search]);
 
-  // Sync active patient when selected
   useEffect(() => {
     if (activePatientId) {
       loadPatientDetails(activePatientId);
@@ -156,28 +147,24 @@ export default function ClinicalCDSPage() {
       setLoading(true);
       setErrorMsg("");
 
-      // 1. Get Patient Details
       const pRes = await apiFetch(`/api/cds/patients/${patientId}`, {}, token);
       if (pRes.ok) {
         const pData = await pRes.json();
         setActivePatient(pData);
       }
 
-      // 2. Get Protocol
       const protoRes = await apiFetch(`/api/cds/patients/${patientId}/protocol`, {}, token);
       if (protoRes.ok) {
         const protoData = await protoRes.json();
         setProtocol(protoData);
       }
 
-      // 3. Get Labs
       const labsRes = await apiFetch(`/api/cds/patients/${patientId}/labs`, {}, token);
       if (labsRes.ok) {
         const labsData = await labsRes.json();
         if (labsData && labsData.length > 0) {
           setLabResults(labsData);
         } else {
-          // Initialize lab list from protocol selected test IDs or patient's specialty tests
           const selectedIds = (protoRes.ok ? (await protoRes.clone().json()).selected_test_ids : []) || [];
           const patientSpec = pRes.ok ? (await pRes.clone().json()).specialty_id : "cardiovascular";
           const testsToLoad = MASTER_DIAGNOSTIC_TESTS.filter((t) =>
@@ -200,7 +187,6 @@ export default function ClinicalCDSPage() {
         }
       }
 
-      // 4. Get Latest Evaluation
       const evalRes = await apiFetch(`/api/cds/patients/${patientId}/evaluations`, {}, token);
       if (evalRes.ok) {
         const evals = await evalRes.json();
@@ -211,7 +197,6 @@ export default function ClinicalCDSPage() {
         }
       }
 
-      // 5. Get Audit Logs
       if (token) {
         const auditRes = await apiFetch(`/api/cds/audit-logs?patient_id=${encodeURIComponent(patientId)}`, {}, token);
         if (auditRes.ok) {
@@ -222,14 +207,12 @@ export default function ClinicalCDSPage() {
         }
       }
 
-      // 6. Get Wallet Card Data
       const walletRes = await apiFetch(`/api/cds/patients/${patientId}/wallet-card`, {}, token);
       if (walletRes.ok) {
         const wData = await walletRes.json();
         setWalletCardData(wData);
       }
 
-      // 7. Get Consult Report Note Text
       const noteRes = await apiFetch(`/api/cds/patients/${patientId}/consult-report`, {}, token);
       if (noteRes.ok) {
         const noteData = await noteRes.json();
@@ -242,7 +225,6 @@ export default function ClinicalCDSPage() {
     }
   };
 
-  // Run CDS Evaluation (Stages 6 & 7)
   const handleRunCDSEvaluation = async () => {
     if (!activePatientId) return;
     try {
@@ -271,7 +253,6 @@ export default function ClinicalCDSPage() {
     }
   };
 
-  // Handle Lab Changes with Auto-flag calculation
   const handleLabValueChange = (testId, field, value) => {
     setLabResults((prev) =>
       prev.map((item) => {
@@ -323,7 +304,6 @@ export default function ClinicalCDSPage() {
     setLabResults((prev) => prev.filter((l) => l.test_id !== testId));
   };
 
-  // Save Labs
   const handleSaveLabs = async () => {
     if (!activePatientId) return;
     try {
@@ -364,7 +344,6 @@ export default function ClinicalCDSPage() {
     }
   };
 
-  // Toggle protocol tests
   const toggleProtocolTest = async (testId) => {
     if (!activePatientId) return;
     const currentList = protocol.selected_test_ids || [];
@@ -393,7 +372,6 @@ export default function ClinicalCDSPage() {
     }
   };
 
-  // Clinician Sign-off
   const handleSignOff = async () => {
     if (!activePatientId) return;
     try {
@@ -430,11 +408,9 @@ export default function ClinicalCDSPage() {
     URL.revokeObjectURL(url);
   };
 
-  // Handle New Patient Creation with strict validation
   const handleCreatePatient = async (e) => {
     e.preventDefault();
 
-    // Strict Data Validation
     if (!newPatient.name?.trim() || !/^[A-Za-z\s]+$/.test(newPatient.name.trim())) {
       alert("Validation Error: Patient Name must contain only alphabets and spaces (no numbers or special characters).");
       return;
@@ -515,7 +491,6 @@ export default function ClinicalCDSPage() {
     }
   };
 
-  // Filtered patients list
   const filteredPatients = patients.filter((p) => {
     const matchesSpec = specialtyFilter === "all" || p.specialty_id === specialtyFilter;
     const matchesStatus = statusFilter === "all" || p.status === statusFilter;
@@ -531,7 +506,6 @@ export default function ClinicalCDSPage() {
 
   return (
     <div className="cds-suite-container">
-      {/* ── Top Clinical Header Bar ── */}
       <div className="cds-top-bar">
         <div className="cds-patient-quick-badge">
           <div className="cds-patient-avatar">
@@ -560,7 +534,6 @@ export default function ClinicalCDSPage() {
         </div>
 
         <div className="cds-top-actions">
-          {/* Patient Quick Selector */}
           <select
             className="cds-select"
             value={activePatientId}
@@ -592,7 +565,6 @@ export default function ClinicalCDSPage() {
         </div>
       </div>
 
-      {/* ── Alert Messages ── */}
       {errorMsg && (
         <div className="cds-alert-hero danger" style={{ padding: "12px 18px", marginBottom: "16px" }}>
           <div className="cds-alert-icon">
@@ -617,7 +589,6 @@ export default function ClinicalCDSPage() {
         </div>
       )}
 
-      {/* ── Active Module Header (Pure White & Clean Clinical Title) ── */}
       <div className="cds-active-view-header">
         <div className="cds-view-header-left">
           <h2 className="cds-view-title">
@@ -636,10 +607,8 @@ export default function ClinicalCDSPage() {
         </div>
       </div>
 
-      {/* ── STAGE 1: TRIAGE & CENSUS ── */}
       {activeStage === "census" && (
         <div>
-          {/* Quick Metrics Bar */}
           <div className="cds-metrics-grid">
             <div className="cds-metric-card">
               <span className="cds-metric-label">Hospital Caseload Census</span>
@@ -672,7 +641,6 @@ export default function ClinicalCDSPage() {
             </div>
           </div>
 
-          {/* Filter Bar */}
           <div className="cds-filter-bar">
             <div className="cds-pill-filters">
               <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--cds-text-muted)" }}>
@@ -717,7 +685,6 @@ export default function ClinicalCDSPage() {
             </div>
           </div>
 
-          {/* Cases Grid */}
           <div className="cds-cases-grid">
             {filteredPatients.map((p) => {
               const isSelected = p.id === activePatientId;
@@ -824,7 +791,6 @@ export default function ClinicalCDSPage() {
         </div>
       )}
 
-      {/* ── STAGE 2: INTAKE & CONSENT ── */}
       {activeStage === "intake" && (
         <div className="cds-card">
           <div className="cds-card-title">
@@ -1064,7 +1030,6 @@ export default function ClinicalCDSPage() {
         </div>
       )}
 
-      {/* ── STAGE 3 & 4: MULTI-SPECIALTY DIAGNOSTIC PROTOCOL ORDERING ── */}
       {activeStage === "protocol" && (
         <div className="cds-card">
           <div className="cds-card-title">
@@ -1096,7 +1061,6 @@ export default function ClinicalCDSPage() {
             </div>
           )}
 
-          {/* Specialty Filter Navigation Pills & Search Bar */}
           <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "18px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
               <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--cds-text-main)", textTransform: "uppercase" }}>
@@ -1107,7 +1071,6 @@ export default function ClinicalCDSPage() {
               </span>
             </div>
 
-            {/* Specialty Pills */}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
               <button
                 type="button"
@@ -1150,7 +1113,6 @@ export default function ClinicalCDSPage() {
               })}
             </div>
 
-            {/* Search and Quick Selection Actions */}
             <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap", marginTop: "4px" }}>
               <div style={{ flex: "1 1 280px", position: "relative" }}>
                 <Search size={16} style={{ position: "absolute", left: "10px", top: "10px", color: "#94a3b8" }} />
@@ -1172,7 +1134,7 @@ export default function ClinicalCDSPage() {
                   const specTests = MASTER_DIAGNOSTIC_TESTS.filter((t) => t.specialty_id === spec).map((t) => t.id);
                   const currentIds = protocol.selected_test_ids || [];
                   const combined = Array.from(new Set([...currentIds, ...specTests]));
-                  toggleProtocolTest(combined[0]); // trigger update
+                  toggleProtocolTest(combined[0]); 
                   setProtocol((prev) => ({ ...prev, selected_test_ids: combined }));
                 }}
               >
@@ -1192,7 +1154,6 @@ export default function ClinicalCDSPage() {
             </div>
           </div>
 
-          {/* Test Cards Grid */}
           <div className="cds-form-grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", maxHeight: "560px", overflowY: "auto", padding: "4px" }}>
             {MASTER_DIAGNOSTIC_TESTS
               .filter((test) => {
@@ -1264,7 +1225,6 @@ export default function ClinicalCDSPage() {
             <button
               className="cds-btn cds-btn-primary"
               onClick={() => {
-                // Ensure ordered tests are reflected in labResults
                 const currentTestIds = protocol.selected_test_ids || [];
                 const existingLabIds = labResults.map((l) => l.test_id);
                 const missingTests = MASTER_DIAGNOSTIC_TESTS.filter(
@@ -1294,7 +1254,6 @@ export default function ClinicalCDSPage() {
         </div>
       )}
 
-      {/* ── STAGE 5: LAB ENTRY & BIOMARKERS ── */}
       {activeStage === "labs" && (
         <div className="cds-card">
           <div className="cds-card-title">
@@ -1315,7 +1274,6 @@ export default function ClinicalCDSPage() {
             for ordered biomarkers. Automated flag computation triggers dynamically based on reference intervals.
           </p>
 
-          {/* Quick Add Any Diagnostic Test Dropdown */}
           <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", padding: "12px", borderRadius: "8px", marginBottom: "16px", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
             <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#334155" }}>
               + Add Diagnostic Test from Catalog ({MASTER_DIAGNOSTIC_TESTS.length} available):
@@ -1463,10 +1421,8 @@ export default function ClinicalCDSPage() {
         </div>
       )}
 
-      {/* ── STAGE 6 & 7: CLINICAL DECISION SUPPORT & PHENOCONVERSION ── */}
       {activeStage === "cds" && (
         <div>
-          {/* Primary Alert Banner */}
           {evaluation ? (
             <div
               className={`cds-alert-hero ${
@@ -1517,7 +1473,6 @@ export default function ClinicalCDSPage() {
             </div>
           )}
 
-          {/* Layered Architecture: Genotype vs Phenoconversion (Safety Principle 3) */}
           <div className="cds-card">
             <div className="cds-card-title">
               <span>Dual-Layered Pharmacogenomic Translation (Safety Principle 3)</span>
@@ -1555,7 +1510,6 @@ export default function ClinicalCDSPage() {
             </div>
           </div>
 
-          {/* Contributing Clinical Factors */}
           {evaluation?.contributing_factors && evaluation.contributing_factors.length > 0 && (
             <div className="cds-card">
               <div className="cds-card-title">
@@ -1584,7 +1538,6 @@ export default function ClinicalCDSPage() {
             </div>
           )}
 
-          {/* Ranked Evidence-Based Alternatives (Stage 8 Preparation) */}
           <div className="cds-card">
             <div className="cds-card-title">
               <span>Ranked Therapeutic Alternatives & Dosage Adjustments</span>
@@ -1656,7 +1609,6 @@ export default function ClinicalCDSPage() {
         </div>
       )}
 
-      {/* ── STAGE 8: CLINICIAN REVIEW & SIGN-OFF ── */}
       {activeStage === "signoff" && (
         <div className="cds-card">
           <div className="cds-card-title">
@@ -1733,7 +1685,6 @@ export default function ClinicalCDSPage() {
         </div>
       )}
 
-      {/* ── STAGE 9: EHR CONSULT REPORT & WALLET CARD ── */}
       {activeStage === "reports" && (
         <div>
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginBottom: "16px" }}>
@@ -1758,7 +1709,6 @@ export default function ClinicalCDSPage() {
             </button>
           </div>
 
-          {/* Interactive Patient PGx Wallet Card */}
           <div className="cds-wallet-card-shell">
             <div className="cds-wallet-header">
               <div className="cds-wallet-title">MEDICATION SAFETY & GENOMICS CARD</div>
@@ -1793,7 +1743,6 @@ export default function ClinicalCDSPage() {
             </div>
           </div>
 
-          {/* Clinical Consult Note Document */}
           <div className="cds-doc-container">
             <div className="cds-doc-header">
               <div>
@@ -1814,7 +1763,6 @@ export default function ClinicalCDSPage() {
         </div>
       )}
 
-      {/* ── STAGE 10: AUDIT LOG & COMPLIANCE HISTORY ── */}
       {activeStage === "audit" && (
         <div className="cds-card">
           <div className="cds-card-title">

@@ -1,4 +1,3 @@
-"""Persist explicit medication reconciliation state on clinical cases."""
 
 from alembic import op
 

@@ -57,10 +57,6 @@ export function ToastProvider({ children }) {
   );
 }
 
-// Provider + its paired hook are intentionally co-located; splitting them
-// into separate files would scatter one logical unit across two files for
-// a dev-only Fast-Refresh nicety.
-// eslint-disable-next-line react-refresh/only-export-components
 export function useToast() {
   const ctx = useContext(ToastContext);
   if (!ctx) {

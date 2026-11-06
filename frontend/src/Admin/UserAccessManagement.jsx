@@ -27,7 +27,6 @@ import { apiFetch } from "../api";
 import { useAuth } from "../context/AuthContext";
 import "./UserAccessManagement.css";
 
-// All configurable platform modules
 export const ALL_PLATFORM_MODULES = [
   {
     key: "prescription",
@@ -134,7 +133,6 @@ export default function UserAccessManagement() {
   const [showCreateUser, setShowCreateUser] = useState(false);
   const [newUser, setNewUser] = useState({ name: "", email: "", password: "", role: "user", analysis_limit: 5 });
 
-  // Load all users from backend
   const fetchUsers = async () => {
     setLoading(true);
     setError("");
@@ -152,7 +150,6 @@ export default function UserAccessManagement() {
           setWorkingPermissions(refreshed.allowed_modules || ["gene_to_drug"]);
         }
       } else if (data.users && data.users.length > 0) {
-        // Select first standard user or first user by default
         const defaultUser = data.users.find((u) => u.role !== "admin") || data.users[0];
         setSelectedUser(defaultUser);
         setWorkingPermissions(defaultUser.allowed_modules || ["gene_to_drug"]);
@@ -177,7 +174,7 @@ export default function UserAccessManagement() {
 
   const handleToggleModule = (moduleKey) => {
     if (selectedUser?.role === "admin") {
-      return; // Admins have permanent global access
+      return; 
     }
 
     setWorkingPermissions((prev) => {
@@ -205,7 +202,6 @@ export default function UserAccessManagement() {
 
     try {
       await updateUserPermissions(selectedUser.id, workingPermissions);
-      // Update local state in users array
       setUsers((prev) =>
         prev.map((u) => (u.id === selectedUser.id ? { ...u, allowed_modules: workingPermissions } : u))
       );
@@ -243,7 +239,6 @@ export default function UserAccessManagement() {
     event.preventDefault();
     setError("");
 
-    // Strict Data Validation
     if (!newUser.name?.trim() || !/^[A-Za-z\s]+$/.test(newUser.name.trim())) {
       alert("Validation Error: User Name must contain only alphabets and spaces (no numbers or special characters).");
       return;
@@ -327,7 +322,6 @@ export default function UserAccessManagement() {
 
   return (
     <div className="uam-page-container">
-      {/* Enterprise Header */}
       <div className="uam-header-card">
         <div className="uam-header-left">
           <div className="uam-header-icon-box">
@@ -369,9 +363,7 @@ export default function UserAccessManagement() {
         </div>
       )}
 
-      {/* Main 2-Column Split: User Directory & Module Access Matrix */}
       <div className="uam-split-grid">
-        {/* Left Column: User Directory List */}
         <div className="uam-user-list-card">
           <div className="uam-card-header">
             <div className="uam-card-title-group">
@@ -477,11 +469,9 @@ export default function UserAccessManagement() {
           )}
         </div>
 
-        {/* Right Column: Permission Matrix for Selected User */}
         <div className="uam-permissions-card">
           {selectedUser ? (
             <>
-              {/* Selected User Profile Header */}
               <div className="uam-selected-user-header">
                 <div className="uam-selected-info-left">
                   <div className="uam-big-avatar">
@@ -632,7 +622,6 @@ export default function UserAccessManagement() {
                 )}
               </div>
 
-              {/* Notice Banner */}
               {selectedUser.role === "admin" ? (
                 <div className="uam-admin-notice-box">
                   <ShieldCheck size={20} color="#059669" />
@@ -670,7 +659,6 @@ export default function UserAccessManagement() {
                 </div>
               )}
 
-              {/* Module Checkbox Grid */}
               <div className="uam-modules-grid">
                 {ALL_PLATFORM_MODULES.map((mod) => {
                   const isChecked =
@@ -714,7 +702,6 @@ export default function UserAccessManagement() {
                 })}
               </div>
 
-              {/* Bottom Sticky Action Bar */}
               {selectedUser.role !== "admin" && (
                 <div className="uam-bottom-save-bar">
                   <div className="uam-status-summary">

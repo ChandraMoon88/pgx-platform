@@ -1,17 +1,3 @@
-"""
-Single unified FastAPI application — production-ready.
-
-Replaces three separate processes from the old setup:
-  - backend/server.py          (Flask, port 5050) -> app.routers.catalog
-  - backend_pharma/app.py      (Flask, port 5001) -> app.routers.pharma
-  - backend/app.py Streamlit "MediScript AI"      -> app.routers.prescription
-
-Run (development):
-    uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-
-Run (production — use gunicorn.conf.py):
-    gunicorn app.main:app -c gunicorn.conf.py
-"""
 import logging
 import os
 import subprocess
@@ -36,7 +22,6 @@ settings = get_settings()
 
 
 def _apply_development_migrations() -> None:
-    """Keep direct Uvicorn development runs aligned with the database schema."""
     root = Path(__file__).resolve().parents[1]
     env = os.environ.copy()
     if settings.DATABASE_URL_SYNC:
@@ -90,14 +75,11 @@ app = FastAPI(
         "pharmacogenomics grounding, and prescription-image extraction."
     ),
     version="1.0.0",
-    # Disable docs in production (optional — comment out if you want docs in prod)
     docs_url="/docs" if settings.ENVIRONMENT != "production" else None,
     redoc_url="/redoc" if settings.ENVIRONMENT != "production" else None,
 )
 
-# ── Middlewares (order matters: outermost runs first on request, last on response) ──
 
-# 1. CORS — must be before rate limiting so preflight OPTIONS passes through
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -106,14 +88,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 2. Security headers + input guard
 app.add_middleware(SecurityMiddleware)
 
-# 3. Rate limiting — applied after CORS and security, before business logic
 app.add_middleware(RateLimitMiddleware)
 
 
-# ── Lifespan events ──
 
 @app.on_event("startup")
 async def startup():
@@ -141,7 +120,6 @@ async def shutdown():
     logger.info("Shutdown complete.")
 
 
-# ── Request timing (adds X-Process-Time header to every response) ──
 
 @app.middleware("http")
 async def add_process_time_header(request: Request, call_next):
@@ -152,7 +130,6 @@ async def add_process_time_header(request: Request, call_next):
     return response
 
 
-# ── Global exception handler ──
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
@@ -163,7 +140,6 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 
-# ── Routers ──
 
 app.include_router(auth.router)
 app.include_router(auth.admin_router)
@@ -178,7 +154,6 @@ app.include_router(reports.router)
 app.include_router(reports.public_report_router)
 
 
-# ── Health ──
 
 @app.get("/", response_model=HealthResponse, include_in_schema=False)
 @app.get("/api/health", response_model=HealthResponse, tags=["health"])

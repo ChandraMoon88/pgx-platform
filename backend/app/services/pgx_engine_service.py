@@ -1,12 +1,3 @@
-"""
-Orchestrates the PGx star-allele engine:
-  parsed genome file -> per-gene diplotype/phenotype/activity score
-                      -> CPIC/DPWG-style summary recommendation grid
-                      -> (optional) supplementary literature cross-reference
-
-See app.services.pgx_reference_data for the underlying lookup data and a
-full explanation of the scoring/phenotype methodology and its limitations.
-"""
 
 import logging
 from dataclasses import dataclass, field
@@ -39,8 +30,8 @@ class DetectedVariant:
     rsid: str
     star_allele: str
     hgvs: str
-    zygosity: str            # "heterozygous" | "homozygous"
-    function: str            # e.g. "No Function"
+    zygosity: str
+    function: str
     genotype_observed: str
 
 
@@ -53,22 +44,19 @@ class GeneResult:
     phenotype: str
     activity_score: Optional[float]
     tier: int
-    detected_variants: list = field(default_factory=list)   # list[DetectedVariant]
-    extra_findings: list = field(default_factory=list)      # list[DetectedVariant], not used in primary call
+    detected_variants: list = field(default_factory=list)
+    extra_findings: list = field(default_factory=list)
     drugs: tuple = ()
     note: Optional[str] = None
-    data_available: bool = True   # False = none of this gene's panel SNPs were present in the file at all
-                                   # (as opposed to being present and confirmed reference/normal)
-    tested_alleles: tuple = ()    # every star allele this tool's panel screens for on this gene, so a
-                                   # "*1/*1" result can be shown as "tested for *2,*3,...,none found" rather
-                                   # than implying exhaustive/guaranteed-normal certainty
+    data_available: bool = True
+    tested_alleles: tuple = ()
 
 
 @dataclass
 class PhenoconversionAlert:
     gene: str
     medication: str
-    effect: str          # "strong_inhibitor" | "moderate_inhibitor" | "inducer"
+    effect: str
     genetic_phenotype: str
     note: str
 
@@ -78,8 +66,8 @@ class RecommendationRow:
     specialty: str
     drug_class: str
     medicine: str
-    recommendation: str   # "[ STANDARD ]" | "[ LACK OF EFFICACY ]" | "[ TOXICITY ]" | "[ REDUCED ]" | "[ INCREASED ]"
-    evidence: str          # one of EVIDENCE_LEVELS
+    recommendation: str
+    evidence: str
     severity: str = "Minimal"
     tier: str = "Preferred"
 
@@ -99,28 +87,21 @@ class AnalysisResult:
     format_label: str
     panel_size: int
     variants_detected: int
-    gene_results: list          # list[GeneResult]
-    summary_grid: dict          # {evidence_level: {recommendation_type: [drug, ...]}}
+    gene_results: list
+    summary_grid: dict
     literature_hits: list = field(default_factory=list)
     warnings: list = field(default_factory=list)
-    phenoconversion_alerts: list = field(default_factory=list)   # list[PhenoconversionAlert]
+    phenoconversion_alerts: list = field(default_factory=list)
     pediatric_notice: Optional[str] = None
-    full_recommendation_table: list = field(default_factory=list)   # list[RecommendationRow]
+    full_recommendation_table: list = field(default_factory=list)
 
 
-# ---------------------------------------------------------------------------
-# Zygosity classification
-# ---------------------------------------------------------------------------
 
 def _classify_zygosity(snp, genotype: str) -> Optional[str]:
-    """Returns 'ref_hom' | 'het' | 'alt_hom' | None (indeterminate/indel/no-call)."""
     if not genotype or len(genotype) != 2:
         return None
     ref, alt = snp.ref_allele, snp.alt_allele
     if ref in ("-", "I", "D") or alt in ("-", "I", "D"):
-        # Indel-style markers (e.g. rs5030655, rs9332131) aren't reliably
-        # represented as simple 2-letter genotypes across raw file exports;
-        # we don't guess here to avoid a false call.
         return None
     g1, g2 = genotype[0], genotype[1]
     alleles = {g1, g2}
@@ -143,13 +124,10 @@ def _detected_variant(snp, zygosity: str, genotype: str) -> DetectedVariant:
     )
 
 
-# ---------------------------------------------------------------------------
-# Generic diplotype caller (used by 8 of the 11 genes)
-# ---------------------------------------------------------------------------
 
 def _call_generic(gene: str, matched: dict) -> GeneResult:
     meta = GENE_META[gene]
-    findings = []  # list[(snp, zygosity)]
+    findings = []
     any_call = False
     for snp in snps_for_gene(gene):
         mv = matched.get(snp.rsid.lower())
@@ -161,9 +139,6 @@ def _call_generic(gene: str, matched: dict) -> GeneResult:
             continue
         findings.append((snp, zyg, mv.genotype))
 
-    # Most clinically severe (lowest function score) first, so the two
-    # diplotype "slots" are filled with the most significant findings when
-    # more than two variants are present (unphased-data limitation).
     findings.sort(key=lambda item: FUNCTION_SCORE[item[0].alt_function])
 
     slots = [None, None]
@@ -212,9 +187,6 @@ def _call_generic(gene: str, matched: dict) -> GeneResult:
     )
 
 
-# ---------------------------------------------------------------------------
-# Special-cased genes
-# ---------------------------------------------------------------------------
 
 def _call_vkorc1(matched: dict) -> GeneResult:
     meta = GENE_META["VKORC1"]
@@ -253,9 +225,6 @@ def _call_vkorc1(matched: dict) -> GeneResult:
 
 
 def _call_cyp3a5(matched: dict) -> GeneResult:
-    """T=*1 (functional), C=*3 (non-functional) - true independent of genome
-    build once we're working with literal genotype letters. See the
-    reference-allele-reversal note in pgx_reference_data.py."""
     meta = GENE_META["CYP3A5"]
     snp = SNP_PANEL["rs776746"]
     mv = matched.get("rs776746")
@@ -336,10 +305,6 @@ _SPECIAL_CALLERS = {
 def call_gene(gene: str, matched: dict) -> GeneResult:
     caller = _SPECIAL_CALLERS.get(gene, None)
     result = caller(matched) if caller else _call_generic(gene, matched)
-    # Distinct, ordered list of every star allele this tool's panel screens for on this
-    # gene (e.g. "*2, *3, *4, ..."), independent of which caller produced the result -
-    # computed once here so a "*1/*1" (or NAT2's "*4/*4") result can be shown alongside
-    # exactly what was checked, not just the outcome.
     seen = []
     for snp in snps_for_gene(gene):
         if snp.star_allele not in seen:
@@ -348,20 +313,12 @@ def call_gene(gene: str, matched: dict) -> GeneResult:
     return result
 
 
-# ---------------------------------------------------------------------------
-# Warfarin / acenocoumarol: combined CYP2C9 + VKORC1 rule (per spec's own
-# note: "Drugs: Warfarin, Acenocoumarol (combined with CYP2C9)")
-# ---------------------------------------------------------------------------
 
 def _warfarin_rules(gene_results: dict):
     cyp2c9 = gene_results.get("CYP2C9")
     vkorc1 = gene_results.get("VKORC1")
     if not cyp2c9 or not vkorc1:
         return []
-    # Both genes must have been genuinely observed in the file - not merely
-    # defaulted - before combining them into a joint recommendation. Without
-    # this, two independently-defaulted genes can coincidentally land on
-    # tiers that look like a real "low sensitivity" finding.
     if not cyp2c9.data_available or not vkorc1.data_available:
         return []
     high_sensitivity = vkorc1.tier == 0 or cyp2c9.tier == 0
@@ -379,9 +336,6 @@ def _warfarin_rules(gene_results: dict):
     return out
 
 
-# ---------------------------------------------------------------------------
-# Summary grid assembly
-# ---------------------------------------------------------------------------
 
 def build_summary_grid(gene_results: dict) -> dict:
     grid = {lvl: {rt: [] for rt in RECOMMENDATION_TYPES} for lvl in EVIDENCE_LEVELS}
@@ -411,12 +365,6 @@ def build_summary_grid(gene_results: dict) -> dict:
     return grid
 
 
-# Priority order used when more than one recommendation_type fires for the
-# same drug at the same tier (e.g. a rule for "Lack of Safety" and another
-# for "Reduced Dose" both matching) -- picks the single most clinically
-# decision-critical one to show in the one-word "Therapeutic Recommendation"
-# column, matching how a comprehensive PGx panel report typically renders
-# a single dominant classification per drug.
 _RECOMMENDATION_PRIORITY = ["Lack of Safety", "Reduced Dose", "Increased Dose", "Lack of Efficacy"]
 _RECOMMENDATION_TO_THERAPEUTIC = {
     "Lack of Safety": "Toxicity",
@@ -427,18 +375,13 @@ _RECOMMENDATION_TO_THERAPEUTIC = {
 
 
 def build_full_recommendation_table(gene_results: dict) -> list:
-    """Every drug in the comprehensive 189-medicine PGx panel (plus all GENE_META drugs),
-    organized by Specialty > Class > Medicine > Therapeutic Recommendation > Evidence.
-    """
     from app.services.pgx_189_panel import PANEL_189_MEDICINES
 
     def evidence_rank(level):
         return EVIDENCE_LEVELS.index(level) if level in EVIDENCE_LEVELS else len(EVIDENCE_LEVELS)
 
-    # Canonical drug casing from GENE_META
     canonical_names = {d.lower(): d for g in GENE_META.values() for d in g.drugs}
 
-    # Normalize guideline rules for fast case-insensitive lookup
     rules_by_drug: dict = {}
     for r in GUIDELINE_RULES:
         rules_by_drug.setdefault(r.drug.lower(), []).append(r)
@@ -446,7 +389,6 @@ def build_full_recommendation_table(gene_results: dict) -> list:
     rows = []
     seen_meds = set()
 
-    # 1. Process 189 panel medicines
     for med_name, specialty, drug_class, primary_gene in PANEL_189_MEDICINES:
         m_lower = med_name.lower()
         seen_meds.add(m_lower)
@@ -456,7 +398,6 @@ def build_full_recommendation_table(gene_results: dict) -> list:
         matched_types = set()
         matched_evidence = []
 
-        # Check guideline rules
         for rule in rules_for_drug:
             gr = gene_results.get(rule.gene)
             if not gr or not gr.data_available or gr.tier is None:
@@ -466,7 +407,6 @@ def build_full_recommendation_table(gene_results: dict) -> list:
                     matched_types.add(rule.recommendation_type)
                     matched_evidence.append(rule.evidence_level)
 
-        # Warfarin / Acenocoumarol special handling
         if m_lower in ("warfarin", "acenocoumarol"):
             for d, level, rec_type, _summary in _warfarin_rules(gene_results):
                 if d.lower() == m_lower:
@@ -509,8 +449,6 @@ def build_full_recommendation_table(gene_results: dict) -> list:
 
 
 def gene_recommendation_notes(gene_results: dict) -> list:
-    """Flat list of the clinical rationale sentences behind the grid, for
-    display under the gene-by-gene section."""
     notes = []
     for rule in GUIDELINE_RULES:
         gr = gene_results.get(rule.gene)
@@ -531,21 +469,6 @@ def gene_recommendation_notes(gene_results: dict) -> list:
     return notes
 
 
-# ---------------------------------------------------------------------------
-# Phenoconversion detection
-#
-# Cross-references the patient's self-reported current medications against
-# PHENOCONVERSION_TABLE (see pgx_reference_data.py). Matching is a simple
-# case-insensitive substring match on generic drug name - it will not catch
-# brand names (e.g. "Prozac" won't match "fluoxetine"), which is a known,
-# deliberate limitation kept simple and transparent rather than attempting
-# an incomplete brand/generic mapping.
-#
-# Alerts are suppressed where they wouldn't add information: an inhibitor
-# alert when the genetic result is already Poor Metabolizer (already at the
-# floor), or an inducer alert when it's already Ultrarapid (already at the
-# ceiling).
-# ---------------------------------------------------------------------------
 
 def detect_phenoconversion(current_medications, gene_results: dict) -> list:
     if not current_medications:
@@ -569,9 +492,9 @@ def detect_phenoconversion(current_medications, gene_results: dict) -> list:
                 if not any(known in med_lower for known in table.get(strength_key, [])):
                     continue
                 if effect in ("strong_inhibitor", "moderate_inhibitor") and gr.tier == 0:
-                    continue  # already Poor Metabolizer - an inhibitor adds no new information
+                    continue
                 if effect == "inducer" and gr.tier == 4:
-                    continue  # already Ultrarapid - an inducer adds no new information
+                    continue
                 alerts.append(PhenoconversionAlert(
                     gene=gene, medication=med, effect=effect, genetic_phenotype=gr.phenotype,
                     note=f"{med} is {PHENOCONVERSION_EFFECT_TEXT[effect]}. Genetic result: {gr.phenotype}.",
@@ -596,9 +519,6 @@ def _pediatric_notice(patient_age) -> Optional[str]:
     )
 
 
-# ---------------------------------------------------------------------------
-# Top-level entry point (pure function, no DB access)
-# ---------------------------------------------------------------------------
 
 def analyze(parse_result: ParseResult, current_medications=None, patient_age=None) -> AnalysisResult:
     matched = {mv.rsid: mv for mv in parse_result.matched_variants}
@@ -638,14 +558,6 @@ def analyze(parse_result: ParseResult, current_medications=None, patient_age=Non
 
 
 
-# ---------------------------------------------------------------------------
-# Optional supplementary literature cross-reference against the existing
-# pgx_annotations table (see app/models.py). This is intentionally kept
-# separate from the curated summary grid above: raw literature-mined
-# sentences don't reliably carry a clean "increased/reduced dose" direction,
-# so misfiling them into the grid could misrepresent the evidence. They are
-# shown instead as a distinct supplementary section in the report.
-# ---------------------------------------------------------------------------
 
 async def fetch_literature_hits(session, rsids) -> list:
     if not rsids:
@@ -661,7 +573,7 @@ async def fetch_literature_hits(session, rsids) -> list:
     try:
         result = await session.execute(stmt)
         rows = result.scalars().all()
-    except Exception as exc:  # pragma: no cover - defensive; table may not exist / be empty in dev
+    except Exception as exc:
         logger.warning("PGx literature cross-reference query failed: %s", exc)
         return []
 

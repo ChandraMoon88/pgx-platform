@@ -1,17 +1,10 @@
-"""
-Creates the Postgres schema (extensions, tables, indexes) from init_db.sql.
-Safe to run multiple times -- everything in init_db.sql is IF NOT EXISTS.
-
-Usage:
-    python -m etl.init_db
-"""
 import sys
 from pathlib import Path
 
 import psycopg2
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
-from app.config import get_settings  # noqa: E402
+from app.config import get_settings
 
 
 def main() -> None:

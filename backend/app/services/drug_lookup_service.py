@@ -1,22 +1,11 @@
-"""
-Catalog search, category hierarchy, autocomplete, and pharmacogenomics
-lookups -- all backed by PostgreSQL with pg_trgm trigram indexing and GIN indexes.
-
-Fuzzy/typo-tolerant matching uses the pg_trgm extension (see
-etl/init_db.sql for the GIN trigram indexes this relies on).
-"""
 import re
 from typing import Any, Optional
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# ---------------------------------------------------------------------------
-# Shared helpers
-# ---------------------------------------------------------------------------
 
 def compute_tag(product_type: Optional[str]) -> str:
-    """Normalizes product_type -> 'OTC' | 'DRUG' (mirrors backend/pharma.py)."""
     pt = (product_type or "").lower()
     if "otc" in pt:
         return "OTC"
@@ -24,7 +13,6 @@ def compute_tag(product_type: Optional[str]) -> str:
 
 
 def product_row_to_catalog_dict(row: dict[str, Any]) -> dict[str, Any]:
-    """Shapes a products row the way backend/server.py's /api/products did."""
     return {
         "uid": row.get("id"),
         "id": row.get("id"),
@@ -44,7 +32,6 @@ def product_row_to_catalog_dict(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def product_row_to_legacy_drug_dict(row: dict[str, Any]) -> dict[str, Any]:
-    """Shapes a products row the way utils/db.py's find_drug_data() did."""
     return {
         "product_id": row.get("original_id"),
         "product_name": row.get("name"),
@@ -59,15 +46,8 @@ def product_row_to_legacy_drug_dict(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-# ---------------------------------------------------------------------------
-# Catalog: categories / search-typeahead / product listing
-# ---------------------------------------------------------------------------
 
 async def get_categories_hierarchy(session: AsyncSession) -> dict[str, dict[str, Any]]:
-    """
-    Parses the "NN. Name" / "NNa. Sub Name" category strings into a nested
-    hierarchy. Logic ported verbatim from backend/server.py's /api/categories.
-    """
     rows = (
         await session.execute(
             text("SELECT DISTINCT category FROM products WHERE category IS NOT NULL")
@@ -108,12 +88,6 @@ async def get_categories_hierarchy(session: AsyncSession) -> dict[str, dict[str,
 
 
 async def search_suggestions(session: AsyncSession, query: str, limit: int = 10) -> list[dict[str, str]]:
-    """
-    Typeahead suggestions -- ported from backend/server.py's /api/search.
-    Fetches up to `limit` matching rows, expands each into up to 3 terms
-    (name/brand/generic), then truncates back to `limit` -- same quirky
-    behavior the original had.
-    """
     if not query or len(query) < 2:
         return []
 
@@ -153,7 +127,6 @@ async def list_products(
     page: int = 1,
     page_size: int = 50,
 ) -> tuple[list[dict[str, Any]], int]:
-    """Filtered, paginated product listing -- ported from backend/server.py's /api/products."""
     page = max(page, 1)
     page_size = min(max(page_size, 1), 200)
     offset = (page - 1) * page_size
@@ -199,11 +172,6 @@ async def get_product_by_id(session: AsyncSession, product_id: int) -> Optional[
 
 
 async def autocomplete_terms(session: AsyncSession, query: str, limit: int = 10) -> list[str]:
-    """
-    Ported from backend_pharma/utils/db.py's get_autocomplete_suggestions,
-    but sourced live from products + pgx_annotations instead of a
-    precomputed `autocomplete` table (one less table to keep in sync).
-    """
     if len(query) < 1:
         return []
 
@@ -242,7 +210,6 @@ async def autocomplete_terms(session: AsyncSession, query: str, limit: int = 10)
         ).scalars().all()
         results.extend(t for t in broad_rows if t)
 
-    # de-dupe, preserve order
     seen: set[str] = set()
     deduped = []
     for term in results:
@@ -252,18 +219,8 @@ async def autocomplete_terms(session: AsyncSession, query: str, limit: int = 10)
     return deduped[:limit]
 
 
-# ---------------------------------------------------------------------------
-# Drug lookup (exact -> partial -> fuzzy), ported from utils/db.py
-# ---------------------------------------------------------------------------
 
 async def find_drug_data(session: AsyncSession, drug_name: str) -> Optional[dict[str, Any]]:
-    """
-    Finds a single product matching `drug_name`, checking name and
-    generic_name, in three passes: exact, substring, then trigram-fuzzy.
-    Returns the legacy "drugs table" shape (product_name, salt_composition,
-    etc.) since this is only ever used to populate `drug_details` in the
-    interaction/food/symptom endpoints.
-    """
     if not drug_name or not drug_name.strip():
         return None
 
@@ -288,7 +245,6 @@ async def find_drug_data(session: AsyncSession, drug_name: str) -> Optional[dict
         ).mappings().first()
 
     if not row:
-        # Trigram fuzzy fallback -- requires pg_trgm (see etl/init_db.sql)
         row = (
             await session.execute(
                 text(
@@ -308,11 +264,6 @@ async def find_drug_data(session: AsyncSession, drug_name: str) -> Optional[dict
 
 
 async def get_pharmacogenomics(session: AsyncSession, drug_name: str) -> list[dict[str, Any]]:
-    """
-    Finds PGx annotations for a drug, handling combination products
-    ("Metformin + Vildagliptin") and dosage suffixes ("Metformin (500mg)").
-    Ported from utils/db.py's get_pharmacogenomics.
-    """
     components = [c.strip() for c in drug_name.split("+") if c.strip()]
     all_annotations: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
@@ -322,7 +273,6 @@ async def get_pharmacogenomics(session: AsyncSession, drug_name: str) -> list[di
         if not base_name or len(base_name) < 2:
             continue
 
-        # 1. Exact case-insensitive match
         rows = (
             await session.execute(
                 text("SELECT * FROM pgx_annotations WHERE LOWER(chemical_name) = LOWER(:n)"),
@@ -330,7 +280,6 @@ async def get_pharmacogenomics(session: AsyncSession, drug_name: str) -> list[di
             )
         ).mappings().all()
 
-        # 2. Substring ILIKE match if no exact match
         if not rows:
             rows = (
                 await session.execute(
@@ -339,7 +288,6 @@ async def get_pharmacogenomics(session: AsyncSession, drug_name: str) -> list[di
                 )
             ).mappings().all()
 
-        # 3. Trigram similarity fallback if still no rows
         if not rows:
             rows = (
                 await session.execute(
@@ -383,13 +331,6 @@ async def get_pharmacogenomics(session: AsyncSession, drug_name: str) -> list[di
 
 
 async def search_by_symptoms(session: AsyncSession, symptoms: list[str], limit: int = 50) -> list[dict[str, Any]]:
-    """
-    Symptom -> suggested products. Ported from utils/db.py's
-    search_by_symptoms, but parameterized (the original built raw SQL with
-    f-strings, which was a SQL-injection risk) and widened to search both
-    DRUG and OTC products (the original only searched the old `drugs` table,
-    so OTC remedies were never suggested for symptoms -- arguably a bug).
-    """
     clean_symptoms = [s.strip() for s in symptoms if s and s.strip()]
     if not clean_symptoms:
         return []

@@ -1,29 +1,10 @@
 #!/usr/bin/env bash
-#
-# ssl-setup.sh — Self-signed TLS certificate for an IP-only deployment.
-#
-# Why self-signed instead of Let's Encrypt:
-#   Let's Encrypt (certbot) only issues certificates for domain names it can
-#   verify via DNS or HTTP challenge on that domain. It CANNOT issue a
-#   certificate for a bare IP address like 159.89.175.248. Since this
-#   deployment has no domain, a self-signed cert is the only option for
-#   enabling HTTPS. Browsers will show a "not secure" / untrusted-certificate
-#   warning that users must click through — that's expected and unavoidable
-#   without a domain.
-#
-# If you later point a domain at this server, re-run certbot instead and
-# switch the nginx.conf / docker-compose.prod.yml cert paths accordingly.
-#
-# Usage (on the server, as root or with sudo):
-#   ./ssl-setup.sh [IP_ADDRESS]
-#
-# Defaults to 159.89.175.248 if no argument is given.
 
 set -euo pipefail
 
 SERVER_IP="${1:-159.89.175.248}"
 CERT_DIR="/etc/pgx/ssl"
-DAYS_VALID=825   # ~2.25 years, safely under the 825-day max some clients enforce
+DAYS_VALID=825
 
 echo "==> Generating self-signed certificate for IP: ${SERVER_IP}"
 mkdir -p "${CERT_DIR}"

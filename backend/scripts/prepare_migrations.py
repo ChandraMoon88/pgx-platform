@@ -1,11 +1,9 @@
-"""Safely establish an Alembic baseline for databases created before Alembic."""
 from __future__ import annotations
 
 import os
 import sys
 from pathlib import Path
 
-# Add backend directory to sys.path so app can be imported
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.config import get_settings

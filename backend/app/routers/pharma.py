@@ -1,21 +1,3 @@
-"""
-AI-assisted pharma endpoints — replaces backend_pharma/app.py.
-
-  GET  /api/autocomplete?q=
-  POST /api/analyze-interactions   {chronic: [...], current: [...]}
-  POST /api/analyze-food           {food: [...], drugs: [...]}
-  POST /api/search-symptoms        {symptoms: [...]}
-  POST /api/dietary-suggestions    {drugs: [...]}
-
-Gemini responses are Redis-cached for 24 hours with a key derived from
-the sorted, lowercased input drug/symptom list. This means:
-  - The second user asking about "Metformin + Amlodipine" gets an instant
-    cached response instead of a fresh Gemini call.
-  - Gemini quota is consumed once per unique combination, not once per user.
-
-PGx and drug_details lookups hit Postgres on every request (they're fast
-async queries; caching them adds complexity without meaningful gain).
-"""
 import hashlib
 import json
 import logging
@@ -43,7 +25,6 @@ logger = logging.getLogger(__name__)
 
 
 def _ai_cache_key(prefix: str, *lists) -> str:
-    """Stable cache key: sorted + lowercased items so order doesn't matter."""
     canonical = [sorted(s.lower() for s in lst) for lst in lists]
     raw = json.dumps(canonical, sort_keys=True)
     digest = hashlib.sha256(raw.encode()).hexdigest()[:20]
@@ -110,7 +91,6 @@ async def analyze_interactions(
             "pgx": [],
         }
     try:
-        # Cache Gemini insight (expensive) — not the drug_details/pgx (fast DB queries)
         insight_key = _ai_cache_key("interactions", payload.chronic, payload.current)
         cached_insight = await cache.get(insight_key)
 
@@ -138,10 +118,7 @@ async def analyze_interactions(
             "drug_details": drug_details,
             "pgx": pgx_data,
         }
-    except Exception as e:  # noqa: BLE001
-        # Log the real exception server-side; don't leak internals to the
-        # client, and don't return 200 OK for a failed request -- the
-        # frontend needs a real error status to detect and surface this.
+    except Exception as e:
         logger.exception("analyze-interactions failed for chronic=%s current=%s",
                           payload.chronic, payload.current)
         raise HTTPException(
@@ -175,7 +152,7 @@ async def analyze_food(
 
         drug_details, pgx_data = await _collect_drug_details_and_pgx(session, payload.drugs)
         return {"insight": gemini_html, "drug_details": drug_details, "pgx": pgx_data}
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         logger.exception("analyze-food failed for food=%s drugs=%s", payload.food, payload.drugs)
         raise HTTPException(
             status_code=502,
@@ -225,7 +202,7 @@ async def search_symptoms_api(
                     seen_pgx.add(key)
 
         return {"insight": gemini_html, "drug_details": suggested_drugs, "pgx": pgx_data}
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         logger.exception("search-symptoms failed for symptoms=%s", payload.symptoms)
         raise HTTPException(
             status_code=502,
@@ -247,7 +224,7 @@ async def dietary_suggestions(payload: DietarySuggestionRequest):
         gemini_html = markdown.markdown(gemini_output)
         await cache.set(insight_key, gemini_html, ttl=settings.CACHE_TTL_AI_INSIGHT)
         return {"insight": gemini_html}
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         logger.exception("dietary-suggestions failed for drugs=%s", payload.drugs)
         raise HTTPException(
             status_code=502,

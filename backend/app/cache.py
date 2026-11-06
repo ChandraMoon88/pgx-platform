@@ -1,25 +1,3 @@
-"""
-Redis-backed cache with graceful no-op fallback.
-
-If Redis is unreachable or REDIS_URL is blank, every cache call silently
-becomes a no-op so the app keeps running -- just without caching. This
-means a Redis outage never brings down the API, it just makes it slower
-and uses more Gemini quota until Redis recovers.
-
-Usage:
-    from app.cache import cache
-
-    # Store a value
-    await cache.set("key", value, ttl=300)
-
-    # Read it back (returns None on miss or if Redis is down)
-    value = await cache.get("key")
-
-    # Decorator pattern for functions that return JSON-serialisable data
-    @cache.cached(ttl=3600, key_prefix="categories")
-    async def expensive_function(arg):
-        ...
-"""
 import asyncio
 import functools
 import hashlib
@@ -30,11 +8,10 @@ from typing import Any, Callable, Optional
 logger = logging.getLogger(__name__)
 
 _redis_client = None
-_redis_available: bool | None = None   # None = not yet tested
+_redis_available: bool | None = None
 
 
 async def _get_redis():
-    """Returns a connected redis.asyncio client, or None if unavailable."""
     global _redis_client, _redis_available
 
     if _redis_available is False:
@@ -72,7 +49,6 @@ async def _get_redis():
 
 
 class Cache:
-    """Thin async Redis wrapper with JSON serialisation and no-op fallback."""
 
     async def get(self, key: str) -> Optional[Any]:
         client = await _get_redis()
@@ -104,7 +80,6 @@ class Cache:
             logger.debug("Cache DELETE error [%s]: %s", key, e)
 
     async def delete_pattern(self, pattern: str) -> int:
-        """Deletes all keys matching a glob pattern. Returns count deleted."""
         client = await _get_redis()
         if client is None:
             return 0
@@ -128,24 +103,14 @@ class Cache:
         _redis_available = None
 
     def make_key(self, prefix: str, *args, **kwargs) -> str:
-        """Deterministic cache key from prefix + arguments."""
         raw = json.dumps({"args": args, "kwargs": kwargs}, sort_keys=True, default=str)
         digest = hashlib.sha256(raw.encode()).hexdigest()[:16]
         return f"pharma:{prefix}:{digest}"
 
     def cached(self, ttl: int, key_prefix: str):
-        """
-        Decorator for async functions that return JSON-serialisable data.
-
-        Usage:
-            @cache.cached(ttl=3600, key_prefix="categories")
-            async def get_categories(session):
-                ...
-        """
         def decorator(fn: Callable):
             @functools.wraps(fn)
             async def wrapper(*args, **kwargs):
-                # Build key from args that are JSON-serialisable (skip sessions etc.)
                 safe_args = []
                 for a in args:
                     try:

@@ -1,9 +1,3 @@
-"""
-PostgreSQL native database adapter for Clinical Decision Support (CDS) Workflow.
-Provides unified query execution, automatic '?' to '%s' parameter translation,
-and row index/key duality (dict + tuple behavior).
-STRICTLY POSTGRESQL ONLY — No SQLite.
-"""
 import logging
 from typing import Any, List, Optional, Tuple, Union
 
@@ -17,9 +11,6 @@ settings = get_settings()
 
 
 class CompactRow(dict):
-    """
-    A dict subclass that also supports integer index access row[0].
-    """
     def __init__(self, values: List[Any], keys: List[str]):
         super().__init__(zip(keys, values))
         self._values = list(values)
@@ -46,7 +37,6 @@ class PGCursorWrapper:
 
     def execute(self, sql: str, params: Union[Tuple, List] = ()):
         sql_pg = sql.replace("?", "%s")
-        # Check if INSERT statement without RETURNING to capture lastrowid
         is_insert = sql_pg.strip().upper().startswith("INSERT INTO")
         has_returning = "RETURNING" in sql_pg.upper()
 
@@ -108,10 +98,6 @@ class PGConnectionWrapper:
 
 
 def get_cds_db() -> PGConnectionWrapper:
-    """
-    Returns a PostgreSQL database connection for CDS workflow.
-    STRICTLY PostgreSQL ONLY.
-    """
     pg_dsn = settings.DATABASE_URL_SYNC.replace("postgresql+psycopg2://", "postgresql://").replace("postgresql+asyncpg://", "postgresql://")
     if not pg_dsn:
         pg_dsn = "postgresql://postgres:postgres@localhost:5432/pgx_platform"

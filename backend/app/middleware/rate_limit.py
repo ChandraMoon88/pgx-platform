@@ -1,21 +1,3 @@
-"""
-Per-IP rate limiting middleware using Redis sliding-window counters.
-
-Falls back gracefully to no-rate-limiting if Redis is unavailable --
-this keeps the API alive during a Redis outage, at the cost of
-temporarily removing rate protection (acceptable for a cache outage).
-
-Rate limits are configured per endpoint group in Settings:
-    RATE_LIMIT_CATALOG       = 120 req/min  (search, products, categories)
-    RATE_LIMIT_AI            = 20  req/min  (Gemini interaction / food / symptoms)
-    RATE_LIMIT_PRESCRIPTION  = 10  req/min  (image OCR -- heaviest endpoint)
-    RATE_LIMIT_PGX           = 15  req/min  (genome file upload + star-allele analysis)
-
-Response headers added to every request (like GitHub's API):
-    X-RateLimit-Limit      -- your limit for this endpoint group
-    X-RateLimit-Remaining  -- requests left this minute
-    X-RateLimit-Reset      -- UTC epoch second when the window resets
-"""
 import logging
 import time
 from typing import Optional
@@ -28,7 +10,6 @@ from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-# Path prefix → (limit_setting_attr, group_label)
 RATE_LIMIT_RULES = [
     ("/api/prescription",       "RATE_LIMIT_PRESCRIPTION",  "prescription"),
     ("/api/pgx",                "RATE_LIMIT_PGX",           "pgx"),
@@ -41,15 +22,10 @@ RATE_LIMIT_RULES = [
     ("/api/categories",         "RATE_LIMIT_CATALOG",       "catalog"),
 ]
 
-# Paths that bypass rate limiting entirely
 EXEMPT_PATHS = {"/", "/api/health", "/docs", "/redoc", "/openapi.json"}
 
 
 def _get_client_ip(request: Request) -> str:
-    """
-    Returns the real client IP, respecting X-Forwarded-For set by Nginx.
-    Falls back to the direct connection IP.
-    """
     forwarded = request.headers.get("X-Forwarded-For")
     if forwarded:
         return forwarded.split(",")[0].strip()
@@ -57,31 +33,22 @@ def _get_client_ip(request: Request) -> str:
 
 
 async def _check_rate_limit(ip: str, group: str, limit: int) -> tuple[bool, int, int, int]:
-    """
-    Sliding-window rate limit using a Redis sorted set per (ip, group).
-    Returns: (allowed, current_count, limit, reset_epoch)
-    """
     from app.cache import _get_redis
 
     client = await _get_redis()
     if client is None:
-        # Redis down → allow everything (fail open)
         return True, 0, limit, int(time.time()) + 60
 
     now = time.time()
-    window_start = now - 60          # 1-minute sliding window
+    window_start = now - 60
     reset_at = int(now) + 60
     key = f"rl:{group}:{ip}"
 
     try:
         pipe = client.pipeline()
-        # Remove entries older than the window
         await pipe.zremrangebyscore(key, 0, window_start)
-        # Add this request with current timestamp as score
         await pipe.zadd(key, {str(now): now})
-        # Count requests in window
         await pipe.zcard(key)
-        # Expire the key after 2 minutes (cleanup)
         await pipe.expire(key, 120)
         results = await pipe.execute()
 
@@ -103,7 +70,6 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         settings = get_settings()
 
-        # Find the matching rule
         matched_limit: Optional[int] = None
         matched_group: Optional[str] = None
 
@@ -114,7 +80,6 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 break
 
         if matched_limit is None:
-            # No rule matched → unconstrained endpoint (health, docs etc.)
             return await call_next(request)
 
         ip = _get_client_ip(request)

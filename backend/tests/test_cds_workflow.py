@@ -1,8 +1,3 @@
-"""
-Comprehensive unit and integration tests for PGx Medication-Safety CDS Workflow.
-Verifies all 10 clinical gates, Class A pre-treatment checks, phenoconversion,
-prescriber advisory sign-off, wallet card generation, and audit logging.
-"""
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
@@ -18,7 +13,6 @@ ADMIN_HEADERS = {
 
 
 def test_get_patients_census():
-    """Stage 1: Verify hospital caseload census retrieves seeded patients from pharma.db"""
     response = client.get("/api/cds/patients", headers=AUTH_HEADERS)
     assert response.status_code == 200
     patients = response.json()
@@ -33,7 +27,6 @@ def test_get_patients_census():
 import uuid
 
 def test_patient_intake_stage_2():
-    """Stage 2: Verify patient intake creates a new patient record with vitals and consent"""
     test_mrn = f"PT-INT-{uuid.uuid4().hex[:6].upper()}"
     payload = {
         "name": "Integration Test Patient",
@@ -73,14 +66,12 @@ def test_patient_intake_stage_2():
 
 
 def test_protocol_and_test_orders_stage_4():
-    """Stage 4: Verify diagnostic protocol selection and test orders"""
     patient_id = "case-metformin-58m"
     response = client.get(f"/api/cds/patients/{patient_id}/protocol", headers=AUTH_HEADERS)
     assert response.status_code == 200
     proto = response.json()
     assert proto["patient_id"] == patient_id
 
-    # Update protocol tests
     update_payload = {
         "specialty_id": "diabetes",
         "selected_test_ids": ["dm-hba1c", "dm-egfr", "dm-b12", "dm-oct1"]
@@ -91,7 +82,6 @@ def test_protocol_and_test_orders_stage_4():
 
 
 def test_lab_biomarker_batch_save_stage_5():
-    """Stage 5: Verify laboratory and genotype entry with LOINC codes"""
     patient_id = "case-metformin-58m"
     payload = {
         "labs": [
@@ -122,7 +112,6 @@ def test_lab_biomarker_batch_save_stage_5():
 
 
 def test_evaluate_cds_dpyd_class_a():
-    """Stages 6 & 7: Verify Class A Black Box Warning rule for Capecitabine / DPYD*2A"""
     patient_id = "case-dpyd-47f"
     client.patch(
         f"/api/cds/patients/{patient_id}/consent",
@@ -139,7 +128,6 @@ def test_evaluate_cds_dpyd_class_a():
 
 
 def test_evaluate_cds_metformin_oct1_renal():
-    """Stages 6 & 7: Verify Metformin / OCT1 / eGFR Cardiorenal assessment"""
     patient_id = "case-metformin-58m"
     client.patch(
         f"/api/cds/patients/{patient_id}/consent",
@@ -151,13 +139,11 @@ def test_evaluate_cds_metformin_oct1_renal():
     evaluation = response.json()
     assert "Continue" in evaluation["current_drug_status"] or "Modify" in evaluation["current_drug_status"]
     assert len(evaluation["ranked_alternatives"]) >= 2
-    # Verify SGLT2i or GLP-1RA recommended
     alt_drugs = [a["drug"] for a in evaluation["ranked_alternatives"]]
     assert any("Empagliflozin" in d or "Semaglutide" in d or "Dapagliflozin" in d for d in alt_drugs)
 
 
 def test_prescriber_sign_off_stage_8():
-    """Stage 8: Verify clinician review and electronic sign-off"""
     patient_id = "case-metformin-58m"
     sign_off_payload = {
         "physician_decision": "Approved",
@@ -178,7 +164,6 @@ def test_prescriber_sign_off_stage_8():
 
 
 def test_wallet_card_stage_9():
-    """Stage 9: Verify emergency PGx Wallet Card payload"""
     patient_id = "case-dpyd-47f"
     response = client.get(f"/api/cds/patients/{patient_id}/wallet-card", headers=AUTH_HEADERS)
     assert response.status_code == 200
@@ -189,7 +174,6 @@ def test_wallet_card_stage_9():
 
 
 def test_consult_report_generation_stage_9():
-    """Stage 9: Verify EHR Clinical Consult Note text synthesis"""
     patient_id = "case-metformin-58m"
     response = client.get(f"/api/cds/patients/{patient_id}/consult-report", headers=AUTH_HEADERS)
     assert response.status_code == 200
@@ -199,7 +183,6 @@ def test_consult_report_generation_stage_9():
 
 
 def test_audit_logs_stage_10():
-    """Stage 10: Verify 21 CFR Part 11 immutable audit trail logging"""
     response = client.get("/api/cds/audit-logs", headers=ADMIN_HEADERS)
     assert response.status_code == 200
     logs = response.json()

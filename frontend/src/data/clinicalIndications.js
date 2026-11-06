@@ -1,7 +1,3 @@
-/**
- * Clinical Indications, Evidence Levels, and Guideline Organizations
- * Derived from Indications.docx clinical specification
- */
 
 export const CLINICAL_SPECIALIZATIONS = [
   {

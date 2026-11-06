@@ -1,4 +1,4 @@
-/* ================= PAGE ================= */
+
 .fbm-container {
   min-height: 100vh;
   background: #ffffff;
@@ -12,7 +12,7 @@
   font-family: "Segoe UI", Inter, Arial, sans-serif;
 }
 
-/* ================= TITLE ================= */
+
 .fbm-title {
   font-size: 30px;
   font-weight: 600;
@@ -23,7 +23,7 @@
   text-align: center;
 }
 
-/* ================= MAIN CARD ================= */
+
 .fbm-card {
   width: 95%;
 
@@ -38,7 +38,7 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
 }
 
-/* ================= SECTION ================= */
+
 .fbm-section {
   margin-bottom: 28px;
   position: relative;
@@ -53,7 +53,7 @@
   font-weight: 600;
 }
 
-/* ================= INPUT ROW ================= */
+
 .row {
   display: flex;
 
@@ -66,7 +66,7 @@
   margin-bottom: 12px;
 }
 
-/* ================= INPUT ================= */
+
 .row input {
   flex: 1;
 
@@ -91,7 +91,7 @@
   box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
 }
 
-/* ================= ADD BUTTON ================= */
+
 .add-btn {
   width: 100%;
 
@@ -123,7 +123,7 @@
   transform: translateY(-2px);
 }
 
-/* ================= REMOVE BUTTON ================= */
+
 .remove-btn {
   width: 48px !important;
   height: 48px !important;
@@ -167,7 +167,7 @@
   transform: scale(1.03);
 }
 
-/* ================= ANALYZE BUTTON ================= */
+
 .analyze-btn {
   width: 100%;
 
@@ -203,7 +203,7 @@
   transform: translateY(-2px);
 }
 
-/* ================= DROPDOWN ================= */
+
 .dropdown {
   position: absolute;
 
@@ -238,7 +238,7 @@
   background: #eef4ff;
 }
 
-/* ================= RESULT ================= */
+
 .result-container {
   margin-top: 30px;
 
@@ -261,7 +261,7 @@
   color: #374151;
 }
 
-/* ================= RESULT CARDS ================= */
+
 .section-card {
   background: white;
 
@@ -306,7 +306,7 @@
   line-height: 1.6;
 }
 
-/* ================= PGX ================= */
+
 .pgx-pill-card {
   background: #059669;
 
@@ -387,7 +387,7 @@
   margin-left: 6px;
 }
 
-/* ================= ADD BUTTON ROW ================= */
+
 .add-row {
   display: flex;
   justify-content: flex-end;
@@ -395,7 +395,7 @@
   margin-top: 10px;
 }
 
-/* ================= ADD BUTTON SIDE ================= */
+
 .add-btn-side {
   width: 48px !important;
   height: 48px !important;
@@ -443,9 +443,7 @@
   transform: scale(0.96);
 }
 
-/* =========================
-   CENTER BUTTONS
-========================= */
+
 .top-result-buttons {
   display: flex;
   justify-content: center;
@@ -459,9 +457,7 @@
   flex-wrap: wrap;
 }
 
-/* =========================
-   TOGGLE BUTTON
-========================= */
+
 .toggle-btn {
   position: relative;
 
@@ -489,14 +485,14 @@
   overflow: hidden;
 }
 
-/* ================= HOVER ================= */
+
 .toggle-btn:hover {
   transform: translateY(-2px);
 
   background: #d4e6ff;
 }
 
-/* ================= ACTIVE BUTTON ================= */
+
 .active-btn {
   background: #059669;
 
@@ -511,12 +507,12 @@
   background: #0b3c91;
 }
 
-/* ================= CLICK EFFECT ================= */
+
 .toggle-btn:active {
   transform: scale(0.98);
 }
 
-/* ================= FORCE BLACK ICONS ================= */
+
 button svg,
 button i,
 button span {
@@ -524,7 +520,7 @@ button span {
   fill: #000000 !important;
 }
 
-/* ================= ANIMATION ================= */
+
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -537,7 +533,7 @@ button span {
   }
 }
 
-/* ================= MOBILE ================= */
+
 @media (max-width: 768px) {
 
   .fbm-card {

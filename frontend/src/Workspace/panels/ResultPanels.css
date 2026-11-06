@@ -10,7 +10,7 @@
   width: 100%;
 }
 
-/* Hero Header matching pharamacogen */
+
 .pgx-hero-header {
   background: #ffffff;
   color: #0f172a;
@@ -43,7 +43,7 @@
   color: #ffffff;
 }
 
-/* 1 Column Navigation Rows Stack */
+
 .pgx-nav-rows-stack {
   display: flex;
   flex-direction: column;
@@ -124,7 +124,7 @@
   line-height: 1.5;
 }
 
-/* Input Card Section matching pharamacogen */
+
 .pgx-input-card-section {
   background: #ffffff;
   border: 1.5px solid #cbd5e1;
@@ -288,7 +288,7 @@
   gap: 20px;
 }
 
-/* 2 Output Toggles Switch Bar */
+
 .pgx-output-toggles {
   display: flex;
   align-items: center;

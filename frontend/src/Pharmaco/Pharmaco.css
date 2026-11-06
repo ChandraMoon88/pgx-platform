@@ -1,4 +1,4 @@
-/* Pharmaco module report styles. Pure White & Medical Green Clinical Theme */
+
 .pharmaco-scope {
   --pgx-bg: #ffffff;
   --pgx-surface: #ffffff;
@@ -197,9 +197,7 @@
   text-transform: uppercase;
 }
 
-/* =========================================
-   UPLOAD SHELL
-========================================= */
+
 
 .pgx-upload-shell {
   width: 100%;
@@ -320,9 +318,7 @@
   color: var(--pgx-ink-soft);
 }
 
-/* =========================================
-   ALERTS
-========================================= */
+
 
 .pgx-alert {
   display: flex;
@@ -382,9 +378,7 @@
   margin-bottom: 6px !important;
 }
 
-/* =========================================
-   BUTTONS
-========================================= */
+
 
 .pgx-ghost-btn,
 .pgx-outline-btn,
@@ -432,9 +426,7 @@
   background: #59ddc6;
 }
 
-/* =========================================
-   REPORT SHELL
-========================================= */
+
 
 .pgx-report {
   width: 100%;
@@ -486,9 +478,7 @@
   color: var(--pgx-border-strong);
 }
 
-/* =========================================
-   STAT ROW
-========================================= */
+
 
 .pgx-stat-row {
   display: grid;
@@ -521,9 +511,7 @@
   letter-spacing: 0.03em;
 }
 
-/* =========================================
-   SECTIONS
-========================================= */
+
 
 .pgx-section {
   margin: 40px 0;
@@ -545,9 +533,7 @@
   line-height: 1.5;
 }
 
-/* =========================================
-   GENE CARDS
-========================================= */
+
 
 .pgx-gene-grid {
   display: grid;
@@ -693,9 +679,7 @@
   color: var(--pgx-ink-soft);
 }
 
-/* =========================================
-   SUMMARY GRID (Summary of Contraindicated Medications)
-========================================= */
+
 
 .pgx-legend {
   display: flex;
@@ -844,9 +828,7 @@
   line-height: 1.5;
 }
 
-/* =========================================
-   COMPREHENSIVE RECOMMENDATION TABLE
-========================================= */
+
 
 .pgx-rec-search {
   display: flex;
@@ -1013,9 +995,7 @@
 .pgx-rec-evidence.row-level3 { color: var(--pgx-level3); }
 .pgx-rec-evidence.row-informative { color: var(--pgx-informative); }
 
-/* =========================================
-   EXPLANATION OF TERMS
-========================================= */
+
 
 .pgx-terms-table {
   border: 1px solid var(--pgx-border);
@@ -1049,9 +1029,7 @@
   line-height: 1.55;
 }
 
-/* =========================================
-   LITERATURE
-========================================= */
+
 
 .pgx-lit-list {
   display: flex;
@@ -1104,9 +1082,7 @@
   text-decoration: underline;
 }
 
-/* =========================================
-   CONTINUE THE ANALYSIS (jump to interactions/food/symptoms)
-========================================= */
+
 
 .pgx-next-actions {
   background: var(--pgx-surface);
@@ -1138,9 +1114,7 @@
   white-space: nowrap;
 }
 
-/* =========================================
-   DISCLAIMER
-========================================= */
+
 
 .pgx-disclaimer {
   margin-top: 44px;
@@ -1153,10 +1127,7 @@
   text-align: center;
 }
 
-/* =========================================
-   PRINT (Download PDF)
-   A clean, light, ink-friendly document — not a dark-mode screenshot.
-========================================= */
+
 
 @media print {
   @page {

@@ -1,41 +1,32 @@
-/*
-  PharmaSafe design tokens.
 
-  Direction: a clinical "patient chart" — not a generic SaaS dashboard.
-  Cool clinical paper + deep pharmacopeia teal + a saffron caution accent
-  (a nod to the Indian pharmacy/hazard-label context of the catalog data),
-  set in a technical grotesque + a legible clinical sans, with monospaced
-  figures for anything dosage/price/data-like (the way a drug label sets
-  its numbers). Deliberately not the cream+terracotta or dark+neon defaults.
-*/
 
 :root {
-  /* ---- Medical Green & Crisp White Palette (PGx Medication Safety) ---- */
-  --ink: #064e3b;           /* primary headings: deep clinical forest green */
-  --ink-body: #1e293b;      /* high-legibility dark slate for body text */
-  --ink-soft: #334155;      /* secondary headings */
-  --muted: #64748b;         /* secondary text, captions */
-  --muted-2: #64748b;       /* visible placeholders, high-contrast labels */
+  
+  --ink: #064e3b;           
+  --ink-body: #1e293b;      
+  --ink-soft: #334155;      
+  --muted: #64748b;         
+  --muted-2: #64748b;       
 
-  --paper: #ffffff;         /* pure white background */
-  --surface: #ffffff;       /* pure white cards, panels */
-  --surface-sunken: #ffffff;/* pure white wells, inputs, chips */
-  --surface-mint: #ffffff;  /* pure white surface */
+  --paper: #ffffff;         
+  --surface: #ffffff;       
+  --surface-sunken: #ffffff;
+  --surface-mint: #ffffff;  
 
-  --line: #cbd5e1;          /* visible crisp clinical borders */
-  --line-strong: #94a3b8;   /* high-contrast input and card borders */
-  --line-green: #d1fae5;    /* subtle clinical green border */
+  --line: #cbd5e1;          
+  --line-strong: #94a3b8;   
+  --line-green: #d1fae5;    
   --line-green-strong: #a7f3d0;
 
-  --brand: #059669;         /* primary clinical emerald green */
-  --brand-dark: #047857;    /* deep emerald green */
-  --brand-darker: #064e3b;  /* deep forest green */
-  --brand-light: #10b981;   /* bright emerald */
-  --brand-tint: #ecfdf5;    /* light mint wash */
-  --brand-tint-soft: #f0fdf4;/* ultra-light green wash */
-  --nav-bg: #ffffff;        /* crisp white navigation */
+  --brand: #059669;         
+  --brand-dark: #047857;    
+  --brand-darker: #064e3b;  
+  --brand-light: #10b981;   
+  --brand-tint: #ecfdf5;    
+  --brand-tint-soft: #f0fdf4;
+  --nav-bg: #ffffff;        
 
-  --signal: #059669;        /* unified green indicators */
+  --signal: #059669;        
   --signal-tint: #ecfdf5;
 
   --risk-high: #047857;
@@ -45,12 +36,12 @@
   --risk-low: #10b981;
   --risk-low-tint: #ecfdf5;
 
-  /* ---- Type ---- */
+  
   --font-display: "Space Grotesk", "Segoe UI", sans-serif;
   --font-body: "IBM Plex Sans", "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
 
-  /* ---- Spacing (4px base) ---- */
+  
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -60,7 +51,7 @@
   --sp-7: 48px;
   --sp-8: 64px;
 
-  /* ---- Shape / elevation ---- */
+  
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 18px;
@@ -110,13 +101,13 @@ button, input, select, textarea {
   font-family: inherit;
 }
 
-/* Numeric/data figures (prices, dosages, counts, ids) read like a label */
+
 .mono, .data-figure {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-/* Visible keyboard focus everywhere, per accessibility floor */
+
 :focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);

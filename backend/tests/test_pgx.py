@@ -1,7 +1,3 @@
-"""
-Unit tests for the PGx star-allele engine (reference data, file parser,
-and diplotype/phenotype/summary-grid engine). Pure in-Python, no DB/HTTP.
-"""
 import io
 
 import pytest
@@ -21,7 +17,6 @@ def _auth_headers() -> dict[str, str]:
     }
 
 
-# ── Reference data sanity ──────────────────────────────────────────────────
 
 @pytest.mark.unit
 def test_every_gene_has_at_least_one_snp():
@@ -51,7 +46,6 @@ def test_tier_boundaries_match_spec_exactly():
 
 @pytest.mark.unit
 def test_position_index_has_no_duplicate_rsid_collisions():
-    # Two different SNPs should never share the same (build, chrom, pos) key
     seen = {}
     for rsid, snp in ref.SNP_PANEL.items():
         for build, pos in (("37", snp.grch37_pos), ("38", snp.grch38_pos)):
@@ -62,7 +56,6 @@ def test_position_index_has_no_duplicate_rsid_collisions():
             seen[key] = rsid
 
 
-# ── Format detection & parsing ─────────────────────────────────────────────
 
 @pytest.mark.unit
 def test_detects_format_1():
@@ -111,7 +104,7 @@ def test_format1_matches_only_panel_snps():
     text = (
         "rsid\tchromosome\tposition\tgenotype\n"
         "rs12248560\t10\t94761900\tCT\n"
-        "rs00000000\t5\t123456\tAA\n"  # not in panel
+        "rs00000000\t5\t123456\tAA\n"
     )
     res = parse_genome_file(text.encode(), "x.txt")
     rsids = {v.rsid for v in res.matched_variants}
@@ -127,9 +120,6 @@ def test_format1_nocall_yields_none_genotype():
 
 @pytest.mark.unit
 def test_format2_explicit_alleles_override_panel_default():
-    # rs12248560 panel default is ref=C/alt=T; explicit "-TC" in the ID means
-    # first letter (T) is the "reference" slot and second (C) is "alternate"
-    # for THIS row's 0/1/2 coding, per the spec's own worked example.
     text = "ID,Genotype\nchr10-96521657:rs12248560-TC,0\n"
     res = parse_genome_file(text.encode(), "x.csv")
     assert res.matched_variants[0].genotype == "TT"
@@ -162,7 +152,6 @@ def test_format3_matches_by_position_only():
     assert res.matched_variants[0].matched_by == "position"
 
 
-# ── Engine: generic diplotype calling ──────────────────────────────────────
 
 @pytest.mark.unit
 def test_no_data_defaults_to_reference_homozygous():
@@ -197,8 +186,8 @@ def test_homozygous_no_function_is_poor():
 def test_compound_heterozygous_two_different_variants():
     from app.services.pgx_parser_service import MatchedVariant
     matched = {
-        "rs1057910": MatchedVariant(rsid="rs1057910", genotype="AC"),  # CYP2C9*3, no function
-        "rs1799853": MatchedVariant(rsid="rs1799853", genotype="CT"),  # CYP2C9*2, decreased
+        "rs1057910": MatchedVariant(rsid="rs1057910", genotype="AC"),
+        "rs1799853": MatchedVariant(rsid="rs1799853", genotype="CT"),
     }
     gr = call_gene("CYP2C9", matched)
     assert gr.tier == 1
@@ -232,7 +221,6 @@ def test_homozygous_variant_not_double_counted_in_detected_variants():
     assert len(gr.detected_variants) == 1
 
 
-# ── Engine: special-cased genes ────────────────────────────────────────────
 
 @pytest.mark.unit
 def test_vkorc1_genotype_order_independent():
@@ -289,7 +277,6 @@ def test_nat2_no_data_defaults_to_rapid():
     assert gr.data_available is False
 
 
-# ── Engine: summary grid & data_available gating ───────────────────────────
 
 @pytest.mark.unit
 def test_no_variants_at_all_produces_empty_grid():
@@ -303,8 +290,6 @@ def test_no_variants_at_all_produces_empty_grid():
 
 @pytest.mark.unit
 def test_cyp3a5_default_does_not_leak_into_grid():
-    # CYP3A5 tier-2 (normal/expresser) triggers a real Tacrolimus recommendation,
-    # but ONLY when actually observed - not merely defaulted with no data at all.
     res = parse_genome_file(
         b"rsid\tchromosome\tposition\tgenotype\nrs4244285\t10\t94781859\tAG\n", "a.txt"
     )
@@ -337,8 +322,8 @@ def test_slco1b1_heterozygous_triggers_despite_normal_tier_label():
     )
     a = analyze(res)
     gr = [g for g in a.gene_results if g.gene == "SLCO1B1"][0]
-    assert gr.phenotype == "Normal Function"  # per spec's literal boundary table
-    assert "Simvastatin" in a.summary_grid["Actionable"]["Reduced Dose"]  # but still flagged
+    assert gr.phenotype == "Normal Function"
+    assert "Simvastatin" in a.summary_grid["Actionable"]["Reduced Dose"]
 
 
 @pytest.mark.unit
@@ -346,7 +331,7 @@ def test_warfarin_high_sensitivity_triggers_reduced_dose():
     text = (
         "rsid\tchromosome\tposition\tgenotype\n"
         "rs9923231\t16\t31009727\tAA\n"
-        "rs1799853\t10\t96702047\tGG\n"  # confirmed CYP2C9 normal (ref/ref)
+        "rs1799853\t10\t96702047\tGG\n"
     )
     res = parse_genome_file(text.encode(), "a.txt")
     a = analyze(res)
@@ -359,7 +344,7 @@ def test_warfarin_low_sensitivity_triggers_increased_dose():
     text = (
         "rsid\tchromosome\tposition\tgenotype\n"
         "rs9923231\t16\t31009727\tGG\n"
-        "rs1799853\t10\t96702047\tGG\n"  # confirmed CYP2C9 normal (ref/ref)
+        "rs1799853\t10\t96702047\tGG\n"
     )
     res = parse_genome_file(text.encode(), "a.txt")
     a = analyze(res)
@@ -368,8 +353,6 @@ def test_warfarin_low_sensitivity_triggers_increased_dose():
 
 @pytest.mark.unit
 def test_warfarin_rule_requires_both_genes_present():
-    # VKORC1-only data (no CYP2C9 at all) must NOT produce a combined
-    # recommendation - incomplete data should never be silently guessed.
     text = "rsid\tchromosome\tposition\tgenotype\nrs9923231\t16\t31009727\tAA\n"
     res = parse_genome_file(text.encode(), "a.txt")
     a = analyze(res)
@@ -384,7 +367,6 @@ def test_build_summary_grid_has_all_five_evidence_levels():
         assert set(grid[level].keys()) == set(ref.RECOMMENDATION_TYPES)
 
 
-# ── Tested-allele transparency, source attribution, phenoconversion ───────
 
 @pytest.mark.unit
 def test_tested_alleles_populated_even_with_no_data():
@@ -416,7 +398,6 @@ def test_phenoconversion_flags_strong_inhibitor_on_normal_genotype():
 
 @pytest.mark.unit
 def test_phenoconversion_suppressed_when_already_at_floor():
-    # Genuine CYP2D6 *4/*4 (poor metabolizer) - an inhibitor adds no new information
     res = parse_genome_file(
         b"rsid\tchromosome\tposition\tgenotype\nrs3892097\t22\t42128945\tAA\n", "a.txt"
     )
@@ -464,7 +445,6 @@ def test_pediatric_notice_gracefully_ignores_malformed_age():
     assert a.pediatric_notice is None
 
 
-# ── Comprehensive recommendation table ─────────────────────────────────────
 
 @pytest.mark.unit
 def test_full_recommendation_table_covers_every_panel_drug():
@@ -496,14 +476,11 @@ def test_full_recommendation_table_reflects_actual_finding():
 
 @pytest.mark.unit
 def test_full_recommendation_table_warfarin_does_not_fire_from_defaulted_genes():
-    # Regression test: CYP2C9 and VKORC1 both defaulting (no data at all) must
-    # NOT be mistaken for a genuine "low sensitivity" combined finding just
-    # because their default tiers happen to both be 2.
     res = parse_genome_file(b"rsid\tchromosome\tposition\tgenotype\nrs4244285\t10\t94781859\tGG\n", "a.txt")
     a = analyze(res)
     row = next(r for r in a.full_recommendation_table if r.medicine == "Warfarin")
     assert row.recommendation == "Standard"
-    assert row.evidence == "Actionable"  # baseline evidence, not fabricated from missing data
+    assert row.evidence == "Actionable"
 
 
 @pytest.mark.unit
@@ -527,13 +504,12 @@ def test_full_recommendation_table_sorted_by_specialty_then_class_then_medicine(
     assert keys == sorted(keys)
 
 
-# ── Integration: real HTTP round-trip through the FastAPI app ─────────────
 
 @pytest.mark.integration
 async def test_analyze_endpoint_returns_full_report(async_client: AsyncClient):
     content = (
         b"rsid\tchromosome\tposition\tgenotype\n"
-        b"rs4244285\t10\t94781859\tAA\n"  # CYP2C19 *2/*2, poor metabolizer
+        b"rs4244285\t10\t94781859\tAA\n"
     )
     files = {"file": ("patient.txt", io.BytesIO(content), "text/plain")}
     resp = await async_client.post("/api/pgx/analyze", files=files, headers=_auth_headers())

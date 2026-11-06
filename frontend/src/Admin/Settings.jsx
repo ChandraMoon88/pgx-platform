@@ -104,7 +104,6 @@ export default function Settings() {
 
   return (
     <div className="uam-page-container">
-      {/* Header */}
       <div className="uam-header-card">
         <div className="uam-header-left">
           <div className="uam-header-icon-box">
@@ -143,7 +142,6 @@ export default function Settings() {
       )}
 
       <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-        {/* Section 1: Organization Identity & Accreditation */}
         <div className="uam-user-list-card" style={{ padding: "1.5rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "1.25rem", borderBottom: "1px solid #e2e8f0", paddingBottom: "0.75rem" }}>
             <Building2 size={20} color="#059669" />
@@ -213,7 +211,6 @@ export default function Settings() {
           </div>
         </div>
 
-        {/* Section 2: Clinical Guidelines & Nomenclature */}
         <div className="uam-user-list-card" style={{ padding: "1.5rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "1.25rem", borderBottom: "1px solid #e2e8f0", paddingBottom: "0.75rem" }}>
             <Sliders size={20} color="#059669" />
@@ -284,7 +281,6 @@ export default function Settings() {
           </div>
         </div>
 
-        {/* Section 3: Security, Governance & Audit */}
         <div className="uam-user-list-card" style={{ padding: "1.5rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "1.25rem", borderBottom: "1px solid #e2e8f0", paddingBottom: "0.75rem" }}>
             <Lock size={20} color="#059669" />
@@ -352,7 +348,6 @@ export default function Settings() {
           </div>
         </div>
 
-        {/* Save Bar */}
         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "0.5rem" }}>
           <button
             type="submit"

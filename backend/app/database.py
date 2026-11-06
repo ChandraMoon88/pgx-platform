@@ -1,11 +1,3 @@
-"""
-Async database engine + session management.
-
-The engine is created lazily (on first use, not at import time) so that
-importing the app -- e.g. for tests, or for `uvicorn app.main:app --reload`
-to discover the app object -- never fails just because Postgres isn't
-reachable yet.
-"""
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
@@ -47,7 +39,6 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
 
 
 async def get_db() -> AsyncIterator[AsyncSession]:
-    """FastAPI dependency: yields a request-scoped AsyncSession."""
     session_factory = get_session_factory()
     async with session_factory() as session:
         yield session
@@ -55,14 +46,12 @@ async def get_db() -> AsyncIterator[AsyncSession]:
 
 @asynccontextmanager
 async def session_scope() -> AsyncIterator[AsyncSession]:
-    """Context manager for use outside of FastAPI request handlers."""
     session_factory = get_session_factory()
     async with session_factory() as session:
         yield session
 
 
 async def check_db_connection() -> bool:
-    """Used by the health endpoint -- never raises, just reports True/False."""
     try:
         from sqlalchemy import text
 

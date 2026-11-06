@@ -18,7 +18,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
 
   const clinicianName = user?.name || user?.email?.split("@")[0] || "Clinician";
 
-  // Institutional diagnostic center branding (No hardcoded fallback!)
   const userCenter = user?.clinical_center || "";
   const userLogo = user?.clinical_center_logo || "";
 
@@ -29,7 +28,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
     return userLogo || localStorage.getItem(`pgx_custom_logo_${user?.id || "guest"}`) || "/tectum-logo.png";
   });
 
-  // Modal prompt state: if clinician has no center configured and hasn't been asked in this session
   const [showBrandingModal, setShowBrandingModal] = useState(() => {
     const alreadyPrompted = sessionStorage.getItem(`pgx_branding_prompted_${user?.id || "guest"}`);
     return !userCenter && !localStorage.getItem(`pgx_custom_center_${user?.id || "guest"}`) && !alreadyPrompted;
@@ -149,7 +147,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
 
   return (
     <div className="pgx-report" style={{ width: "100%", maxWidth: "100%", margin: 0, padding: "1.5rem 2rem", boxSizing: "border-box" }}>
-      {/* Top Clinical Actions Bar */}
       <header className="pgx-report-header pgx-no-print" style={{
         display: "flex",
         alignItems: "center",
@@ -192,7 +189,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
       </header>
 
       <div className="pgx-report-body" style={{ background: "#fff", borderRadius: "12px", border: "1px solid #E2E8F0", padding: "2rem", boxShadow: "0 2px 8px rgba(0,0,0,0.04)", display: "flex", flexDirection: "column" }}>
-        {/* Clinician Diagnostic Center / Institutional Title & Logo Header */}
         <div style={{
           display: "flex",
           justifyContent: "space-between",
@@ -293,7 +289,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </div>
         </div>
 
-        {/* Document Header (Table 0) */}
         <div style={{
           display: "flex",
           justifyContent: "space-between",
@@ -318,7 +313,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </div>
         </div>
 
-        {/* Clinical Disclaimer & Guidelines Information (Bold, Dark, Prominent Headings & Subheadings) */}
         <div style={{
           marginBottom: "2.25rem",
           paddingBottom: "1.75rem",
@@ -361,7 +355,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </div>
         </div>
 
-        {/* Visual Page Break: Fresh Page for Patient Demographics & Profile */}
         <div
           className="pgx-page-break"
           style={{
@@ -391,7 +384,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           <div style={{ flex: 1, height: "1.5px", background: "linear-gradient(90deg, #CBD5E1, transparent)" }} />
         </div>
 
-        {/* 1. Demographic Information & File Analysis (Table 1) */}
         <div
           className="pgx-demographics-section"
           style={{
@@ -461,7 +453,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </div>
         </div>
 
-        {/* 4 Summary Stats Cards (Table 2) */}
         <div style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
@@ -537,7 +528,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </div>
         </div>
 
-        {/* Recommendation Key Banner (Table 3) */}
         <div style={{
           background: "#F8FAFC",
           border: "1.5px solid #CBD5E1",
@@ -619,7 +609,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </span>
         </div>
 
-        {/* Pediatric Notice if any */}
         {analysis.pediatric_notice && (
           <div className="pgx-alert pgx-alert-warning" style={{ marginBottom: "1.5rem" }}>
             <AlertTriangle size={18} />
@@ -630,7 +619,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </div>
         )}
 
-        {/* Possible Phenoconversion Notice if any */}
         {analysis.phenoconversion_alerts?.length > 0 && (
           <div className="pgx-alert pgx-alert-phenoconversion" style={{ marginBottom: "1.5rem" }}>
             <Pill size={18} />
@@ -648,10 +636,8 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </div>
         )}
 
-        {/* Section 2: Pharmacogenomics Clinical Report (12 Specialties) */}
         <RecommendationTable rows={analysis.full_recommendation_table} />
 
-        {/* Section 3: Summary of Non-Standard Recommendations (Cross-Reference) */}
         {alertRows.length > 0 && (
           <section style={{ marginTop: "2.5rem" }}>
             <div style={{ marginBottom: "1rem" }}>
@@ -663,7 +649,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
               </p>
             </div>
 
-            {/* Recommendation Key Banner (Matching 1.png on Page III) */}
             <div style={{
               background: "#F8FAFC",
               border: "1.5px solid #CBD5E1",
@@ -806,7 +791,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </section>
         )}
 
-        {/* Section 4: A Patient Guide to Your Personalized Medicine */}
         <section className="pgx-guide-section" style={{ marginTop: "2.5rem", order: 2 }}>
           <div style={{ marginBottom: "1rem" }}>
             <h2 style={{ fontSize: "1.7rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.45rem 0", letterSpacing: "-0.01em" }}>
@@ -814,7 +798,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
             </h2>
           </div>
 
-          {/* Key Message Callout Box */}
           <div style={{
             background: "#F5F3FF",
             borderLeft: "5px solid #5638B7",
@@ -864,7 +847,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </div>
         </section>
 
-        {/* Section 5: Associated Gene List & Pharmacogene Panel (14 Genes) */}
         <section className="pgx-gene-section" style={{ marginTop: "2.5rem", order: 1 }}>
           <div style={{ marginBottom: "1rem" }}>
             <h2 style={{ fontSize: "1.35rem", fontWeight: 700, color: "#0F172A", margin: "0 0 0.4rem 0" }}>
@@ -903,7 +885,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
 
 
 
-        {/* About Pharmacogenomics & Technology Partner (Tectum Techno Space Pvt Ltd) */}
         <section className="pgx-partner-section" style={{ marginTop: "2.5rem", order: 2.5 }}>
           <div style={{
             background: "#FFFFFF",
@@ -912,7 +893,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
             padding: "1.75rem 2rem",
             boxShadow: "0 2px 8px rgba(0,0,0,0.03)"
           }}>
-            {/* Company Profile */}
             <div style={{ borderBottom: "1.5px solid #E2E8F0", paddingBottom: "1.25rem", marginBottom: "1.5rem" }}>
               <div style={{ display: "inline-block", background: "#ECFDF5", color: "#065F46", padding: "4px 12px", borderRadius: "6px", fontSize: "0.78rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "0.5rem", border: "1px solid #A7F3D0" }}>
                 Technology &amp; Clinical Intelligence Partner
@@ -925,7 +905,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
               </p>
             </div>
 
-            {/* Pharmacogenomics (PGx) Overview */}
             <div style={{ marginBottom: "1.5rem" }}>
               <h3 style={{ fontSize: "1.35rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.5rem 0", letterSpacing: "-0.01em" }}>
                 About Pharmacogenomics (PGx)
@@ -938,7 +917,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
               </p>
             </div>
 
-            {/* Key Benefits of Pharmacogenomics */}
             <div>
               <div style={{ fontSize: "1.25rem", fontWeight: 900, color: "#0F172A", marginBottom: "0.85rem", letterSpacing: "-0.01em" }}>
                 Key Benefits of Pharmacogenomics:
@@ -995,7 +973,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
 
         </div>
 
-      {/* ── Diagnostic Center / Hospital Branding Modal ─────────────────── */}
       {showBrandingModal && (
         <div style={{
           position: "fixed",

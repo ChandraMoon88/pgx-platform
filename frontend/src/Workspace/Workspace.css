@@ -13,7 +13,7 @@
   max-width: 1480px;
 }
 
-/* ---------------- Chart rail (signature element) ---------------- */
+
 
 .ws-chart {
   position: sticky;
@@ -30,7 +30,7 @@
   overflow-y: auto;
 }
 
-/* Perforated top edge, like a tear-off prescription pad sheet */
+
 .ws-chart-perf {
   position: absolute;
   top: -1px;
@@ -127,7 +127,7 @@
 .ws-chart-toggle { display: none; }
 .ws-chart-backdrop { display: none; }
 
-/* ---------------- Main workspace ---------------- */
+
 
 .ws-main {
   display: flex;
@@ -186,7 +186,7 @@
   min-height: 420px;
 }
 
-/* ---------------- Responsive ---------------- */
+
 
 @media (max-width: 880px) {
   .ws-shell {

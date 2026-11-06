@@ -9,12 +9,10 @@ export default function RequireAuth({ children, moduleKey, adminOnly = false }) 
   const navigate = useNavigate();
 
   if (!isAuthenticated) {
-    // Redirect to login page and preserve target location URL
     const fullTarget = `${location.pathname}${location.search}`;
     return <Navigate to={`/login?redirect=${encodeURIComponent(fullTarget)}`} replace />;
   }
 
-  // If page requires Admin role specifically
   if (adminOnly && !isAdmin) {
     return (
       <div style={{ maxWidth: 680, margin: "60px auto", padding: "32px", background: "#ffffff", border: "1.5px solid #cbd5e1", borderRadius: 12, textAlign: "center", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
@@ -36,7 +34,6 @@ export default function RequireAuth({ children, moduleKey, adminOnly = false }) 
     );
   }
 
-  // If module requires a specific permission key and user doesn't have it
   if (moduleKey && !hasAccess(moduleKey)) {
     return (
       <div style={{ maxWidth: 720, margin: "60px auto", padding: "36px", background: "#ffffff", border: "1.5px solid #cbd5e1", borderRadius: 12, textAlign: "center", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>

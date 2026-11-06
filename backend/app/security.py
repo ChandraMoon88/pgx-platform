@@ -1,4 +1,3 @@
-"""Authentication primitives shared by the auth endpoints and dependencies."""
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -17,15 +16,12 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, stored_value: str | None) -> tuple[bool, bool]:
-    """Return (valid, needs_migration), supporting legacy plaintext values."""
     if not stored_value:
         return False, False
     try:
         valid = bcrypt.checkpw(password.encode("utf-8"), stored_value.encode("ascii"))
         return valid, False
     except (ValueError, UnicodeEncodeError):
-        # Existing deployments stored plaintext passwords.  Accept them once,
-        # then callers immediately replace them with a bcrypt hash.
         import hmac
 
         return hmac.compare_digest(stored_value, password), True
@@ -77,7 +73,6 @@ async def require_admin(
 async def require_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict[str, Any]:
-    """Validate a bearer token for any authenticated account."""
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

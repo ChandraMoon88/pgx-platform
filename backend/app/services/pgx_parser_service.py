@@ -1,30 +1,3 @@
-"""
-Parses a patient's raw genotype export and extracts calls for the SNPs in
-our PGx panel (app.services.pgx_reference_data.SNP_PANEL).
-
-Supports exactly the three formats described in the product spec:
-
-  Format 1 - 23andMe-style TXT/TSV
-      Columns: rsid, chromosome, position, genotype
-      e.g.    rs548049170 <TAB> 1 <TAB> 69869 <TAB> TT
-      May be preceded by '#' comment lines (which we skip).
-
-  Format 2 - Numeric-coded CSV
-      Columns: ID, Genotype
-      ID looks like chr10-96521657:rs12248560-TC (chrom-pos:rsid[-alleles])
-      Genotype is 0 (hom-ref) / 1 (het) / 2 (hom-alt)
-
-  Format 3 - Plus/Minus allele CSV
-      Columns: Name, <SampleID>.Plus.Minus.Alleles
-      Name looks like 10:94781859 or 10:94781859_CYP2C19 (no rsID at all -
-      matched purely by chromosome:position). Entries with a _CNV_GENENAME
-      suffix are copy-number probes, not simple biallelic SNPs, and are
-      skipped for star-allele purposes but counted separately for transparency.
-
-Only rows that match a SNP in our built-in panel are kept; everything else
-in the uploaded file is discarded immediately (never persisted) - we only
-need pharmacogenomically relevant positions.
-"""
 
 import csv
 import io
@@ -42,11 +15,11 @@ _NOCALL_VALUES = {"--", "00", "NN", "..", "-", "N", ""}
 
 @dataclass
 class MatchedVariant:
-    rsid: str                       # lowercase, canonical
-    genotype: Optional[str]         # normalized 2-letter uppercase, or None if no-call/unparseable
+    rsid: str
+    genotype: Optional[str]
     chrom: Optional[str] = None
     pos: Optional[int] = None
-    matched_by: str = "rsid"        # "rsid" | "position"
+    matched_by: str = "rsid"
     gene_hint: Optional[str] = None
     raw_field: str = ""
 
@@ -56,7 +29,7 @@ class ParseResult:
     format_id: int
     format_label: str
     total_data_rows: int
-    matched_variants: list = field(default_factory=list)     # list[MatchedVariant], deduped by rsid
+    matched_variants: list = field(default_factory=list)
     cnv_rows_skipped: int = 0
     warnings: list = field(default_factory=list)
     sample_column: Optional[str] = None
@@ -94,9 +67,6 @@ _CHROM_TOKEN_RE = re.compile(r"^(?:[1-9]|1[0-9]|2[0-2]|X|Y|MT|M)$", re.IGNORECAS
 
 
 def _looks_like_format1_row(parts: list) -> bool:
-    """Validates that a candidate Format-1 data row actually has the right
-    shape (rsid, chromosome, position, genotype) rather than just 4+
-    whitespace-separated tokens - guards against misdetecting plain text."""
     if len(parts) < 4:
         return False
     rsid, chrom, pos, genotype = parts[0], parts[1], parts[2], parts[3]
@@ -112,7 +82,6 @@ def _looks_like_format1_row(parts: list) -> bool:
 
 
 def detect_format(text: str) -> int:
-    """Returns 1, 2, or 3. Raises GenomeFileParseError if unrecognized."""
     raw_lines = text.splitlines()
     lines = _strip_comments_and_blank(raw_lines)
     if not lines:
@@ -120,10 +89,8 @@ def detect_format(text: str) -> int:
 
     header = lines[0]
 
-    # Format 1 is tab/whitespace separated, not comma separated.
     if "," not in header:
         first_data = header
-        # Skip an optional literal header row for format 1.
         low = header.lower()
         if "rsid" in low and "chromosome" in low and "genotype" in low:
             first_data = lines[1] if len(lines) > 1 else ""
@@ -134,7 +101,6 @@ def detect_format(text: str) -> int:
             "Could not recognize the file layout as Format 1 (rsid / chromosome / position / genotype)."
         )
 
-    # Formats 2 & 3 are CSV.
     cols = [c.strip() for c in next(csv.reader([header]))]
     cols_lower = [c.lower() for c in cols]
     if len(cols) >= 2:
@@ -145,7 +111,6 @@ def detect_format(text: str) -> int:
         ):
             return 3
 
-    # Fallback: sniff the shape of the first data row.
     data_lines = lines[1:] if len(lines) > 1 else []
     if data_lines:
         parts = next(csv.reader([data_lines[0]]))
@@ -219,7 +184,6 @@ def _parse_format_2(text: str) -> ParseResult:
         id_field, genotype_code = row[0].strip(), row[1].strip()
         m = _ID_FIELD_RE.search(id_field)
         if not m:
-            # Fall back to a bare rsID search anywhere in the ID field.
             bare = _RSID_RE.search(id_field)
             if not bare:
                 continue
@@ -239,7 +203,6 @@ def _parse_format_2(text: str) -> ParseResult:
         if genotype_code in ("0", "1", "2"):
             ref, alt = snp.ref_allele, snp.alt_allele
             if alleles and len(alleles) == 2:
-                # Alleles explicitly given in the ID (e.g. "-TC"): use them directly.
                 ref_a, alt_a = alleles[0], alleles[1]
             else:
                 ref_a, alt_a = ref, alt
@@ -247,7 +210,7 @@ def _parse_format_2(text: str) -> ParseResult:
                 genotype = ref_a + ref_a
             elif genotype_code == "2":
                 genotype = alt_a + alt_a
-            else:  # "1"
+            else:
                 genotype = "".join(sorted(ref_a + alt_a))
         else:
             warnings.append(f"Row for {rsid_l}: unrecognized genotype code '{genotype_code}' (expected 0/1/2).")

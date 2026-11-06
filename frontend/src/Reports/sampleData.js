@@ -115,7 +115,7 @@ export const INVALID_TEST_CASES = {
         name: "Clopidogrel 75mg",
         status: "RED",
         isFlagged: true,
-        genotype: "", // Empty genotype and no pending flag!
+        genotype: "", 
         isPending: false,
       },
     ],
@@ -126,7 +126,7 @@ export const INVALID_TEST_CASES = {
   SYNTHETIC_PLACEHOLDER_WORDS: {
     ...buildDrugToGeneReport({ id: "TEST-A8-4-PLACEHOLDER" }),
     patient: {
-      name: "Sample Patient", // Synthetic placeholder!
+      name: "Sample Patient", 
       mrn: "MRN-2026-888",
     },
     ruleTested: "A8.4: Placeholder Words in Production",
@@ -136,7 +136,7 @@ export const INVALID_TEST_CASES = {
   MISSING_EVIDENCE_FIELDS: {
     ...buildDrugToGeneReport({ id: "TEST-A8-5-NOEVIDENCE" }),
     evidence: {
-      guidelineName: "", // Missing guideline!
+      guidelineName: "", 
       guidelineVersion: "",
     },
     ruleTested: "A8.5: Missing Guideline Evidence Fields",
@@ -147,7 +147,7 @@ export const INVALID_TEST_CASES = {
     ...buildDrugToGeneReport({ id: "TEST-A8-6-NOLICENSE" }),
     signoff: {
       reportingClinician: "Dr. Harsha Vardhan",
-      reportingLicense: "", // Missing license!
+      reportingLicense: "", 
     },
     ruleTested: "A8.6: Missing Medical Council Registration Number at Sign-Off",
     expectedBlocker: "Digital Sign-Off Incomplete: Reporting clinician medical registration/license number is required.",

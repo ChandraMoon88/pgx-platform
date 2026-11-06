@@ -7,7 +7,6 @@ import PgxList from "../components/PgxList";
 import { Plus, X, ArrowLeft, Pill, Activity, Utensils, Stethoscope, ChevronRight, FileText, Dna } from "lucide-react";
 import "./ResultPanels.css";
 
-// Individual Autocomplete Input Row Component
 const AutocompleteRow = ({ value, onChange, onRemove, placeholder }) => {
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -90,39 +89,23 @@ const AutocompleteRow = ({ value, onChange, onRemove, placeholder }) => {
 export default function InteractionsPanel() {
   const { chronic: initialChronic, current: initialCurrent, add } = useMedications();
 
-  // Navigation Sub-Views:
-  // "hub" = 3 main rows (1st: Drug-Drug, 2nd: Drug-Food, 3rd: Symptoms)
-  // "drug_drug_sub" = 2 rows (1st: Chronic & New, 2nd: Current Prescriptions)
-  // "chronic_new_page" = Input format for Chronic & New Prescriptions
-  // "current_prescriptions_page" = Input format for Current Prescriptions
-  // "drug_food_sub" = 2 rows (1st: Food Before Medication, 2nd: Dietary Recommendations)
-  // "food_before_page" = Input format for Food Before Medication
-  // "dietary_suggestions_page" = Input format for Dietary Recommendations
-  // "symptoms_page" = Input format for Symptoms Search
 
   const [currentView, setCurrentView] = useState("hub");
 
-  // Input states for Chronic & New
   const [chronicList, setChronicList] = useState([""]);
   const [newList, setNewList] = useState([""]);
 
-  // Input state for Current Prescriptions only
   const [onlyCurrentList, setOnlyCurrentList] = useState([""]);
 
-  // Input states for Food Before Medication
   const [foodList, setFoodList] = useState([""]);
   const [foodDrugList, setFoodDrugList] = useState([""]);
 
-  // Input state for Dietary Suggestions
   const [dietaryDrugList, setDietaryDrugList] = useState([""]);
 
-  // Input state for Symptoms
   const [symptomList, setSymptomList] = useState([""]);
 
-  // Output Toggles State ("clinical" | "pgx")
   const [activeOutputTab, setActiveOutputTab] = useState("clinical");
 
-  // API Call Execution States
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
@@ -133,7 +116,6 @@ export default function InteractionsPanel() {
     setActiveOutputTab("clinical");
   };
 
-  // Helper row manipulators
   const updateList = (setter, idx, val) => {
     setter((prev) => {
       const updated = [...prev];
@@ -148,9 +130,7 @@ export default function InteractionsPanel() {
     setter((prev) => (prev.length <= 1 ? [""] : prev.filter((_, i) => i !== idx)));
   };
 
-  // --- API Execution Functions ---
 
-  // 1. Chronic & New Prescriptions
   const runChronicNewAnalysis = async () => {
     setError("");
     setResult(null);
@@ -181,7 +161,6 @@ export default function InteractionsPanel() {
     }
   };
 
-  // 2. Current Prescriptions Only
   const runCurrentOnlyAnalysis = async () => {
     setError("");
     setResult(null);
@@ -210,7 +189,6 @@ export default function InteractionsPanel() {
     }
   };
 
-  // 3. Food Before Medication
   const runFoodBeforeAnalysis = async () => {
     setError("");
     setResult(null);
@@ -239,7 +217,6 @@ export default function InteractionsPanel() {
     }
   };
 
-  // 4. Dietary Suggestions
   const runDietaryAnalysis = async () => {
     setError("");
     setResult(null);
@@ -267,7 +244,6 @@ export default function InteractionsPanel() {
     }
   };
 
-  // 5. Symptoms Search
   const runSymptomsAnalysis = async () => {
     setError("");
     setResult(null);
@@ -297,9 +273,6 @@ export default function InteractionsPanel() {
 
   return (
     <div className="result-panel pgx-input-layout-panel">
-      {/* ========================================================================= */}
-      {/* LEVEL 1: MAIN DRUG INTERACTIONS HUB (3 Rows in 1 Column Layout)          */}
-      {/* ========================================================================= */}
       {currentView === "hub" && (
         <div className="pgx-hub-container">
           <div className="pgx-hero-header">
@@ -310,7 +283,6 @@ export default function InteractionsPanel() {
           </div>
 
           <div className="pgx-nav-rows-stack">
-            {/* Drug–Drug Interactions */}
             <div
               className="pgx-nav-row-card"
               onClick={() => {
@@ -332,7 +304,6 @@ export default function InteractionsPanel() {
               <ChevronRight className="nav-row-arrow" size={22} />
             </div>
 
-            {/* Drug–Food Interactions */}
             <div
               className="pgx-nav-row-card"
               onClick={() => {
@@ -354,7 +325,6 @@ export default function InteractionsPanel() {
               <ChevronRight className="nav-row-arrow" size={22} />
             </div>
 
-            {/* Symptom Based Search */}
             <div
               className="pgx-nav-row-card"
               onClick={() => {
@@ -379,9 +349,6 @@ export default function InteractionsPanel() {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* LEVEL 2: DRUG-DRUG SUB-NAVIGATION (2 Rows in 1 Column Layout)             */}
-      {/* ========================================================================= */}
       {currentView === "drug_drug_sub" && (
         <div className="pgx-hub-container">
           <button className="pgx-back-btn" onClick={() => setCurrentView("hub")}>
@@ -394,7 +361,6 @@ export default function InteractionsPanel() {
           </div>
 
           <div className="pgx-nav-rows-stack">
-            {/* Chronic Disease & New Prescriptions */}
             <div
               className="pgx-nav-row-card"
               onClick={() => {
@@ -414,7 +380,6 @@ export default function InteractionsPanel() {
               <ChevronRight className="nav-row-arrow" size={22} />
             </div>
 
-            {/* Current Prescriptions */}
             <div
               className="pgx-nav-row-card"
               onClick={() => {
@@ -437,9 +402,6 @@ export default function InteractionsPanel() {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* LEVEL 2: DRUG-FOOD SUB-NAVIGATION (2 Rows in 1 Column Layout)             */}
-      {/* ========================================================================= */}
       {currentView === "drug_food_sub" && (
         <div className="pgx-hub-container">
           <button className="pgx-back-btn" onClick={() => setCurrentView("hub")}>
@@ -452,7 +414,6 @@ export default function InteractionsPanel() {
           </div>
 
           <div className="pgx-nav-rows-stack">
-            {/* Food Before Medication */}
             <div
               className="pgx-nav-row-card"
               onClick={() => {
@@ -472,7 +433,6 @@ export default function InteractionsPanel() {
               <ChevronRight className="nav-row-arrow" size={22} />
             </div>
 
-            {/* Dietary Recommendations */}
             <div
               className="pgx-nav-row-card"
               onClick={() => {
@@ -495,9 +455,6 @@ export default function InteractionsPanel() {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* INPUT PAGE 1: CHRONIC DISEASE & NEW PRESCRIPTIONS                          */}
-      {/* ========================================================================= */}
       {currentView === "chronic_new_page" && (
         <div>
           <button className="pgx-back-btn" onClick={() => setCurrentView("drug_drug_sub")}>
@@ -561,9 +518,6 @@ export default function InteractionsPanel() {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* INPUT PAGE 2: CURRENT PRESCRIPTIONS ONLY                                  */}
-      {/* ========================================================================= */}
       {currentView === "current_prescriptions_page" && (
         <div>
           <button className="pgx-back-btn" onClick={() => setCurrentView("drug_drug_sub")}>
@@ -607,9 +561,6 @@ export default function InteractionsPanel() {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* INPUT PAGE 3: FOOD BEFORE MEDICATION                                      */}
-      {/* ========================================================================= */}
       {currentView === "food_before_page" && (
         <div>
           <button className="pgx-back-btn" onClick={() => setCurrentView("drug_food_sub")}>
@@ -682,9 +633,6 @@ export default function InteractionsPanel() {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* INPUT PAGE 4: DIETARY RECOMMENDATIONS                                     */}
-      {/* ========================================================================= */}
       {currentView === "dietary_suggestions_page" && (
         <div>
           <button className="pgx-back-btn" onClick={() => setCurrentView("drug_food_sub")}>
@@ -730,9 +678,6 @@ export default function InteractionsPanel() {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* INPUT PAGE 5: SYMPTOMS BASED SEARCH                                       */}
-      {/* ========================================================================= */}
       {currentView === "symptoms_page" && (
         <div>
           <button className="pgx-back-btn" onClick={() => setCurrentView("hub")}>
@@ -787,9 +732,6 @@ export default function InteractionsPanel() {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* OUTPUT DISPLAY SYSTEM WITH 2 TOGGLES                                      */}
-      {/* ========================================================================= */}
       {result && (
         <div className="result-body pgx-results-body">
           {result.risk_level && (
@@ -798,7 +740,6 @@ export default function InteractionsPanel() {
             </div>
           )}
 
-          {/* 2 Toggle Switch Bar */}
           <div className="pgx-output-toggles">
             <button
               type="button"
@@ -819,7 +760,6 @@ export default function InteractionsPanel() {
             </button>
           </div>
 
-          {/* TOGGLE 1: Gemini Insight & Extracted Drug Information */}
           {activeOutputTab === "clinical" && (
             <div className="pgx-toggle-content">
               {result.insight && (
@@ -832,7 +772,6 @@ export default function InteractionsPanel() {
             </div>
           )}
 
-          {/* TOGGLE 2: Pharmacogenomics (PGx) Output */}
           {activeOutputTab === "pgx" && (
             <div className="pgx-toggle-content">
               <PgxList items={result.pgx} />

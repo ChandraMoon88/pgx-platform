@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 const MedicationContext = createContext(null);
 
 const STORAGE_KEY = "pharmasafe:chart:v1";
-const MAX_ITEMS = 25; // mirrors the backend's MAX_ITEMS_PER_LIST in schemas.py
+const MAX_ITEMS = 25; 
 
 function loadInitial() {
   try {
@@ -27,18 +27,15 @@ export function MedicationProvider({ children }) {
   const [currentStatus, setCurrentStatus] = useState(
     initial.current.length > 0 ? "recorded" : initial.currentStatus
   );
-  const [lastAutoFill, setLastAutoFill] = useState(null); // {source, items, at}
+  const [lastAutoFill, setLastAutoFill] = useState(null); 
 
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ chronic, current, currentStatus }));
     } catch {
-      // Storage can fail (private browsing, quota) -- the chart still works
-      // for the rest of the session, it just won't persist across reloads.
     }
   }, [chronic, current, currentStatus]);
 
-  /** Returns { ok, reason } instead of throwing, so callers can show a toast. */
   const add = useCallback(
     (kind, rawName) => {
       const name = (rawName || "").trim();
@@ -83,11 +80,6 @@ export function MedicationProvider({ children }) {
     setCurrentStatus(status);
   }, []);
 
-  /**
-   * Bulk-add from an automated source (prescription scan). Silently skips
-   * dupes/limit overflow rather than failing the whole batch, and records
-   * what changed so the UI can show a "added N from your prescription" toast.
-   */
   const bulkAddCurrent = useCallback(
     (names, source = "scan") => {
       const added = [];
@@ -138,10 +130,6 @@ export function MedicationProvider({ children }) {
   return <MedicationContext.Provider value={value}>{children}</MedicationContext.Provider>;
 }
 
-// Provider + its paired hook are intentionally co-located; splitting them
-// into separate files would scatter one logical unit across two files for
-// a dev-only Fast-Refresh nicety.
-// eslint-disable-next-line react-refresh/only-export-components
 export function useMedications() {
   const ctx = useContext(MedicationContext);
   if (!ctx) {

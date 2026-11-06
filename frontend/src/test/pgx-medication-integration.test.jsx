@@ -95,11 +95,6 @@ describe("PGx report -> medication chart integration", () => {
 
   it("does not offer to re-add a drug already on the chart", () => {
     renderReport();
-    // Simvastatin is both auto-added (via current_medications) AND present
-    // in the summary grid -- its "+" button must not render, since it's
-    // already on the chart. This is the actual case that matters; a drug
-    // absent from the grid entirely (like Metformin) wouldn't have a button
-    // regardless, so it wouldn't prove anything about duplicate prevention.
     expect(screen.queryByRole("button", { name: /add simvastatin to your chart/i })).toBeNull();
     expect(screen.getAllByText("Simvastatin").length).toBeGreaterThan(0);
   });
@@ -124,10 +119,6 @@ describe("comprehensive Pharmacogenomic recommendations table", () => {
     expect(screen.getByText(/pharmacogenomic recommendations/i)).toBeTruthy();
     expect(screen.getByText("Cardiovascular")).toBeTruthy();
     expect(screen.getByText("Pain")).toBeTruthy();
-    // Every group's table stays in the DOM (so a printed PDF always shows
-    // everything) and is only CSS-hidden on screen via this marker class
-    // until expanded -- checked directly here since jsdom's CSS-table-layout
-    // support is too limited to trust toBeVisible() on cells inside <table>.
     const tables = container.querySelectorAll(".pgx-rec-table");
     expect(tables.length).toBeGreaterThan(0);
     tables.forEach((t) => expect(t.className).toContain("pgx-rec-table-collapsed"));
@@ -138,7 +129,6 @@ describe("comprehensive Pharmacogenomic recommendations table", () => {
     fireEvent.click(screen.getByRole("button", { name: /cardiovascular/i }));
     const cardioTable = screen.getByText("Atorvastatin").closest("table");
     expect(cardioTable.className).not.toContain("pgx-rec-table-collapsed");
-    // A group that wasn't clicked stays collapsed.
     const otherCollapsedTables = [...container.querySelectorAll(".pgx-rec-table")].filter(
       (t) => t !== cardioTable
     );

@@ -54,7 +54,6 @@ export default function ReportVerificationPage() {
           overflow: "hidden",
         }}
       >
-        {/* Verification Brand Header */}
         <div
           style={{
             background: "linear-gradient(135deg, #065f46 0%, #047857 100%)",
@@ -85,7 +84,6 @@ export default function ReportVerificationPage() {
           </p>
         </div>
 
-        {/* Verification Body */}
         <div style={{ padding: "1.75rem" }}>
           {loading ? (
             <div style={{ textAlign: "center", padding: "2rem" }}>
@@ -114,7 +112,6 @@ export default function ReportVerificationPage() {
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-              {/* Authenticity Badge */}
               <div
                 style={{
                   background: "#f0fdf4",
@@ -137,7 +134,6 @@ export default function ReportVerificationPage() {
                 </div>
               </div>
 
-              {/* Document Metadata Table (Strictly NO PII) */}
               <div
                 style={{
                   background: "#f8fafc",
@@ -178,7 +174,6 @@ export default function ReportVerificationPage() {
                 </div>
               </div>
 
-              {/* Privacy Notice Notice */}
               <div
                 style={{
                   display: "flex",

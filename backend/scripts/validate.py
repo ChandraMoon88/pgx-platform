@@ -1,11 +1,3 @@
-"""
-Data validation script. Checks the Postgres DB for common quality issues
-and prints a human-readable report.
-
-Usage:
-    python -m scripts.validate
-    python -m scripts.validate --json   # machine-readable output
-"""
 from __future__ import annotations
 
 import argparse
@@ -18,7 +10,7 @@ import psycopg2
 import psycopg2.extras
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
-from app.config import get_settings  # noqa: E402
+from app.config import get_settings
 
 
 Check = dict[str, Any]
@@ -197,7 +189,6 @@ def main() -> None:
         print(json.dumps(output, indent=2, default=str))
         return
 
-    # Human-readable output
     print("\n" + "=" * 60)
     print("  Pharma DB Validation Report")
     print("=" * 60)

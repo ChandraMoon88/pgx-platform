@@ -1,7 +1,3 @@
-/**
- * Curated Drug-to-Gene Clinical Decision Support Presets & Decision Engine
- * Conforms to CPIC Level A & DPWG guidelines and matches the exact structure of TECTUM.docx.
- */
 
 export const KNOWN_DRUG_GENE_LOOKUP = [
   {
@@ -188,7 +184,6 @@ export function deriveClinicalDecision(drugName, gene, genotype, phenotype) {
   const p = (phenotype || "").toLowerCase();
   const g = (genotype || "").toLowerCase();
 
-  // 1. CLOPIDOGREL (CYP2C19)
   if (d.includes("clopidogrel")) {
     if (p.includes("poor") || p.includes("intermediate") || g.includes("*2") || g.includes("*3")) {
       return {
@@ -238,7 +233,6 @@ export function deriveClinicalDecision(drugName, gene, genotype, phenotype) {
     }
   }
 
-  // 2. WARFARIN (CYP2C9 / VKORC1)
   if (d.includes("warfarin")) {
     if (p.includes("poor") || p.includes("intermediate") || p.includes("sensitivity") || g.includes("*2") || g.includes("*3") || g.includes("a/a")) {
       return {
@@ -270,7 +264,6 @@ export function deriveClinicalDecision(drugName, gene, genotype, phenotype) {
     };
   }
 
-  // 3. SIMVASTATIN (SLCO1B1)
   if (d.includes("simvastatin")) {
     if (p.includes("decreased") || p.includes("poor") || g.includes("*5") || g.includes("c/c") || g.includes("t/c")) {
       return {
@@ -302,7 +295,6 @@ export function deriveClinicalDecision(drugName, gene, genotype, phenotype) {
     };
   }
 
-  // 4. CODEINE (CYP2D6)
   if (d.includes("codeine")) {
     if (p.includes("poor") || p.includes("intermediate")) {
       return {
@@ -349,7 +341,6 @@ export function deriveClinicalDecision(drugName, gene, genotype, phenotype) {
     };
   }
 
-  // 5. FLUOROURACIL / 5-FU / CAPECITABINE (DPYD)
   if (d.includes("fluorouracil") || d.includes("5-fu") || d.includes("capecitabine")) {
     if (p.includes("poor") || p.includes("intermediate") || g.includes("*2a") || g.includes("*13")) {
       return {
@@ -381,7 +372,6 @@ export function deriveClinicalDecision(drugName, gene, genotype, phenotype) {
     };
   }
 
-  // 6. ABACAVIR (HLA-B*57:01)
   if (d.includes("abacavir")) {
     if (p.includes("high") || p.includes("risk") || g.includes("57:01") || g.includes("positive") || g.includes("carrier")) {
       return {
@@ -413,7 +403,6 @@ export function deriveClinicalDecision(drugName, gene, genotype, phenotype) {
     };
   }
 
-  // 7. TAMOXIFEN (CYP2D6)
   if (d.includes("tamoxifen")) {
     if (p.includes("poor") || p.includes("intermediate")) {
       return {
@@ -445,7 +434,6 @@ export function deriveClinicalDecision(drugName, gene, genotype, phenotype) {
     };
   }
 
-  // 8. TACROLIMUS (CYP3A5)
   if (d.includes("tacrolimus")) {
     if (p.includes("non-expresser") || g.includes("*3/*3")) {
       return {
@@ -477,7 +465,6 @@ export function deriveClinicalDecision(drugName, gene, genotype, phenotype) {
     };
   }
 
-  // Fallback default
   return {
     trafficLightStatus: "GREEN",
     statusAssessment: "🟢 PGx Assessment: GREEN – PROCEED",

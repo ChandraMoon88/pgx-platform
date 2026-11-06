@@ -122,7 +122,6 @@ export default function UserProfileModal({ isOpen, onClose }) {
         position: "relative",
         border: "1px solid #E2E8F0"
       }}>
-        {/* Modal Close Button */}
         <button
           type="button"
           onClick={onClose}
@@ -147,7 +146,6 @@ export default function UserProfileModal({ isOpen, onClose }) {
           <X size={18} />
         </button>
 
-        {/* Modal Header Banner */}
         <div style={{
           background: "linear-gradient(135deg, #064E3B 0%, #065F46 100%)",
           padding: "2rem 2rem 1.75rem",
@@ -221,7 +219,6 @@ export default function UserProfileModal({ isOpen, onClose }) {
           </div>
         </div>
 
-        {/* Modal Body Content */}
         <div style={{ padding: "1.75rem 2rem 2rem" }}>
           {successMsg && (
             <div style={{
@@ -262,10 +259,8 @@ export default function UserProfileModal({ isOpen, onClose }) {
           )}
 
           {!isEditing ? (
-            /* ── VIEW MODE ────────────────────────────────────────────────────────── */
             <div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "1.5rem" }}>
-                {/* Full Name */}
                 <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.85rem 1rem", borderRadius: "10px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#64748B", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
                     <User size={14} color="#059669" />
@@ -276,7 +271,6 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   </div>
                 </div>
 
-                {/* Email Address */}
                 <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.85rem 1rem", borderRadius: "10px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#64748B", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
                     <Mail size={14} color="#059669" />
@@ -287,7 +281,6 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   </div>
                 </div>
 
-                {/* Diagnostic Center / Hospital */}
                 <div style={{ gridColumn: "1 / -1", background: "#F0FDF4", border: "1px solid #BBF7D0", padding: "1rem 1.15rem", borderRadius: "10px" }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.4rem" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#065F46", fontSize: "0.8rem", fontWeight: 800, textTransform: "uppercase" }}>
@@ -308,7 +301,6 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   </p>
                 </div>
 
-                {/* Mobile Phone */}
                 <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.85rem 1rem", borderRadius: "10px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#64748B", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
                     <Phone size={14} color="#059669" />
@@ -319,7 +311,6 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   </div>
                 </div>
 
-                {/* Report Quota */}
                 <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.85rem 1rem", borderRadius: "10px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#64748B", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
                     <FileText size={14} color="#059669" />
@@ -330,7 +321,6 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   </div>
                 </div>
 
-                {/* Practice Address */}
                 {user.address && (
                   <div style={{ gridColumn: "1 / -1", background: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.85rem 1rem", borderRadius: "10px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#64748B", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
@@ -344,7 +334,6 @@ export default function UserProfileModal({ isOpen, onClose }) {
                 )}
               </div>
 
-              {/* Action Buttons */}
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem", paddingTop: "0.75rem", borderTop: "1px solid #E2E8F0" }}>
                 <button
                   type="button"
@@ -386,10 +375,8 @@ export default function UserProfileModal({ isOpen, onClose }) {
               </div>
             </div>
           ) : (
-            /* ── EDIT MODE ────────────────────────────────────────────────────────── */
             <form onSubmit={handleSave}>
               <div style={{ display: "flex", flexDirection: "column", gap: "1.1rem", marginBottom: "1.75rem" }}>
-                {/* Full Name */}
                 <div>
                   <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#334155", marginBottom: "0.35rem" }}>
                     Full Name *
@@ -411,7 +398,6 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   />
                 </div>
 
-                {/* Diagnostic Center / Hospital Name */}
                 <div>
                   <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#065F46", marginBottom: "0.35rem" }}>
                     Diagnostic Center / Hospital Name (Report Title)
@@ -436,7 +422,6 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   </span>
                 </div>
 
-                {/* Diagnostic Center Logo */}
                 <div>
                   <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#334155", marginBottom: "0.35rem" }}>
                     Center / Practice Logo
@@ -475,7 +460,6 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   </div>
                 </div>
 
-                {/* Mobile Contact */}
                 <div>
                   <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#334155", marginBottom: "0.35rem" }}>
                     Mobile Phone
@@ -496,7 +480,6 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   />
                 </div>
 
-                {/* Practice Address */}
                 <div>
                   <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#334155", marginBottom: "0.35rem" }}>
                     Practice / Clinic Address
@@ -518,7 +501,6 @@ export default function UserProfileModal({ isOpen, onClose }) {
                 </div>
               </div>
 
-              {/* Action Buttons */}
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem", paddingTop: "0.75rem", borderTop: "1px solid #E2E8F0" }}>
                 <button
                   type="button"

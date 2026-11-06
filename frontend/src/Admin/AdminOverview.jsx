@@ -79,7 +79,6 @@ export default function AdminOverview() {
 
   return (
     <section className="uam-page-container">
-      {/* Header */}
       <div className="uam-header-card">
         <div className="uam-header-left">
           <div className="uam-header-icon-box">
@@ -107,7 +106,6 @@ export default function AdminOverview() {
 
       {error && <div className="uam-toast-error">{error}</div>}
 
-      {/* Live Telemetry KPI Cards */}
       <div
         style={{
           display: "grid",
@@ -243,7 +241,6 @@ export default function AdminOverview() {
         </div>
       </div>
 
-      {/* Admin Modules Grid */}
       <h2 style={{ fontSize: "1.15rem", fontWeight: 700, color: "#1e293b", marginBottom: "0.85rem" }}>
         Administrative Workflows & Tooling
       </h2>

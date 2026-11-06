@@ -1,4 +1,4 @@
-/* ===== PAGE ===== */
+
 .cp-container {
   min-height: 100vh;
   background: #ffffff;
@@ -12,7 +12,7 @@
   font-family: "Segoe UI", Inter, Arial, sans-serif;
 }
 
-/* ===== TITLE ===== */
+
 .cp-title {
   font-size: 30px;
   font-weight: 600;
@@ -33,7 +33,7 @@
   text-align: center;
 }
 
-/* ===== MAIN CARD ===== */
+
 .cp-card {
   width: 95%;
 
@@ -48,9 +48,7 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
 }
 
-/* =======================================
-   SEARCH ROW
-======================================= */
+
 .cp-search-row {
   display: flex;
   align-items: center;
@@ -68,7 +66,7 @@
   flex: 1;
 }
 
-/* ===== INPUT ===== */
+
 .cp-search-box input {
   width: 100%;
 
@@ -93,9 +91,7 @@
   box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
 }
 
-/* =======================================
-   ADD BUTTON
-======================================= */
+
 .add-btn {
   width: 52px;
   height: 52px;
@@ -141,7 +137,7 @@
   transform: scale(0.96);
 }
 
-/* ===== CHECK BUTTON ===== */
+
 .cp-check-btn {
   width: 100%;
 
@@ -169,7 +165,7 @@
   transform: translateY(-2px);
 }
 
-/* ===== MEDICATION LIST ===== */
+
 .cp-list {
   min-height: 60px;
 
@@ -227,7 +223,7 @@
   border: 1px solid #bbdefb;
 }
 
-/* FORCE BLACK ALWAYS */
+
 .remove-btn,
 .remove-btn:hover,
 .remove-btn:active,
@@ -235,7 +231,7 @@
   color: #000 !important;
 }
 
-/* Hover */
+
 .remove-btn:hover {
   background: #047857;
 
@@ -244,12 +240,12 @@
   transform: scale(1.05);
 }
 
-/* Click effect */
+
 .remove-btn:active {
   transform: scale(0.95);
 }
 
-/* ===== SUGGESTIONS ===== */
+
 .cp-suggestions {
   position: absolute;
 
@@ -284,7 +280,7 @@
   background: #eef4ff;
 }
 
-/* ===== RESULT TABS ===== */
+
 .result-tabs {
   display: flex;
 
@@ -334,7 +330,7 @@
   transform: scale(0.97);
 }
 
-/* ===== RESULT GRID ===== */
+
 .cp-result-grid {
   margin-top: 30px;
 
@@ -344,7 +340,7 @@
   gap: 18px;
 }
 
-/* ===== CARD ===== */
+
 .cp-info-card {
   background: white;
 
@@ -363,7 +359,7 @@
   transform: translateY(-3px);
 }
 
-/* ===== CARD TITLE ===== */
+
 .cp-info-title {
   font-weight: 600;
 
@@ -374,7 +370,7 @@
   color: #059669;
 }
 
-/* ===== BULLETS ===== */
+
 .cp-bullets {
   padding-left: 18px;
 
@@ -391,7 +387,7 @@
   line-height: 1.6;
 }
 
-/* ===== DETAIL CARD ===== */
+
 .cp-detail-card {
   background: white;
 
@@ -404,7 +400,7 @@
   margin-bottom: 10px;
 }
 
-/* ===== RISK BADGE ===== */
+
 .risk-badge {
   width: 100%;
 
@@ -432,14 +428,14 @@
   color: #166534;
 }
 
-/* ===== EMPTY TEXT ===== */
+
 .empty-text {
   color: #94a3b8;
 
   font-size: 14px;
 }
 
-/* ===== FORCE BLACK ICONS ===== */
+
 .remove-btn svg,
 .remove-btn i,
 .remove-btn span {
@@ -447,7 +443,7 @@
   fill: #000000 !important;
 }
 
-/* ===== MOBILE ===== */
+
 @media (max-width: 768px) {
 
   .cp-card {
@@ -465,7 +461,7 @@
   }
 }
 
-/* ===== FIX (ADDED ONLY) ===== */
+
 .cp-pill .remove-btn {
   color: #000000 !important;
 }

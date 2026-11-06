@@ -8,7 +8,7 @@
   background-color: #ffffff;
 }
 
-/* ---- Pure White Hero Search Section (No Green Background) ---- */
+
 .cims-hero-banner {
   position: relative;
   background: #ffffff;
@@ -17,7 +17,7 @@
   border-bottom: 1px solid #e2e8f0;
 }
 
-/* Centered Hero Content */
+
 .hero-content-container {
   position: relative;
   z-index: 10;
@@ -148,7 +148,7 @@
   box-shadow: 0 4px 10px rgba(5, 150, 105, 0.3);
 }
 
-/* Quick Search Chips */
+
 .quick-search-chips {
   display: flex;
   align-items: center;
@@ -180,7 +180,7 @@
   color: #059669;
 }
 
-/* ---- Information Content Section ---- */
+
 .home-info-container {
   max-width: 1400px;
   width: 100%;

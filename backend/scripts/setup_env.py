@@ -1,21 +1,3 @@
-"""
-First-time environment setup script.
-
-Automates what the README asks you to do manually:
-  1. Creates .env from .env.example
-  2. Checks Python version and installs dependencies
-  3. Verifies Docker is available (for production deployments)
-  4. Tests database connectivity
-  5. Tests Redis connectivity
-  6. Validates the Gemini API key
-  7. Applies DB schema via Alembic
-  8. Prints a ready-to-go summary
-
-Usage:
-    python -m scripts.setup_env
-    python -m scripts.setup_env --skip-db-check      # if DB isn't ready yet
-    python -m scripts.setup_env --skip-gemini-check  # if key isn't set yet
-"""
 from __future__ import annotations
 
 import argparse
@@ -29,7 +11,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-# ── Colours ───────────────────────────────────────────────────────────────────
 
 def green(s):  return f"\033[92m{s}\033[0m"
 def red(s):    return f"\033[91m{s}\033[0m"
@@ -42,7 +23,6 @@ def warn(msg): print(yellow(f"    ⚠ {msg}"))
 def info(msg): print(f"    → {msg}")
 
 
-# ── Checks ────────────────────────────────────────────────────────────────────
 
 def check_python_version() -> bool:
     step(1, "Python version")
@@ -96,19 +76,17 @@ def check_docker() -> bool:
     step(4, "Docker (needed for production deployments)")
     if shutil.which("docker") is None:
         warn("Docker not found — not required for development, but needed for production")
-        return True  # Non-fatal
+        return True
 
     result = subprocess.run(["docker", "info"], capture_output=True)
     if result.returncode != 0:
         warn("Docker is installed but not running — start Docker Desktop or the Docker daemon")
-        return True  # Non-fatal
+        return True
     ok("Docker is running")
     return True
 
 
 def load_settings():
-    """Load settings after .env has been created."""
-    # Reset lru_cache so settings are re-read from the new .env
     from app.config import get_settings
     get_settings.cache_clear()
     return get_settings()
@@ -161,7 +139,7 @@ def check_redis(skip: bool) -> bool:
         return True
     except Exception as e:
         warn(f"Redis not reachable ({e}) — app will run without cache")
-        return True   # Non-fatal
+        return True
 
 
 def check_gemini(skip: bool) -> bool:
@@ -173,20 +151,18 @@ def check_gemini(skip: bool) -> bool:
     settings = load_settings()
     if not settings.gemini_key:
         warn("GEMINI_API_KEY not set — AI endpoints won't work until you add it to .env")
-        return True   # Non-fatal
+        return True
 
-    # Test the key with a minimal API call
     try:
         from google import genai
         client = genai.Client(api_key=settings.gemini_key)
-        # List available models — fast, doesn't generate content
         models = list(client.models.list())
         ok(f"Gemini API key valid ({len(models)} models available)")
         return True
     except Exception as e:
         warn(f"Gemini key check failed: {e}")
         warn("AI endpoints may not work — verify your GEMINI_API_KEY in .env")
-        return True   # Non-fatal
+        return True
 
 
 def apply_migrations(skip: bool) -> bool:

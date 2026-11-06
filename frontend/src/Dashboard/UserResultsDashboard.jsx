@@ -48,7 +48,6 @@ export default function UserResultsDashboard() {
             if (Array.isArray(data.patients)) remotePatients = data.patients;
           }
         } catch {
-          // Fallback to local
         }
       }
 
@@ -120,7 +119,6 @@ export default function UserResultsDashboard() {
 
   return (
     <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "1.5rem 1.25rem 3rem" }}>
-      {/* ── Clinician Welcome Banner with Crisp White High-Contrast Typography ──────────────── */}
       <div style={{
         background: "linear-gradient(135deg, #064E3B 0%, #065F46 100%)",
         borderRadius: "12px",
@@ -180,7 +178,6 @@ export default function UserResultsDashboard() {
           </div>
         </div>
 
-        {/* Action Buttons */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
           {(isAdmin || hasAccess("demographics")) && (
             <Link
@@ -263,14 +260,12 @@ export default function UserResultsDashboard() {
         </div>
       </div>
 
-      {/* ── Practice Overview Metric Cards (Focused & Clean) ──────────────────── */}
       <div style={{
         display: "grid",
         gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
         gap: "1.25rem",
         marginBottom: "2rem"
       }}>
-        {/* Card 1: Patients Under Care */}
         <div style={{
           background: "#FFFFFF",
           borderRadius: "10px",
@@ -294,7 +289,6 @@ export default function UserResultsDashboard() {
           </div>
         </div>
 
-        {/* Card 2: PGx Reports Quota */}
         <div style={{
           background: "#FFFFFF",
           borderRadius: "10px",
@@ -319,7 +313,6 @@ export default function UserResultsDashboard() {
         </div>
       </div>
 
-      {/* ── Clinician's Patient Roster Section ──────────────────────────────── */}
       <div style={{
         background: "#FFFFFF",
         borderRadius: "12px",
@@ -327,7 +320,6 @@ export default function UserResultsDashboard() {
         boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
         overflow: "hidden"
       }}>
-        {/* Roster Header & Search */}
         <div style={{
           padding: "1.35rem 1.65rem",
           borderBottom: "1px solid #E2E8F0",
@@ -384,7 +376,6 @@ export default function UserResultsDashboard() {
           </div>
         </div>
 
-        {/* Patients Table or Empty State */}
         {loading ? (
           <div style={{ padding: "3rem 1rem", textAlign: "center", color: "#64748B", fontSize: "0.95rem" }}>
             Loading your clinical patients...

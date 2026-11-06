@@ -46,7 +46,6 @@ export function Spinner({ size = 18 }) {
   );
 }
 
-/** Errors state what happened and how to fix it -- never vague, never apologetic. */
 export function ErrorNote({ children }) {
   if (!children) return null;
   return (

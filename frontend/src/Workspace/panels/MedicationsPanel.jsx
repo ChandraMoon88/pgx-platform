@@ -19,7 +19,7 @@ export default function MedicationsPanel({ goToTab }) {
   const [previewUrl, setPreviewUrl] = useState("");
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState("");
-  const [extracted, setExtracted] = useState(null); // { Patient, Prescription, Doctor, Diagnosis }
+  const [extracted, setExtracted] = useState(null); 
   const inputRef = useRef(null);
 
   const extractedNames = extracted?.medicine_names || [];
@@ -143,7 +143,6 @@ export default function MedicationsPanel({ goToTab }) {
           )}
         </div>
       </Card>
-      {/* ---------------- Prescription scan ---------------- */}
       <Card className="scan-card">
         <div className="scan-card-head">
           <div>

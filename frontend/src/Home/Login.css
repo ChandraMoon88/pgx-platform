@@ -1,4 +1,4 @@
-/* ── Split Layout Container (Left Description, Right Sign-In) ── */
+
 .login-split-page {
   min-height: 100vh;
   display: flex;
@@ -6,7 +6,7 @@
   background: #f8fafc;
 }
 
-/* ── Left Half: Clinical Branding & Educational Description ── */
+
 .login-left-half {
   flex: 1.15;
   background: linear-gradient(145deg, #064e3b 0%, #047857 45%, #0f172a 100%);
@@ -131,7 +131,7 @@
   border-top: 1px solid rgba(255, 255, 255, 0.15);
 }
 
-/* ── Right Half: Sign In Card Container ── */
+
 .login-right-half {
   flex: 0.85;
   display: flex;
@@ -292,7 +292,7 @@
   text-decoration: underline;
 }
 
-/* ── Responsive Stack on Smaller Screens ── */
+
 @media (max-width: 960px) {
   .login-split-page {
     flex-direction: column;

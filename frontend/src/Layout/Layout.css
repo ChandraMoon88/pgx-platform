@@ -1,7 +1,4 @@
-/* ==========================================================================
-   Enterprise Healthcare Application Layout (Collapsible Sidebar + Top Bar)
-   STRICT MEDICAL GREEN & PURE CRISP WHITE DESIGN SYSTEM
-   ========================================================================== */
+
 
 :root {
   --sidebar-width: 275px;
@@ -30,9 +27,7 @@
   color: var(--text-body);
 }
 
-/* ==========================================================================
-   Left Sidebar Navigation (Crisp White + Clean Green Accents)
-   ========================================================================== */
+
 
 .app-sidebar {
   width: var(--sidebar-width);
@@ -55,7 +50,7 @@
   width: var(--sidebar-collapsed-width);
 }
 
-/* Sidebar Brand Header */
+
 .sidebar-brand-box {
   height: var(--header-height);
   display: flex;
@@ -130,7 +125,7 @@
   border-color: #059669;
 }
 
-/* Navigation Scroll Area */
+
 .sidebar-nav-scroll {
   flex: 1;
   overflow-y: auto;
@@ -257,7 +252,7 @@
   letter-spacing: 0.03em;
 }
 
-/* Sidebar Footer */
+
 .sidebar-footer {
   padding: 12px;
   border-top: 1px solid #e2e8f0;
@@ -384,9 +379,7 @@
   background: #047857;
 }
 
-/* ==========================================================================
-   Main Application Area & Top Header (Pure White + Green Accents)
-   ========================================================================== */
+
 
 .app-main-wrap {
   flex: 1;
@@ -512,14 +505,12 @@
   transform: translateY(-1px);
 }
 
-/* Page Body */
+
 .app-content-body {
   flex: 1;
 }
 
-/* ==========================================================================
-   Responsive Adaptations
-   ========================================================================== */
+
 
 @media (max-width: 1024px) {
   .header-quick-stats {

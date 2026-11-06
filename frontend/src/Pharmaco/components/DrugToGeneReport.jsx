@@ -149,17 +149,17 @@ export default function DrugToGeneReport() {
     const urlMed = searchParams.get("med");
     if (urlMed) {
       return [
-        screenDrugAgainstPGx("Drug A (Atorvastatin 40mg)"),
-        screenDrugAgainstPGx("Drug B (Metoprolol 50mg)"),
-        screenDrugAgainstPGx("Drug C (Aspirin 81mg)"),
+        screenDrugAgainstPGx("Atorvastatin 40mg"),
+        screenDrugAgainstPGx("Metoprolol 50mg"),
+        screenDrugAgainstPGx("Aspirin 81mg"),
         screenDrugAgainstPGx(urlMed),
       ];
     }
     return [
-      screenDrugAgainstPGx("Drug A (Atorvastatin 40mg)"),
-      screenDrugAgainstPGx("Drug B (Metoprolol 50mg)"),
-      screenDrugAgainstPGx("Drug C (Aspirin 81mg)"),
-      screenDrugAgainstPGx("Clopidogrel 75mg (Drug D)"),
+      screenDrugAgainstPGx("Atorvastatin 40mg"),
+      screenDrugAgainstPGx("Metoprolol 50mg"),
+      screenDrugAgainstPGx("Aspirin 81mg"),
+      screenDrugAgainstPGx("Clopidogrel 75mg"),
     ];
   });
 
@@ -320,12 +320,12 @@ export default function DrugToGeneReport() {
           setMetabolizerPhenotype(firstRed.lookupInfo.defaultPhenotype);
         }
 
-        setScanMessage(`OCR successfully recognized ${screened.length} medications from prescription.`);
+        setScanMessage(`OCR successfully recognized ${screened.length} medication${screened.length === 1 ? "" : "s"} from prescription.`);
       } else {
-        setScanMessage("Prescription uploaded. Screened against pharmacogenomics lookup.");
+        setScanMessage("No clear medications recognized from image. Please add medications manually using the input below.");
       }
     } catch {
-      setScanMessage("Prescription document attached. Screened against pharmacogenomics lookup.");
+      setScanMessage("Prescription scan completed. Please verify or add medications below.");
     } finally {
       setIsScanning(false);
     }
