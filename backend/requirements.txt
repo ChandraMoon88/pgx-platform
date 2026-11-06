@@ -1,52 +1,30 @@
-# Core API framework
 fastapi==0.115.12
 uvicorn[standard]==0.34.3
-numpy==1.26.4 
+numpy==1.26.4
 pandas==2.2.3
-
-# Pydantic v2 + settings
 pydantic==2.12.5
 pydantic-settings==2.9.1
-
-# Async Postgres (runtime)
 sqlalchemy[asyncio]==2.0.41
 asyncpg==0.30.0
-
-# Sync Postgres (ETL / migration scripts only)
 psycopg2-binary==2.9.10
-
-# Google Generative AI (Gemini) -- new unified SDK (replaces deprecated google-generativeai)
 google-genai==2.10.0
-
-# Image processing for prescription OCR
 Pillow==11.2.1
-
-# Markdown -> HTML conversion for Gemini responses
 markdown==3.8
-python-multipart==0.0.20  # required by FastAPI for file uploads
-
-# Production server (multi-worker process manager)
+python-multipart==0.0.20
 gunicorn==23.0.0
-
-# Redis (caching + rate limiting) — hiredis is the fast C parser
 redis[hiredis]==5.2.1
-
-# Data processing (ETL / migration scripts)
-pandas==2.2.3
-openpyxl==3.1.5    # .xlsx support for pandas
-xlrd==2.0.1        # legacy .xls support
-
-# Schema migrations (version-controlled DB changes)
+openpyxl==3.1.5
+xlrd==2.0.1
 alembic==1.16.2
-
-# Multi-format file parsing
-pdfplumber==0.11.5   # PDF table extraction
-python-docx==1.1.2   # Word document (.docx) parsing
-httpx==0.28.1       # needed by fastapi TestClient
+pdfplumber==0.11.5
+python-docx==1.1.2
+httpx==0.28.1
 pytest==8.3.5
 pytest-asyncio==0.26.0
-pytest-cov==6.2.1     # coverage enforcement (fail-under=80)
-ruff==0.11.13         # linter + formatter
-bandit==1.8.5         # security linter (used in CI)
+pytest-cov==6.2.1
+ruff==0.11.13
+bandit==1.8.5
 bcrypt==4.3.0
 python-jose[cryptography]==3.5.0
+pytesseract==0.3.13
+opencv-python-headless==4.10.0.84

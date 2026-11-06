@@ -4,7 +4,10 @@ import re
 import difflib
 import shutil
 from typing import Any, Optional
-import cv2
+try:
+    import cv2
+except ImportError:
+    cv2 = None
 import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter
 
@@ -220,7 +223,22 @@ def _init_tesseract() -> bool:
     except Exception:
         return False
 
-def _preprocess_handwriting(image_bytes: bytes) -> list[np.ndarray]:
+def _preprocess_handwriting(image_bytes: bytes) -> list[Any]:
+    if cv2 is None:
+        try:
+            pil_img = Image.open(io.BytesIO(image_bytes)).convert("L")
+            w, h = pil_img.size
+            if max(w, h) < 1600:
+                scale = 1600.0 / max(w, h)
+                pil_img = pil_img.resize((int(w * scale), int(h * scale)), Image.Resampling.BILINEAR)
+            enhancer = ImageEnhance.Contrast(pil_img)
+            contrast_img = enhancer.enhance(2.0)
+            sharpener = ImageEnhance.Sharpness(contrast_img)
+            sharp_img = sharpener.enhance(2.0)
+            return [np.array(pil_img), np.array(contrast_img), np.array(sharp_img)]
+        except Exception:
+            return []
+
     try:
         np_arr = np.frombuffer(image_bytes, np.uint8)
         img = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)

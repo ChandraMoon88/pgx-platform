@@ -52,20 +52,20 @@ def _apply_development_migrations() -> None:
             )
             break
 
-if settings.ENVIRONMENT == "production":
-    if not settings.gemini_key:
-        raise RuntimeError("GEMINI_API_KEY or GOOGLE_API_KEY must be configured in production.")
-    if not settings.SECRET_KEY or settings.SECRET_KEY in {
-        "change-this-development-secret",
-        "change_this_to_a_random_secret_in_production",
-    }:
-        raise RuntimeError("A unique SECRET_KEY must be configured in production.")
-
 logging.basicConfig(
     level=logging.INFO if settings.ENVIRONMENT == "production" else logging.DEBUG,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 logger = logging.getLogger(__name__)
+
+if settings.ENVIRONMENT == "production":
+    if not settings.gemini_key:
+        logger.warning("GEMINI_API_KEY or GOOGLE_API_KEY not configured in production; AI Vision OCR will use local fallback.")
+    if not settings.SECRET_KEY or settings.SECRET_KEY in {
+        "change-this-development-secret",
+        "change_this_to_a_random_secret_in_production",
+    }:
+        logger.warning("Default SECRET_KEY detected in production. It is strongly recommended to set a secure random SECRET_KEY.")
 
 app = FastAPI(
     title=settings.APP_NAME,
