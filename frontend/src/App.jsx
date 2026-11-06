@@ -70,21 +70,18 @@ function App() {
         <PatientProvider>
           <MedicationProvider>
             <Routes>
-              {/* Standalone Authentication Pages (ZERO SIDEBAR) */}
+              
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
 
-              {/* Public Report Verification (ZERO SIDEBAR) */}
               <Route path="/verify" element={<ReportVerificationPage />} />
               <Route path="/verify/:token" element={<ReportVerificationPage />} />
 
-              {/* Main Clinical Application Shell (With Sidebar & Top Bar) */}
               <Route element={<Layout />}>
                 <Route path="/" element={<RootRoute />} />
                 <Route path="/dashboard" element={<RequireAuth moduleKey="dashboard"><UserResultsDashboard /></RequireAuth>} />
                 <Route path="/register" element={<RequireAuth moduleKey="demographics"><PatientRegistration /></RequireAuth>} />
 
-                {/* Protected Features: Requires Login and Module Authorization */}
                 <Route path="/workspace" element={<RequireAuth moduleKey="prescription"><Workspace /></RequireAuth>} />
                 <Route path="/pgx-monographs" element={<RequireAuth moduleKey="drug_to_gene"><PgxMonographsPage /></RequireAuth>} />
                 <Route path="/drug-to-gene-report" element={<RequireAuth moduleKey="drug_to_gene"><DrugToGeneReport /></RequireAuth>} />
@@ -95,7 +92,6 @@ function App() {
                 <Route path="/results" element={<RequireAuth moduleKey="prescription"><DrugResultsPage /></RequireAuth>} />
                 <Route path="/support" element={<RequireAuth moduleKey="support"><SupportComplaints /></RequireAuth>} />
 
-                {/* Administration: Unlocked exclusively for role === 'admin' */}
                 <Route path="/admin" element={<RequireAuth adminOnly><AdminOverview /></RequireAuth>} />
                 <Route path="/admin/users" element={<RequireAuth adminOnly><UserAccessManagement /></RequireAuth>} />
                 <Route path="/admin/uploads" element={<RequireAuth adminOnly><UploadHistory /></RequireAuth>} />

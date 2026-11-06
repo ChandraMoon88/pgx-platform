@@ -1,8 +1,4 @@
-/**
- * Builder B9: Operational Case Register & Laboratory Worklist Report
- * Tracks laboratory turnaround times (TAT), pending genotypes, sample accessions, and case workflows.
- * Has NO patient block and NO sign-off block (Rule B9).
- */
+
 import { REPORT_TYPES, REPORT_STATUS } from "../engine/reportTypes";
 
 export function buildCaseRegisterReport({

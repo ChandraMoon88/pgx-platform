@@ -1,8 +1,4 @@
-/**
- * Builder B10: Clinical Audit Trail & Provenance Report
- * Immutable 21 CFR Part 11 electronic records log tracking all case creations, overrides, views, and exports.
- * Has NO patient block and NO sign-off block (Rule B10).
- */
+
 import { REPORT_TYPES, REPORT_STATUS } from "../engine/reportTypes";
 import { getReportAuditLogs } from "../engine/SharedReportStorage";
 

@@ -122,7 +122,6 @@ export default function Signup() {
 
       setSuccess("Account registered successfully! Standard Gene-to-Drug access provisioned.");
       setTimeout(() => {
-        // Automatically route to the permitted Gene-to-Drug module
         navigate("/pgx-report");
       }, 1200);
     } catch (err) {
@@ -134,7 +133,7 @@ export default function Signup() {
 
   return (
     <div className="auth-page">
-      {/* Brand Header (Standalone - ZERO SIDEBAR) */}
+      
       <div className="auth-top-nav">
         <div className="auth-brand-link">
           <div className="auth-logo-box" style={{ background: "#ffffff", border: "1px solid #d1fae5", padding: "3px" }}>
@@ -321,7 +320,6 @@ export default function Signup() {
             )}
           </div>
 
-          {/* Optional Diagnostic Center / Hospital Affiliation for Report Branding */}
           <div className="auth-field-group span-2" style={{
             background: "#F8FAFC",
             border: "1.5px dashed #CBD5E1",
@@ -350,7 +348,6 @@ export default function Signup() {
               />
             </div>
 
-            {/* Optional Diagnostic Center Logo Upload */}
             <div>
               <label style={{ fontSize: "0.8rem", fontWeight: 700, color: "#334155", display: "block", marginBottom: "0.35rem" }}>
                 Diagnostic Center Logo (Optional)

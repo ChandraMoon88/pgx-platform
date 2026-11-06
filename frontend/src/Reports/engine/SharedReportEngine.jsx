@@ -57,7 +57,6 @@ export default function SharedReportEngine({
     return { ...DEFAULT_ORG_BRANDING, ...(orgSettings || {}) };
   }, [orgSettings]);
 
-  // Merge live status if updated
   const [currentStatus, setCurrentStatus] = useState(report?.status || REPORT_STATUS.DRAFT);
   const [currentSignoff, setCurrentSignoff] = useState(report?.signoff || null);
 
@@ -70,7 +69,6 @@ export default function SharedReportEngine({
     };
   }, [report, currentStatus, currentSignoff, isDemoMode]);
 
-  // Validation
   const validation = useMemo(() => {
     return validateReportData(activeReport, isDemoMode, currentStatus === REPORT_STATUS.FINAL);
   }, [activeReport, isDemoMode, currentStatus]);
@@ -178,7 +176,7 @@ export default function SharedReportEngine({
 
   return (
     <div className="shared-report-container">
-      {/* Toast Notification */}
+      
       {toastMsg && (
         <div className="shared-report-toast">
           <CheckCircle2 size={16} color="#4ade80" />
@@ -186,7 +184,6 @@ export default function SharedReportEngine({
         </div>
       )}
 
-      {/* Action Toolbar (Non-printable) */}
       {showActions && (
         <div className="shared-report-toolbar pgx-no-print">
           <div className="shared-report-toolbar-left">
@@ -281,15 +278,13 @@ export default function SharedReportEngine({
         </div>
       )}
 
-      {/* Validation Blocker Banner */}
       <ReportValidationAlert
         validation={validation}
         onToggleDemoMode={() => setIsDemoMode(!isDemoMode)}
       />
 
-      {/* Printable Clinical Sheet */}
       <div className={`shared-report-sheet ${isDemoMode ? "demo-watermark" : isDraft ? "draft-watermark" : ""}`}>
-        {/* A2: Institutional Branding Header */}
+        
         <div className="shared-report-org-header">
           <div className="shared-org-left">
             {branding.logo_url && (
@@ -312,7 +307,6 @@ export default function SharedReportEngine({
           </div>
         </div>
 
-        {/* A3: Report Title & Status Bar */}
         <div className="shared-report-title-bar">
           <div className="shared-report-title-group">
             <h1 className="shared-report-main-title">{activeReport.title}</h1>
@@ -335,7 +329,6 @@ export default function SharedReportEngine({
           </div>
         </div>
 
-        {/* Clinical Parameters Grid */}
         <div className="shared-param-summary-grid">
           <div>
             <strong>Report ID:</strong> {activeReport.id}
@@ -353,7 +346,6 @@ export default function SharedReportEngine({
           </div>
         </div>
 
-        {/* A4: Patient Demographics Block (for patient-specific reports) */}
         {activeReport.isPatientSpecific !== false && activeReport.patient && (
           <div className="shared-patient-block">
             <div className="shared-section-header">
@@ -403,7 +395,6 @@ export default function SharedReportEngine({
           </div>
         )}
 
-        {/* Summary Box / Clinical Traffic Light Callout */}
         {Array.isArray(activeReport.summaryCards) && activeReport.summaryCards.length > 0 && (
           <div className="shared-summary-wrapper">
             <div className="shared-section-header">
@@ -428,7 +419,6 @@ export default function SharedReportEngine({
           </div>
         )}
 
-        {/* Body Sections (Supplied by each of the 13 report types) */}
         {Array.isArray(activeReport.sections) &&
           activeReport.sections.map((sec, sIdx) => (
             <div key={sec.id || sIdx} className="shared-report-section">
@@ -438,7 +428,6 @@ export default function SharedReportEngine({
               </div>
               {sec.subtitle && <p className="shared-section-subtitle">{sec.subtitle}</p>}
 
-              {/* Table Mode */}
               {sec.type === "table" && Array.isArray(sec.rows) && (
                 <div className="shared-table-wrap">
                   <table className="shared-data-table">
@@ -464,7 +453,6 @@ export default function SharedReportEngine({
                 </div>
               )}
 
-              {/* Cards Grid Mode */}
               {sec.type === "cards" && Array.isArray(sec.cards) && (
                 <div className="shared-cards-grid">
                   {sec.cards.map((c, cIdx) => (
@@ -477,7 +465,6 @@ export default function SharedReportEngine({
                 </div>
               )}
 
-              {/* Key Value Mode */}
               {sec.type === "key_value" && Array.isArray(sec.items) && (
                 <div className="shared-kv-grid">
                   {sec.items.map((it, itIdx) => (
@@ -489,17 +476,14 @@ export default function SharedReportEngine({
                 </div>
               )}
 
-              {/* Text Narrative Mode */}
               {sec.type === "text" && sec.text && (
                 <div className="shared-narrative-text">{sec.text}</div>
               )}
 
-              {/* Custom Component Mode */}
               {sec.type === "custom" && sec.render && sec.render()}
             </div>
           ))}
 
-        {/* Evidence Block (Rule A10: Real scientific evidence records) */}
         {activeReport.evidence && (
           <div className="shared-evidence-block">
             <div className="shared-section-header">
@@ -548,7 +532,6 @@ export default function SharedReportEngine({
           </div>
         )}
 
-        {/* Methods and Limitations (Rule A1) */}
         <div className="shared-methods-block">
           <div className="shared-section-header">
             <Info size={15} className="shared-section-icon" />
@@ -566,7 +549,6 @@ export default function SharedReportEngine({
           </p>
         </div>
 
-        {/* A5: Prescriber Sign-off Block (never split across pages) */}
         {activeReport.hasSignoff !== false && (
           <div className="shared-signoff-block">
             <div className="shared-section-header">
@@ -575,7 +557,7 @@ export default function SharedReportEngine({
             </div>
 
             <div className="shared-signoff-grid">
-              {/* Reporting Clinician */}
+              
               <div className="shared-signoff-column">
                 <div className="shared-signoff-role">Reporting Clinician / Attending Physician</div>
                 <div className="shared-signoff-name">
@@ -601,7 +583,6 @@ export default function SharedReportEngine({
                 </div>
               </div>
 
-              {/* Reviewing Molecular Pathologist */}
               <div className="shared-signoff-column">
                 <div className="shared-signoff-role">Reviewing Molecular Pathologist / Lab Director</div>
                 <div className="shared-signoff-name">
@@ -621,7 +602,6 @@ export default function SharedReportEngine({
                 </div>
               </div>
 
-              {/* Tamper-evident QR code and token */}
               <div className="shared-signoff-qr-box">
                 <div className="shared-qr-container">
                   <QRCodeSVG value={verifyUrl} size={74} />
@@ -642,7 +622,6 @@ export default function SharedReportEngine({
           </div>
         )}
 
-        {/* A6: Institutional Footer */}
         <div className="shared-report-footer">
           <div className="shared-footer-line">
             Report ID: {activeReport.id} &bull; {activeReport.version || "v1.0"} &bull;{" "}
@@ -653,7 +632,6 @@ export default function SharedReportEngine({
         </div>
       </div>
 
-      {/* Modals */}
       <ReportSignoffModal
         isOpen={isSigningOpen}
         onClose={() => setIsSigningOpen(false)}

@@ -98,7 +98,7 @@ function fieldCell(label, value, widthPct, valueColor = COLORS.textDark) {
           new TextRun({
             text: label,
             bold: true,
-            size: 16, // 8pt
+            size: 16,
             color: COLORS.textMuted,
             font: FONT_FAMILY,
           }),
@@ -110,7 +110,7 @@ function fieldCell(label, value, widthPct, valueColor = COLORS.textDark) {
           new TextRun({
             text: String(value || "—"),
             bold: true,
-            size: 20, // 10pt
+            size: 20,
             color: valueColor,
             font: FONT_FAMILY,
           }),
@@ -122,7 +122,6 @@ function fieldCell(label, value, widthPct, valueColor = COLORS.textDark) {
   );
 }
 
-// ── Top Header Table (Page 3) ───────────────────────────────────────────────
 function buildTopHeaderTable(patientName, reportData) {
   const centerName = (reportData.centerName || "TECTUM / VIJAYA DIAGNOSTIC CENTRE").toUpperCase();
   const divisionText = "Clinical Pharmacogenomics Laboratory · Molecular Diagnostics Division";
@@ -139,7 +138,6 @@ function buildTopHeaderTable(patientName, reportData) {
       bottom: { style: BorderStyle.SINGLE, size: 16, color: COLORS.purplePrimary },
     },
     rows: [
-      // Row 1: Diagnostic Center Name & Accredited Lab
       new TableRow({
         children: [
           createCell(
@@ -148,20 +146,20 @@ function buildTopHeaderTable(patientName, reportData) {
                 new TextRun({
                   text: centerName,
                   bold: true,
-                  size: 26, // 13pt
+                  size: 26,
                   color: "064E3B",
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
                   text: `\n${divisionText}`,
                   bold: true,
-                  size: 18, // 9pt
+                  size: 18,
                   color: "475569",
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
                   text: `\nReporting Attending Clinician: ${docDisplay}`,
-                  size: 18, // 9pt
+                  size: 18,
                   color: "64748B",
                   font: FONT_FAMILY,
                 }),
@@ -177,7 +175,7 @@ function buildTopHeaderTable(patientName, reportData) {
                 new TextRun({
                   text: "ACCREDITED CLINICAL LAB\nCPIC / DPWG Level A Protocol",
                   bold: true,
-                  size: 17, // 8.5pt
+                  size: 17,
                   color: "14532D",
                   font: FONT_FAMILY,
                 }),
@@ -188,7 +186,6 @@ function buildTopHeaderTable(patientName, reportData) {
           ),
         ],
       }),
-      // Row 2: Document Title & Patient Badge
       new TableRow({
         children: [
           createCell(
@@ -197,13 +194,13 @@ function buildTopHeaderTable(patientName, reportData) {
                 new TextRun({
                   text: "PHARMACOGENOMICS REPORT",
                   bold: true,
-                  size: 36, // 18pt
+                  size: 36,
                   color: COLORS.purplePrimary,
                   font: FONT_FAMILY,
                 }),
                 new TextRun({
                   text: "\nComprehensive Star-Allele Clinical Pharmacogenomic Evaluation",
-                  size: 18, // 9pt
+                  size: 18,
                   color: COLORS.textSecondary,
                   font: FONT_FAMILY,
                 }),
@@ -219,7 +216,7 @@ function buildTopHeaderTable(patientName, reportData) {
                 new TextRun({
                   text: `PATIENT: ${patientName.toUpperCase()}\nReport ID: ${reportData.reportId || "TCT-PGX-2026-001"}`,
                   bold: true,
-                  size: 20, // 10pt
+                  size: 20,
                   color: COLORS.textDark,
                   font: FONT_FAMILY,
                 }),
@@ -234,7 +231,6 @@ function buildTopHeaderTable(patientName, reportData) {
   });
 }
 
-// ── Disclaimer Paragraphs (Page 3) ───────────────────────────────────────────
 function buildDisclaimerParagraphs() {
   const paras = [];
   paras.push(
@@ -243,7 +239,7 @@ function buildDisclaimerParagraphs() {
         new TextRun({
           text: REPORT_DISCLAIMER.title.toUpperCase(),
           bold: true,
-          size: 28, // 14pt
+          size: 28,
           color: COLORS.emeraldPrimary,
           font: FONT_FAMILY,
         }),
@@ -259,7 +255,7 @@ function buildDisclaimerParagraphs() {
           new TextRun({
             text: section.heading.toUpperCase(),
             bold: true,
-            size: 22, // 11pt
+            size: 22,
             color: COLORS.textDark,
             font: FONT_FAMILY,
           }),
@@ -291,7 +287,6 @@ function buildDisclaimerParagraphs() {
   return paras;
 }
 
-// ── Demographics Table (Page 4) ─────────────────────────────────────────────
 function buildDemographicsTable(pName, reportData) {
   const profile = reportData.profile || {};
   const isApproved = reportData.caseStatus === "Approved";
@@ -299,7 +294,6 @@ function buildDemographicsTable(pName, reportData) {
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
-      // Row 0: Banner
       new TableRow({
         children: [
           createCell(
@@ -308,7 +302,7 @@ function buildDemographicsTable(pName, reportData) {
                 new TextRun({
                   text: "1. DEMOGRAPHIC INFORMATION & CLINICAL PARAMETERS",
                   bold: true,
-                  size: 24, // 12pt
+                  size: 24,
                   color: COLORS.textDark,
                   font: FONT_FAMILY,
                 }),
@@ -319,7 +313,6 @@ function buildDemographicsTable(pName, reportData) {
           ),
         ],
       }),
-      // Row 1
       new TableRow({
         children: [
           fieldCell("PATIENT / CLINIC NAME", pName, 34),
@@ -327,7 +320,6 @@ function buildDemographicsTable(pName, reportData) {
           fieldCell("GENDER", "Male", 33),
         ],
       }),
-      // Row 2
       new TableRow({
         children: [
           fieldCell("HEIGHT", "168 cm", 34),
@@ -335,7 +327,6 @@ function buildDemographicsTable(pName, reportData) {
           fieldCell("DATE OF BIRTH", "1968-04-12", 33),
         ],
       }),
-      // Row 3
       new TableRow({
         children: [
           fieldCell("PRIMARY MEDICINE UNDER EVALUATION", `${profile.drug || "Clopidogrel"} (${profile.gene || "CYP2C19"})`, 34, "2563EB"),
@@ -347,7 +338,6 @@ function buildDemographicsTable(pName, reportData) {
   });
 }
 
-// ── Summary Stats Cards (Page 4) ────────────────────────────────────────────
 function buildStatsCardsTable(reportData) {
   const profile = reportData.profile || {};
   const isRed = (reportData.statusAssessment || "").includes("RED");
@@ -361,7 +351,7 @@ function buildStatsCardsTable(reportData) {
             new TextRun({
               text: String(value),
               bold: true,
-              size: 26, // 13pt
+              size: 26,
               color: valColor,
               font: FONT_FAMILY,
             }),
@@ -372,7 +362,7 @@ function buildStatsCardsTable(reportData) {
             new TextRun({
               text: subtitle,
               bold: true,
-              size: 16, // 8pt
+              size: 16,
               color: COLORS.textSecondary,
               font: FONT_FAMILY,
             }),
@@ -403,7 +393,6 @@ function buildStatsCardsTable(reportData) {
   });
 }
 
-// ── Recommendation Key Banner Table (Page 4) ────────────────────────────────
 function buildKeyBannerTable() {
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
@@ -417,7 +406,7 @@ function buildKeyBannerTable() {
                 new TextRun({
                   text: "RECOMMENDATION KEY:   [STANDARD ★]   [LACK OF EFFICACY Ø]   [TOXICITY ⚠]   [REDUCE ↓]   [INCREASE ↑]",
                   bold: true,
-                  size: 16, // 8pt
+                  size: 16,
                   color: COLORS.textDark,
                   font: FONT_FAMILY,
                 }),
@@ -432,7 +421,6 @@ function buildKeyBannerTable() {
   });
 }
 
-// ── Prescription Screening Table (Page 5) ───────────────────────────────────
 function buildPrescriptionScreeningTable(reportData) {
   const meds = reportData.concomitantMeds || [];
 
@@ -482,7 +470,6 @@ function buildPrescriptionScreeningTable(reportData) {
   });
 }
 
-// ── Genetic Variant Table (Page 5) ──────────────────────────────────────────
 function buildGeneticVariantTable(reportData) {
   const profile = reportData.profile || {};
   const items = [
@@ -536,7 +523,6 @@ function buildGeneticVariantTable(reportData) {
   });
 }
 
-// ── Section 4: Clinical Guidance Callout (Page 5) ────────────────────────────
 function buildClinicalGuidanceCallout(reportData) {
   const isRed = (reportData.statusAssessment || "").includes("RED");
   const isOrange = (reportData.statusAssessment || "").includes("ORANGE");
@@ -613,7 +599,6 @@ function buildClinicalGuidanceCallout(reportData) {
   return paras;
 }
 
-// ── Sign-off Box (Page 5) ───────────────────────────────────────────────────
 function buildSignoffBox(signoffInfo) {
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
@@ -644,7 +629,6 @@ function buildSignoffBox(signoffInfo) {
   });
 }
 
-// ── Notice Box (Page 5) ─────────────────────────────────────────────────────
 function buildNoticeBox() {
   const leftBorder = { style: BorderStyle.SINGLE, size: 24, color: COLORS.headerBlue };
   return new Table({
@@ -683,12 +667,10 @@ function buildNoticeBox() {
   });
 }
 
-// ── Main Word Export Entry Point ─────────────────────────────────────────────
 export async function exportDrugToGeneWord(reportData) {
   const children = [];
   const pName = (reportData.patientId || "Aarav Mehta").split("(")[0].trim() || "Aarav Mehta";
 
-  // Preload Page 1 & Page 2 reference images
   try {
     const referencePages = await Promise.all([
       loadReferencePage("/report-reference-page-1.jpg"),
@@ -707,50 +689,37 @@ export async function exportDrugToGeneWord(reportData) {
     console.warn("Could not attach reference pages to Word doc:", err);
   }
 
-  // 1. Top Header Table (Page 3)
   children.push(buildTopHeaderTable(pName, reportData));
   children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
 
-  // 1.5 Clinical Disclaimer & Information (Page 3)
   children.push(...buildDisclaimerParagraphs());
-
-  // PageBreak -> Page 4
   children.push(new Paragraph({ children: [new PageBreak()] }));
 
-  // 2. Demographic Information & Patient Profile (Table 1)
   children.push(buildDemographicsTable(pName, reportData));
   children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
 
-  // 3. Stats Cards Table (Table 2)
   children.push(buildStatsCardsTable(reportData));
   children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
 
-  // 4. Recommendation Key Banner (Table 3)
   children.push(buildKeyBannerTable());
   children.push(new Paragraph({ text: "", spacing: { after: 160 } }));
 
-  // PageBreak -> Page 5
   children.push(new Paragraph({ children: [new PageBreak()] }));
 
-  // Section 2: Prescription Screening Table
   children.push(buildPrescriptionScreeningTable(reportData));
   children.push(new Paragraph({ text: "", spacing: { after: 140 } }));
 
-  // Section 3: Genetic Variant Table
   children.push(buildGeneticVariantTable(reportData));
   children.push(new Paragraph({ text: "", spacing: { after: 140 } }));
 
-  // Section 4: Clinical Guidance Callout
   children.push(...buildClinicalGuidanceCallout(reportData));
   children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
 
-  // Sign-off Box (if approved)
   if (reportData.signoffInfo) {
     children.push(buildSignoffBox(reportData.signoffInfo));
     children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
   }
 
-  // Important Notice Box
   children.push(buildNoticeBox());
 
   const doc = new Document({

@@ -1,7 +1,4 @@
-/**
- * Builder B8: Adverse Drug Reaction (ADR) Pharmacovigilance Report
- * Standardized pharmacovigilance causality assessment (Naranjo Algorithm) and genomic predisposition audit.
- */
+
 import { REPORT_TYPES, REPORT_STATUS } from "../engine/reportTypes";
 
 export function buildAdverseReactionReport({

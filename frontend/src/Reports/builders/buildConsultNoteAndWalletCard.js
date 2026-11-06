@@ -1,7 +1,4 @@
-/**
- * Builder B6: Consult Note & PGx Patient Wallet Card
- * Generates an EHR progress note format and a printable emergency wallet card.
- */
+
 import { REPORT_TYPES, REPORT_STATUS } from "../engine/reportTypes";
 
 export function buildConsultNoteAndWalletCard({

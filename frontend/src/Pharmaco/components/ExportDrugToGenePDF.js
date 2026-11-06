@@ -48,18 +48,12 @@ export async function exportDrugToGenePDF(reportData) {
   const pageWidth = 210;
   const pageHeight = 297;
   const margin = 12;
-  const contentWidth = pageWidth - margin * 2; // 186mm
+  const contentWidth = pageWidth - margin * 2;
 
-  // Clean patient name
   const pName = (patientId || "Aarav Mehta").split("(")[0].trim() || "Aarav Mehta";
-
-  // Clean clinician name to avoid duplicate "Dr."
   const cleanDoc = (clinicianName || "").replace(/^((dr\.?|doctor)\s*)+/gi, "").trim();
   const docDisplay = cleanDoc ? `Dr. ${cleanDoc}` : "Dr. Harsha Vardhan";
 
-  // =========================================================================
-  // PAGES 1 & 2: FOUNDATIONAL REFERENCE GUIDES (FULL-BLEED A4)
-  // =========================================================================
   try {
     const referencePages = await Promise.all([
       loadImageDataUrl("/report-reference-page-1.jpg"),
@@ -78,22 +72,16 @@ export async function exportDrugToGenePDF(reportData) {
     console.warn("Reference pages could not be embedded:", e);
   }
 
-  // Ensure Page 3 begins fresh
   if (doc.internal.getNumberOfPages() < 3) {
     while (doc.internal.getNumberOfPages() < 3) {
       doc.addPage();
     }
   }
 
-  // Set active page to 3 for Institutional Header & Disclaimer
   doc.setPage(3);
 
-  // =========================================================================
-  // PAGE 3: INSTITUTIONAL HEADER, DOCUMENT TITLE & CLINICAL DISCLAIMER
-  // =========================================================================
   let headerY = 12;
 
-  // Diagnostic Center Logo
   try {
     const logoUrl = centerLogo || "/tectum-logo.png";
     const logoDataUrl = logoUrl.startsWith("data:") ? logoUrl : await loadImageDataUrl(logoUrl);
@@ -101,13 +89,11 @@ export async function exportDrugToGenePDF(reportData) {
       doc.addImage(logoDataUrl, "PNG", margin, headerY - 1, 13, 13);
     }
   } catch (e) {
-    // Graceful fallback
   }
 
-  // Diagnostic Center Title & Clinical Division
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
-  doc.setTextColor(6, 78, 59); // Emerald dark
+  doc.setTextColor(6, 78, 59);
   doc.text(centerName.toUpperCase(), margin + 16, headerY + 3.5);
 
   doc.setFont("helvetica", "bold");
@@ -119,7 +105,6 @@ export async function exportDrugToGenePDF(reportData) {
   doc.setFontSize(8.5);
   doc.text(`Reporting Attending Clinician: ${docDisplay}`, margin + 16, headerY + 12);
 
-  // Accredited Lab Badge (Top Right)
   doc.setFillColor(240, 253, 244);
   doc.setDrawColor(22, 163, 74);
   doc.setLineWidth(0.3);
@@ -129,16 +114,14 @@ export async function exportDrugToGenePDF(reportData) {
   doc.setTextColor(20, 83, 45);
   doc.text("ACCREDITED CLINICAL LAB", pageWidth - margin - 49, headerY + 6);
 
-  // Divider Line
   doc.setDrawColor(6, 78, 59);
   doc.setLineWidth(0.6);
   doc.line(margin, headerY + 15, pageWidth - margin, headerY + 15);
 
-  // Document Title Banner
   const docTitleY = headerY + 23;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(19);
-  doc.setTextColor(86, 56, 183); // Purple #5638B7
+  doc.setTextColor(86, 56, 183);
   doc.text("PHARMACOGENOMICS REPORT", margin, docTitleY);
 
   doc.setFont("helvetica", "normal");
@@ -146,7 +129,6 @@ export async function exportDrugToGenePDF(reportData) {
   doc.setTextColor(100, 116, 139);
   doc.text("Comprehensive Star-Allele Clinical Pharmacogenomic Evaluation", margin, docTitleY + 5.5);
 
-  // Patient badge (top right of report title)
   const patientText = `PATIENT: ${pName.toUpperCase()}`;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
@@ -161,12 +143,10 @@ export async function exportDrugToGenePDF(reportData) {
   doc.setTextColor(15, 23, 42);
   doc.text(patientText, pillX + 4, docTitleY + 3);
 
-  // Purple divider line
   doc.setDrawColor(86, 56, 183);
   doc.setLineWidth(0.8);
   doc.line(margin, docTitleY + 9, pageWidth - margin, docTitleY + 9);
 
-  // Table 0: Disclaimer & Clinical Reference Information (Matching ExportPDF.js)
   const disclaimerRows = [
     [
       {
@@ -221,9 +201,6 @@ export async function exportDrugToGenePDF(reportData) {
     margin: { left: margin, right: margin },
   });
 
-  // =========================================================================
-  // PAGE 4: PATIENT DEMOGRAPHICS, SUMMARY METRICS & RECOMMENDATION KEY
-  // =========================================================================
   doc.addPage();
   const page4Start = 16;
 
@@ -237,7 +214,6 @@ export async function exportDrugToGenePDF(reportData) {
   doc.setTextColor(100, 116, 139);
   doc.text("Individual patient baseline data and genomic profile metrics.", margin, page4Start + 8.5);
 
-  // Patient badge
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.3);
@@ -247,12 +223,10 @@ export async function exportDrugToGenePDF(reportData) {
   doc.setTextColor(15, 23, 42);
   doc.text(patientText, pillX + 4, page4Start + 5);
 
-  // Purple divider line
   doc.setDrawColor(86, 56, 183);
   doc.setLineWidth(0.8);
   doc.line(margin, page4Start + 12, pageWidth - margin, page4Start + 12);
 
-  // Table 1: Demographics Information Table (3 columns grid)
   const isApproved = caseStatus === "Approved";
   autoTable(doc, {
     startY: page4Start + 15,
@@ -301,8 +275,6 @@ export async function exportDrugToGenePDF(reportData) {
   });
 
   const demoBottomY = doc.lastAutoTable.finalY + 8;
-
-  // Table 2: 4 Summary Metric Cards (Matching Gene-to-Drug Table 2)
   const isRed = (statusAssessment || "").includes("RED");
   const isOrange = (statusAssessment || "").includes("ORANGE");
 
@@ -342,7 +314,6 @@ export async function exportDrugToGenePDF(reportData) {
 
   const cardsBottomY = doc.lastAutoTable.finalY + 8;
 
-  // Table 3: Recommendation Key Banner (Matching Gene-to-Drug Table 3)
   autoTable(doc, {
     startY: cardsBottomY,
     margin: { left: margin, right: margin },
@@ -366,9 +337,6 @@ export async function exportDrugToGenePDF(reportData) {
     ]
   });
 
-  // =========================================================================
-  // PAGE 5: PRESCRIPTION SCREENING, GENETIC PROFILE & CLINICAL GUIDANCE
-  // =========================================================================
   doc.addPage();
   let cursorY = 16;
 
@@ -382,7 +350,6 @@ export async function exportDrugToGenePDF(reportData) {
   doc.setTextColor(100, 116, 139);
   doc.text("Precision medication screening, star-allele findings, and actionable prescribing guidance.", margin, cursorY + 8.5);
 
-  // Patient badge
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.3);
@@ -392,14 +359,12 @@ export async function exportDrugToGenePDF(reportData) {
   doc.setTextColor(15, 23, 42);
   doc.text(patientText, pillX + 4, cursorY + 5);
 
-  // Purple divider line
   doc.setDrawColor(86, 56, 183);
   doc.setLineWidth(0.8);
   doc.line(margin, cursorY + 12, pageWidth - margin, cursorY + 12);
 
   cursorY += 16;
 
-  // Section 2: Prescription Screening Table
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11.5);
   doc.setTextColor(6, 78, 59);
@@ -465,7 +430,6 @@ export async function exportDrugToGenePDF(reportData) {
 
   cursorY = doc.lastAutoTable.finalY + 8;
 
-  // Section 3: Genetic Variant & Star-Allele Profile Table
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11.5);
   doc.setTextColor(6, 78, 59);
@@ -515,14 +479,12 @@ export async function exportDrugToGenePDF(reportData) {
 
   cursorY = doc.lastAutoTable.finalY + 8;
 
-  // Section 4: Clinical Decision & Prescribing Guidance
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11.5);
   doc.setTextColor(6, 78, 59);
   doc.text("4. CLINICAL DECISION & PRESCRIBING GUIDANCE", margin, cursorY);
   cursorY += 5;
 
-  // Status Banner
   const assessColor = isRed ? [153, 27, 27] : isOrange ? [154, 52, 18] : [22, 101, 52];
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
@@ -530,7 +492,6 @@ export async function exportDrugToGenePDF(reportData) {
   doc.text(statusAssessment, margin, cursorY);
   cursorY += 5;
 
-  // Mechanism Finding Narrative
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(51, 65, 85);
@@ -538,11 +499,9 @@ export async function exportDrugToGenePDF(reportData) {
   doc.text(splitMech, margin, cursorY);
   cursorY += splitMech.length * 3.8 + 4;
 
-  // Recommendation Callout Box
   const splitRec = doc.splitTextToSize(clinicalRecommendation, contentWidth - 12);
   const recBoxHeight = splitRec.length * 3.8 + 10;
 
-  // Check if callout box fits on page
   if (cursorY + recBoxHeight > pageHeight - 20) {
     doc.addPage();
     cursorY = 16;
@@ -566,7 +525,6 @@ export async function exportDrugToGenePDF(reportData) {
   doc.text(splitRec, margin + 6, cursorY + 9.5);
   cursorY += recBoxHeight + 6;
 
-  // Prescriber Sign-off Certificate Box (if approved)
   if (signoffInfo) {
     if (cursorY + 22 > pageHeight - 20) {
       doc.addPage();
@@ -592,7 +550,6 @@ export async function exportDrugToGenePDF(reportData) {
     cursorY += 24;
   }
 
-  // Important Notice Box
   const noticeBodyText =
     "Clinical recommendations require verified laboratory genotype data, relevant clinical information and review by the treating clinician. A drug without an established PGx association is not necessarily free of genetic influence. The traffic-light categories are decision-support indicators, not autonomous prescribing instructions.";
   const splitNotice = doc.splitTextToSize(noticeBodyText, contentWidth - 12);
@@ -618,10 +575,9 @@ export async function exportDrugToGenePDF(reportData) {
   doc.setTextColor(51, 65, 85);
   doc.text(splitNotice, margin + 5, cursorY + 7.5);
 
-  // Running Footer on Pages 3 and later (skipping pages 1 & 2 full-bleed reference guides)
   const totalPages = doc.internal.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
-    if (i <= 2) continue; // Skip reference pages 1 and 2
+    if (i <= 2) continue;
     doc.setPage(i);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);

@@ -1,7 +1,4 @@
-/**
- * Strict Clinical Validation Engine (Rule A8)
- * Enforces pre-generation and pre-signoff rules to prevent clinical errors.
- */
+
 
 const PLACEHOLDER_TERMS = [
   "ocr fallback",
@@ -38,7 +35,6 @@ export function validateReportData(report, isDemoMode = false, isSigning = false
     isPatientSpecific = true,
   } = report;
 
-  // 1. Patient Validation (For patient-specific reports)
   if (isPatientSpecific) {
     if (!patient?.name?.trim()) {
       errors.push("Missing required field: Patient Full Name.");
@@ -48,7 +44,6 @@ export function validateReportData(report, isDemoMode = false, isSigning = false
     }
   }
 
-  // 2. Ungenotyped Flagged Drugs Check
   if (Array.isArray(drugs) && drugs.length > 0) {
     drugs.forEach((d) => {
       const isFlagged = d.isFlagged || d.status === "RED" || d.status === "ORANGE" || (d.assessment && (d.assessment.includes("RED") || d.assessment.includes("🔴") || d.assessment.includes("ORANGE") || d.assessment.includes("🟠")));
@@ -71,7 +66,6 @@ export function validateReportData(report, isDemoMode = false, isSigning = false
     });
   }
 
-  // 3. Placeholder Words Check (Allowed ONLY in Demo Mode)
   if (!isDemoMode) {
     const serialized = JSON.stringify(report).toLowerCase();
     const foundPlaceholders = [];
@@ -91,7 +85,6 @@ export function validateReportData(report, isDemoMode = false, isSigning = false
     warnings.push("Organization is currently in Demonstration Mode: All pages will carry a 'DEMO – NOT A REAL RESULT' watermark.");
   }
 
-  // 4. Evidence Fields Check (Required for clinical CDS reports)
   if (report.hasEvidence || reportType === "drug_to_gene" || reportType === "gene_to_drug" || reportType === "cds_summary") {
     if (!evidence?.guidelineName?.trim()) {
       errors.push("Missing scientific evidence parameter: Guideline Name (e.g. CPIC Level A or DPWG).");
@@ -107,7 +100,6 @@ export function validateReportData(report, isDemoMode = false, isSigning = false
     }
   }
 
-  // 5. Sign-off Validation (At signing time)
   if (isSigning) {
     if (!signoff?.reportingClinicianReg?.trim() && !signoff?.licenseNumber?.trim()) {
       errors.push("Sign-off Rejected: Medical Council Registration / License Number is mandatory for digital signature.");

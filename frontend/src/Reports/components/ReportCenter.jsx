@@ -50,10 +50,8 @@ export default function ReportCenter() {
   const [toastMsg, setToastMsg] = useState("");
 
   useEffect(() => {
-    // Merge any locally stored reports with default sample reports
     fetchReports().then((stored) => {
       if (stored && stored.length > 0) {
-        // Merge without duplicating IDs
         const existingIds = new Set(stored.map((s) => s.id));
         const nonDuplicateSamples = VALID_SAMPLE_REPORTS.filter((s) => !existingIds.has(s.id));
         setReports([...stored, ...nonDuplicateSamples]);
@@ -68,16 +66,13 @@ export default function ReportCenter() {
 
   const filteredReports = useMemo(() => {
     return reports.filter((r) => {
-      // Category filter
       const typeCfg = REPORT_TYPE_CONFIG[r.reportType] || {};
       if (activeTab === "patient" && typeCfg.category !== "patient") return false;
       if (activeTab === "clinical" && typeCfg.category !== "clinical") return false;
       if (activeTab === "operational" && (typeCfg.category !== "operational" && typeCfg.category !== "admin" && typeCfg.category !== "reference")) return false;
 
-      // Status filter
       if (statusFilter !== "all" && r.status !== statusFilter) return false;
 
-      // Search filter
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
         const matchId = (r.id || "").toLowerCase().includes(query);
@@ -115,7 +110,7 @@ export default function ReportCenter() {
 
   return (
     <div className="report-center-wrapper">
-      {/* Toast Alert */}
+      
       {toastMsg && (
         <div className="report-center-toast">
           <CheckCircle2 size={16} color="#4ade80" />
@@ -123,7 +118,6 @@ export default function ReportCenter() {
         </div>
       )}
 
-      {/* Viewer Modal */}
       {selectedReport && (
         <div className="report-center-viewer-overlay">
           <div className="report-center-viewer-box">
@@ -162,7 +156,6 @@ export default function ReportCenter() {
         </div>
       )}
 
-      {/* Header Banner */}
       <div className="report-center-header">
         <div className="report-center-header-content">
           <div className="report-center-badge">
@@ -188,7 +181,6 @@ export default function ReportCenter() {
         </div>
       </div>
 
-      {/* Navigation Filter Tabs */}
       <div className="report-center-tabs">
         <button
           type="button"
@@ -228,7 +220,6 @@ export default function ReportCenter() {
         </button>
       </div>
 
-      {/* Search and Filter Controls */}
       {activeTab !== "tests" && (
         <div className="report-center-controls">
           <div className="report-center-search">
@@ -257,7 +248,6 @@ export default function ReportCenter() {
         </div>
       )}
 
-      {/* RULE A8 TEST SUITE VIEW */}
       {activeTab === "tests" && (
         <div className="report-center-tests-card">
           <div className="report-tests-header">
@@ -312,7 +302,6 @@ export default function ReportCenter() {
         </div>
       )}
 
-      {/* MAIN REPORTS TABLE */}
       {activeTab !== "tests" && (
         <div className="report-center-table-card">
           <table className="report-center-table">

@@ -1,8 +1,4 @@
-/**
- * Shared Universal Word (.docx) Report Generator (Rules A1, A6, A7, A12)
- * Creates professional Microsoft Word reports matching on-screen templates.
- * No emojis, wrapped text, and clean formatting.
- */
+
 import {
   Document,
   Packer,
@@ -170,7 +166,6 @@ export async function exportSharedReportWord(reportData, orgSettings = null) {
   const isFinal = status === "Final";
   const docElements = [];
 
-  // 1. Organization Header & Branding (A2)
   docElements.push(
     new Paragraph({
       alignment: AlignmentType.RIGHT,
@@ -200,7 +195,6 @@ export async function exportSharedReportWord(reportData, orgSettings = null) {
     })
   );
 
-  // 2. Report Document Title & Status Banner (A3)
   const isRed = status === "Rejected" || String(reportData.statusAssessment || "").includes("RED");
   const isOrange = String(reportData.statusAssessment || "").includes("ORANGE");
   const statusColor = isFinal ? COLORS.standardGreen : isRed ? COLORS.alertRed : COLORS.alertOrange;
@@ -239,7 +233,6 @@ export async function exportSharedReportWord(reportData, orgSettings = null) {
     })
   );
 
-  // Watermark note if draft or demo
   if (isDemo) {
     docElements.push(
       createCalloutBox("DEMONSTRATION RECORD", "This document is in Demo Mode and contains illustrative demonstration data. NOT A REAL PATIENT RESULT.", COLORS.alertOrange, COLORS.bgCalloutOrange)
@@ -250,7 +243,6 @@ export async function exportSharedReportWord(reportData, orgSettings = null) {
     );
   }
 
-  // 3. Patient / Case Block Table (A4)
   if (patient) {
     const formattedDate = formatReportDate(generatedAt);
     const pName = (patient.name || "").replace(/^Dr\.\s*/i, "");
@@ -286,7 +278,6 @@ export async function exportSharedReportWord(reportData, orgSettings = null) {
     );
   }
 
-  // 4. Summary Cards Table (A1)
   if (summaryCards && summaryCards.length > 0) {
     const colWidth = Math.floor(9360 / summaryCards.length);
     docElements.push(
@@ -316,7 +307,6 @@ export async function exportSharedReportWord(reportData, orgSettings = null) {
     );
   }
 
-  // 5. Dynamic Body Sections (A1)
   sections.forEach((sec) => {
     if (sec.title) {
       docElements.push(
@@ -396,7 +386,6 @@ export async function exportSharedReportWord(reportData, orgSettings = null) {
     }
   });
 
-  // 6. Scientific Evidence Block (A10)
   if (evidence) {
     docElements.push(
       new Paragraph({
@@ -451,7 +440,6 @@ export async function exportSharedReportWord(reportData, orgSettings = null) {
     );
   }
 
-  // 7. Methods & Limitations (A1)
   if (methods) {
     docElements.push(
       new Paragraph({
@@ -481,7 +469,6 @@ export async function exportSharedReportWord(reportData, orgSettings = null) {
     );
   }
 
-  // 8. Sign-off Block (Never split across pages: A5)
   if (signoff) {
     const rDoc = signoff.reportingClinician ? `Dr. ${signoff.reportingClinician.replace(/^Dr\.\s*/i, "")}` : "Dr. Harsha Vardhan";
     const rDocReg = signoff.reportingClinicianReg || "MCI-482910";
@@ -557,7 +544,6 @@ export async function exportSharedReportWord(reportData, orgSettings = null) {
     );
   }
 
-  // 9. Corporate Footer (A6)
   docElements.push(
     new Paragraph({
       alignment: AlignmentType.CENTER,

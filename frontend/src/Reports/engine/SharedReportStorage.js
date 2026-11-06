@@ -1,14 +1,10 @@
-/**
- * Shared Report Storage & Versioning Repository (Rules A9, A11, C2, C3, C4)
- * Coordinates PostgreSQL backend `/api/reports` and browser local persistence.
- */
+
 import { REPORT_STATUS } from "./reportTypes";
 
 const STORAGE_KEY = "pgx_shared_clinical_reports_repo";
 const AUDIT_STORAGE_KEY = "pgx_clinical_audit_log_store";
 const SHARES_STORAGE_KEY = "pgx_report_shares_store";
 
-// Helper for local storage
 function getLocalReports() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -64,11 +60,7 @@ export function getReportAuditLogs(reportId = null) {
   }
 }
 
-/**
- * Fetch all reports with filtering
- */
 export async function fetchReports({ type = null, status = null, search = "", token = null } = {}) {
-  // Attempt remote API first if token available
   if (token) {
     try {
       const url = new URL("/api/reports", window.location.origin);
@@ -90,7 +82,6 @@ export async function fetchReports({ type = null, status = null, search = "", to
     }
   }
 
-  // Local repository fallback
   let list = getLocalReports();
 
   if (type && type !== "all") {
@@ -114,10 +105,6 @@ export async function fetchReports({ type = null, status = null, search = "", to
   return list;
 }
 
-/**
- * Save or update a report with lifecycle handling:
- * Draft -> In Review -> Final. Any change after Final creates a new version!
- */
 export const saveReportVersion = (report, reason = '') => saveReport(report, { reason });
 export async function saveReport(report, currentUser = null) {
   const userName = currentUser?.name || currentUser?.full_name || "Dr. Harsha Vardhan";
@@ -132,7 +119,6 @@ export async function saveReport(report, currentUser = null) {
   if (existingIdx >= 0) {
     const existing = list[existingIdx];
 
-    // Check Rule A9: Any change after Final creates a new version. Old version is marked Superseded.
     if (existing.status === REPORT_STATUS.FINAL && report.status !== REPORT_STATUS.FINAL) {
       const supersededVersion = {
         ...existing,
@@ -141,7 +127,6 @@ export async function saveReport(report, currentUser = null) {
         changeSummary: "Superseded by new revision",
       };
 
-      // Store in version history
       const prevVersions = existing.versions || [];
       const newVersionNumber = `v${(parseFloat(existing.version?.replace("v", "") || "1.0") + 1.0).toFixed(1)}`;
 
@@ -181,9 +166,6 @@ export async function saveReport(report, currentUser = null) {
   return updatedReport;
 }
 
-/**
- * Digital Sign-off: Locks report as Final (A5, A8, A9)
- */
 export async function signReport({ reportId, approverName, licenseNumber, role = "Reviewing Clinician", notes = "" }) {
   const list = getLocalReports();
   const idx = list.findIndex((r) => r.id === reportId);
@@ -240,10 +222,6 @@ export async function signReport({ reportId, approverName, licenseNumber, role =
   return finalReport;
 }
 
-/**
- * Re-screening Detection (Rule C3)
- * Detects if a patient's medication list or the knowledge base has changed.
- */
 export function checkRescreeningStatus(patientId, currentMeds = []) {
   const list = getLocalReports();
   const patientReports = list.filter((r) => r.patient?.id === patientId || r.patient?.mrn === patientId);
@@ -271,9 +249,6 @@ export function checkRescreeningStatus(patientId, currentMeds = []) {
   return { requiresRescreening: false };
 }
 
-/**
- * Sharing Links (Rule C4)
- */
 export function getReportShares(reportId) {
   try {
     const raw = localStorage.getItem(SHARES_STORAGE_KEY);

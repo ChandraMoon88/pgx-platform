@@ -1,8 +1,4 @@
-/**
- * Builder B11: Knowledge Base Data Import & Catalog Audit Report
- * Audits catalog uploads, row counts, deduplication stats, and accepted data versions.
- * Has NO patient block and NO sign-off block (Rule B11).
- */
+
 import { REPORT_TYPES, REPORT_STATUS } from "../engine/reportTypes";
 
 export function buildDataImportReport({

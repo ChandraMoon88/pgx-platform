@@ -1,8 +1,4 @@
-/**
- * Builder B2: Gene-to-Drug Star-Allele Profile Report
- * Generates a comprehensive pharmacogenomic panel report conforming to the universal engine.
- * Does NOT modify PharmacoPage.jsx.
- */
+
 import { REPORT_TYPES, REPORT_STATUS } from "../engine/reportTypes";
 
 export function buildGeneToDrugReport({
@@ -26,7 +22,6 @@ export function buildGeneToDrugReport({
   signoff = null,
   isDemo = false,
 } = {}) {
-  // Standard clinical gene panel if none supplied
   const panel = geneResults.length > 0 ? geneResults : [
     {
       gene: "CYP2C19",

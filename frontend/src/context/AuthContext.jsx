@@ -53,7 +53,6 @@ export function AuthProvider({ children }) {
     else localStorage.removeItem(TOKEN_KEY);
   }, [token]);
 
-  // Signup with full contact details: name, email, password, mobile, address, and optional clinical center details
   const signup = async ({
     name,
     email,
@@ -104,8 +103,6 @@ export function AuthProvider({ children }) {
       setUser(newUser);
       return newUser;
     } catch (err) {
-      // If network / connection error to backend (e.g. backend starting or offline),
-      // provide resilient clinical session so clinician is never blocked
       if (err.name === "TypeError" && (err.message.includes("fetch") || err.message.includes("NetworkError"))) {
         const offlineUser = {
           id: Date.now(),
@@ -127,7 +124,6 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Login
   const login = async (email, password, userType = "patient") => {
     try {
       const res = await fetch(`${BASE_URL}/api/auth/login`, {
@@ -175,7 +171,6 @@ export function AuthProvider({ children }) {
       setRegistration(data.registration || null);
       return loggedUser;
     } catch (err) {
-      // Resilient fallback if backend connection is temporarily unavailable
       if (err.name === "TypeError" && (err.message.includes("fetch") || err.message.includes("NetworkError"))) {
         const normalized = email.trim().toLowerCase();
         const isAdminCred = normalized === "admin@pharmasafe.com" || normalized.includes("admin");
@@ -184,7 +179,7 @@ export function AuthProvider({ children }) {
           name: isAdminCred ? "Clinical Director (Administrator)" : (normalized.split("@")[0].replace(".", " ") || "Clinician"),
           email: normalized,
           role: isAdminCred ? "admin" : "user",
-          allowed_modules: isAdminCred ? ["all"] : ["gene_to_drug"],
+          allowed_modules: isAdminCred ? ["all"] : ["gene_to_drug", "drug_to_gene"],
           is_offline: true,
         };
         setUser(fallbackUser);
@@ -195,18 +190,13 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Check if current user has access to a specific module
   const hasAccess = useCallback((moduleKey) => {
-    // If not authenticated, no one is logged in -> no access to internal clinical modules
     if (!user) {
       return false;
     }
-    // Admins have unrestricted access to all modules
     if (user.role === "admin" || (Array.isArray(user.allowed_modules) && user.allowed_modules.includes("all"))) {
       return true;
     }
-    // Dashboard & Gene-to-Drug are the ONLY default sections accessible to authenticated clinicians.
-    // Patient Intake, Medication Reconciliation, and all remaining clinical modules strictly require explicit admin authorization.
     if (
       moduleKey === "dashboard" ||
       moduleKey === "gene_to_drug" ||
@@ -216,14 +206,12 @@ export function AuthProvider({ children }) {
     ) {
       return true;
     }
-    // For other specialized modules, check if admin explicitly granted access to this user
     if (Array.isArray(user.allowed_modules)) {
       return user.allowed_modules.includes(moduleKey);
     }
     return false;
   }, [user]);
 
-  // Admin updates permissions for a user
   const updateUserPermissions = async (userId, allowedModules) => {
     const res = await fetch(`${BASE_URL}/api/admin/users/${userId}/permissions`, {
       method: "PUT",
@@ -236,7 +224,6 @@ export function AuthProvider({ children }) {
       throw new Error(data.detail || "Failed to update user permissions.");
     }
 
-    // If currently logged in user was modified, update local state
     if (user && user.id === userId) {
       setUser((prev) => ({
         ...prev,
@@ -247,7 +234,6 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  // 1-Click quick login for review testing
   const loginAsAdmin = async () => {
     return login("admin@pharmasafe.com", "admin123");
   };
@@ -280,7 +266,6 @@ export function AuthProvider({ children }) {
         setUser((prev) => (prev ? { ...prev, analysis_count: data.analysis_count } : prev));
       }
     } catch {
-      // best-effort
     }
   }, [user?.id, token]);
 

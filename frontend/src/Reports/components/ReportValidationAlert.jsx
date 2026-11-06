@@ -1,9 +1,6 @@
 import React from "react";
 import { AlertTriangle, ShieldAlert, CheckCircle, Info } from "lucide-react";
 
-/**
- * ReportValidationAlert: Visualizes Rule A8 Pre-Generation and Pre-Signoff Blockers.
- */
 export default function ReportValidationAlert({ validation, onToggleDemoMode }) {
   if (!validation) return null;
 

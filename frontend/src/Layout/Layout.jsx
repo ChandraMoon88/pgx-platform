@@ -42,7 +42,6 @@ import { useMedications } from "../context/MedicationContext";
 import UserProfileModal from "./UserProfileModal";
 import "./Layout.css";
 
-// Real production healthcare clinical modules with strict RBAC moduleKey bindings
 const CLINICAL_NAV_GROUPS = [
   {
     group: "HOME",
@@ -126,7 +125,6 @@ export default function Layout() {
   const { user, registration, isAuthenticated, isAdmin, hasAccess, logout } = useAuth();
   const { clearAll } = useMedications();
 
-  // Collapsible sidebar state (persisted)
   const [collapsed, setCollapsed] = useState(() => {
     return localStorage.getItem("pgx_sidebar_collapsed") === "true";
   });
@@ -137,7 +135,6 @@ export default function Layout() {
     localStorage.setItem("pgx_sidebar_collapsed", collapsed);
   }, [collapsed]);
 
-  // Close mobile drawer on route change
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname, location.search]);
@@ -179,10 +176,6 @@ export default function Layout() {
 
   const displayName = registration?.name || user?.name || user?.email || "Attending Physician";
 
-  // Filter clinical navigation items strictly based on permissions:
-  // Before signup/login AND for standard clinicians, only authorized modules (Prescription & Gene-to-Drug) are visible!
-  // ONLY Admin (role === 'admin') can see all modules and grant rights to other users.
-  // Dynamic Home Dashboard replacing legacy Worklist
   const homeItem = isAdmin
     ? {
         path: "/admin",
@@ -198,7 +191,6 @@ export default function Layout() {
       };
 
   const homeItems = [homeItem];
-  // Patient Intake & Medication Reconciliation is strictly granted by Admin permissions only!
   if (isAdmin || hasAccess("demographics")) {
     homeItems.push({
       path: "/register",
@@ -225,7 +217,6 @@ export default function Layout() {
         }))
         .filter((groupObj) => groupObj.items.length > 0);
 
-  // Administrative section only for Admin role (Admin Dashboard is already at top under HOME)
   const adminGroup = isAdmin
     ? [
         {
@@ -287,7 +278,6 @@ export default function Layout() {
 
   const allNavGroups = [...accessibleGroups, ...supportGroup, ...adminGroup];
 
-  // Clean, production-grade breadcrumb title logic
   const getBreadcrumbTitle = () => {
     const p = location.pathname;
     const q = location.search;
@@ -327,16 +317,13 @@ export default function Layout() {
 
   return (
     <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
-      {/* Mobile Backdrop */}
+      
       {mobileOpen && (
         <div className="mobile-overlay" onClick={() => setMobileOpen(false)} />
       )}
 
-      {/* =========================================================================
-          Enterprise Left Sidebar Navigation (Pure White Background + Clean Green Accents)
-          ========================================================================= */}
       <aside className={`app-sidebar ${mobileOpen ? "mobile-open" : ""}`}>
-        {/* Brand Header */}
+        
         <div className="sidebar-brand-box">
           <Link to="/" className="sidebar-brand-link">
             <div className="brand-logo-icon" style={{ background: "#ffffff", border: "1px solid #e2e8f0", padding: "2px" }}>
@@ -358,10 +345,8 @@ export default function Layout() {
           </button>
         </div>
 
-        {/* Navigation Sections */}
         <div className="sidebar-nav-scroll">
 
-          {/* Authentication Prompt for Unauthenticated Visitors */}
           {!isAuthenticated && !collapsed && (
             <div style={{
               margin: "12px 14px",
@@ -458,7 +443,6 @@ export default function Layout() {
           ))}
         </div>
 
-        {/* Sidebar Footer */}
         <div className="sidebar-footer">
 
           {isAuthenticated ? (
@@ -485,11 +469,8 @@ export default function Layout() {
         </div>
       </aside>
 
-      {/* =========================================================================
-          Main Content Column with Top Utility Bar
-          ========================================================================= */}
       <div className="app-main-wrap">
-        {/* Top Header */}
+        
         <header className="app-top-header">
           <div className="header-left">
             <button
@@ -500,7 +481,6 @@ export default function Layout() {
               <Menu size={20} />
             </button>
 
-            {/* Clinical Breadcrumb */}
             <div className="header-breadcrumbs">
               <span className="breadcrumb-hospital">PharmaSafe Hospital Network</span>
               <span className="breadcrumb-sep">/</span>
@@ -511,7 +491,7 @@ export default function Layout() {
           <div className="header-right" style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
             {isAuthenticated ? (
               <>
-                {/* Clinician Profile Info Trigger at Top Right Corner */}
+                
                 <button
                   type="button"
                   onClick={() => setShowProfileModal(true)}
@@ -581,13 +561,11 @@ export default function Layout() {
           </div>
         </header>
 
-        {/* Routed Page Content */}
         <main className="app-content-body">
           <Outlet />
         </main>
       </div>
 
-      {/* User Profile Details & Edit Modal at Top Right Corner */}
       <UserProfileModal
         isOpen={showProfileModal}
         onClose={() => setShowProfileModal(false)}

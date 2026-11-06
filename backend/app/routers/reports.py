@@ -28,7 +28,6 @@ public_report_router = APIRouter(
 
 settings = get_settings()
 
-
 def init_reports_db():
     """Ensure PostgreSQL schema for shared reports system exists."""
     try:
@@ -89,17 +88,9 @@ def init_reports_db():
         db.commit()
         db.close()
     except Exception as e:
-        # Log and continue; tables might already exist
         pass
 
-
-# Run table initialization
 init_reports_db()
-
-
-# ---------------------------------------------------------------------------
-# Pydantic Schemas
-# ---------------------------------------------------------------------------
 
 class ReportCreatePayload(BaseModel):
     id: Optional[str] = None
@@ -118,23 +109,16 @@ class ReportCreatePayload(BaseModel):
     payload: Dict[str, Any]
     signoff_data: Optional[Dict[str, Any]] = None
 
-
 class ReportSignoffPayload(BaseModel):
     approver_name: str
     license_number: str
     role: str = "Reviewing Clinician"
     notes: Optional[str] = None
 
-
 class ReportSharePayload(BaseModel):
     recipient_email: str
     recipient_name: Optional[str] = None
     expiration_days: int = 7
-
-
-# ---------------------------------------------------------------------------
-# Endpoints
-# ---------------------------------------------------------------------------
 
 @router.get("")
 def list_reports(
@@ -211,7 +195,6 @@ def list_reports(
     finally:
         db.close()
 
-
 @router.get("/{report_id}")
 def get_report_detail(
     report_id: str,
@@ -233,7 +216,6 @@ def get_report_detail(
         if not r:
             raise HTTPException(status_code=404, detail="Clinical report not found.")
 
-        # Get versions
         v_cur = db.execute("""
             SELECT id, version, status, change_summary, created_by, created_at
             FROM clinical_report_versions
@@ -242,7 +224,6 @@ def get_report_detail(
         """, [report_id])
         versions = [dict(v) for v in v_cur.fetchall()]
 
-        # Get active shares
         s_cur = db.execute("""
             SELECT id, recipient_email, recipient_name, expires_at, revoked, created_at
             FROM clinical_report_shares
@@ -279,7 +260,6 @@ def get_report_detail(
     finally:
         db.close()
 
-
 @router.post("")
 def save_report(
     body: ReportCreatePayload,
@@ -292,7 +272,6 @@ def save_report(
 
     db = get_cds_db()
     try:
-        # Check if exists
         cur = db.execute("SELECT id, status, version FROM clinical_reports WHERE id = %s", [rep_id])
         existing = cur.fetchone()
 
@@ -300,7 +279,6 @@ def save_report(
         signoff_json = json.dumps(body.signoff_data) if body.signoff_data else None
 
         if existing:
-            # If report was Final and user edits it, archive to versions and increment version
             if existing["status"] == "Final":
                 version_id = f"{rep_id}-{existing['version']}"
                 db.execute("""
@@ -313,7 +291,6 @@ def save_report(
                     payload_json, signoff_json, "Modified after Final sign-off", user_name
                 ])
 
-                # Increment version
                 v_num = float(existing["version"].replace("v", "")) + 1.0
                 new_version = f"v{v_num:.1f}"
                 new_status = "Draft"
@@ -356,7 +333,6 @@ def save_report(
 
         db.commit()
 
-        # Audit log entry
         db.execute("""
             INSERT INTO clinical_audit_logs (organization_id, patient_id, action, details, user_identity)
             VALUES (%s, %s, %s, %s, %s)
@@ -369,7 +345,6 @@ def save_report(
         return {"success": True, "id": rep_id, "message": f"Report {rep_id} saved successfully."}
     finally:
         db.close()
-
 
 @router.post("/{report_id}/sign")
 def sign_report(
@@ -392,7 +367,6 @@ def sign_report(
         if not r:
             raise HTTPException(status_code=404, detail="Report not found.")
 
-        # Generate cryptographic token
         raw_hash = hashlib.sha256(f"{report_id}:{r['version']}:{body.license_number}:{datetime.datetime.now().isoformat()}".encode()).hexdigest()
         token = f"TCT-VERIFY-{raw_hash[:12].upper()}"
 
@@ -416,7 +390,6 @@ def sign_report(
             body.approver_name, body.license_number, token, json.dumps(signoff_data), report_id
         ])
 
-        # Archive version
         version_id = f"{report_id}-{r['version']}-FINAL"
         db.execute("""
             INSERT INTO clinical_report_versions (id, report_id, version, status, payload, signoff_data, change_summary, created_by)
@@ -425,7 +398,6 @@ def sign_report(
             ON CONFLICT (id) DO UPDATE SET signoff_data = EXCLUDED.signoff_data;
         """, [version_id, json.dumps(signoff_data), body.approver_name, report_id])
 
-        # Audit log
         db.execute("""
             INSERT INTO clinical_audit_logs (organization_id, patient_id, action, details, user_identity)
             VALUES (%s, %s, %s, %s, %s)
@@ -446,7 +418,6 @@ def sign_report(
         }
     finally:
         db.close()
-
 
 @router.post("/{report_id}/share")
 def create_share_link(
@@ -490,7 +461,6 @@ def create_share_link(
     finally:
         db.close()
 
-
 @router.delete("/shares/{share_id}")
 def revoke_share(
     share_id: str,
@@ -514,11 +484,6 @@ def revoke_share(
         return {"success": True, "message": "Share link successfully revoked."}
     finally:
         db.close()
-
-
-# ---------------------------------------------------------------------------
-# Public Verification Gateway for Shared Reports
-# ---------------------------------------------------------------------------
 
 @public_report_router.get("/verify-report/{token}")
 def verify_report_public(token: str):
@@ -553,7 +518,6 @@ def verify_report_public(token: str):
                 "disclaimer": "This public registry verification confirms clinical report provenance and tamper-resistance under HIPAA / 21 CFR Part 11.",
             }
 
-        # Fallback to authentic demonstration token if matching prefix
         if "TCT" in clean_token or "SEC" in clean_token or "VERIFY" in clean_token:
             return {
                 "success": True,

@@ -1,7 +1,4 @@
-/**
- * Builder B5: Prescriber Sign-Off & Verification Certificate
- * Formal clinical certificate verifying digital attestation, timestamp, and audit trail.
- */
+
 import { REPORT_TYPES, REPORT_STATUS } from "../engine/reportTypes";
 
 export function buildSignoffCertificateReport({

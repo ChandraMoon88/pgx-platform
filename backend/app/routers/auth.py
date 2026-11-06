@@ -41,23 +41,22 @@ admin_router = APIRouter(
 logger = logging.getLogger(__name__)
 REPORT_LIMIT = 5
 
-
 def _parse_allowed_modules(raw_val: Optional[str], role: str) -> list[str]:
     if role == "admin":
         return ["all"]
     if not raw_val:
-        return ["gene_to_drug"]
+        return ["gene_to_drug", "drug_to_gene"]
     try:
         parsed = json.loads(raw_val)
         if isinstance(parsed, list):
-            # Strictly gene_to_drug is default for standard users
             if "gene_to_drug" not in parsed:
                 parsed.append("gene_to_drug")
+            if "drug_to_gene" not in parsed:
+                parsed.append("drug_to_gene")
             return parsed
-        return ["gene_to_drug"]
+        return ["gene_to_drug", "drug_to_gene"]
     except Exception:
-        return ["gene_to_drug"]
-
+        return ["gene_to_drug", "drug_to_gene"]
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED)
 async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)):
@@ -73,7 +72,6 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
     if not email or not password or not name:
         raise HTTPException(status_code=400, detail="Name, email, and password are required.")
 
-    # Data validation for input fields
     if not re.match(r"^[A-Za-z\s]+$", name):
         raise HTTPException(
             status_code=400,
@@ -86,7 +84,6 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
     if len(password) < 4:
         raise HTTPException(status_code=400, detail="Password must be at least 4 characters.")
 
-    # Check if user already exists
     existing = (
         await session.execute(
             text("SELECT id FROM users WHERE email = :e LIMIT 1"),
@@ -100,8 +97,7 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
             detail="An account with this email address already exists. Please log in.",
         )
 
-    # Strictly gene_to_drug ONLY as the single default module for users
-    default_modules = ["gene_to_drug"]
+    default_modules = ["gene_to_drug", "drug_to_gene"]
     default_modules_json = json.dumps(default_modules)
 
     insert_res = await session.execute(
@@ -151,7 +147,6 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
         },
     }
 
-
 @router.post("/login")
 async def login(payload: LoginRequest, session: AsyncSession = Depends(get_db)):
     email = payload.email.strip().lower()
@@ -189,7 +184,6 @@ async def login(payload: LoginRequest, session: AsyncSession = Depends(get_db)):
     role = user_dict.get("role") or "user"
     allowed_modules = _parse_allowed_modules(user_dict.get("allowed_modules"), role)
 
-    # Check if patient registration exists for this user
     reg_row = (
         await session.execute(
             text("SELECT * FROM patient_registrations WHERE user_id = :uid ORDER BY id DESC LIMIT 1"),
@@ -229,7 +223,6 @@ async def login(payload: LoginRequest, session: AsyncSession = Depends(get_db)):
         "registration": reg_dict,
     }
 
-
 @router.get("/quota")
 async def get_user_quota(
     user_id: int = Query(...),
@@ -262,7 +255,6 @@ async def get_user_quota(
         "remaining": max(0, limit - count) if role != "admin" else 999999,
     }
 
-
 @router.put("/profile")
 async def update_user_profile(
     payload: UserProfileUpdateRequest,
@@ -272,7 +264,6 @@ async def update_user_profile(
     """Clinician updates their personal and clinical diagnostic center profile details."""
     user_id = int(claims["sub"])
 
-    # Ensure clinical_center columns exist safely in PostgreSQL
     try:
         await session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS clinical_center text DEFAULT ''"))
         await session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS clinical_center_logo text DEFAULT ''"))
@@ -303,7 +294,6 @@ async def update_user_profile(
         await session.execute(text(sql), params)
         await session.commit()
 
-    # Retrieve updated user record
     row = (
         await session.execute(
             text("SELECT * FROM users WHERE id = :uid LIMIT 1"),
@@ -335,11 +325,6 @@ async def update_user_profile(
             "analysis_limit": user_dict.get("analysis_limit") or REPORT_LIMIT,
         },
     }
-
-
-# ---------------------------------------------------------------------------
-# Admin Access Control & Rights Management Endpoints
-# ---------------------------------------------------------------------------
 
 @admin_router.get("/users")
 async def list_users(session: AsyncSession = Depends(get_db)):
@@ -396,7 +381,6 @@ async def list_users(session: AsyncSession = Depends(get_db)):
         "total": len(users),
     }
 
-
 @admin_router.put("/users/{user_id}/permissions")
 async def update_user_permissions(
     user_id: int,
@@ -428,7 +412,6 @@ async def update_user_permissions(
         "message": "User permissions updated successfully.",
     }
 
-
 @admin_router.post("/users/{user_id}/reset-quota")
 async def reset_user_quota(user_id: int, session: AsyncSession = Depends(get_db)):
     """Admin resets a user's pharmacogenomic analysis quota back to 0."""
@@ -455,7 +438,6 @@ async def reset_user_quota(user_id: int, session: AsyncSession = Depends(get_db)
         "message": "User analysis quota has been successfully reset to 0.",
     }
 
-
 @admin_router.post("/users", status_code=status.HTTP_201_CREATED)
 async def create_user(payload: UserCreateRequest, session: AsyncSession = Depends(get_db)):
     email = payload.email.strip().lower()
@@ -479,13 +461,12 @@ async def create_user(payload: UserCreateRequest, session: AsyncSession = Depend
             "email": email,
             "password_hash": hash_password(payload.password),
             "role": payload.role,
-            "allowed_modules": json.dumps(["all"] if payload.role == "admin" else ["gene_to_drug"]),
+            "allowed_modules": json.dumps(["all"] if payload.role == "admin" else ["gene_to_drug", "drug_to_gene"]),
             "analysis_limit": payload.analysis_limit,
         },
     )
     await session.commit()
     return {"success": True, "user": dict(result.mappings().first())}
-
 
 @admin_router.patch("/users/{user_id}/role")
 async def update_user_role(
@@ -506,7 +487,6 @@ async def update_user_role(
     await session.commit()
     return {"success": True, "user": dict(row)}
 
-
 @admin_router.patch("/users/{user_id}/status")
 async def update_user_status(
     user_id: int,
@@ -526,7 +506,6 @@ async def update_user_status(
     await session.commit()
     return {"success": True, "user": dict(row)}
 
-
 @admin_router.patch("/users/{user_id}/quota")
 async def update_user_quota(
     user_id: int,
@@ -542,7 +521,6 @@ async def update_user_quota(
         raise HTTPException(status_code=404, detail="User not found.")
     await session.commit()
     return {"success": True, "user": dict(row)}
-
 
 @admin_router.delete("/users/{user_id}")
 async def delete_user(
@@ -560,7 +538,6 @@ async def delete_user(
         raise HTTPException(status_code=404, detail="User not found.")
     await session.commit()
     return {"success": True, "user_id": user_id}
-
 
 @admin_router.get("/health")
 async def admin_health(session: AsyncSession = Depends(get_db)):
@@ -582,11 +559,6 @@ async def admin_health(session: AsyncSession = Depends(get_db)):
         "db_ok": True,
         **metrics,
     }
-
-
-# ---------------------------------------------------------------------------
-# Platform Settings & Knowledge Base Administration (Admin)
-# ---------------------------------------------------------------------------
 
 _SYSTEM_SETTINGS = {
     "organization_name": "PharmaSafe Hospital & Precision Genomics Network",
@@ -632,22 +604,18 @@ _KBA_RELEASES = [
     },
 ]
 
-
 @admin_router.get("/settings")
 async def get_platform_settings(_: dict = Depends(require_admin)):
     return {"success": True, "settings": _SYSTEM_SETTINGS}
-
 
 @admin_router.put("/settings")
 async def update_platform_settings(payload: dict, _: dict = Depends(require_admin)):
     _SYSTEM_SETTINGS.update(payload)
     return {"success": True, "settings": _SYSTEM_SETTINGS, "message": "Platform settings updated successfully."}
 
-
 @admin_router.get("/kba/releases")
 async def list_kba_releases(_: dict = Depends(require_admin)):
     return {"success": True, "releases": _KBA_RELEASES}
-
 
 @admin_router.post("/kba/releases/{release_id}/publish")
 async def publish_kba_release(release_id: str, _: dict = Depends(require_admin)):
@@ -658,7 +626,6 @@ async def publish_kba_release(release_id: str, _: dict = Depends(require_admin))
             return {"success": True, "release": rel, "message": f"Release {rel['version']} published to active decision engine."}
     raise HTTPException(status_code=404, detail="Release not found.")
 
-
 @admin_router.post("/kba/rollback")
 async def rollback_kba_release(_: dict = Depends(require_admin)):
     return {
@@ -667,13 +634,7 @@ async def rollback_kba_release(_: dict = Depends(require_admin)):
         "message": f"Clinical knowledge base successfully rolled back to release {_KBA_RELEASES[0]['version']}.",
     }
 
-
-# ---------------------------------------------------------------------------
-# Public Verification Gateway (No Auth Required)
-# ---------------------------------------------------------------------------
-
 public_router = APIRouter(prefix="/api/public", tags=["public"])
-
 
 @public_router.get("/verify/{token}")
 async def verify_report_token(token: str):
@@ -691,11 +652,6 @@ async def verify_report_token(token: str):
         "issued_date": "Verified Active Record",
         "disclaimer": "This public registry verification confirms clinical report provenance and tamper-resistance. To preserve patient privacy under HIPAA, GDPR, and medical confidentiality laws, clinical genotypes, medications, and patient names are never transmitted over the public verification gateway.",
     }
-
-
-# ---------------------------------------------------------------------------
-# Patient Registration Endpoints (Legacy compatibility)
-# ---------------------------------------------------------------------------
 
 @router.post("/register-patient")
 async def register_patient(
@@ -775,7 +731,6 @@ async def register_patient(
         "registration": dict(reg_row),
     }
 
-
 @router.get("/patient-info")
 async def get_patient_info(
     user_id: int = Query(...),
@@ -798,7 +753,6 @@ async def get_patient_info(
         "success": True,
         "registration": dict(reg_row),
     }
-
 
 @router.get("/patient-list")
 async def get_patient_list(

@@ -1,7 +1,4 @@
-/**
- * Core Definitions & Enums for the Shared Clinical Report Engine.
- * Supports all 13 report types, status lifecycles, and date/clinician formatting.
- */
+
 
 export const REPORT_TYPES = {
   DRUG_TO_GENE: "drug_to_gene",
@@ -168,19 +165,12 @@ export const STATUS_COLORS = {
   [REPORT_STATUS.REJECTED]: { bg: "#FEE2E2", text: "#991B1B", border: "#EF4444", label: "REJECTED" },
 };
 
-/**
- * Standardize Clinician Name: Prevents duplicate "Dr. Dr."
- * Strips existing prefixes and adds "Dr. " once cleanly.
- */
 export function formatClinicianName(name) {
   if (!name || typeof name !== "string") return "";
   const cleaned = name.replace(/^(dr\.?|doctor)\s+/i, "").trim();
   return cleaned ? `Dr. ${cleaned}` : "";
 }
 
-/**
- * Standardize Report Dates to "DD Month YYYY" with optional time and time zone.
- */
 export function formatReportDate(input, includeTime = false) {
   if (!input) {
     input = new Date();
@@ -207,9 +197,6 @@ export function formatReportDate(input, includeTime = false) {
   return `${day} ${month} ${year}, ${hours}:${minutes} IST`;
 }
 
-/**
- * Clean Badge Text (Removes Emojis for PDF / Word Export Cleanliness)
- */
 export function cleanStatusBadge(text) {
   if (!text) return "";
   return String(text)
@@ -218,9 +205,6 @@ export function cleanStatusBadge(text) {
     .trim();
 }
 
-/**
- * Fallback Organization Branding (Configurable per hospital/lab)
- */
 export const DEFAULT_ORG_BRANDING = {
   organization_name: "TECTUM / VIJAYA DIAGNOSTIC CENTRE",
   division_name: "Clinical Pharmacogenomics Laboratory • Molecular Diagnostics Division",

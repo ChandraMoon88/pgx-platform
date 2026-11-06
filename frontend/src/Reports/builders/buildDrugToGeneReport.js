@@ -1,7 +1,4 @@
-/**
- * Builder B1: Drug-to-Gene Clinical Decision Support Report
- * Conforms to Shared Clinical Report Engine specification.
- */
+
 import { REPORT_TYPES, REPORT_STATUS } from "../engine/reportTypes";
 
 export function buildDrugToGeneReport({
@@ -32,7 +29,6 @@ export function buildDrugToGeneReport({
   signoff = null,
   isDemo = false,
 } = {}) {
-  // Ensure default medications if empty
   const meds = prescribedMeds.length > 0 ? prescribedMeds : [
     { name: "Atorvastatin 40mg", gene: "SLCO1B1", assessment: "Standard prescribing pathway", status: "GREEN" },
     { name: "Metoprolol 50mg", gene: "CYP2D6", assessment: "Standard prescribing pathway", status: "GREEN" },
@@ -44,7 +40,6 @@ export function buildDrugToGeneReport({
   const isOrange = decisionState?.trafficLightStatus === "ORANGE" || (decisionState?.statusAssessment || "").includes("ORANGE");
   const trafficLight = isRed ? "RED" : isOrange ? "ORANGE" : "GREEN";
 
-  // Section 1: Prescription Screening Table (All prescribed medications)
   const screeningRows = meds.map((m) => [
     m.name || m.drugName,
     m.gene || "No established actionable association",
@@ -54,7 +49,6 @@ export function buildDrugToGeneReport({
     m.status === "RED" ? "Assay Completed" : "Standard Monitoring",
   ]);
 
-  // Section 2: Genetic Variant & Patient Profile (unmerged genes, e.g. CYP2C9 & VKORC1 separate if Warfarin)
   const isWarfarin = primaryDrugName.toLowerCase().includes("warfarin");
   const variantRows = isWarfarin
     ? [
@@ -72,7 +66,6 @@ export function buildDrugToGeneReport({
         ],
       ];
 
-  // Dosing instructions / Clinical inputs required
   const dosingNote = isWarfarin
     ? "Clinical inputs required: Baseline INR, target therapeutic INR range (2.0-3.0), concurrent amiodarone/fluconazole use, and patient age/weight must be entered to calculate initial induction milligram dose via Gage/IWPC pharmacogenetic algorithm."
     : decisionState?.clinicalRecommendation ||

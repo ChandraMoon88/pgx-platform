@@ -1,8 +1,4 @@
-/**
- * Builder B12: Clinical Usage & Prescribing Quality Report
- * Aggregated analytics on monthly alerts, physician acceptance rates, and turnaround times.
- * Has NO patient block and NO sign-off block (Rule B12: No patient IDs included for HIPAA de-identification).
- */
+
 import { REPORT_TYPES, REPORT_STATUS } from "../engine/reportTypes";
 
 export function buildUsageQualityReport({

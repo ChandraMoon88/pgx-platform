@@ -1,7 +1,4 @@
-/**
- * Builder B4: CDS Summary Report (1-Page Bedside Summary)
- * Rapid point-of-care reference highlighting actionable alerts, contraindications, and dose instructions.
- */
+
 import { REPORT_TYPES, REPORT_STATUS } from "../engine/reportTypes";
 
 export function buildCdsSummaryReport({

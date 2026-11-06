@@ -1,7 +1,4 @@
-/**
- * Builder B7: Comprehensive Drug Interaction & Phenoconversion Report
- * Screens multi-drug regimens for drug-drug interactions, CYP inhibition/induction, and phenoconversion risks.
- */
+
 import { REPORT_TYPES, REPORT_STATUS } from "../engine/reportTypes";
 
 export function buildDrugInteractionReport({

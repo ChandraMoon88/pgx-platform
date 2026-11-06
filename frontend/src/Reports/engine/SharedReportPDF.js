@@ -1,8 +1,4 @@
-/**
- * Shared Universal PDF Report Generator (Rules A1, A6, A7, A12)
- * Renders any report to an authentic A4 PDF matching on-screen layouts.
- * No emojis, proper cell wrapping, and robust page breaks.
- */
+
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { formatReportDate, cleanStatusBadge, DEFAULT_ORG_BRANDING } from "./reportTypes";
@@ -52,7 +48,6 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
     return false;
   };
 
-  // Helper to draw watermark
   const drawWatermarks = () => {
     const totalPages = doc.internal.getNumberOfPages();
     for (let i = 1; i <= totalPages; i++) {
@@ -82,7 +77,6 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
         doc.restoreGraphicsState();
       }
 
-      // Page footer on every page (A6)
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.5);
       doc.setTextColor(100, 116, 139);
@@ -103,7 +97,6 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
     }
   };
 
-  // 1. Institutional Branding Banner (A2)
   doc.setFillColor(240, 253, 244);
   doc.roundedRect(marginX, cursorY, contentWidth, 20, 2, 2, "F");
   doc.setDrawColor(134, 239, 172);
@@ -126,7 +119,6 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
   const docName = clinician?.name ? `Reporting Clinician: Dr. ${clinician.name.replace(/^Dr\.\s*/i, "")}` : `Director: ${branding.director_name}`;
   doc.text(docName, marginX + 6, cursorY + 16);
 
-  // Accredited Lab Badge (Top Right)
   doc.setFillColor(255, 255, 255);
   doc.setDrawColor(134, 239, 172);
   doc.setLineWidth(0.3);
@@ -138,14 +130,12 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
 
   cursorY += 26;
 
-  // 2. Document Title & Header (A3)
   doc.setFont("helvetica", "bold");
   doc.setFontSize(17);
   doc.setTextColor(86, 56, 183); // Purple #5638B7
   const splitTitle = doc.splitTextToSize(title.toUpperCase(), contentWidth - 55);
   doc.text(splitTitle, marginX, cursorY + 2);
 
-  // Status Badge (Top Right)
   const isRed = status === "Rejected" || String(reportData.statusAssessment || "").includes("RED");
   const isOrange = String(reportData.statusAssessment || "").includes("ORANGE");
   const statusBg = isFinal ? [220, 252, 231] : isRed ? [254, 226, 226] : [254, 243, 199];
@@ -165,13 +155,11 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
   doc.text(subtitle, marginX, cursorY);
   cursorY += 4;
 
-  // Divider line
   doc.setDrawColor(86, 56, 183);
   doc.setLineWidth(0.8);
   doc.line(marginX, cursorY, pageWidth - marginX, cursorY);
   cursorY += 8;
 
-  // 3. Patient / Case Block (A4)
   if (patient) {
     const formattedDate = formatReportDate(generatedAt);
     const pName = (patient.name || "").replace(/^Dr\.\s*/i, "");
@@ -210,7 +198,6 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
     cursorY = doc.lastAutoTable.finalY + 8;
   }
 
-  // 4. Summary Metric Cards (A1)
   if (summaryCards && summaryCards.length > 0) {
     checkPageBreak(25);
     const cardRows = [
@@ -241,7 +228,6 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
     cursorY = doc.lastAutoTable.finalY + 8;
   }
 
-  // 5. Dynamic Body Sections (Each report supplies its own body: A1)
   sections.forEach((sec, sIdx) => {
     checkPageBreak(30);
 
@@ -262,7 +248,6 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
       cursorY += splitDesc.length * 3.8 + 3;
     }
 
-    // Callout box if present
     if (sec.callout) {
       const splitCallout = doc.splitTextToSize(sec.callout.text, contentWidth - 10);
       const boxH = splitCallout.length * 3.8 + 8;
@@ -292,7 +277,6 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
       cursorY += boxH + 6;
     }
 
-    // Table if present
     if (sec.table && Array.isArray(sec.table.rows) && sec.table.rows.length > 0) {
       const cleanedRows = sec.table.rows.map((row) =>
         row.map((cell) => cleanStatusBadge(cell))
@@ -327,7 +311,6 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
     }
   });
 
-  // 6. Scientific Evidence & Guideline Block (A10)
   if (evidence) {
     checkPageBreak(35);
     doc.setFont("helvetica", "bold");
@@ -375,7 +358,6 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
     cursorY = doc.lastAutoTable.finalY + 8;
   }
 
-  // 7. Methods and Limitations (A1)
   if (methods) {
     checkPageBreak(30);
     doc.setFont("helvetica", "bold");
@@ -396,7 +378,6 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
     cursorY += splitMethods.length * 3.6 + 6;
   }
 
-  // 8. Sign-Off Block (Never split across pages: A5)
   if (signoff) {
     checkPageBreak(32);
 
@@ -423,7 +404,6 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
     doc.text(`Reviewing Prescriber: ${vDoc} (Reg: ${vDocReg})`, marginX + 6, cursorY + 15.5);
     doc.text(`Signed Timestamp: ${signoff.approvedAt || formatReportDate(new Date(), true)}`, marginX + 6, cursorY + 20);
 
-    // Verification seal box (right side of signoff block)
     const sealX = pageWidth - marginX - 44;
     doc.setFillColor(255, 255, 255);
     doc.setDrawColor(134, 239, 172);
@@ -441,10 +421,8 @@ export async function exportSharedReportPDF(reportData, orgSettings = null) {
     cursorY += 30;
   }
 
-  // Draw watermarks and footers on all pages
   drawWatermarks();
 
-  // Save PDF
   const safeFilename = `${reportType}_${id}`.replace(/[^a-zA-Z0-9_-]/g, "_");
   doc.save(`${safeFilename}.pdf`);
 }

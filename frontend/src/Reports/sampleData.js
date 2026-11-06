@@ -1,7 +1,4 @@
-/**
- * Sample Cases and Validation Test Suite (Deliverable 3)
- * Provides 13 valid passing reports and 6 invalid reports demonstrating Rule A8 blocking.
- */
+
 import { REPORT_TYPES, REPORT_STATUS } from "./engine/reportTypes";
 import {
   buildDrugToGeneReport,
@@ -19,9 +16,6 @@ import {
   buildKnowledgeBaseChangeReport,
 } from "./builders";
 
-/**
- * 13 Valid Sample Reports Passing Rule A8 Validation
- */
 export const VALID_SAMPLE_REPORTS = [
   buildDrugToGeneReport({
     id: "SAMPLE-B1-D2G-001",
@@ -91,11 +85,7 @@ export const VALID_SAMPLE_REPORTS = [
   }),
 ];
 
-/**
- * 6 Invalid Test Cases Demonstrating Strict Rule A8 Blocking
- */
 export const INVALID_TEST_CASES = {
-  // A8.1: Missing Patient Full Name
   MISSING_PATIENT_NAME: {
     ...buildDrugToGeneReport({ id: "TEST-A8-1-NONAME" }),
     patient: {
@@ -107,7 +97,6 @@ export const INVALID_TEST_CASES = {
     expectedBlocker: "Missing required field: Patient Full Name.",
   },
 
-  // A8.2: Missing Medical Record Number (MRN)
   MISSING_MRN: {
     ...buildDrugToGeneReport({ id: "TEST-A8-2-NOMRN" }),
     patient: {
@@ -119,7 +108,6 @@ export const INVALID_TEST_CASES = {
     expectedBlocker: "Missing required field: Medical Record Number (MRN / Patient ID).",
   },
 
-  // A8.3: Ungenotyped Red-Flagged Drug without "Result pending"
   UNGENOTYPED_FLAGGED_DRUG: {
     ...buildDrugToGeneReport({ id: "TEST-A8-3-UNGENOTYPED" }),
     drugs: [
@@ -135,7 +123,6 @@ export const INVALID_TEST_CASES = {
     expectedBlocker: 'Flagged medication "Clopidogrel 75mg" requires an identified star-allele genotype or an explicit "Result pending" entry.',
   },
 
-  // A8.4: Placeholder terms in production mode
   SYNTHETIC_PLACEHOLDER_WORDS: {
     ...buildDrugToGeneReport({ id: "TEST-A8-4-PLACEHOLDER" }),
     patient: {
@@ -146,7 +133,6 @@ export const INVALID_TEST_CASES = {
     expectedBlocker: 'Production Safety Violation: Detected synthetic placeholder term(s) "SAMPLE PATIENT"',
   },
 
-  // A8.5: Missing Evidence Parameters
   MISSING_EVIDENCE_FIELDS: {
     ...buildDrugToGeneReport({ id: "TEST-A8-5-NOEVIDENCE" }),
     evidence: {
@@ -157,7 +143,6 @@ export const INVALID_TEST_CASES = {
     expectedBlocker: "Missing scientific evidence parameter: Guideline Name (e.g. CPIC Level A or DPWG).",
   },
 
-  // A8.6: Missing Clinician Medical Registration Number at Sign-Off
   MISSING_LICENSE_AT_SIGNOFF: {
     ...buildDrugToGeneReport({ id: "TEST-A8-6-NOLICENSE" }),
     signoff: {

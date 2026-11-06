@@ -50,7 +50,6 @@ import { exportDrugToGenePDF } from "./ExportDrugToGenePDF";
 import { REPORT_DISCLAIMER } from "./reportContent";
 import "./DrugToGeneReport.css";
 
-// Helper to screen any drug name against lookup table
 function screenDrugAgainstPGx(drugName) {
   const clean = (drugName || "").toLowerCase().trim();
   const match = KNOWN_DRUG_GENE_LOOKUP.find((item) => clean.includes(item.match));
@@ -79,10 +78,8 @@ export default function DrugToGeneReport() {
   const { patientInfo } = usePatient();
   const fileInputRef = useRef(null);
 
-  // Multi-case repository
   const [casesList, setCasesList] = useState(() => loadCdsCases());
 
-  // View state: "list" (Case List landing) vs "flow" (Interactive clinical workflow)
   const [activeView, setActiveView] = useState(() => {
     const urlView = searchParams.get("view");
     if (urlView === "form" || searchParams.get("patientId")) return "flow";
@@ -90,27 +87,19 @@ export default function DrugToGeneReport() {
     return "list";
   });
 
-  // Current active page in the workflow:
-  // 1: Prescription & Screening
-  // 2: Genetic Variant & Profile
-  // 3: Clinical Decision & Guidance
-  // 4: Full Pharmacogenomics Report (Formatted like Gene-to-Drug report!)
   const [activePage, setActivePage] = useState(() => {
     const urlView = searchParams.get("view");
     if (urlView === "report") return 4;
     return 1;
   });
 
-  // Current active case ID
   const [activeCaseId, setActiveCaseId] = useState(() => {
     return casesList[0]?.id || "TCT-PGX-2026-001";
   });
 
-  // Filters for Case List
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
-  // ================= CLINICAL METADATA & BRANDING =================
   const defaultCenter = user?.clinical_center || "TECTUM / VIJAYA DIAGNOSTIC CENTRE";
   function formatDoctorName(name) {
     if (!name || typeof name !== "string") return "Dr. Harsha Vardhan";
@@ -149,7 +138,6 @@ export default function DrugToGeneReport() {
     });
   });
 
-  // Demographics parameters (matching Gene-to-Drug Table 1)
   const patientDisplayName = useMemo(() => {
     return patientId.split("(")[0].trim() || "Aarav Mehta";
   }, [patientId]);
@@ -157,7 +145,6 @@ export default function DrugToGeneReport() {
   const [patientGender, setPatientGender] = useState("Male");
   const [patientDob, setPatientDob] = useState("1968-04-12");
 
-  // ================= STAGE 1: PRESCRIPTION INTAKE & SCREENING STATE =================
   const [prescribedMeds, setPrescribedMeds] = useState(() => {
     const urlMed = searchParams.get("med");
     if (urlMed) {
@@ -188,7 +175,6 @@ export default function DrugToGeneReport() {
 
   const primaryRedDrug = redFlaggedMeds[0] || null;
 
-  // ================= STAGE 2: GENETIC VARIANT & PATIENT PROFILE STATE =================
   const [primaryDrugName, setPrimaryDrugName] = useState(
     primaryRedDrug?.lookupInfo?.drugName || "Clopidogrel"
   );
@@ -210,7 +196,6 @@ export default function DrugToGeneReport() {
   const [overrideReason, setOverrideReason] = useState("");
   const [hasPhenotypeOverride, setHasPhenotypeOverride] = useState(false);
 
-  // Laboratory & Testing Metadata
   const [labName, setLabName] = useState("Vijaya Diagnostics Molecular Laboratory");
   const [labMethod, setLabMethod] = useState("Targeted Genotyping (Real-Time PCR / TaqMan)");
   const [sampleId, setSampleId] = useState("DNA-2026-CYP-0881");
@@ -222,17 +207,14 @@ export default function DrugToGeneReport() {
     });
   });
 
-  // Predicted Enzyme Activity is auto-derived from phenotype
   const predictedActivity = useMemo(() => {
     return derivePredictedActivity(metabolizerPhenotype);
   }, [metabolizerPhenotype]);
 
-  // Real-time allele validation
   const alleleValidation = useMemo(() => {
     return validateAlleleForGene(associatedGene, detectedAllele);
   }, [associatedGene, detectedAllele]);
 
-  // ================= STAGE 3: CLINICAL DECISION & GUIDANCE =================
   const decisionState = useMemo(() => {
     return deriveClinicalDecision(
       primaryDrugName,
@@ -242,7 +224,6 @@ export default function DrugToGeneReport() {
     );
   }, [primaryDrugName, associatedGene, genotype, metabolizerPhenotype]);
 
-  // ================= STATUS & SIGN-OFF =================
   const [caseStatus, setCaseStatus] = useState("Draft");
   const [signoffInfo, setSignoffInfo] = useState(null);
   const [showSignoffModal, setShowSignoffModal] = useState(false);
@@ -255,7 +236,6 @@ export default function DrugToGeneReport() {
     setTimeout(() => setToastMessage(""), 4000);
   };
 
-  // Synchronize when a case is loaded from Case List
   const loadCaseIntoFlow = (caseItem, targetPage = 1) => {
     setActiveCaseId(caseItem.id);
     setReportId(caseItem.reportId || caseItem.id);
@@ -283,7 +263,6 @@ export default function DrugToGeneReport() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Regimen Chip selection
   const handleSelectRegimenChip = (preset) => {
     setSelectedRegimenKey(preset.id);
     const screened = preset.concomitantMeds.map((m) => screenDrugAgainstPGx(m.name));
@@ -297,7 +276,6 @@ export default function DrugToGeneReport() {
     setMetabolizerPhenotype(preset.metabolizerPhenotype);
   };
 
-  // OCR Upload handler
   const handlePrescriptionUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -353,7 +331,6 @@ export default function DrugToGeneReport() {
     }
   };
 
-  // Add & Delete Drug
   const handleAddDrug = () => {
     if (!newDrugInput.trim()) return;
     const screened = screenDrugAgainstPGx(newDrugInput.trim());
@@ -374,7 +351,6 @@ export default function DrugToGeneReport() {
     setPrescribedMeds((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  // Save current case as Draft
   const handleSaveAsDraft = (status = "Draft") => {
     const updatedCase = {
       id: activeCaseId,
@@ -419,7 +395,6 @@ export default function DrugToGeneReport() {
     showToast(`Case ${reportId} saved successfully as ${status}.`);
   };
 
-  // Prescriber Sign & Approve
   const handlePrescriberApprove = () => {
     if (!signoffDoctorName.trim() || !signoffLicenseNumber.trim()) {
       alert("Please provide both Prescriber Name and Medical Registration / License Number.");
@@ -483,7 +458,6 @@ export default function DrugToGeneReport() {
     showToast(`Report ${reportId} officially signed & locked by ${signoffDoctorName} (${signoffLicenseNumber}).`);
   };
 
-  // Delete Case from list
   const handleDeleteCase = (cId, e) => {
     e.stopPropagation();
     if (!window.confirm("Are you sure you want to delete this case record?")) return;
@@ -493,7 +467,6 @@ export default function DrugToGeneReport() {
     showToast("Case record deleted.");
   };
 
-  // Start fresh case
   const handleStartNewCase = () => {
     const newId = `TCT-PGX-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
     setActiveCaseId(newId);
@@ -507,7 +480,6 @@ export default function DrugToGeneReport() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // ================= EXPORTS =================
   const [isExportingWord, setIsExportingWord] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
@@ -564,7 +536,6 @@ export default function DrugToGeneReport() {
     }
   };
 
-  // Filtered cases for Case List
   const filteredCases = useMemo(() => {
     return casesList.filter((c) => {
       const matchSearch =
@@ -589,7 +560,7 @@ export default function DrugToGeneReport() {
 
   return (
     <div className="d2g-wrapper" style={{ width: "100%", maxWidth: "100%", margin: 0, padding: "1.5rem 2rem", boxSizing: "border-box" }}>
-      {/* Toast Notification */}
+      
       {toastMessage && (
         <div style={{
           position: "fixed",
@@ -612,9 +583,6 @@ export default function DrugToGeneReport() {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* CASE LIST LANDING VIEW                                                    */}
-      {/* ========================================================================= */}
       {activeView === "list" && (
         <div className="d2g-caselist-card">
           <div className="d2g-caselist-top">
@@ -638,7 +606,6 @@ export default function DrugToGeneReport() {
             </button>
           </div>
 
-          {/* Search & Filter Bar */}
           <div className="d2g-caselist-controls">
             <div className="d2g-search-box">
               <Search size={16} color="#64748b" />
@@ -664,7 +631,6 @@ export default function DrugToGeneReport() {
             </div>
           </div>
 
-          {/* Case Table */}
           <div className="d2g-caselist-table-wrap">
             <table className="d2g-caselist-table">
               <thead>
@@ -776,12 +742,9 @@ export default function DrugToGeneReport() {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* INTERACTIVE CLINICAL WORKFLOW & REPORT                                    */}
-      {/* ========================================================================= */}
       {activeView === "flow" && (
         <div>
-          {/* Top Quick Actions Bar */}
+          
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", marginBottom: "16px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <button
@@ -819,9 +782,6 @@ export default function DrugToGeneReport() {
             </div>
           </div>
 
-          {/* ========================================================================= */}
-          {/* VIEW 1: PRESCRIPTION UPLOAD & EXTRACT MEDICINES                           */}
-          {/* ========================================================================= */}
           {activePage === 1 && (
             <div>
               <div className="d2g-header-banner">
@@ -835,7 +795,6 @@ export default function DrugToGeneReport() {
                 </p>
               </div>
 
-              {/* Patient Demographics & Clinical Parameters Card */}
               <div className="d2g-card">
                 <h3 className="d2g-card-title">Patient Demographics &amp; Clinical Parameters</h3>
                 <p className="d2g-card-subtitle">
@@ -894,14 +853,12 @@ export default function DrugToGeneReport() {
                 </div>
               </div>
 
-              {/* Prescription Intake & Extraction Card */}
               <div className="d2g-card">
                 <h3 className="d2g-card-title">Prescription Intake &amp; OCR Extraction</h3>
                 <p className="d2g-card-subtitle">
                   Upload a clinical prescription scan or document to extract medications.
                 </p>
 
-                {/* Upload Box */}
                 <div
                   className="d2g-upload-box"
                   onClick={() => fileInputRef.current?.click()}
@@ -932,7 +889,6 @@ export default function DrugToGeneReport() {
                   )}
                 </div>
 
-                {/* Extracted Medicines & Drug-Gene Screening Table */}
                 <div className="d2g-intake-meds-box">
                   <div className="d2g-intake-meds-head">
                     <span className="d2g-intake-meds-title">
@@ -1000,7 +956,6 @@ export default function DrugToGeneReport() {
                 </div>
               </div>
 
-              {/* Bottom Action Row */}
               <div className="d2g-step-actions">
                 <button
                   type="button"
@@ -1021,9 +976,6 @@ export default function DrugToGeneReport() {
             </div>
           )}
 
-          {/* ========================================================================= */}
-          {/* VIEW 2: GENETIC VARIANT & PATIENT PROFILE                                 */}
-          {/* ========================================================================= */}
           {activePage === 2 && (
             <div>
               <div className="d2g-header-banner">
@@ -1037,7 +989,6 @@ export default function DrugToGeneReport() {
                 </p>
               </div>
 
-              {/* Summary of Flagged Drug */}
               <div className="d2g-summary-pill-bar">
                 <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#64748b" }}>Actionable Flag:</span>
                 <span className="d2g-summary-pill">
@@ -1051,7 +1002,6 @@ export default function DrugToGeneReport() {
                 </span>
               </div>
 
-              {/* Genetic Variant Entry Card */}
               <div className="d2g-card" style={{ borderLeft: "5px solid #2563eb" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px", marginBottom: "16px" }}>
                   <div>
@@ -1101,7 +1051,7 @@ export default function DrugToGeneReport() {
                       onChange={(e) => setDetectedAllele(e.target.value)}
                       placeholder="e.g. *2"
                     />
-                    {/* Real-time Allele Validation Indicator */}
+                    
                     {alleleValidation.allowed.length > 0 && (
                       <div className={`d2g-allele-validation ${alleleValidation.valid ? "valid" : "invalid"}`}>
                         {alleleValidation.valid ? (
@@ -1157,7 +1107,6 @@ export default function DrugToGeneReport() {
                   </div>
                 </div>
 
-                {/* Phenotype Override Reason */}
                 {hasPhenotypeOverride && (
                   <div style={{ marginTop: "14px", background: "#fef3c7", padding: "12px 14px", borderRadius: "8px", border: "1px solid #fde68a" }}>
                     <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#92400e", display: "block", marginBottom: "4px" }}>
@@ -1174,7 +1123,6 @@ export default function DrugToGeneReport() {
                 )}
               </div>
 
-              {/* Laboratory & Sample Identification Card */}
               <div className="d2g-card">
                 <h3 className="d2g-card-title">Laboratory &amp; Sample Identification (Auditable Metadata)</h3>
                 <p className="d2g-card-subtitle">
@@ -1217,7 +1165,6 @@ export default function DrugToGeneReport() {
                 </div>
               </div>
 
-              {/* Bottom Action Row */}
               <div className="d2g-step-actions">
                 <button
                   type="button"
@@ -1247,9 +1194,6 @@ export default function DrugToGeneReport() {
             </div>
           )}
 
-          {/* ========================================================================= */}
-          {/* VIEW 3: CLINICAL DECISION & GUIDANCE                                      */}
-          {/* ========================================================================= */}
           {activePage === 3 && (
             <div>
               <div className="d2g-header-banner">
@@ -1263,7 +1207,6 @@ export default function DrugToGeneReport() {
                 </p>
               </div>
 
-              {/* Active Profile Banner */}
               <div className="d2g-summary-pill-bar">
                 <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#64748b" }}>Evaluated Profile:</span>
                 <span className="d2g-summary-pill">
@@ -1283,28 +1226,23 @@ export default function DrugToGeneReport() {
                 </span>
               </div>
 
-              {/* Decision & Recommendation Card */}
               <div className="d2g-card" style={{ borderLeft: `6px solid ${isRed ? "#dc2626" : isOrange ? "#ea580c" : "#16a34a"}` }}>
                 <h3 className="d2g-card-title">Pharmacogenomic Clinical Guidance</h3>
 
-                {/* Traffic Light Status Banner */}
                 <div className={`d2g-assessment-subhead ${calloutClass}`} style={{ fontSize: "1.1rem", marginTop: "12px" }}>
                   {decisionState?.statusAssessment || "🟢 PGx Assessment: GREEN – PROCEED"}
                 </div>
 
-                {/* Mechanism Finding Narrative */}
                 <p className="d2g-sec-narrative" style={{ fontSize: "0.95rem", lineHeight: 1.6, margin: "14px 0" }}>
                   {decisionState?.mechanismFinding || ""}
                 </p>
 
-                {/* Clinical Recommendation Callout */}
                 <div className={`d2g-callout ${calloutClass}`}>
                   <span className="d2g-callout-bold">Clinical Recommendation:</span>
                   {decisionState?.clinicalRecommendation || ""}
                 </div>
               </div>
 
-              {/* Bottom Action Row: Proceed directly to Full Report! */}
               <div className="d2g-step-actions">
                 <button
                   type="button"
@@ -1325,12 +1263,9 @@ export default function DrugToGeneReport() {
             </div>
           )}
 
-          {/* ========================================================================= */}
-          {/* VIEW 4: FULL PHARMACOGENOMICS REPORT (FORMATTED LIKE GENE-TO-DRUG REPORT)  */}
-          {/* ========================================================================= */}
           {activePage === 4 && (
             <div className="pgx-report" style={{ width: "100%", maxWidth: "100%", margin: 0, padding: 0 }}>
-              {/* Top Clinical Actions Header (matches ReportDashboard.jsx) */}
+              
               <header className="pgx-report-header pgx-no-print" style={{
                 display: "flex",
                 alignItems: "center",
@@ -1399,7 +1334,6 @@ export default function DrugToGeneReport() {
                 </div>
               </header>
 
-              {/* Draft Watermark Banner (if not approved) */}
               {caseStatus !== "Approved" && (
                 <div className="d2g-watermark-banner" style={{ marginBottom: "1.5rem" }}>
                   <div className="d2g-watermark-content">
@@ -1422,12 +1356,8 @@ export default function DrugToGeneReport() {
                 </div>
               )}
 
-              {/* ========================================================================= */}
-              {/* FOUNDATIONAL REFERENCE GUIDES (PAGES 1 & 2 OF PGX REPORT)                */}
-              {/* Provides basic clinical pharmacogenomics fundamentals & methodology       */}
-              {/* ========================================================================= */}
               <section className="pgx-foundation-section" style={{ marginBottom: "2rem" }}>
-                {/* Page 1 Reference Sheet */}
+                
                 <div
                   className="pgx-reference-page-container"
                   style={{
@@ -1490,7 +1420,6 @@ export default function DrugToGeneReport() {
                   </div>
                 </div>
 
-                {/* Page 2 Reference Sheet */}
                 <div
                   className="pgx-reference-page-container"
                   style={{
@@ -1554,7 +1483,6 @@ export default function DrugToGeneReport() {
                 </div>
               </section>
 
-              {/* Visual Page Break: Fresh Page for Institutional Header & Clinical Disclaimer */}
               <div
                 className="pgx-page-break"
                 style={{
@@ -1584,9 +1512,8 @@ export default function DrugToGeneReport() {
                 <div style={{ flex: 1, height: "1.5px", background: "linear-gradient(90deg, #CBD5E1, transparent)" }} />
               </div>
 
-              {/* Main Report Document Sheet with Gene-to-Drug Styling */}
               <article className="d2g-sheet" style={{ background: "#FFFFFF", border: "1.5px solid #CBD5E1", borderRadius: "10px", padding: "2.5rem 2.75rem", boxShadow: "0 4px 14px rgba(0,0,0,0.05)" }}>
-                {/* 1. Institutional Diagnostic Center Header (Exact Gene-to-Drug Card Style) */}
+                
                 <div style={{
                   display: "flex",
                   justifyContent: "space-between",
@@ -1660,7 +1587,6 @@ export default function DrugToGeneReport() {
                   </div>
                 </div>
 
-                {/* 2. Document Title Banner (Table 0 Style) */}
                 <div style={{
                   display: "flex",
                   justifyContent: "space-between",
@@ -1687,7 +1613,6 @@ export default function DrugToGeneReport() {
                   </div>
                 </div>
 
-                {/* Page 3: Clinical Disclaimer & Guidelines Information (Matching Gene-to-Drug Report Style) */}
                 <div style={{
                   marginBottom: "2.25rem",
                   paddingBottom: "1.75rem",
@@ -1730,7 +1655,6 @@ export default function DrugToGeneReport() {
                   </div>
                 </div>
 
-                {/* Visual Page Break: Fresh Page for Patient Demographics & Profile */}
                 <div
                   className="pgx-page-break"
                   style={{
@@ -1760,7 +1684,6 @@ export default function DrugToGeneReport() {
                   <div style={{ flex: 1, height: "1.5px", background: "linear-gradient(90deg, #CBD5E1, transparent)" }} />
                 </div>
 
-                {/* 3. Demographic Information & Clinical Parameters (Fresh Page, Table 1 Style) */}
                 <div
                   className="pgx-demographics-section"
                   style={{
@@ -1834,7 +1757,6 @@ export default function DrugToGeneReport() {
                   </div>
                 </div>
 
-                {/* 4. Summary Stats Cards (Matching Gene-to-Drug Table 2 Style) */}
                 <div style={{
                   display: "grid",
                   gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
@@ -1914,7 +1836,6 @@ export default function DrugToGeneReport() {
                   </div>
                 </div>
 
-                {/* Recommendation Key Banner (Matching Gene-to-Drug Table 3) */}
                 <div style={{
                   background: "#F8FAFC",
                   border: "1.5px solid #CBD5E1",
@@ -1996,7 +1917,6 @@ export default function DrugToGeneReport() {
                   </span>
                 </div>
 
-                {/* Visual Page Break: Fresh Page for Prescription Screening & Clinical Evaluations */}
                 <div
                   className="pgx-page-break"
                   style={{
@@ -2026,7 +1946,6 @@ export default function DrugToGeneReport() {
                   <div style={{ flex: 1, height: "1.5px", background: "linear-gradient(90deg, #CBD5E1, transparent)" }} />
                 </div>
 
-                {/* 5. Section 2: Prescription Screening Table */}
                 <h2 className="d2g-sec-heading" style={{ fontSize: "1.38rem", fontWeight: 900, color: "#064E3B", margin: "24px 0 10px 0", letterSpacing: "-0.01em" }}>
                   2. PRESCRIPTION SCREENING &amp; DRUG–GENE MATCHING
                 </h2>
@@ -2076,7 +1995,6 @@ export default function DrugToGeneReport() {
                   </tbody>
                 </table>
 
-                {/* 6. Section 3: Genetic Variant & Star-Allele Profile Table */}
                 <h2 className="d2g-sec-heading" style={{ fontSize: "1.38rem", fontWeight: 900, color: "#064E3B", margin: "28px 0 10px 0", letterSpacing: "-0.01em" }}>
                   3. GENETIC VARIANT &amp; STAR-ALLELE PROFILE
                 </h2>
@@ -2131,7 +2049,6 @@ export default function DrugToGeneReport() {
                   </tbody>
                 </table>
 
-                {/* 7. Section 4: Clinical Decision & Prescribing Guidance */}
                 <h2 className="d2g-sec-heading" style={{ fontSize: "1.38rem", fontWeight: 900, color: "#064E3B", margin: "28px 0 10px 0", letterSpacing: "-0.01em" }}>
                   4. CLINICAL DECISION &amp; PRESCRIBING GUIDANCE
                 </h2>
@@ -2166,7 +2083,6 @@ export default function DrugToGeneReport() {
                   {decisionState?.clinicalRecommendation || ""}
                 </div>
 
-                {/* Prescriber Digital Signature Certificate Box */}
                 {caseStatus === "Approved" && signoffInfo && (
                   <div className="d2g-signoff-certificate" style={{
                     background: "#F0FDF4",
@@ -2192,7 +2108,6 @@ export default function DrugToGeneReport() {
                   </div>
                 )}
 
-                {/* Important Notice & Clinical Disclaimer */}
                 <div className="d2g-callout notice" style={{
                   borderLeft: "5px solid #2F5496",
                   background: "#F1F5F9",
@@ -2216,9 +2131,6 @@ export default function DrugToGeneReport() {
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* PRESCRIBER SIGN-OFF MODAL                                                */}
-      {/* ========================================================================= */}
       {showSignoffModal && (
         <div className="d2g-modal-overlay" onClick={() => setShowSignoffModal(false)}>
           <div className="d2g-modal" onClick={(e) => e.stopPropagation()}>

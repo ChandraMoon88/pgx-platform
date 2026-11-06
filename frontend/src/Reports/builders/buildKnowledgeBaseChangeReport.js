@@ -1,8 +1,4 @@
-/**
- * Builder B13: Knowledge Base Change & Patient Impact Report (Rule B13 & C3)
- * Tracks guideline/rule updates and identifies existing patient reports requiring re-screening.
- * Has NO patient block and NO sign-off block (Rule B13).
- */
+
 import { REPORT_TYPES, REPORT_STATUS } from "../engine/reportTypes";
 
 export function buildKnowledgeBaseChangeReport({

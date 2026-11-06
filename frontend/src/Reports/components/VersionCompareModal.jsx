@@ -50,7 +50,7 @@ export default function VersionCompareModal({ isOpen, onClose, versions = [], cu
           border: "1px solid #cbd5e1",
         }}
       >
-        {/* Header */}
+        
         <div
           style={{
             padding: "16px 24px",
@@ -86,7 +86,6 @@ export default function VersionCompareModal({ isOpen, onClose, versions = [], cu
           </button>
         </div>
 
-        {/* Controls Bar */}
         <div
           style={{
             display: "grid",
@@ -144,10 +143,9 @@ export default function VersionCompareModal({ isOpen, onClose, versions = [], cu
           </div>
         </div>
 
-        {/* Diff Content View */}
         <div style={{ flex: 1, overflowY: "auto", padding: "24px" }}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
-            {/* Left Column */}
+            
             <div style={{ border: "1px solid #e2e8f0", borderRadius: "8px", padding: "16px", background: "#ffffff" }}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "12px", borderBottom: "1px solid #f1f5f9", paddingBottom: "8px" }}>
                 <span style={{ fontWeight: 800, color: "#1e293b" }}>{leftData.version || "v1.0"}</span>
@@ -182,7 +180,6 @@ export default function VersionCompareModal({ isOpen, onClose, versions = [], cu
               </div>
             </div>
 
-            {/* Right Column */}
             <div style={{ border: "1px solid #e2e8f0", borderRadius: "8px", padding: "16px", background: "#ffffff" }}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "12px", borderBottom: "1px solid #f1f5f9", paddingBottom: "8px" }}>
                 <span style={{ fontWeight: 800, color: "#1e293b" }}>{rightData.version || "v2.0"}</span>
@@ -219,7 +216,6 @@ export default function VersionCompareModal({ isOpen, onClose, versions = [], cu
           </div>
         </div>
 
-        {/* Footer */}
         <div
           style={{
             padding: "14px 24px",

@@ -1,8 +1,4 @@
-/**
- * Builder B3: Pharmacogenomic Drug Monograph (Reference Document)
- * Contains drug pharmacokinetics, target genes, allele functions, dosing, and alternatives.
- * Has NO patient block and NO sign-off block (Rule B3).
- */
+
 import { REPORT_TYPES, REPORT_STATUS } from "../engine/reportTypes";
 
 export function buildDrugMonographReport({

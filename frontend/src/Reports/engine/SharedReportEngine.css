@@ -1,7 +1,4 @@
-/**
- * Shared Clinical Report Engine Stylesheet
- * Strict A4 print compliance, zero text cutoff, and watermark styling.
- */
+
 
 .sre-container {
   width: 100%;
@@ -12,7 +9,6 @@
   box-sizing: border-box;
 }
 
-/* Top Action Toolbar */
 .sre-toolbar {
   display: flex;
   justify-content: space-between;
@@ -97,7 +93,6 @@
   background: #15803d;
 }
 
-/* Document Paper Sheet */
 .sre-paper {
   background: #ffffff;
   border: 1.5px solid #cbd5e1;
@@ -108,7 +103,6 @@
   overflow: hidden;
 }
 
-/* Watermark */
 .sre-watermark {
   position: absolute;
   top: 45%;
@@ -130,7 +124,6 @@
   font-size: 4rem;
 }
 
-/* Institutional Branding Banner */
 .sre-brand-banner {
   display: flex;
   justify-content: space-between;
@@ -204,7 +197,6 @@
   letter-spacing: 0.03em;
 }
 
-/* Title & Metadata Header */
 .sre-header {
   display: flex;
   justify-content: space-between;
@@ -248,7 +240,6 @@
   border: 1.5px solid;
 }
 
-/* Patient / Case Block (Table 1 Grid) */
 .sre-case-box {
   border: 1.5px solid #cbd5e1;
   border-radius: 8px;
@@ -297,7 +288,6 @@
   word-break: break-word;
 }
 
-/* Summary Cards Box (Table 2) */
 .sre-summary-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -332,7 +322,6 @@
   letter-spacing: 0.03em;
 }
 
-/* Body Section */
 .sre-section {
   margin-top: 28px;
   margin-bottom: 24px;
@@ -355,7 +344,6 @@
   margin: 0 0 14px 0;
 }
 
-/* Tables */
 .sre-table {
   width: 100%;
   border-collapse: collapse;
@@ -385,7 +373,6 @@
   break-inside: avoid;
 }
 
-/* Callout Boxes */
 .sre-callout {
   padding: 16px 20px;
   border-radius: 0 8px 8px 0;
@@ -420,7 +407,6 @@
   color: #1e293b;
 }
 
-/* Evidence Traceability Callout */
 .sre-evidence-box {
   background: #f8fafc;
   border: 1.5px solid #cbd5e1;
@@ -433,7 +419,6 @@
   break-inside: avoid;
 }
 
-/* Sign-off Block (Never split across pages: A5) */
 .sre-signoff-block {
   background: #f0fdf4;
   border: 1.5px solid #86efac;
@@ -485,7 +470,6 @@
   text-transform: uppercase;
 }
 
-/* Footer on Every Page */
 .sre-footer {
   margin-top: 36px;
   padding-top: 16px;
@@ -506,7 +490,6 @@
   letter-spacing: 0.05em;
 }
 
-/* PRINT MEDIA OVERRIDES (A7, A12) */
 @media print {
   body {
     background: #ffffff !important;

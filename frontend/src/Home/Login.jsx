@@ -64,13 +64,11 @@ export default function Login() {
     setLoading(true);
     try {
       const loggedUser = await login(email.trim(), password.trim());
-      // Direct user based on role or allowed modules
       if (redirectUrl) {
         navigate(redirectUrl, { replace: true });
       } else if (loggedUser.role === "admin") {
         navigate("/admin", { replace: true });
       } else {
-        // Standard users strictly route to Gene-to-Drug
         navigate("/pgx-report", { replace: true });
       }
     } catch (err) {
@@ -82,7 +80,7 @@ export default function Login() {
 
   return (
     <div className="login-split-page">
-      {/* ── LEFT HALF: Description & Clinical Intelligence ── */}
+      
       <div className="login-left-half">
         <div className="login-left-content">
           <div className="login-brand-pill">
@@ -143,7 +141,6 @@ export default function Login() {
         </div>
       </div>
 
-      {/* ── RIGHT HALF: Sign In Form Card ── */}
       <div className="login-right-half">
         <div className="login-card-wrapper">
           <div className="login-card-header">

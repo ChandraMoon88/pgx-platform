@@ -128,7 +128,6 @@ export default function ShareReportModal({ isOpen, onClose, report }) {
             </div>
           </div>
 
-          {/* Generator Controls */}
           <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: "12px", marginBottom: "14px" }}>
             <div>
               <label
@@ -210,7 +209,6 @@ export default function ShareReportModal({ isOpen, onClose, report }) {
             + Generate Secure Expiring Link
           </button>
 
-          {/* Generated Share Display */}
           {currentLink && (
             <div
               style={{
@@ -272,7 +270,6 @@ export default function ShareReportModal({ isOpen, onClose, report }) {
             </div>
           )}
 
-          {/* Active Shares List */}
           <div>
             <h4
               style={{
