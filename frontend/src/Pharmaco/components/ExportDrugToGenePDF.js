@@ -202,79 +202,66 @@ export async function exportDrugToGenePDF(reportData) {
   });
 
   doc.addPage();
-  const page4Start = 16;
 
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
+  doc.setFontSize(18);
   doc.setTextColor(86, 56, 183);
-  doc.text("1. Demographic Information & Patient Profile", margin, page4Start + 3);
+  doc.text("1. Demographic Information & Patient Profile", margin, 20);
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
+  doc.setFontSize(9.5);
   doc.setTextColor(100, 116, 139);
-  doc.text("Individual patient baseline data and genomic profile metrics.", margin, page4Start + 8.5);
+  doc.text("Individual patient baseline data and genomic profile metrics.", margin, 26);
 
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.3);
-  doc.roundedRect(pillX, page4Start - 3, pillW, 13, 2, 2, "FD");
+  doc.roundedRect(pillX, 14, pillW, 11, 2, 2, "FD");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(15, 23, 42);
-  doc.text(patientText, pillX + 4, page4Start + 5);
+  doc.text(patientText, pillX + 4, 21.5);
 
   doc.setDrawColor(86, 56, 183);
   doc.setLineWidth(0.8);
-  doc.line(margin, page4Start + 12, pageWidth - margin, page4Start + 12);
+  doc.line(margin, 29, pageWidth - margin, 29);
 
   const isApproved = caseStatus === "Approved";
   autoTable(doc, {
-    startY: page4Start + 15,
-    margin: { left: margin, right: margin },
-    theme: "grid",
-    head: [["Patient Demographics", "Clinical Parameters", "Genomic Evaluation"]],
+    startY: 34,
+    theme: "plain",
+    head: [[{
+      content: "1. DEMOGRAPHIC INFORMATION & CLINICAL PARAMETERS",
+      colSpan: 3,
+      styles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold", fontSize: 11.5, cellPadding: 3.2 }
+    }]],
     body: [
       [
-        `PATIENT / CLINIC NAME\n${pName}`,
-        `AGE\n58 years`,
-        `GENDER\nMale`,
+        { content: `PATIENT / CLINIC NAME\n${pName}`, styles: { fillColor: [248, 250, 252] } },
+        { content: `AGE\n58 years`, styles: { fillColor: [248, 250, 252] } },
+        { content: `GENDER\nMale`, styles: { fillColor: [248, 250, 252] } }
       ],
       [
-        `HEIGHT\n168 cm`,
-        `WEIGHT\n72 kg`,
-        `DATE OF BIRTH\n1968-04-12`,
+        { content: `HEIGHT\n168 cm`, styles: { fillColor: [248, 250, 252] } },
+        { content: `WEIGHT\n72 kg`, styles: { fillColor: [248, 250, 252] } },
+        { content: `DATE OF BIRTH\n1968-04-12`, styles: { fillColor: [248, 250, 252] } }
       ],
       [
-        `PRIMARY MEDICINE UNDER EVALUATION\n${profile.drug || "Clopidogrel"} (${profile.gene || "CYP2C19"})`,
-        `REPORT ID & VERSION\n${reportId} (${isApproved ? "v1.0 Signed" : "v1.0 Draft"})`,
-        `REPORT DATE\n${reportDate}`,
-      ],
+        { content: `PRIMARY MEDICINE UNDER EVALUATION\n${profile.drug || "Clopidogrel"} (${profile.gene || "CYP2C19"})`, styles: { fillColor: [248, 250, 252] } },
+        { content: `REPORT ID & VERSION\n${reportId} (${isApproved ? "v1.0 Signed" : "v1.0 Draft"})`, styles: { fillColor: [248, 250, 252] } },
+        { content: `REPORT DATE\n${reportDate}`, styles: { fillColor: [248, 250, 252] } }
+      ]
     ],
-    headStyles: {
-      fillColor: [241, 245, 249],
-      textColor: [15, 23, 42],
-      fontStyle: "bold",
-      fontSize: 9,
-      cellPadding: 2.5,
-      lineColor: [203, 213, 225],
-      lineWidth: 0.2,
-    },
-    bodyStyles: {
-      textColor: [15, 23, 42],
-      fontSize: 8.5,
-      cellPadding: 3,
-      lineColor: [203, 213, 225],
-      lineWidth: 0.2,
-      overflow: "linebreak",
-    },
+    styles: { fontSize: 9.0, cellPadding: 3.0, lineColor: [226, 232, 240], lineWidth: 0.15 },
     columnStyles: {
-      0: { cellWidth: 62 },
-      1: { cellWidth: 62 },
-      2: { cellWidth: 62 },
+      0: { cellWidth: contentWidth * 0.34 },
+      1: { cellWidth: contentWidth * 0.33 },
+      2: { cellWidth: contentWidth * 0.33 }
     },
+    margin: { left: margin, right: margin }
   });
 
-  const demoBottomY = doc.lastAutoTable.finalY + 8;
+  const demoBottomY = doc.lastAutoTable.finalY + 6;
   const isRed = (statusAssessment || "").includes("RED");
   const isOrange = (statusAssessment || "").includes("ORANGE");
 
@@ -286,21 +273,21 @@ export async function exportDrugToGenePDF(reportData) {
       [
         {
           content: `${profile.drug || "Clopidogrel"}\nEVALUATED TARGET MEDICATION`,
-          styles: { fontStyle: "bold", fontSize: 10, textColor: [37, 99, 235], fillColor: [248, 250, 252], cellPadding: 3.5, lineColor: [203, 213, 225], lineWidth: 0.2 }
+          styles: { fontStyle: "bold", fontSize: 9.5, textColor: [37, 99, 235], fillColor: [248, 250, 252], cellPadding: 3.5, lineColor: [203, 213, 225], lineWidth: 0.2 }
         },
         {
           content: `${profile.gene || "CYP2C19"} ${profile.genotype || "*1/*2"}\nIDENTIFIED DIPLOTYPE`,
-          styles: { fontStyle: "bold", fontSize: 10, textColor: [15, 23, 42], fillColor: [248, 250, 252], cellPadding: 3.5, lineColor: [203, 213, 225], lineWidth: 0.2 }
+          styles: { fontStyle: "bold", fontSize: 9.5, textColor: [15, 23, 42], fillColor: [248, 250, 252], cellPadding: 3.5, lineColor: [203, 213, 225], lineWidth: 0.2 }
         },
         {
           content: `${profile.phenotype || "Intermediate Metabolizer"}\nMETABOLIZER PHENOTYPE`,
-          styles: { fontStyle: "bold", fontSize: 9.5, textColor: [15, 23, 42], fillColor: [248, 250, 252], cellPadding: 3.5, lineColor: [203, 213, 225], lineWidth: 0.2 }
+          styles: { fontStyle: "bold", fontSize: 9, textColor: [15, 23, 42], fillColor: [248, 250, 252], cellPadding: 3.5, lineColor: [203, 213, 225], lineWidth: 0.2 }
         },
         {
           content: `${isRed ? "RED – AVOID" : isOrange ? "ORANGE – ADJUST" : "GREEN – PROCEED"}\nCLINICAL ACTION`,
           styles: {
             fontStyle: "bold",
-            fontSize: 9.5,
+            fontSize: 9,
             textColor: isRed ? [220, 38, 38] : isOrange ? [234, 88, 12] : [22, 163, 74],
             fillColor: isRed ? [254, 242, 242] : isOrange ? [255, 251, 235] : [240, 253, 244],
             cellPadding: 3.5,
@@ -309,10 +296,16 @@ export async function exportDrugToGenePDF(reportData) {
           }
         },
       ]
-    ]
+    ],
+    columnStyles: {
+      0: { cellWidth: contentWidth * 0.25 },
+      1: { cellWidth: contentWidth * 0.25 },
+      2: { cellWidth: contentWidth * 0.25 },
+      3: { cellWidth: contentWidth * 0.25 }
+    }
   });
 
-  const cardsBottomY = doc.lastAutoTable.finalY + 8;
+  const cardsBottomY = doc.lastAutoTable.finalY + 6;
 
   autoTable(doc, {
     startY: cardsBottomY,
@@ -338,38 +331,31 @@ export async function exportDrugToGenePDF(reportData) {
   });
 
   doc.addPage();
-  let cursorY = 16;
 
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
+  doc.setFontSize(18);
   doc.setTextColor(86, 56, 183);
-  doc.text("2. Prescription Screening & Clinical Evaluations", margin, cursorY + 3);
+  doc.text("2. Prescription Screening & Clinical Evaluations", margin, 20);
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
+  doc.setFontSize(9.5);
   doc.setTextColor(100, 116, 139);
-  doc.text("Precision medication screening, star-allele findings, and actionable prescribing guidance.", margin, cursorY + 8.5);
+  doc.text("Precision medication screening, star-allele findings, and actionable prescribing guidance.", margin, 26);
 
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.3);
-  doc.roundedRect(pillX, cursorY - 3, pillW, 13, 2, 2, "FD");
+  doc.roundedRect(pillX, 14, pillW, 11, 2, 2, "FD");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(15, 23, 42);
-  doc.text(patientText, pillX + 4, cursorY + 5);
+  doc.text(patientText, pillX + 4, 21.5);
 
   doc.setDrawColor(86, 56, 183);
   doc.setLineWidth(0.8);
-  doc.line(margin, cursorY + 12, pageWidth - margin, cursorY + 12);
+  doc.line(margin, 29, pageWidth - margin, 29);
 
-  cursorY += 16;
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11.5);
-  doc.setTextColor(6, 78, 59);
-  doc.text("2. PRESCRIPTION SCREENING & DRUG–GENE MATCHING", margin, cursorY);
-  cursorY += 5;
+  let cursorY = 35;
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
@@ -378,7 +364,7 @@ export async function exportDrugToGenePDF(reportData) {
     "The Tectum PGx Intelligence Engine screens prescribed medications against established pharmacogenomic drug–gene associations to identify medicines requiring genetic assessment.";
   const splitNarrative1 = doc.splitTextToSize(narrative1, contentWidth);
   doc.text(splitNarrative1, margin, cursorY);
-  cursorY += splitNarrative1.length * 3.8 + 3;
+  cursorY += splitNarrative1.length * 3.8 + 4;
 
   const screeningBody = (concomitantMeds || []).map((med) => [
     med.name,
@@ -504,7 +490,7 @@ export async function exportDrugToGenePDF(reportData) {
 
   if (cursorY + recBoxHeight > pageHeight - 20) {
     doc.addPage();
-    cursorY = 16;
+    cursorY = 20;
   }
 
   const calloutBg = isRed ? [254, 242, 242] : isOrange ? [255, 251, 235] : [240, 253, 244];
@@ -528,7 +514,7 @@ export async function exportDrugToGenePDF(reportData) {
   if (signoffInfo) {
     if (cursorY + 22 > pageHeight - 20) {
       doc.addPage();
-      cursorY = 16;
+      cursorY = 20;
     }
 
     doc.setFillColor(240, 253, 244);
@@ -557,7 +543,7 @@ export async function exportDrugToGenePDF(reportData) {
 
   if (cursorY + noticeHeight > pageHeight - 16) {
     doc.addPage();
-    cursorY = 16;
+    cursorY = 20;
   }
 
   doc.setFillColor(241, 245, 249);
