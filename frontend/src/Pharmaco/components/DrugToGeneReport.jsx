@@ -322,7 +322,7 @@ export default function DrugToGeneReport() {
 
         setScanMessage(`OCR successfully recognized ${screened.length} medication${screened.length === 1 ? "" : "s"} from prescription.`);
       } else {
-        setScanMessage("No clear medications recognized from image. Please add medications manually using the input below.");
+        setScanMessage("Handwriting unclear or no standard medications recognized. Please verify or type medicine names in the Add box below.");
       }
     } catch {
       setScanMessage("Prescription scan completed. Please verify or add medications below.");
@@ -883,8 +883,22 @@ export default function DrugToGeneReport() {
                     </div>
                   )}
                   {scanMessage && (
-                    <div style={{ marginTop: "6px", fontSize: "0.85rem", color: "#166534", fontWeight: 700 }}>
-                      {scanMessage}
+                    <div style={{
+                      marginTop: "10px",
+                      padding: "8px 14px",
+                      borderRadius: "6px",
+                      fontSize: "0.85rem",
+                      fontWeight: 600,
+                      background: scanMessage.includes("successfully") ? "#f0fdf4" : "#fefce8",
+                      color: scanMessage.includes("successfully") ? "#166534" : "#854d0e",
+                      border: scanMessage.includes("successfully") ? "1px solid #bbf7d0" : "1px solid #fef08a",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      justifyContent: "center",
+                    }}>
+                      {scanMessage.includes("successfully") ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+                      <span>{scanMessage}</span>
                     </div>
                   )}
                 </div>

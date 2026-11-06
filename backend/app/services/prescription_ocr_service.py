@@ -4,6 +4,8 @@ import re
 import difflib
 import shutil
 from typing import Any, Optional
+import cv2
+import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter
 
 try:
@@ -25,7 +27,128 @@ STOP_WORDS = {
     "doctor", "address", "phone", "contact", "date", "signature",
     "shutterstock", "preview", "image", "copyright", "prescription",
     "pharmacy", "dispensary", "healthcare", "department", "license",
-    "registered", "council", "consultant", "specialist"
+    "registered", "council", "consultant", "specialist", "qualification",
+    "dr", "name", "age", "sex", "gender", "years", "yrs", "yo", "table",
+    "mbbs", "md", "ms", "dm", "mch", "dnb", "frcs", "mrcp"
+}
+
+BRAND_TO_GENERIC = {
+    "dolo": "Paracetamol (Dolo)",
+    "calpol": "Paracetamol (Calpol)",
+    "crocin": "Paracetamol (Crocin)",
+    "pan": "Pantoprazole (Pan)",
+    "pantocid": "Pantoprazole (Pantocid)",
+    "pantodac": "Pantoprazole (Pantodac)",
+    "omez": "Omeprazole (Omez)",
+    "razo": "Rabeprazole (Razo)",
+    "rabium": "Rabeprazole (Rabium)",
+    "augmentin": "Amoxicillin / Clavulanate (Augmentin)",
+    "mox": "Amoxicillin (Mox)",
+    "novamox": "Amoxicillin (Novamox)",
+    "azithral": "Azithromycin (Azithral)",
+    "zady": "Azithromycin (Zady)",
+    "cifran": "Ciprofloxacin (Cifran)",
+    "ciprogut": "Ciprofloxacin (Ciprogut)",
+    "levomac": "Levofloxacin (Levomac)",
+    "taxim": "Cefixime (Taxim-O)",
+    "ceftum": "Cefuroxime (Ceftum)",
+    "monocef": "Ceftriaxone (Monocef)",
+    "ecosprin": "Aspirin (Ecosprin)",
+    "disprin": "Aspirin (Disprin)",
+    "deplatt": "Clopidogrel (Deplatt)",
+    "clopilet": "Clopidogrel (Clopilet)",
+    "plavix": "Clopidogrel (Plavix)",
+    "coumadin": "Warfarin (Coumadin)",
+    "atorva": "Atorvastatin (Atorva)",
+    "lipitor": "Atorvastatin (Lipitor)",
+    "atorlip": "Atorvastatin (Atorlip)",
+    "rozucor": "Rosuvastatin (Rozucor)",
+    "rosuvas": "Rosuvastatin (Rosuvas)",
+    "crestor": "Rosuvastatin (Crestor)",
+    "glycomet": "Metformin (Glycomet)",
+    "glucophage": "Metformin (Glucophage)",
+    "amlong": "Amlodipine (Amlong)",
+    "norvasc": "Amlodipine (Norvasc)",
+    "stamlo": "Amlodipine (Stamlo)",
+    "telma": "Telmisartan (Telma)",
+    "telmikind": "Telmisartan (Telmikind)",
+    "concor": "Bisoprolol (Concor)",
+    "betaloc": "Metoprolol (Betaloc)",
+    "metolar": "Metoprolol (Metolar)",
+    "montair": "Montelukast (Montair)",
+    "allegra": "Fexofenadine (Allegra)",
+    "cetcip": "Cetirizine (Cetcip)",
+    "zyrtec": "Cetirizine (Zyrtec)",
+    "levocet": "Levocetirizine (Levocet)",
+    "thyronorm": "Levothyroxine (Thyronorm)",
+    "eltroxin": "Levothyroxine (Eltroxin)",
+    "lasix": "Furosemide (Lasix)",
+    "aldactone": "Spironolactone (Aldactone)",
+    "shelcal": "Calcium + Vitamin D3 (Shelcal)",
+    "neurobion": "Vitamin B Complex (Neurobion)",
+    "becosules": "Vitamin B Complex (Becosules)",
+    "combiflam": "Ibuprofen + Paracetamol (Combiflam)",
+    "zerodol": "Aceclofenac (Zerodol)",
+    "voveran": "Diclofenac (Voveran)",
+    "ultram": "Tramadol (Ultram)",
+}
+
+ABBREVIATIONS = {
+    "pcm": "Paracetamol",
+    "paracet": "Paracetamol",
+    "asa": "Aspirin",
+    "hcq": "Hydroxychloroquine",
+    "mtx": "Methotrexate",
+    "hctz": "Hydrochlorothiazide",
+    "5fu": "Fluorouracil",
+    "tmpsmx": "Trimethoprim / Sulfamethoxazole",
+    "cpm": "Chlorpheniramine",
+    "amox": "Amoxicillin",
+    "clav": "Clavulanate",
+    "ator": "Atorvastatin",
+    "atorva": "Atorvastatin",
+    "rosu": "Rosuvastatin",
+    "clop": "Clopidogrel",
+    "warf": "Warfarin",
+    "met": "Metformin",
+    "ome": "Omeprazole",
+    "panto": "Pantoprazole",
+    "rabe": "Rabeprazole",
+    "azith": "Azithromycin",
+    "cipro": "Ciprofloxacin",
+    "levo": "Levofloxacin",
+    "cefix": "Cefixime",
+    "cef": "Ceftriaxone",
+    "doxy": "Doxycycline",
+    "metro": "Metronidazole",
+    "fluco": "Fluconazole",
+    "cet": "Cetirizine",
+    "mont": "Montelukast",
+    "salb": "Salbutamol",
+    "bude": "Budesonide",
+    "pred": "Prednisolone",
+    "dexa": "Dexamethasone",
+    "furo": "Furosemide",
+    "spiro": "Spironolactone",
+    "gaba": "Gabapentin",
+    "prega": "Pregabalin",
+    "tram": "Tramadol",
+    "cod": "Codeine",
+    "morph": "Morphine",
+    "sert": "Sertraline",
+    "esci": "Escitalopram",
+    "fluox": "Fluoxetine",
+    "amitr": "Amitriptyline",
+    "alpr": "Alprazolam",
+    "clona": "Clonazepam",
+    "loraz": "Lorazepam",
+    "diaz": "Diazepam",
+    "thyr": "Levothyroxine",
+    "allo": "Allopurinol",
+    "pheny": "Phenytoin",
+    "carb": "Carbamazepine",
+    "valp": "Valproate",
+    "levet": "Levetiracetam",
 }
 
 COMMON_DRUG_DATABASE = [
@@ -53,6 +176,37 @@ COMMON_DRUG_DATABASE = [
     "Folic Acid", "Cyanocobalamin", "Multivitamin"
 ]
 
+FREQUENCY_LABELS = {
+    "1-0-1": "Twice daily (Morning & Night)",
+    "1-0-0": "Once daily (Morning)",
+    "0-0-1": "Once daily (Night / Bedtime)",
+    "0-1-0": "Once daily (Afternoon)",
+    "1-1-1": "Three times daily (Morning, Noon, Night)",
+    "1-1-0": "Twice daily (Morning & Afternoon)",
+    "0-1-1": "Twice daily (Afternoon & Night)",
+    "1-1-1-1": "Four times daily",
+    "od": "Once daily (OD)",
+    "bd": "Twice daily (BD)",
+    "bid": "Twice daily (BID)",
+    "tds": "Three times daily (TDS)",
+    "tid": "Three times daily (TID)",
+    "qid": "Four times daily (QID)",
+    "qds": "Four times daily (QDS)",
+    "hs": "At bedtime (HS)",
+    "sos": "As needed (SOS)",
+    "prn": "When required (PRN)",
+    "stat": "Immediately (Stat)",
+    "q4h": "Every 4 hours",
+    "q6h": "Every 6 hours",
+    "q8h": "Every 8 hours",
+    "q12h": "Every 12 hours",
+    "weekly": "Once weekly",
+    "bbf": "Before breakfast",
+    "abf": "After breakfast",
+    "ac": "Before food (Ante Cibum)",
+    "pc": "After food (Post Cibum)",
+}
+
 def _init_tesseract() -> bool:
     if not pytesseract:
         return False
@@ -66,38 +220,61 @@ def _init_tesseract() -> bool:
     except Exception:
         return False
 
-def _preprocess_image(image: Image.Image) -> list[Image.Image]:
-    w, h = image.size
-    scale = max(1.0, 1600.0 / max(w, h))
+def _preprocess_handwriting(image_bytes: bytes) -> list[np.ndarray]:
+    try:
+        np_arr = np.frombuffer(image_bytes, np.uint8)
+        img = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+        if img is None:
+            return []
+    except Exception:
+        return []
+
+    h, w = img.shape[:2]
+    target_dim = 1600
+    scale = max(1.0, float(target_dim) / max(h, w))
     if scale > 1.0:
-        target_w, target_h = int(w * scale), int(h * scale)
-        base = image.resize((target_w, target_h), Image.Resampling.LANCZOS)
-    else:
-        base = image.copy()
+        img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_CUBIC)
 
-    gray = base.convert("L")
-    enhanced = ImageEnhance.Contrast(gray).enhance(2.2)
-    sharpened = enhanced.filter(ImageFilter.SHARPEN)
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 
-    return [gray, enhanced, sharpened]
+    clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8))
+    clahe_img = clahe.apply(gray)
 
-def _extract_text_tesseract(image: Image.Image) -> str:
+    bilateral = cv2.bilateralFilter(clahe_img, 9, 75, 75)
+
+    _, otsu = cv2.threshold(bilateral, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+
+    adaptive = cv2.adaptiveThreshold(bilateral, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 21, 10)
+
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (2, 2))
+    dilated_otsu = cv2.erode(otsu, kernel, iterations=1)
+
+    return [clahe_img, otsu, adaptive, dilated_otsu]
+
+def _extract_all_text_passes(image_bytes: bytes) -> list[str]:
     if not _init_tesseract():
-        return ""
+        return []
 
-    variants = _preprocess_image(image)
-    best_text = ""
+    variants = _preprocess_handwriting(image_bytes)
+    if not variants:
+        try:
+            pil_img = Image.open(io.BytesIO(image_bytes)).convert("L")
+            variants = [np.array(pil_img)]
+        except Exception:
+            return []
 
-    for img_variant in variants:
-        for psm in [6, 4, 3, 11]:
+    extracted_blocks = []
+    for var_img in variants:
+        for psm in [4, 6, 11, 3]:
             try:
-                t = pytesseract.image_to_string(img_variant, config=f"--psm {psm}").strip()
-                if len(t) > len(best_text):
-                    best_text = t
+                cfg = f"--oem 1 --psm {psm}"
+                t = pytesseract.image_to_string(var_img, config=cfg).strip()
+                if t:
+                    extracted_blocks.append(t)
             except Exception:
                 continue
 
-    return best_text
+    return extracted_blocks
 
 def _parse_patient_info(text: str) -> dict[str, str]:
     patient = {
@@ -147,116 +324,111 @@ def _parse_doctor_info(text: str) -> dict[str, str]:
 
     return doctor
 
-def _parse_medications(text: str) -> list[dict[str, str]]:
+def _normalize_dosage(line: str) -> str:
+    cleaned = re.sub(r"[Oo](\d+)", r"0\1", line)
+    cleaned = re.sub(r"(\d+)[Oo]\b", r"\g<1>0", cleaned)
+    dose_m = re.search(r"\b(\d+(?:\.\d+)?\s*(?:mg|g|mcg|ml|iu|units|%))\b", cleaned, re.IGNORECASE)
+    if dose_m:
+        return dose_m.group(1)
+    standalone_strength = re.search(r"\b(650|500|250|100|75|50|40|25|20|10|5|2\.5|1)\b", cleaned)
+    if standalone_strength:
+        return f"{standalone_strength.group(1)}mg"
+    return ""
+
+def _normalize_frequency(line: str) -> str:
+    for code, label in FREQUENCY_LABELS.items():
+        if re.search(r"\b" + re.escape(code) + r"\b", line, re.IGNORECASE):
+            return label
+    return "As directed"
+
+def _extract_duration(line: str) -> str:
+    dur_m = re.search(r"\b(\d+\s*(?:days?|weeks?|months?|d))\b", line, re.IGNORECASE)
+    return dur_m.group(1) if dur_m else ""
+
+def _parse_medications_from_text(all_text_blocks: list[str]) -> list[dict[str, str]]:
     medications = []
-    lines = text.splitlines()
-
-    dosage_pattern = re.compile(r"\b(\d+(?:\.\d+)?\s*(?:mg|g|mcg|ml|iu|units|%))\b", re.IGNORECASE)
-    freq_pattern = re.compile(r"\b(1-0-1|1-1-1|1-0-0|0-0-1|0-1-0|OD|BD|BID|TDS|TID|QDS|QID|Q4H|Q6H|Q8H|Q12H|PRN|HS|SOS|Once\s*daily|Twice\s*daily|Thrice\s*daily|Daily)\b", re.IGNORECASE)
-    duration_pattern = re.compile(r"\b(\d+\s*(?:days?|weeks?|months?|d))\b", re.IGNORECASE)
-
     seen_drugs = set()
 
-    for line in lines:
-        cleaned_line = line.strip()
-        if not cleaned_line or len(cleaned_line) < 3:
+    dosage_pattern = re.compile(r"\b(\d+(?:\.\d+)?\s*(?:mg|g|mcg|ml|iu|units|%))\b", re.IGNORECASE)
+
+    all_lines = []
+    for block in all_text_blocks:
+        for l in block.splitlines():
+            cl = l.strip()
+            if cl and len(cl) >= 3 and cl not in all_lines:
+                all_lines.append(cl)
+
+    for line in all_lines:
+        tokens = re.findall(r"[A-Za-z0-9\-]+", line)
+        if not tokens:
             continue
 
-        matched_drug = None
-        for drug in COMMON_DRUG_DATABASE:
-            if re.search(r"\b" + re.escape(drug) + r"\b", cleaned_line, re.IGNORECASE):
-                matched_drug = drug
+        matched_name = None
+
+        for t in tokens:
+            tl = t.lower()
+            if tl in BRAND_TO_GENERIC:
+                matched_name = BRAND_TO_GENERIC[tl]
+                break
+            if tl in ABBREVIATIONS:
+                matched_name = ABBREVIATIONS[tl]
                 break
 
-        if not matched_drug:
-            words = re.findall(r"[A-Za-z]{4,}", cleaned_line)
-            for w in words:
-                if w.lower() in STOP_WORDS:
-                    continue
-                matches = difflib.get_close_matches(w.capitalize(), COMMON_DRUG_DATABASE, n=1, cutoff=0.7)
-                if matches:
-                    matched_drug = matches[0]
+        if not matched_name:
+            for drug in COMMON_DRUG_DATABASE:
+                if re.search(r"\b" + re.escape(drug) + r"\b", line, re.IGNORECASE):
+                    matched_name = drug
                     break
 
-        if matched_drug:
-            if matched_drug.lower() in seen_drugs:
+        if not matched_name:
+            for t in tokens:
+                tl = t.lower()
+                if tl in STOP_WORDS or len(tl) < 4:
+                    continue
+                matches = difflib.get_close_matches(t.capitalize(), COMMON_DRUG_DATABASE, n=1, cutoff=0.7)
+                if matches:
+                    matched_name = matches[0]
+                    break
+
+        if not matched_name:
+            rx_m = re.search(r"^(?:(?:\d+[\.\)]|\b(?:tab|cap|inj|syp|rx)\b))\s*([A-Za-z0-9\s\-]+)", line, re.IGNORECASE)
+            if rx_m:
+                cand = rx_m.group(1).strip().split()
+                if cand and len(cand[0]) >= 3 and cand[0].lower() not in STOP_WORDS:
+                    matched_name = cand[0].capitalize()
+
+        if matched_name:
+            key = matched_name.lower().split()[0]
+            if key in seen_drugs:
                 continue
-            seen_drugs.add(matched_drug.lower())
+            seen_drugs.add(key)
 
-            dose_m = dosage_pattern.search(cleaned_line)
-            dosage = dose_m.group(1) if dose_m else ""
-
-            freq_m = freq_pattern.search(cleaned_line)
-            freq = freq_m.group(1) if freq_m else "As directed"
-
-            dur_m = duration_pattern.search(cleaned_line)
-            duration = dur_m.group(1) if dur_m else ""
+            dosage = _normalize_dosage(line)
+            freq = _normalize_frequency(line)
+            duration = _extract_duration(line)
 
             medications.append({
-                "MedicineName": matched_drug,
+                "MedicineName": matched_name,
                 "Dosage": dosage,
                 "Frequency": freq,
                 "Duration": duration,
-                "Instructions": cleaned_line,
+                "Instructions": line,
             })
-            continue
-
-        rx_line_m = re.search(r"^(?:(?:\d+[\.\)]|\b(?:tab|cap|inj|syp|rx)\b))\s*([A-Za-z0-9\s\-]+)", cleaned_line, re.IGNORECASE)
-        if rx_line_m:
-            candidate_text = rx_line_m.group(1).strip()
-            tokens = candidate_text.split()
-            if tokens and len(tokens[0]) >= 3:
-                first_token = tokens[0].lower()
-                if first_token in STOP_WORDS:
-                    continue
-
-                drug_name = tokens[0].capitalize()
-                if drug_name.lower() in seen_drugs:
-                    continue
-                seen_drugs.add(drug_name.lower())
-
-                dose_m = dosage_pattern.search(cleaned_line)
-                dosage = dose_m.group(1) if dose_m else ""
-
-                freq_m = freq_pattern.search(cleaned_line)
-                freq = freq_m.group(1) if freq_m else "As directed"
-
-                dur_m = duration_pattern.search(cleaned_line)
-                duration = dur_m.group(1) if dur_m else ""
-
-                medications.append({
-                    "MedicineName": drug_name,
-                    "Dosage": dosage,
-                    "Frequency": freq,
-                    "Duration": duration,
-                    "Instructions": cleaned_line,
-                })
 
     return medications
 
 def parse_prescription_image_local(raw_bytes: bytes) -> dict[str, Any]:
-    try:
-        image = Image.open(io.BytesIO(raw_bytes))
-    except Exception as e:
-        return {
-            "Patient": {},
-            "Prescription": [],
-            "Doctor": {},
-            "DateOfIssue": "",
-            "Diagnosis": "",
-            "raw_text": "",
-            "error": f"Invalid image format: {e}",
-        }
+    text_blocks = _extract_all_text_passes(raw_bytes)
+    combined_text = "\n".join(text_blocks)
 
-    extracted_text = _extract_text_tesseract(image)
-    patient = _parse_patient_info(extracted_text)
-    doctor = _parse_doctor_info(extracted_text)
-    medications = _parse_medications(extracted_text)
+    patient = _parse_patient_info(combined_text)
+    doctor = _parse_doctor_info(combined_text)
+    medications = _parse_medications_from_text(text_blocks)
 
-    date_m = re.search(r"(?:date|dt)\s*[:\-]?\s*(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4})", extracted_text, re.IGNORECASE)
+    date_m = re.search(r"(?:date|dt)\s*[:\-]?\s*(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4})", combined_text, re.IGNORECASE)
     date_of_issue = date_m.group(1) if date_m else ""
 
-    diag_m = re.search(r"(?:diagnosis|dx|indication)\s*[:\-]?\s*([A-Za-z0-9\s\-]+)", extracted_text, re.IGNORECASE)
+    diag_m = re.search(r"(?:diagnosis|dx|indication)\s*[:\-]?\s*([A-Za-z0-9\s\-]+)", combined_text, re.IGNORECASE)
     diagnosis = diag_m.group(1).strip() if diag_m else ""
 
     return {
@@ -265,5 +437,5 @@ def parse_prescription_image_local(raw_bytes: bytes) -> dict[str, Any]:
         "Doctor": doctor,
         "DateOfIssue": date_of_issue,
         "Diagnosis": diagnosis,
-        "raw_text": extracted_text,
+        "raw_text": combined_text[:1000],
     }

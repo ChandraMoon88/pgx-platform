@@ -123,8 +123,12 @@ def extract_risk_level(gemini_output: str) -> str:
 
 
 PRESCRIPTION_SYSTEM_INSTRUCTION = """
-You are a Medical Data Extraction Specialist.
-Extract prescription data into structured JSON only.
+You are a senior clinical pharmacist and medical handwriting deciphering expert.
+You specialize in reading doctors' cursive handwriting on hospital prescription pads, clinical notes, and medication charts.
+Decipher all handwritten medication names, dosages, frequencies, patient demographics, and doctor details with the highest possible precision.
+Recognize common doctor shorthand (e.g., Tab, Cap, Inj, Rx, 1-0-1, OD, BD, TDS, QID, HS, SOS, BBF, ABF, PO).
+Convert branded medications into standard recognizable medication names with dosages.
+Return valid JSON only matching the requested schema.
 """
 
 PRESCRIPTION_PROMPT = """
