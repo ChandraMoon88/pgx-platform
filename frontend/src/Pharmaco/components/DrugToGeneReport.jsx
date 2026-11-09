@@ -28,6 +28,7 @@ import {
   Activity,
   FileCheck2,
   User,
+  UserPlus,
   Edit2,
   FileDown,
   PlusCircle,
@@ -50,6 +51,7 @@ import { exportDrugToGeneWord } from "./ExportDrugToGeneWord";
 import { exportDrugToGenePDF } from "./ExportDrugToGenePDF";
 import { REPORT_DISCLAIMER } from "./reportContent";
 import "./DrugToGeneReport.css";
+import "../Pharmaco.css";
 
 function screenDrugAgainstPGx(drugName) {
   const clean = (drugName || "").toLowerCase().trim();
@@ -76,16 +78,17 @@ export default function DrugToGeneReport() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, token } = useAuth();
-  const { patientInfo, savedPatients, selectPatient } = usePatient();
+  const { patientInfo, savedPatients, selectPatient, loadingPatients } = usePatient();
   const fileInputRef = useRef(null);
 
   const [casesList, setCasesList] = useState(() => loadCdsCases());
 
   const [activeView, setActiveView] = useState(() => {
     const urlView = searchParams.get("view");
-    if (urlView === "form" || searchParams.get("patientId")) return "flow";
+    if (urlView === "flow" || searchParams.get("patientId")) return "flow";
     if (urlView === "report") return "flow";
-    return "list";
+    if (urlView === "list") return "list";
+    return "choose";
   });
 
   const [activePage, setActivePage] = useState(() => {
@@ -512,12 +515,10 @@ export default function DrugToGeneReport() {
     const newId = `TCT-PGX-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`;
     setActiveCaseId(newId);
     setReportId(newId);
-    setPatientId("Aarav Mehta (MRN: PGX-2026-001)");
     setCaseStatus("Draft");
     setSignoffInfo(null);
     handleSelectRegimenChip(DRUG_TO_GENE_PRESETS[0]);
-    setActiveView("flow");
-    setActivePage(1);
+    setActiveView("choose");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -603,6 +604,99 @@ export default function DrugToGeneReport() {
     setActivePage(p);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  if (activeView === "choose") {
+    return (
+      <div className="pharmaco-scope pgx-page">
+        <div className="pgx-upload-shell pgx-patient-choice">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+            <button type="button" className="pgx-back-link" onClick={() => setActiveView("list")}>
+              <ChevronLeft size={16} /> View Case List
+            </button>
+          </div>
+          <div className="pgx-upload-header">
+            <div className="pgx-eyebrow"><Dna size={16} /><span>Drug-to-Gene CDS Report</span></div>
+            <h1>Select a patient profile</h1>
+            <p>Choose an existing patient profile from your account or create a new patient profile.</p>
+          </div>
+          <div className="pgx-choice-grid">
+            <button type="button" className="pgx-choice-card" onClick={() => setActiveView("patients")}>
+              <User size={28} />
+              <strong>Use an existing patient</strong>
+              <span>View and select from your saved patient profiles</span>
+            </button>
+            <button type="button" className="pgx-choice-card" onClick={() => navigate("/register?from=drug_to_gene")}>
+              <UserPlus size={28} />
+              <strong>Create a new patient</strong>
+              <span>Enter demographics for a new patient profile</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (activeView === "patients") {
+    return (
+      <div className="pharmaco-scope pgx-page">
+        <div className="pgx-upload-shell pgx-patient-choice">
+          <button type="button" className="pgx-back-link" onClick={() => setActiveView("choose")}>
+            <ChevronLeft size={16} /> Back to options
+          </button>
+          <div className="pgx-upload-header">
+            <div className="pgx-eyebrow"><Dna size={16} /><span>Your patient profiles</span></div>
+            <h1>Select an existing patient</h1>
+            <p>Choose one saved patient profile from your account to generate a Drug-to-Gene CDS report.</p>
+          </div>
+          {loadingPatients && <div className="pgx-profile-state">Loading your patient profiles...</div>}
+          {!loadingPatients && (!savedPatients || savedPatients.length === 0) && (
+            <div className="pgx-profile-empty">
+              <p>No patient profiles found.</p>
+              <button
+                type="button"
+                className="pgx-primary-btn"
+                onClick={() => navigate("/register?from=drug_to_gene")}
+              >
+                Create a new patient
+              </button>
+            </div>
+          )}
+          {!loadingPatients && savedPatients && savedPatients.length > 0 && (
+            <div className="pgx-patient-list">
+              {savedPatients.map((p) => {
+                const pName = p.patientName || p.name || "Unnamed Patient";
+                const pId = p.patientId || p.id || "";
+                return (
+                  <button
+                    key={pId || pName}
+                    type="button"
+                    className="pgx-profile-card"
+                    onClick={() => {
+                      handleSelectPatientProfile(p);
+                      setActiveView("flow");
+                      setActivePage(1);
+                    }}
+                  >
+                    <div className="pgx-profile-avatar"><User size={20} /></div>
+                    <div className="pgx-profile-body">
+                      <div className="pgx-profile-name">{pName}</div>
+                      <div className="pgx-profile-meta">
+                        {pId ? `MRN: ${pId}` : ""}
+                        {p.age ? ` · Age: ${p.age}` : ""}
+                        {p.gender || p.sex ? ` · ${p.gender || p.sex}` : ""}
+                        {p.dob ? ` · DOB: ${p.dob}` : ""}
+                      </div>
+                    </div>
+                    <div className="pgx-profile-cta">Select patient &rarr;</div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="d2g-wrapper" style={{ width: "100%", maxWidth: "100%", margin: 0, padding: "1.5rem 2rem", boxSizing: "border-box" }}>
@@ -800,6 +894,13 @@ export default function DrugToGeneReport() {
               >
                 <ChevronLeft size={16} /> Back to Case List
               </button>
+              <button
+                type="button"
+                className="d2g-btn d2g-btn-secondary"
+                onClick={() => setActiveView("choose")}
+              >
+                <User size={14} /> Change Patient
+              </button>
               <span style={{ fontSize: "0.88rem", fontWeight: 700, color: "#1e293b" }}>
                 Case: {reportId} &bull; {patientDisplayName}
               </span>
@@ -847,74 +948,27 @@ export default function DrugToGeneReport() {
                   Baseline patient identification, institutional diagnostic center, and attending clinician.
                 </p>
 
-                {savedPatients && savedPatients.length > 0 && (
-                  <div style={{
-                    background: "#F8FAFC",
-                    border: "1.5px solid #E2E8F0",
-                    borderRadius: "10px",
-                    padding: "0.85rem 1rem",
-                    marginBottom: "1.25rem"
-                  }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.82rem", fontWeight: 700, color: "#0F172A" }}>
-                        <User size={15} color="#059669" />
-                        <span>Select Existing Patient Profile ({savedPatients.length})</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => navigate("/register")}
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "0.3rem",
-                          fontSize: "0.76rem",
-                          fontWeight: 600,
-                          color: "#059669",
-                          background: "#ECFDF5",
-                          border: "1px solid #A7F3D0",
-                          padding: "0.25rem 0.55rem",
-                          borderRadius: "5px",
-                          cursor: "pointer"
-                        }}
-                      >
-                        <PlusCircle size={13} /> Add Patient in Demographics
-                      </button>
-                    </div>
-                    <div style={{ display: "flex", gap: "0.5rem", overflowX: "auto", paddingBottom: "0.25rem" }}>
-                      {savedPatients.map((p) => {
-                        const isSelected = patientDisplayName && (p.patientName || p.name) && (p.patientName || p.name).toLowerCase() === patientDisplayName.toLowerCase();
-                        return (
-                          <button
-                            key={p.id || p.patientId || p.name}
-                            type="button"
-                            onClick={() => handleSelectPatientProfile(p)}
-                            style={{
-                              flex: "0 0 auto",
-                              textAlign: "left",
-                              padding: "0.5rem 0.75rem",
-                              borderRadius: "7px",
-                              border: isSelected ? "2px solid #059669" : "1px solid #CBD5E1",
-                              background: isSelected ? "#ECFDF5" : "#FFFFFF",
-                              cursor: "pointer",
-                              transition: "all 0.15s ease"
-                            }}
-                          >
-                            <div style={{ fontWeight: 700, fontSize: "0.82rem", color: isSelected ? "#065F46" : "#0F172A" }}>
-                              {p.patientName || p.name}
-                            </div>
-                            <div style={{ fontSize: "0.72rem", color: "#64748B", marginTop: "2px" }}>
-                              {p.age ? `${p.age} yrs` : ""} {p.gender || p.sex || ""} {p.patientId || p.id ? `· ${p.patientId || p.id}` : ""}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
                 <div className="d2g-meta-grid">
                   <div className="d2g-field">
-                    <label>Patient ID / Name *</label>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <label>Patient ID / Name *</label>
+                      <button
+                        type="button"
+                        onClick={() => setActiveView("choose")}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          color: "#2563eb",
+                          fontSize: "0.78rem",
+                          fontWeight: 600,
+                          cursor: "pointer",
+                          textDecoration: "underline",
+                          padding: 0
+                        }}
+                      >
+                        Change Patient
+                      </button>
+                    </div>
                     <input
                       type="text"
                       value={patientId}

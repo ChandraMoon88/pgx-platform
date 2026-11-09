@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import { UploadCloud, Loader2, AlertTriangle, RotateCcw, Dna, User, ChevronLeft, PlusCircle } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { UploadCloud, Loader2, AlertTriangle, RotateCcw, Dna, User, ChevronLeft, UserPlus } from "lucide-react";
 
 import "./Pharmaco.css";
 import { apiFetch } from "../api";
@@ -17,6 +17,7 @@ function isAcceptedFile(file) {
 
 function PharmacoPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { patientInfo, savedPatients, selectPatient, loadingPatients } = usePatient();
   const { user, token, updateAnalysisCount, refreshQuota } = useAuth();
   const [status, setStatus] = useState("idle");
@@ -24,7 +25,12 @@ function PharmacoPage() {
   const [fileName, setFileName] = useState("");
   const [analysis, setAnalysis] = useState(null);
 
-  const [flowStep, setFlowStep] = useState(() => (patientInfo?.patientName || patientInfo?.name ? "upload" : "patients"));
+  const [flowStep, setFlowStep] = useState(() => {
+    if (searchParams.get("step") === "upload" && (patientInfo?.patientName || patientInfo?.name)) {
+      return "upload";
+    }
+    return "choose";
+  });
 
   const [reportCounter, setReportCounter] = useState(() => {
     try {
@@ -44,12 +50,6 @@ function PharmacoPage() {
   useEffect(() => {
     refreshQuota();
   }, [refreshQuota, user?.id]);
-
-  useEffect(() => {
-    if (patientInfo?.patientName || patientInfo?.name) {
-      setFlowStep("upload");
-    }
-  }, [patientInfo]);
 
   const effectivePatient = useMemo(() => {
     if (!patientInfo) return null;
@@ -171,7 +171,7 @@ function PharmacoPage() {
     setErrorMessage("");
     setFileName("");
     setAnalysis(null);
-    setFlowStep("upload");
+    setFlowStep("choose");
   };
 
   if (status === "ready" && analysis && effectivePatient) {
@@ -182,14 +182,43 @@ function PharmacoPage() {
     );
   }
 
-  if (flowStep === "patients" || !effectivePatient?.patientName) {
+  if (flowStep === "choose") {
     return (
       <div className="pharmaco-scope pgx-page">
         <div className="pgx-upload-shell pgx-patient-choice">
           <div className="pgx-upload-header">
             <div className="pgx-eyebrow"><Dna size={16} /><span>Gene-to-Drug Profile Analyzer</span></div>
+            <h1>Select a patient profile</h1>
+            <p>Choose an existing patient profile from your account or create a new patient profile.</p>
+          </div>
+          <div className="pgx-choice-grid">
+            <button type="button" className="pgx-choice-card" onClick={() => setFlowStep("patients")}>
+              <User size={28} />
+              <strong>Use an existing patient</strong>
+              <span>View and select from your saved patient profiles</span>
+            </button>
+            <button type="button" className="pgx-choice-card" onClick={() => navigate("/register?from=gene_to_drug")}>
+              <UserPlus size={28} />
+              <strong>Create a new patient</strong>
+              <span>Enter demographics for a new patient profile</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (flowStep === "patients") {
+    return (
+      <div className="pharmaco-scope pgx-page">
+        <div className="pgx-upload-shell pgx-patient-choice">
+          <button type="button" className="pgx-back-link" onClick={() => setFlowStep("choose")}>
+            <ChevronLeft size={16} /> Back to options
+          </button>
+          <div className="pgx-upload-header">
+            <div className="pgx-eyebrow"><Dna size={16} /><span>Your patient profiles</span></div>
             <h1>Select an existing patient</h1>
-            <p>Choose a saved patient profile from your account to run a genomic file analysis. To add a new patient, use the Patient Demographics section in the sidebar.</p>
+            <p>Choose one saved patient profile from your account to run a genomic file analysis.</p>
           </div>
           {loadingPatients && <div className="pgx-profile-state">Loading your patient profiles...</div>}
           {!loadingPatients && savedPatients.length === 0 && (
@@ -198,10 +227,10 @@ function PharmacoPage() {
               <button
                 type="button"
                 className="pgx-primary-btn"
-                onClick={() => navigate("/register")}
+                onClick={() => navigate("/register?from=gene_to_drug")}
                 style={{ margin: "1rem auto 0 auto" }}
               >
-                <PlusCircle size={16} /> Register New Patient in Demographics
+                <UserPlus size={16} /> Create New Patient
               </button>
             </div>
           )}
@@ -227,27 +256,6 @@ function PharmacoPage() {
                 </span>
               </button>
             ))}
-          </div>
-          <div style={{ marginTop: "1.75rem", textAlign: "center" }}>
-            <button
-              type="button"
-              onClick={() => navigate("/register")}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.4rem",
-                padding: "0.6rem 1.25rem",
-                borderRadius: "8px",
-                background: "#ECFDF5",
-                color: "#059669",
-                border: "1.5px solid #A7F3D0",
-                fontWeight: 700,
-                fontSize: "0.88rem",
-                cursor: "pointer"
-              }}
-            >
-              <PlusCircle size={16} /> ➕ Register New Patient Demographics
-            </button>
           </div>
         </div>
       </div>
@@ -305,72 +313,38 @@ function PharmacoPage() {
 
         {effectivePatient && (
           <div style={{
-            background: "#FFFFFF",
-            border: "1.5px solid #CBD5E1",
-            borderRadius: "10px",
-            padding: "1rem 1.25rem",
-            marginBottom: "1.25rem",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "1rem",
-            boxShadow: "0 2px 6px rgba(0,0,0,0.03)"
+            background: "#F8FAFC",
+            border: "1px solid #E2E8F0",
+            borderRadius: "8px",
+            padding: "0.6rem 1rem",
+            marginBottom: "1.25rem",
+            fontSize: "0.86rem"
           }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-              <div style={{ background: "#EDE9FE", color: "#5638B7", padding: "0.55rem", borderRadius: "8px" }}>
-                <User size={22} />
-              </div>
-              <div>
-                <div style={{ fontSize: "0.74rem", fontWeight: 700, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                  Selected Patient Profile
-                </div>
-                <div style={{ fontSize: "1.08rem", fontWeight: 800, color: "#0F172A" }}>
-                  {effectivePatient.patientName} {effectivePatient.patientId ? `(MRN: ${effectivePatient.patientId})` : ""}
-                </div>
-                <div style={{ fontSize: "0.82rem", color: "#475569", marginTop: "2px" }}>
-                  {effectivePatient.age ? `${effectivePatient.age} yrs` : ""} · {effectivePatient.gender}
-                  {effectivePatient.dob ? ` · DOB: ${effectivePatient.dob}` : ""}
-                  {effectivePatient.height ? ` · ${effectivePatient.height}cm` : ""}
-                  {effectivePatient.weight ? ` · ${effectivePatient.weight}kg` : ""}
-                  {effectivePatient.currentMedications ? ` · Meds: ${effectivePatient.currentMedications}` : ""}
-                </div>
-              </div>
+            <div>
+              <span style={{ color: "#64748B", fontWeight: 600 }}>Active Patient: </span>
+              <strong style={{ color: "#0F172A" }}>{effectivePatient.patientName}</strong>
+              {effectivePatient.patientId ? ` (${effectivePatient.patientId})` : ""}
+              {effectivePatient.age ? ` · ${effectivePatient.age} yrs` : ""}
+              {effectivePatient.gender ? ` · ${effectivePatient.gender}` : ""}
             </div>
-            <div style={{ display: "flex", gap: "0.5rem" }}>
-              <button
-                type="button"
-                onClick={() => setFlowStep("patients")}
-                style={{
-                  padding: "0.45rem 0.85rem",
-                  fontSize: "0.82rem",
-                  fontWeight: 600,
-                  color: "#5638B7",
-                  background: "#FFFFFF",
-                  border: "1.5px solid #DDD6FE",
-                  borderRadius: "6px",
-                  cursor: "pointer"
-                }}
-              >
-                Change Patient
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/register")}
-                style={{
-                  padding: "0.45rem 0.85rem",
-                  fontSize: "0.82rem",
-                  fontWeight: 600,
-                  color: "#059669",
-                  background: "#ECFDF5",
-                  border: "1.5px solid #A7F3D0",
-                  borderRadius: "6px",
-                  cursor: "pointer"
-                }}
-              >
-                Patient Demographics
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setFlowStep("choose")}
+              style={{
+                background: "none",
+                border: "none",
+                color: "#5638B7",
+                fontSize: "0.82rem",
+                fontWeight: 700,
+                cursor: "pointer",
+                textDecoration: "underline"
+              }}
+            >
+              Change Patient
+            </button>
           </div>
         )}
 
