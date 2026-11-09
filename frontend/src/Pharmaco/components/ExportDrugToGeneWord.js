@@ -290,6 +290,11 @@ function buildDisclaimerParagraphs() {
 function buildDemographicsTable(pName, reportData) {
   const profile = reportData.profile || {};
   const isApproved = reportData.caseStatus === "Approved";
+  const pAge = reportData.patientAge ? (String(reportData.patientAge).includes("year") ? reportData.patientAge : `${reportData.patientAge} years`) : "58 years";
+  const pGender = reportData.patientGender || "Male";
+  const pHeight = reportData.patientHeight ? (String(reportData.patientHeight).includes("cm") ? reportData.patientHeight : `${reportData.patientHeight} cm`) : "168 cm";
+  const pWeight = reportData.patientWeight ? (String(reportData.patientWeight).includes("kg") ? reportData.patientWeight : `${reportData.patientWeight} kg`) : "72 kg";
+  const pDob = reportData.patientDob || "1968-04-12";
 
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
@@ -316,15 +321,15 @@ function buildDemographicsTable(pName, reportData) {
       new TableRow({
         children: [
           fieldCell("PATIENT / CLINIC NAME", pName, 34),
-          fieldCell("AGE", "58 years", 33),
-          fieldCell("GENDER", "Male", 33),
+          fieldCell("AGE", pAge, 33),
+          fieldCell("GENDER", pGender, 33),
         ],
       }),
       new TableRow({
         children: [
-          fieldCell("HEIGHT", "168 cm", 34),
-          fieldCell("WEIGHT", "72 kg", 33),
-          fieldCell("DATE OF BIRTH", "1968-04-12", 33),
+          fieldCell("HEIGHT", pHeight, 34),
+          fieldCell("WEIGHT", pWeight, 33),
+          fieldCell("DATE OF BIRTH", pDob, 33),
         ],
       }),
       new TableRow({

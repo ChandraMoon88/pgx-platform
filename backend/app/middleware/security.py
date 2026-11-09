@@ -36,23 +36,23 @@ CACHEABLE_PATHS = {"/docs", "/redoc", "/openapi.json"}
 _SQL_INJECTION_PATTERN = re.compile(
     r"""
     (
-        --                                          # SQL comment
-      | ;                                           # statement terminator
-      | /\*                                         # block comment open
-      | \*/                                         # block comment close
+        --
+      | ;
+      | /\*
+      | \*/
       | '\s*(or|and|union|select|insert|update
-             |delete|drop|create|alter|exec)\s      # quoted keyword injection
-      | \b(union\s+select                           # UNION SELECT (unquoted)
-           |select\s+\S+.*\bfrom\b                 # SELECT ... FROM
-           |insert\s+into                           # INSERT INTO
-           |drop\s+table                            # DROP TABLE
-           |drop\s+database                         # DROP DATABASE
-           |exec\s*\(                               # EXEC(
-           |execute\s*\(                            # EXECUTE(
-           |xp_cmdshell                             # SQL Server shell
-           |information_schema                      # schema enumeration
-           |pg_sleep                                # time-based blind SQLi
-           |waitfor\s+delay                         # MSSQL time-based
+             |delete|drop|create|alter|exec)\s
+      | \b(union\s+select
+           |select\s+\S+.*\bfrom\b
+           |insert\s+into
+           |drop\s+table
+           |drop\s+database
+           |exec\s*\(
+           |execute\s*\(
+           |xp_cmdshell
+           |information_schema
+           |pg_sleep
+           |waitfor\s+delay
           )\b
     )
     """,

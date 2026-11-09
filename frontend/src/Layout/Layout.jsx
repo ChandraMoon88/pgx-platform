@@ -57,6 +57,12 @@ const CLINICAL_NAV_GROUPS = [
     group: "Pharmacogenomics",
     items: [
       {
+        path: "/register",
+        label: "Patient Demographics",
+        icon: UserCheck,
+        moduleKey: "demographics",
+      },
+      {
         path: "/pgx-report",
         label: "Gene-to-Drug Profile Analyzer",
         icon: Dna,
@@ -184,14 +190,6 @@ export default function Layout() {
       };
 
   const homeItems = [homeItem];
-  if (isAdmin || hasAccess("demographics")) {
-    homeItems.push({
-      path: "/register",
-      label: "Patient Intake & Medication Reconciliation",
-      icon: UserCheck,
-      moduleKey: "demographics",
-    });
-  }
 
   const navGroupsWithRoleHome = [
     {
@@ -295,7 +293,7 @@ export default function Layout() {
     }
     if (p === "/drug-to-gene-report") return "Drug-to-Gene PGx CDS Report Generator";
     if (p === "/pgx-monographs") return "Drug-to-Gene Monographs (62,918 Rules)";
-    if (p === "/register") return "Patient Intake & Medication Reconciliation";
+    if (p === "/register") return "Patient Demographics";
     if (p === "/workspace") {
       if (q.includes("tab=meds")) return "Patient Intake & Medication Reconciliation";
       if (q.includes("tab=interactions")) return "Multi-Drug DDI Safety Analysis";

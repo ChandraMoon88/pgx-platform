@@ -30,6 +30,7 @@ import {
   User,
   Edit2,
   FileDown,
+  PlusCircle,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { usePatient } from "../../context/PatientContext";
@@ -75,7 +76,7 @@ export default function DrugToGeneReport() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, token } = useAuth();
-  const { patientInfo } = usePatient();
+  const { patientInfo, savedPatients, selectPatient } = usePatient();
   const fileInputRef = useRef(null);
 
   const [casesList, setCasesList] = useState(() => loadCdsCases());
@@ -206,6 +207,46 @@ export default function DrugToGeneReport() {
       year: "numeric",
     });
   });
+
+  useEffect(() => {
+    if (patientInfo && (patientInfo.patientName || patientInfo.name)) {
+      const pName = patientInfo.patientName || patientInfo.name;
+      const pId = patientInfo.patientId || patientInfo.id;
+      setPatientId(pId ? `${pName} (MRN: ${pId})` : pName);
+      if (patientInfo.age) {
+        setPatientAge(String(patientInfo.age).includes("year") ? String(patientInfo.age) : `${patientInfo.age} years`);
+      }
+      if (patientInfo.gender || patientInfo.sex) {
+        setPatientGender(patientInfo.gender || patientInfo.sex);
+      }
+      if (patientInfo.dob) {
+        setPatientDob(patientInfo.dob);
+      }
+      if (patientInfo.primaryDrug) {
+        setPrimaryDrugName(patientInfo.primaryDrug);
+      }
+    }
+  }, [patientInfo]);
+
+  const handleSelectPatientProfile = (patient) => {
+    selectPatient(patient);
+    const pName = patient.patientName || patient.name || "";
+    const pId = patient.patientId || patient.id || "";
+    setPatientId(pId ? `${pName} (MRN: ${pId})` : pName);
+    setPatientAge(patient.age ? (String(patient.age).includes("year") ? String(patient.age) : `${patient.age} years`) : "58 years");
+    setPatientGender(patient.gender || patient.sex || "Male");
+    setPatientDob(patient.dob || "1968-04-12");
+    if (patient.primaryDrug) {
+      setPrimaryDrugName(patient.primaryDrug);
+      setPrescribedMeds((prev) => {
+        const screened = screenDrugAgainstPGx(patient.primaryDrug);
+        if (!prev.some((m) => m.name.toLowerCase() === screened.name.toLowerCase())) {
+          return [...prev, screened];
+        }
+        return prev;
+      });
+    }
+  };
 
   const predictedActivity = useMemo(() => {
     return derivePredictedActivity(metabolizerPhenotype);
@@ -486,6 +527,11 @@ export default function DrugToGeneReport() {
   const reportPayload = {
     reportId,
     patientId,
+    patientAge,
+    patientGender,
+    patientDob,
+    patientHeight: patientInfo?.height ? `${patientInfo.height} cm` : "168 cm",
+    patientWeight: patientInfo?.weight ? `${patientInfo.weight} kg` : "72 kg",
     testType,
     reportDate,
     centerName,
@@ -801,6 +847,71 @@ export default function DrugToGeneReport() {
                   Baseline patient identification, institutional diagnostic center, and attending clinician.
                 </p>
 
+                {savedPatients && savedPatients.length > 0 && (
+                  <div style={{
+                    background: "#F8FAFC",
+                    border: "1.5px solid #E2E8F0",
+                    borderRadius: "10px",
+                    padding: "0.85rem 1rem",
+                    marginBottom: "1.25rem"
+                  }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.82rem", fontWeight: 700, color: "#0F172A" }}>
+                        <User size={15} color="#059669" />
+                        <span>Select Existing Patient Profile ({savedPatients.length})</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => navigate("/register")}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "0.3rem",
+                          fontSize: "0.76rem",
+                          fontWeight: 600,
+                          color: "#059669",
+                          background: "#ECFDF5",
+                          border: "1px solid #A7F3D0",
+                          padding: "0.25rem 0.55rem",
+                          borderRadius: "5px",
+                          cursor: "pointer"
+                        }}
+                      >
+                        <PlusCircle size={13} /> Add Patient in Demographics
+                      </button>
+                    </div>
+                    <div style={{ display: "flex", gap: "0.5rem", overflowX: "auto", paddingBottom: "0.25rem" }}>
+                      {savedPatients.map((p) => {
+                        const isSelected = patientDisplayName && (p.patientName || p.name) && (p.patientName || p.name).toLowerCase() === patientDisplayName.toLowerCase();
+                        return (
+                          <button
+                            key={p.id || p.patientId || p.name}
+                            type="button"
+                            onClick={() => handleSelectPatientProfile(p)}
+                            style={{
+                              flex: "0 0 auto",
+                              textAlign: "left",
+                              padding: "0.5rem 0.75rem",
+                              borderRadius: "7px",
+                              border: isSelected ? "2px solid #059669" : "1px solid #CBD5E1",
+                              background: isSelected ? "#ECFDF5" : "#FFFFFF",
+                              cursor: "pointer",
+                              transition: "all 0.15s ease"
+                            }}
+                          >
+                            <div style={{ fontWeight: 700, fontSize: "0.82rem", color: isSelected ? "#065F46" : "#0F172A" }}>
+                              {p.patientName || p.name}
+                            </div>
+                            <div style={{ fontSize: "0.72rem", color: "#64748B", marginTop: "2px" }}>
+                              {p.age ? `${p.age} yrs` : ""} {p.gender || p.sex || ""} {p.patientId || p.id ? `· ${p.patientId || p.id}` : ""}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <div className="d2g-meta-grid">
                   <div className="d2g-field">
                     <label>Patient ID / Name *</label>
@@ -809,6 +920,37 @@ export default function DrugToGeneReport() {
                       value={patientId}
                       onChange={(e) => setPatientId(e.target.value)}
                       placeholder="e.g. Aarav Mehta (MRN: PGX-2026-001)"
+                    />
+                  </div>
+
+                  <div className="d2g-field">
+                    <label>Patient Age *</label>
+                    <input
+                      type="text"
+                      value={patientAge}
+                      onChange={(e) => setPatientAge(e.target.value)}
+                      placeholder="e.g. 58 years"
+                    />
+                  </div>
+
+                  <div className="d2g-field">
+                    <label>Patient Gender *</label>
+                    <select
+                      value={patientGender}
+                      onChange={(e) => setPatientGender(e.target.value)}
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+
+                  <div className="d2g-field">
+                    <label>Date of Birth</label>
+                    <input
+                      type="date"
+                      value={patientDob}
+                      onChange={(e) => setPatientDob(e.target.value)}
                     />
                   </div>
 

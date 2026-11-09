@@ -81,6 +81,7 @@ function App() {
                 <Route path="/" element={<RootRoute />} />
                 <Route path="/dashboard" element={<RequireAuth moduleKey="dashboard"><UserResultsDashboard /></RequireAuth>} />
                 <Route path="/register" element={<RequireAuth moduleKey="demographics"><PatientRegistration /></RequireAuth>} />
+                <Route path="/patient-demographics" element={<Navigate to="/register" replace />} />
 
                 <Route path="/workspace" element={<RequireAuth moduleKey="prescription"><Workspace /></RequireAuth>} />
                 <Route path="/pgx-monographs" element={<RequireAuth moduleKey="drug_to_gene"><PgxMonographsPage /></RequireAuth>} />

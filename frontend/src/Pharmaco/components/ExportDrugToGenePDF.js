@@ -26,6 +26,11 @@ export async function exportDrugToGenePDF(reportData) {
   const {
     reportId = "TCT-PGX-2026-001",
     patientId = "Aarav Mehta (MRN: PGX-2026-001)",
+    patientAge = "58 years",
+    patientGender = "Male",
+    patientDob = "1968-04-12",
+    patientHeight = "168 cm",
+    patientWeight = "72 kg",
     reportDate = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" }),
     centerName = "TECTUM / VIJAYA DIAGNOSTIC CENTRE",
     clinicianName = "Dr. Harsha Vardhan",
@@ -238,13 +243,13 @@ export async function exportDrugToGenePDF(reportData) {
     body: [
       [
         { content: `PATIENT / CLINIC NAME\n${pName}`, styles: { fillColor: [248, 250, 252] } },
-        { content: `AGE\n58 years`, styles: { fillColor: [248, 250, 252] } },
-        { content: `GENDER\nMale`, styles: { fillColor: [248, 250, 252] } }
+        { content: `AGE\n${String(patientAge).includes("year") ? patientAge : `${patientAge} years`}`, styles: { fillColor: [248, 250, 252] } },
+        { content: `GENDER\n${patientGender}`, styles: { fillColor: [248, 250, 252] } }
       ],
       [
-        { content: `HEIGHT\n168 cm`, styles: { fillColor: [248, 250, 252] } },
-        { content: `WEIGHT\n72 kg`, styles: { fillColor: [248, 250, 252] } },
-        { content: `DATE OF BIRTH\n1968-04-12`, styles: { fillColor: [248, 250, 252] } }
+        { content: `HEIGHT\n${String(patientHeight).includes("cm") ? patientHeight : `${patientHeight} cm`}`, styles: { fillColor: [248, 250, 252] } },
+        { content: `WEIGHT\n${String(patientWeight).includes("kg") ? patientWeight : `${patientWeight} kg`}`, styles: { fillColor: [248, 250, 252] } },
+        { content: `DATE OF BIRTH\n${patientDob}`, styles: { fillColor: [248, 250, 252] } }
       ],
       [
         { content: `PRIMARY MEDICINE UNDER EVALUATION\n${profile.drug || "Clopidogrel"} (${profile.gene || "CYP2C19"})`, styles: { fillColor: [248, 250, 252] } },
