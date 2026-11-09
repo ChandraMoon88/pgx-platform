@@ -73,7 +73,7 @@ export const ALL_PLATFORM_MODULES = [
     label: "Clinical Decision Support",
     category: "Clinical CDS",
     description: "Flagship phenoconversion engine & CPIC drug-gene risk contraindications",
-    path: "/clinical-cds?stage=cds",
+    path: "/clinical-cds",
     defaultForNewUsers: false,
   },
   {
@@ -81,7 +81,7 @@ export const ALL_PLATFORM_MODULES = [
     label: "Review & Sign-Off",
     category: "Governance",
     description: "Multi-discipline clinical sign-off, checklist verification & qualified e-signature",
-    path: "/clinical-cds?stage=signoff",
+    path: "/clinical-cds?page=signoff",
     defaultForNewUsers: false,
   },
   {
@@ -89,7 +89,7 @@ export const ALL_PLATFORM_MODULES = [
     label: "Reports & Patient Outputs",
     category: "Reporting",
     description: "Patient PGx wallet passport card & clinical consult notes",
-    path: "/clinical-cds?stage=reports",
+    path: "/clinical-cds?page=reports",
     defaultForNewUsers: false,
   },
   {

@@ -2,6 +2,9 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
+  ArrowLeft,
+  ArrowRight,
+  Save,
   AlertCircle,
   AlertTriangle,
   Award,
@@ -60,6 +63,17 @@ import { t } from "../i18n";
 import "./ClinicalCDS.css";
 
 const STORAGE_KEY = "pgx_cds_cases_v1";
+
+const CDS_PAGES = [
+  { id: "patient", label: "Patient Profile", icon: User },
+  { id: "specialty", label: "Specialty & Indication", icon: Stethoscope },
+  { id: "medications", label: "Medication Intake", icon: Pill },
+  { id: "labs", label: "Diagnostic Labs", icon: Dna },
+  { id: "phenotype", label: "Phenotype Translation", icon: Microscope },
+  { id: "advisory", label: "Clinical Advisory", icon: ShieldAlert },
+  { id: "signoff", label: "Review & Sign-Off", icon: FileCheck2 },
+  { id: "reports", label: "Reports & Outputs", icon: FileText }
+];
 
 const INITIAL_SEED_CASES = [
   {
@@ -427,8 +441,27 @@ export default function ClinicalCDSPage() {
   const { user, registration, isAdmin } = useAuth();
 
   const queryParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
-  const activeStage = queryParams.get("stage") || "cds";
 
+  const getInitialPage = () => {
+    const p = queryParams.get("page");
+    if (p && CDS_PAGES.some((pg) => pg.id === p)) return p;
+    const s = queryParams.get("stage");
+    if (s === "signoff") return "signoff";
+    if (s === "reports") return "reports";
+    return "patient";
+  };
+
+  const [activePage, setActivePage] = useState(getInitialPage);
+
+  useEffect(() => {
+    const p = getInitialPage();
+    setActivePage(p);
+  }, [location.search]);
+
+  const switchPage = (pageId) => {
+    setActivePage(pageId);
+    navigate(`/clinical-cds?page=${pageId}`);
+  };
   const [cases, setCases] = useState(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -503,10 +536,109 @@ export default function ClinicalCDSPage() {
     setActiveCase(JSON.parse(JSON.stringify(caseObj)));
   };
 
-  const switchStage = (stageName) => {
-    navigate(`/clinical-cds?stage=${stageName}`);
+  const handleCreateNewCase = () => {
+    const newId = `CDS-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+    const baseCase = JSON.parse(JSON.stringify(INITIAL_SEED_CASES[0]));
+    const freshCase = {
+      ...baseCase,
+      id: newId,
+      version: "1.0",
+      caseStatus: "Draft",
+      isLocked: false,
+      patient: {
+        name: "",
+        mrn: `MRN-${Math.floor(10000 + Math.random() * 90000)}`,
+        dob: "1985-01-01",
+        age: 40,
+        sex: "Female",
+        weight: 65,
+        height: 165,
+        pregnancyStatus: "Not pregnant / lactating",
+        ancestry: "South Asian",
+        allergies: "None reported",
+        currentMeds: ""
+      },
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      auditTrail: [
+        { action: `New Case initialized (${newId})`, user: user?.name || "Attending Physician", timestamp: new Date().toISOString() }
+      ]
+    };
+    const updated = [freshCase, ...cases];
+    saveCasesToStorage(updated);
+    setActiveCaseId(newId);
+    setActiveCase(freshCase);
+    switchPage("patient");
   };
 
+  const renderPageFooter = (pageId) => {
+    const idx = CDS_PAGES.findIndex((p) => p.id === pageId);
+    const prev = idx > 0 ? CDS_PAGES[idx - 1] : null;
+    const next = idx < CDS_PAGES.length - 1 ? CDS_PAGES[idx + 1] : null;
+
+    return (
+      <div className="cds-page-footer-nav">
+        <div>
+          {prev ? (
+            <button
+              type="button"
+              className="cds-btn cds-btn-secondary"
+              onClick={() => switchPage(prev.id)}
+            >
+              <ArrowLeft size={15} />
+              <span>Back: {prev.label}</span>
+            </button>
+          ) : (
+            <div />
+          )}
+        </div>
+        <div className="cds-page-footer-right">
+          <button
+            type="button"
+            className="cds-btn cds-btn-secondary"
+            onClick={() => handleSaveActiveCase("Draft")}
+          >
+            <Save size={15} />
+            <span>Save Draft</span>
+          </button>
+          {pageId === "advisory" && (
+            <button
+              type="button"
+              className="cds-btn cds-btn-primary"
+              onClick={() => {
+                handleSaveActiveCase("Pending sign-off");
+                switchPage("signoff");
+              }}
+            >
+              <Send size={15} />
+              <span>Submit &amp; Proceed to Sign-Off</span>
+              <ArrowRight size={15} />
+            </button>
+          )}
+          {pageId === "reports" && (
+            <button
+              type="button"
+              className="cds-btn cds-btn-primary"
+              onClick={handleCreateNewCase}
+            >
+              <Plus size={15} />
+              <span>New Evaluation Case</span>
+            </button>
+          )}
+          {pageId !== "advisory" && pageId !== "reports" && next && (
+            <button
+              type="button"
+              className="cds-btn cds-btn-primary"
+              onClick={() => switchPage(next.id)}
+            >
+              <span>Continue to {next.label}</span>
+              <ArrowRight size={15} />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
   const updateActiveCase = (updater) => {
     setActiveCase((prev) => {
       const next = typeof updater === "function" ? updater(prev) : { ...prev, ...updater };
@@ -533,7 +665,7 @@ export default function ClinicalCDSPage() {
     saveCasesToStorage(newCasesList);
     setActiveCase(updatedCase);
     if (statusToUse === "Pending sign-off") {
-      switchStage("signoff");
+      switchPage("signoff");
     }
   };
 
@@ -829,7 +961,7 @@ export default function ClinicalCDSPage() {
     setShowSignModal(false);
     setSignPassword("");
     setSignError("");
-    switchStage("reports");
+    switchPage("reports");
   };
 
   const handleCommitReturn = () => {
@@ -937,7 +1069,7 @@ export default function ClinicalCDSPage() {
     setActiveCaseId(amendedCase.id);
     setShowAmendModal(false);
     setAmendReason("");
-    switchStage("cds");
+    switchPage("patient");
   };
 
   const handleLogExport = (format) => {
@@ -1156,41 +1288,11 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
         <div className="cds-top-actions">
           <button
             type="button"
-            className={`cds-btn ${activeStage === "cds" ? "cds-btn-primary" : "cds-btn-secondary"}`}
-            onClick={() => switchStage("cds")}
+            className="cds-btn cds-btn-secondary"
+            onClick={handleCreateNewCase}
           >
-            <ShieldAlert size={15} />
-            <span>Clinical Decision Support</span>
-          </button>
-          <button
-            type="button"
-            className={`cds-btn ${activeStage === "signoff" ? "cds-btn-primary" : "cds-btn-secondary"}`}
-            onClick={() => switchStage("signoff")}
-          >
-            <FileCheck2 size={15} />
-            <span>Review &amp; Sign-Off</span>
-            {cases.filter((c) => c.caseStatus === "Pending sign-off").length > 0 && (
-              <span
-                style={{
-                  background: activeStage === "signoff" ? "#ffffff" : "#059669",
-                  color: activeStage === "signoff" ? "#059669" : "#ffffff",
-                  fontSize: "10.5px",
-                  fontWeight: 800,
-                  padding: "1px 6px",
-                  borderRadius: "10px"
-                }}
-              >
-                {cases.filter((c) => c.caseStatus === "Pending sign-off").length}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            className={`cds-btn ${activeStage === "reports" ? "cds-btn-primary" : "cds-btn-secondary"}`}
-            onClick={() => switchStage("reports")}
-          >
-            <FileText size={15} />
-            <span>Reports &amp; Patient Outputs</span>
+            <Plus size={15} />
+            <span>New Case</span>
           </button>
           <button
             type="button"
@@ -1204,17 +1306,42 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
         </div>
       </div>
 
-      {activeStage === "cds" && (
+      <div className="cds-nav-tabs">
+        {CDS_PAGES.map((page) => {
+          const IconComp = page.icon;
+          const isActive = activePage === page.id;
+          const isPendingSignoff = page.id === "signoff" && cases.some((c) => c.caseStatus === "Pending sign-off");
+          const pendingCount = cases.filter((c) => c.caseStatus === "Pending sign-off").length;
+
+          return (
+            <button
+              key={page.id}
+              type="button"
+              className={`cds-nav-tab ${isActive ? "active" : ""}`}
+              onClick={() => switchPage(page.id)}
+            >
+              <IconComp size={15} />
+              <span>{page.label}</span>
+              {isPendingSignoff && (
+                <span className="cds-nav-tab-badge">
+                  {pendingCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {activePage === "patient" && (
         <div>
           <div className="cds-active-view-header">
             <div className="cds-view-header-left">
-              <h1 className="cds-view-title">Clinical Decision Support Workspace</h1>
+              <h1 className="cds-view-title">Patient Profile &amp; Demographics</h1>
               <p className="cds-view-desc">
-                Integrated specialty and diagnostic biomarker workspace. Configure therapeutic specializations, clinical indications, target medications, and validate diplotype advisory layers.
+                Baseline patient demographics, electronic medical record context, and clinical parameters.
               </p>
             </div>
           </div>
-
           <div className="cds-card">
             <div className="cds-card-header-row">
               <div className="cds-card-title-group">
@@ -1398,6 +1525,21 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             </div>
           </div>
 
+
+          {renderPageFooter("patient")}
+        </div>
+      )}
+
+      {activePage === "specialty" && (
+        <div>
+          <div className="cds-active-view-header">
+            <div className="cds-view-header-left">
+              <h1 className="cds-view-title">Therapeutic Specialization &amp; Indication</h1>
+              <p className="cds-view-desc">
+                Select clinical specialty and medical indication mapped with ICD-10 and SNOMED CT terminology.
+              </p>
+            </div>
+          </div>
           <div className="cds-card">
             <div className="cds-card-header-row">
               <div className="cds-card-title-group">
@@ -1450,6 +1592,21 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             </div>
           </div>
 
+
+          {renderPageFooter("specialty")}
+        </div>
+      )}
+
+      {activePage === "medications" && (
+        <div>
+          <div className="cds-active-view-header">
+            <div className="cds-view-header-left">
+              <h1 className="cds-view-title">Medication Intake &amp; Prescription Screening</h1>
+              <p className="cds-view-desc">
+                Screen candidate therapies, upload prescription documents with OCR verification, and review formulary medicines.
+              </p>
+            </div>
+          </div>
           <div className="cds-card">
             <div className="cds-card-header-row">
               <div className="cds-card-title-group">
@@ -1581,6 +1738,21 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             </div>
           </div>
 
+
+          {renderPageFooter("medications")}
+        </div>
+      )}
+
+      {activePage === "labs" && (
+        <div>
+          <div className="cds-active-view-header">
+            <div className="cds-view-header-left">
+              <h1 className="cds-view-title">Diagnostic Labs &amp; Biomarkers</h1>
+              <p className="cds-view-desc">
+                Molecular star-allele genotyping panel, accredited lab accession metadata, and non-genetic safety labs.
+              </p>
+            </div>
+          </div>
           <div className="cds-card">
             <div className="cds-card-header-row">
               <div className="cds-card-title-group">
@@ -1763,6 +1935,21 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             </div>
           </div>
 
+
+          {renderPageFooter("labs")}
+        </div>
+      )}
+
+      {activePage === "phenotype" && (
+        <div>
+          <div className="cds-active-view-header">
+            <div className="cds-view-header-left">
+              <h1 className="cds-view-title">Phenotype Translation &amp; Phenoconversion</h1>
+              <p className="cds-view-desc">
+                CPIC standardized metabolizer and function terms, co-medication phenoconversion, and clinical overrides.
+              </p>
+            </div>
+          </div>
           <div className="cds-card">
             <div className="cds-card-header-row">
               <div className="cds-card-title-group">
@@ -1815,6 +2002,21 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             </div>
           </div>
 
+
+          {renderPageFooter("phenotype")}
+        </div>
+      )}
+
+      {activePage === "advisory" && (
+        <div>
+          <div className="cds-active-view-header">
+            <div className="cds-view-header-left">
+              <h1 className="cds-view-title">Clinical Decision Advisory &amp; Risk Stratification</h1>
+              <p className="cds-view-desc">
+                Evidence-based CPIC/DPWG guideline recommendations and stratified genetic toxicity risk triage.
+              </p>
+            </div>
+          </div>
           <div className="cds-card">
             <div className="cds-card-header-row">
               <div className="cds-card-title-group">
@@ -1930,10 +2132,12 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               </button>
             </div>
           </div>
+
+          {renderPageFooter("advisory")}
         </div>
       )}
 
-      {activeStage === "signoff" && (
+      {activePage === "signoff" && (
         <div>
           <div className="cds-active-view-header">
             <div className="cds-view-header-left">
@@ -2197,10 +2401,11 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               )}
             </div>
           </div>
+          {renderPageFooter("signoff")}
         </div>
       )}
 
-      {activeStage === "reports" && (
+      {activePage === "reports" && (
         <div>
           <div className="cds-active-view-header">
             <div className="cds-view-header-left">
@@ -2446,6 +2651,7 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
               </div>
             </div>
           )}
+          {renderPageFooter("reports")}
         </div>
       )}
 
@@ -2605,6 +2811,9 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
         </div>
       )}
 
+
+
+
       {showAmendModal && (
         <div className="cds-modal-overlay">
           <div className="cds-modal-box">
@@ -2632,6 +2841,7 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
           </div>
         </div>
       )}
+
 
       {showOverrideModal && (
         <div className="cds-modal-overlay">
@@ -2801,3 +3011,4 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
     </div>
   );
 }
+

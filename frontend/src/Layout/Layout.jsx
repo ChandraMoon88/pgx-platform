@@ -76,22 +76,10 @@ const CLINICAL_NAV_GROUPS = [
     i18nKey: "clinical_decision_reporting",
     items: [
       {
-        path: "/clinical-cds?stage=cds",
+        path: "/clinical-cds",
         label: "Clinical Decision Support",
         icon: ShieldAlert,
         moduleKey: "clinical_cds",
-      },
-      {
-        path: "/clinical-cds?stage=signoff",
-        label: "Review & Sign-Off",
-        icon: FileCheck2,
-        moduleKey: "signoff",
-      },
-      {
-        path: "/clinical-cds?stage=reports",
-        label: "Reports & Patient Outputs",
-        icon: FileText,
-        moduleKey: "consult_note",
       },
     ],
   },
@@ -314,9 +302,14 @@ export default function Layout() {
     if (p === "/admin/settings") return "Enterprise Platform Settings";
     if (p === "/admin/kba") return "Knowledge Base Administration";
     if (p === "/clinical-cds") {
-      if (q.includes("stage=cds")) return "Clinical Decision Support";
-      if (q.includes("stage=signoff")) return "Review & Sign-Off";
-      if (q.includes("stage=reports")) return "Reports & Patient Outputs";
+      if (q.includes("page=patient")) return "Patient Profile & Context";
+      if (q.includes("page=specialty")) return "Therapeutic Specialization & Indication";
+      if (q.includes("page=medications")) return "Medication Intake & Screening";
+      if (q.includes("page=labs")) return "Diagnostic Labs & Biomarkers";
+      if (q.includes("page=phenotype")) return "Phenotype Translation";
+      if (q.includes("page=advisory")) return "Clinical Decision Advisory";
+      if (q.includes("page=signoff") || q.includes("stage=signoff")) return "Review & Sign-Off";
+      if (q.includes("page=reports") || q.includes("stage=reports")) return "Reports & Patient Outputs";
       return "Clinical Decision Support";
     }
     if (p === "/drug-to-gene-report") return "Clinical Decision Support";
@@ -480,6 +473,11 @@ export default function Layout() {
                         <div className="nav-title-row">
                           <span className="nav-label">{item.label}</span>
                           {item.badge && <span className="nav-badge">{item.badge}</span>}
+                          {item.path === "/clinical-cds" && pendingSignoffCount > 0 && (
+                            <span className="nav-badge" style={{ background: "#059669", color: "#ffffff", marginLeft: "auto" }}>
+                              {pendingSignoffCount}
+                            </span>
+                          )}
                         </div>
                       </div>
                     )}
