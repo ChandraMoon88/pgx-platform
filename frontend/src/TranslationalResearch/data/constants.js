@@ -306,3 +306,4 @@ export function calculateAccumulationRatio(halfLifeHours, tauHours) {
   const r = 1 / (1 - Math.exp(-ke * Number(tauHours)));
   return Number(r.toFixed(2));
 }
+

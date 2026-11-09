@@ -150,3 +150,4 @@ export default function LiteratureEvidenceDrawer({ isOpen, onClose, onSelectRefe
     </div>
   );
 }
+

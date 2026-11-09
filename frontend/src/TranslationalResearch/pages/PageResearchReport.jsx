@@ -15,16 +15,20 @@ import {
   Layers,
   FileCheck2,
   FileCode,
-  FileSpreadsheet
+  FileSpreadsheet,
+  ArrowLeft,
+  Calendar,
+  Globe
 } from "lucide-react";
-import { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, BorderStyle } from "docx";
+import { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType } from "docx";
 import { saveAs } from "file-saver";
 
 export default function PageResearchReport({
   compound,
   reportData,
   onChangeReportData,
-  onGenerateAnalysis
+  onGenerateAnalysis,
+  onBackToAnalyses
 }) {
   const [eSigModalOpen, setESigModalOpen] = useState(false);
   const [signerRole, setSignerRole] = useState("Programme lead");
@@ -41,7 +45,7 @@ export default function PageResearchReport({
       ...(reportData.findings || []),
       {
         finding: "",
-        section: "01 Target & Pathway",
+        section: "Target & Pathway",
         evidenceType: "Human clinical",
         evidenceStrength: "High",
         confidence: "High",
@@ -65,7 +69,7 @@ export default function PageResearchReport({
       ...(reportData.gaps || []),
       {
         gap: "",
-        section: "A ADME & Chemistry",
+        section: "Compound Dossier",
         impact: "Major",
         experiment: "In vitro assay",
         priority: "P1",
@@ -246,83 +250,85 @@ export default function PageResearchReport({
 
   const decision = reportData.decision || {};
 
+  const plannedStudies = [
+    ...(compound.ddi?.plannedDdiStudies || []).map((s) => ({ ...s, domain: "Drug–Drug Interaction" })),
+    ...(compound.dgi?.plannedPgxStudies || []).map((s) => ({ ...s, domain: "Drug–Gene Interaction" })),
+    ...(compound.pkpd?.plannedPkStudies || []).map((s) => ({ ...s, domain: "PK / PD" })),
+    ...(compound.safetyTox?.plannedSafetyStudies || []).map((s) => ({ ...s, domain: "Safety & Toxicity" }))
+  ];
+
+  const sixSections = [
+    "Compound Dossier",
+    "Target & Pathway",
+    "Drug–Drug Interaction",
+    "Drug–Gene Interaction",
+    "PK / PD",
+    "Safety & Toxicity"
+  ];
+
   return (
     <div className="tr-page-wrap">
+      {onBackToAnalyses && (
+        <div style={{ marginBottom: "1rem" }}>
+          <button
+            type="button"
+            className="tr-btn-outline"
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            onClick={onBackToAnalyses}
+          >
+            <ArrowLeft size={15} />
+            <span>Back to Active Analyses</span>
+          </button>
+        </div>
+      )}
+
       <div className="tr-page-header">
         <div className="tr-page-header-info">
           <div className="tr-page-badge">
             <Award size={15} color="#059669" />
-            <span>PAGE 12: RESEARCH REPORT & GOVERNANCE SIGN-OFF (06)</span>
+            <span>RESEARCH REPORT</span>
           </div>
-          <h2 className="tr-page-title">Comprehensive Translational Research Report</h2>
+          <h2 className="tr-page-title">{reportData.title || `${compound.dossier?.compoundName || "Apexiclib"} Candidate Nomination Report`}</h2>
           <p className="tr-page-desc">
-            Aggregate multi-disciplinary findings, gap closure roadmaps, risk registers, and formal Go / No-Go gating decisions with 21 CFR Part 11 qualified electronic signatures.
+            Executive translational pharmacology dossier compiling target validation, in vitro ADME, DDI/DGI risks, PK/PD projections, safety margins, planned clinical studies, and 21 CFR Part 11 sign-off.
           </p>
         </div>
 
-        <div className="tr-completeness-card">
-          <div className="tr-comp-top">
-            <span className="tr-comp-title">Phase Gate Decision</span>
-            <span className={`tr-comp-val ${decision.recommendation === "Go" || decision.recommendation === "Go with conditions" ? "text-emerald" : "text-amber"}`}>
-              {decision.recommendation || "Go with conditions"}
-            </span>
-          </div>
-          <div className="tr-comp-bar-bg">
-            <div className="tr-comp-bar-fill full" style={{ width: "100%" }} />
-          </div>
-          <div className="tr-comp-sub">
-            {(reportData.signatories || []).length} Qualified Signatures Attested
-          </div>
+        <div className="tr-export-button-cluster">
+          <button type="button" className="tr-topbar-btn outline" onClick={handleExportWord} title="Download Microsoft Word .docx dossier">
+            <FileText size={14} color="#2563eb" />
+            <span>Word DOCX</span>
+          </button>
+          <button type="button" className="tr-topbar-btn outline" onClick={handleExportJson} title="Export full machine-readable JSON">
+            <FileCode size={14} color="#059669" />
+            <span>JSON</span>
+          </button>
+          <button type="button" className="tr-topbar-btn outline" onClick={handleExportCsv} title="Export evidence table as CSV">
+            <FileSpreadsheet size={14} color="#d97706" />
+            <span>CSV</span>
+          </button>
+          <button type="button" className="tr-topbar-btn primary" onClick={handlePrintPdf} title="Print or save as PDF">
+            <Printer size={14} />
+            <span>Print PDF</span>
+          </button>
         </div>
       </div>
 
       <div className="tr-page-body">
         <div className="tr-form-card">
-          <div className="tr-section-title">Block 6.1: Report Governance & Dossier Metadata</div>
+          <div className="tr-section-title">Report Metadata & Scope</div>
           <div className="tr-grid-3">
-            <div className="tr-field-group col-span-2">
-              <label className="tr-label required">Report Title *</label>
+            <div className="tr-field-group">
+              <label className="tr-label">Report Title</label>
               <input
                 type="text"
-                className="tr-input font-bold"
+                className="tr-input"
                 value={reportData.title || ""}
                 onChange={(e) => updateField("title", e.target.value)}
               />
             </div>
-
             <div className="tr-field-group">
-              <label className="tr-label">Report Type</label>
-              <select
-                className="tr-select"
-                value={reportData.reportType || "Candidate selection"}
-                onChange={(e) => updateField("reportType", e.target.value)}
-              >
-                {[
-                  "Target assessment",
-                  "Candidate selection",
-                  "Pre-IND package",
-                  "Phase gate review",
-                  "Clinical pharmacology plan",
-                  "Safety assessment",
-                  "Regulatory briefing"
-                ].map((t) => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Version</label>
-              <input
-                type="text"
-                className="tr-input font-bold"
-                value={reportData.version || "1.0"}
-                onChange={(e) => updateField("version", e.target.value)}
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Author / Lead Pharmacologist</label>
+              <label className="tr-label">Lead Author</label>
               <input
                 type="text"
                 className="tr-input"
@@ -330,9 +336,8 @@ export default function PageResearchReport({
                 onChange={(e) => updateField("author", e.target.value)}
               />
             </div>
-
             <div className="tr-field-group">
-              <label className="tr-label">Chief Medical Reviewer</label>
+              <label className="tr-label">Reviewer / Approver</label>
               <input
                 type="text"
                 className="tr-input"
@@ -340,630 +345,419 @@ export default function PageResearchReport({
                 onChange={(e) => updateField("reviewer", e.target.value)}
               />
             </div>
+          </div>
 
-            <div className="tr-field-group">
-              <label className="tr-label">Governance Status</label>
-              <select
-                className="tr-select"
-                value={reportData.status || "In review"}
-                onChange={(e) => updateField("status", e.target.value)}
-              >
-                <option value="Draft">Draft</option>
-                <option value="In review">In review</option>
-                <option value="Approved">Approved</option>
-                <option value="Superseded">Superseded</option>
-              </select>
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Confidentiality Classification</label>
-              <select
-                className="tr-select"
-                value={reportData.confidentiality || "Confidential"}
-                onChange={(e) => updateField("confidentiality", e.target.value)}
-              >
-                <option value="Internal">Internal</option>
-                <option value="Confidential">Confidential</option>
-                <option value="Restricted">Restricted</option>
-              </select>
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Report Date</label>
-              <input
-                type="date"
-                className="tr-input"
-                value={reportData.reportDate || ""}
-                onChange={(e) => updateField("reportDate", e.target.value)}
-              />
+          <div style={{ marginTop: "1rem" }}>
+            <label className="tr-label">Sections Included in this Report (Six Sidebar Analyses)</label>
+            <div className="tr-checkbox-pill-grid">
+              {sixSections.map((sec) => {
+                const checked = (reportData.sectionsIncluded || sixSections).includes(sec);
+                return (
+                  <label key={sec} className={`tr-pill-checkbox ${checked ? "checked" : ""}`}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => {
+                        const list = [...(reportData.sectionsIncluded || sixSections)];
+                        if (e.target.checked) updateField("sectionsIncluded", [...list, sec]);
+                        else updateField("sectionsIncluded", list.filter((s) => s !== sec));
+                      }}
+                    />
+                    <span>{sec}</span>
+                  </label>
+                );
+              })}
             </div>
           </div>
         </div>
 
         <div className="tr-form-card">
           <div className="tr-row-header">
-            <div className="tr-section-title">Block 6.2: Synthesized Findings Matrix</div>
-            <button type="button" className="tr-btn-xs primary" onClick={addFinding}>
-              <Plus size={12} /> Add Key Finding
+            <div className="tr-section-title">
+              <Calendar size={16} color="#059669" style={{ display: "inline-block", verticalAlign: "middle", marginRight: "6px" }} />
+              Auto-Compiled Planned Clinical &amp; Nonclinical Studies
+            </div>
+          </div>
+          <p className="tr-section-desc">
+            Aggregated automatically from 02 (DDI), 03 (PGx), 04 (FIH &amp; Special populations), and 05 (Safety toxicology). No duplicate data entry required.
+          </p>
+
+          <table className="tr-table" style={{ marginTop: "0.75rem" }}>
+            <thead>
+              <tr>
+                <th>Programme Section</th>
+                <th>Protocol / Study Name</th>
+                <th>Target Cohort &amp; Design</th>
+                <th>Sample Size</th>
+                <th>Target Milestone</th>
+              </tr>
+            </thead>
+            <tbody>
+              {plannedStudies.map((std, idx) => (
+                <tr key={idx}>
+                  <td style={{ fontWeight: 600, color: "#059669" }}>{std.domain}</td>
+                  <td style={{ fontWeight: 600 }}>{std.studyName}</td>
+                  <td>{std.design || "Standard prospective protocol"}</td>
+                  <td>{std.sampleSize} subjects</td>
+                  <td>{std.timing}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="tr-form-card">
+          <div className="tr-section-title">
+            <Globe size={16} color="#059669" style={{ display: "inline-block", verticalAlign: "middle", marginRight: "6px" }} />
+            Auto-Compiled Strategic Regulatory Briefing
+          </div>
+          <p className="tr-section-desc">
+            Aggregated from 00 (Dossier filing strategy &amp; designations), 02 (DDI draft labeling), 03 (PGx statement), and 05 (Warnings &amp; contraindications).
+          </p>
+
+          <div className="tr-grid-2" style={{ marginTop: "1rem" }}>
+            <div className="tr-field-group">
+              <label className="tr-label">Target Regulatory Bodies &amp; Roadmap</label>
+              <div className="tr-static-box" style={{ padding: "0.75rem", background: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0", fontSize: "12.5px" }}>
+                <strong>Agencies:</strong> {(compound.dossier?.regulatory?.targetAgencies || []).join(", ") || "US FDA, EMA, PMDA"}<br />
+                <strong>Filing Strategy:</strong> {compound.dossier?.regulatory?.filingStrategy || "Primary US FDA IND filing followed by EMA CTA."}<br />
+                <strong>Patent Expiry:</strong> {compound.dossier?.patentExpiry || "2042-08-15"}
+              </div>
+            </div>
+
+            <div className="tr-field-group">
+              <label className="tr-label">Expedited Designations &amp; Pediatric Plan</label>
+              <div className="tr-static-box" style={{ padding: "0.75rem", background: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0", fontSize: "12.5px" }}>
+                <strong>Designations:</strong> {(compound.dossier?.regulatory?.designationsSought || []).map((d) => `${d.name} (${d.status})`).join(", ") || "Fast Track, Breakthrough"}<br />
+                <strong>Pediatric Strategy:</strong> {compound.dossier?.regulatory?.pediatricStrategy || "Pediatric waiver request based on extreme rarity of indication in pediatric cohort."}
+              </div>
+            </div>
+
+            <div className="tr-field-group">
+              <label className="tr-label">Draft Labeling: Drug Interactions (02 DDI)</label>
+              <div className="tr-static-box" style={{ padding: "0.75rem", background: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0", fontSize: "12px" }}>
+                {compound.ddi?.regulatoryLabeling?.cyp3aInhibitors || "Avoid strong CYP3A inhibitors; reduce dose to 75 mg QD if unavoidable."}
+              </div>
+            </div>
+
+            <div className="tr-field-group">
+              <label className="tr-label">Draft Labeling: Pharmacogenomics (03 DGI)</label>
+              <div className="tr-static-box" style={{ padding: "0.75rem", background: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0", fontSize: "12px" }}>
+                {compound.dgi?.regulatoryLabeling?.pgxStatement || "CYP3A4/5 genotype influences systemic clearance. Close hematologic surveillance recommended."}
+              </div>
+            </div>
+
+            <div className="tr-field-group col-span-2">
+              <label className="tr-label">Draft Labeling: Warnings &amp; Precautions (05 Safety)</label>
+              <div className="tr-static-box" style={{ padding: "0.75rem", background: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0", fontSize: "12px" }}>
+                {compound.safetyTox?.regulatoryLabeling?.warningsAndPrecautions || "Neutropenia: Severe neutropenia may occur. Monitor complete blood counts prior to starting and at each cycle."}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="tr-form-card">
+          <div className="tr-row-header">
+            <div className="tr-section-title">Key Scientific Findings Matrix</div>
+            <button type="button" className="tr-btn-xs" onClick={addFinding}>
+              <Plus size={12} /> Add Finding
             </button>
           </div>
-
-          <div className="tr-table-wrap">
-            <table className="tr-table">
-              <thead>
-                <tr>
-                  <th>Core Scientific Finding</th>
-                  <th>Originating Section</th>
-                  <th>Evidence Type</th>
-                  <th>Strength</th>
-                  <th>Confidence</th>
-                  <th>Primary Source / Ref</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(reportData.findings || []).map((f, idx) => (
-                  <tr key={idx}>
-                    <td>
-                      <input
-                        type="text"
-                        className="tr-input"
-                        value={f.finding}
-                        onChange={(e) => updateFinding(idx, "finding", e.target.value)}
-                      />
-                    </td>
-                    <td>
-                      <select
-                        className="tr-select"
-                        value={f.section}
-                        onChange={(e) => updateFinding(idx, "section", e.target.value)}
-                      >
-                        {[
-                          "00 Compound Dossier",
-                          "01 Target & Pathway",
-                          "A ADME & Chemistry",
-                          "02 Drug–Drug Interaction",
-                          "03 Drug–Gene Interaction",
-                          "04 Pharmacokinetics & Pharmacodynamics",
-                          "05 Safety & Toxicity",
-                          "B Biomarkers",
-                          "C Clinical Development Plan",
-                          "D Regulatory Strategy"
-                        ].map((s) => (
-                          <option key={s} value={s}>{s}</option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <select
-                        className="tr-select"
-                        value={f.evidenceType}
-                        onChange={(e) => updateFinding(idx, "evidenceType", e.target.value)}
-                      >
-                        {[
-                          "Human clinical",
-                          "Human genetic",
-                          "Preclinical in vivo",
-                          "In vitro",
-                          "In silico",
-                          "Literature",
-                          "Regulatory document"
-                        ].map((et) => (
-                          <option key={et} value={et}>{et}</option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <select
-                        className="tr-select"
-                        value={f.evidenceStrength}
-                        onChange={(e) => updateFinding(idx, "evidenceStrength", e.target.value)}
-                      >
-                        <option value="High">High</option>
-                        <option value="Moderate">Moderate</option>
-                        <option value="Low">Low</option>
-                        <option value="Very low">Very low</option>
-                      </select>
-                    </td>
-                    <td>
-                      <select
-                        className="tr-select"
-                        value={f.confidence}
-                        onChange={(e) => updateFinding(idx, "confidence", e.target.value)}
-                      >
-                        <option value="High">High</option>
-                        <option value="Medium">Medium</option>
-                        <option value="Low">Low</option>
-                      </select>
-                    </td>
-                    <td>
-                      <input
-                        type="text"
-                        className="tr-input"
-                        value={f.source}
-                        onChange={(e) => updateFinding(idx, "source", e.target.value)}
-                      />
-                    </td>
-                    <td>
-                      <button type="button" className="tr-del-btn" onClick={() => removeFinding(idx)}>
-                        <Trash2 size={13} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {(reportData.findings || []).map((f, idx) => (
+            <div key={idx} className="tr-repeat-card" style={{ marginBottom: "1rem" }}>
+              <div className="tr-grid-3">
+                <div className="tr-field-group col-span-2">
+                  <label className="tr-label">Scientific Finding</label>
+                  <input
+                    type="text"
+                    className="tr-input"
+                    value={f.finding}
+                    onChange={(e) => updateFinding(idx, "finding", e.target.value)}
+                  />
+                </div>
+                <div className="tr-field-group">
+                  <label className="tr-label">Section</label>
+                  <select
+                    className="tr-select"
+                    value={f.section}
+                    onChange={(e) => updateFinding(idx, "section", e.target.value)}
+                  >
+                    {sixSections.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="tr-repeat-footer">
+                <span style={{ fontSize: "11px", color: "#64748b" }}>Strength: {f.evidenceStrength} &bull; Source: {f.source}</span>
+                <button type="button" className="tr-btn-icon danger" onClick={() => removeFinding(idx)}>
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
 
         <div className="tr-form-card">
           <div className="tr-row-header">
-            <div className="tr-section-title">Block 6.3: Translational Gap Analysis</div>
+            <div className="tr-section-title">Scientific &amp; Operational Gap Analysis</div>
             <button type="button" className="tr-btn-xs" onClick={addGap}>
-              <Plus size={12} /> Add Scientific Gap
+              <Plus size={12} /> Add Gap
             </button>
           </div>
-
-          <div className="tr-table-wrap">
-            <table className="tr-table">
-              <thead>
-                <tr>
-                  <th>Identified Knowledge Gap</th>
-                  <th>Section</th>
-                  <th>Impact</th>
-                  <th>Experiment to Close Gap</th>
-                  <th>Priority</th>
-                  <th>Owner</th>
-                  <th>Target Date</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(reportData.gaps || []).map((g, idx) => (
-                  <tr key={idx}>
-                    <td>
-                      <input
-                        type="text"
-                        className="tr-input"
-                        value={g.gap}
-                        onChange={(e) => updateGap(idx, "gap", e.target.value)}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="text"
-                        className="tr-input"
-                        value={g.section}
-                        onChange={(e) => updateGap(idx, "section", e.target.value)}
-                      />
-                    </td>
-                    <td>
-                      <select
-                        className="tr-select"
-                        value={g.impact}
-                        onChange={(e) => updateGap(idx, "impact", e.target.value)}
-                      >
-                        <option value="Blocking">Blocking</option>
-                        <option value="Major">Major</option>
-                        <option value="Minor">Minor</option>
-                      </select>
-                    </td>
-                    <td>
-                      <select
-                        className="tr-select"
-                        value={g.experiment}
-                        onChange={(e) => updateGap(idx, "experiment", e.target.value)}
-                      >
-                        {[
-                          "In vitro assay",
-                          "Preclinical study",
-                          "Clinical study",
-                          "Modelling",
-                          "Literature review",
-                          "Regulatory meeting"
-                        ].map((exp) => (
-                          <option key={exp} value={exp}>{exp}</option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <select
-                        className="tr-select"
-                        value={g.priority}
-                        onChange={(e) => updateGap(idx, "priority", e.target.value)}
-                      >
-                        <option value="P1">P1</option>
-                        <option value="P2">P2</option>
-                        <option value="P3">P3</option>
-                      </select>
-                    </td>
-                    <td>
-                      <input
-                        type="text"
-                        className="tr-input"
-                        value={g.owner}
-                        onChange={(e) => updateGap(idx, "owner", e.target.value)}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="date"
-                        className="tr-input"
-                        value={g.targetDate}
-                        onChange={(e) => updateGap(idx, "targetDate", e.target.value)}
-                      />
-                    </td>
-                    <td>
-                      <select
-                        className="tr-select"
-                        value={g.status}
-                        onChange={(e) => updateGap(idx, "status", e.target.value)}
-                      >
-                        <option value="Not started">Not started</option>
-                        <option value="Planned">Planned</option>
-                        <option value="In progress">In progress</option>
-                        <option value="Done">Done</option>
-                      </select>
-                    </td>
-                    <td>
-                      <button type="button" className="tr-del-btn" onClick={() => removeGap(idx)}>
-                        <Trash2 size={13} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {(reportData.gaps || []).map((g, idx) => (
+            <div key={idx} className="tr-repeat-card" style={{ marginBottom: "1rem" }}>
+              <div className="tr-grid-3">
+                <div className="tr-field-group col-span-2">
+                  <label className="tr-label">Identified Gap</label>
+                  <input
+                    type="text"
+                    className="tr-input"
+                    value={g.gap}
+                    onChange={(e) => updateGap(idx, "gap", e.target.value)}
+                  />
+                </div>
+                <div className="tr-field-group">
+                  <label className="tr-label">Priority</label>
+                  <select
+                    className="tr-select"
+                    value={g.priority}
+                    onChange={(e) => updateGap(idx, "priority", e.target.value)}
+                  >
+                    <option value="P1">P1 (Critical / Pre-IND blocker)</option>
+                    <option value="P2">P2 (Important / Phase 1)</option>
+                    <option value="P3">P3 (Informational)</option>
+                  </select>
+                </div>
+              </div>
+              <div className="tr-repeat-footer">
+                <span style={{ fontSize: "11px", color: "#64748b" }}>Owner: {g.owner} &bull; Target: {g.targetDate} &bull; Status: {g.status}</span>
+                <button type="button" className="tr-btn-icon danger" onClick={() => removeGap(idx)}>
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
 
         <div className="tr-form-card">
           <div className="tr-row-header">
-            <div className="tr-section-title">Block 6.4: Programme Risk Register</div>
+            <div className="tr-section-title">Quantitative Translational Risk Register</div>
             <button type="button" className="tr-btn-xs" onClick={addRisk}>
-              <Plus size={12} /> Add Risk Item
+              <Plus size={12} /> Add Risk
             </button>
           </div>
-
-          <div className="tr-table-wrap">
-            <table className="tr-table">
-              <thead>
-                <tr>
-                  <th>Risk Description</th>
-                  <th>Category</th>
-                  <th>Likelihood</th>
-                  <th>Impact</th>
-                  <th>Planned Mitigation Strategy</th>
-                  <th>Owner</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(reportData.risks || []).map((r, idx) => (
-                  <tr key={idx}>
-                    <td>
-                      <input
-                        type="text"
-                        className="tr-input"
-                        value={r.risk}
-                        onChange={(e) => updateRisk(idx, "risk", e.target.value)}
-                      />
-                    </td>
-                    <td>
-                      <select
-                        className="tr-select"
-                        value={r.category}
-                        onChange={(e) => updateRisk(idx, "category", e.target.value)}
-                      >
-                        {[
-                          "Efficacy",
-                          "Safety",
-                          "Pharmacokinetic",
-                          "Drug interaction",
-                          "Pharmacogenomic",
-                          "Regulatory",
-                          "Manufacturing",
-                          "Commercial"
-                        ].map((cat) => (
-                          <option key={cat} value={cat}>{cat}</option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <select
-                        className="tr-select"
-                        value={r.likelihood}
-                        onChange={(e) => updateRisk(idx, "likelihood", e.target.value)}
-                      >
-                        <option value="Low">Low</option>
-                        <option value="Medium">Medium</option>
-                        <option value="High">High</option>
-                      </select>
-                    </td>
-                    <td>
-                      <select
-                        className="tr-select"
-                        value={r.impact}
-                        onChange={(e) => updateRisk(idx, "impact", e.target.value)}
-                      >
-                        <option value="Low">Low</option>
-                        <option value="Medium">Medium</option>
-                        <option value="High">High</option>
-                      </select>
-                    </td>
-                    <td>
-                      <input
-                        type="text"
-                        className="tr-input"
-                        value={r.mitigation}
-                        onChange={(e) => updateRisk(idx, "mitigation", e.target.value)}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="text"
-                        className="tr-input"
-                        value={r.owner}
-                        onChange={(e) => updateRisk(idx, "owner", e.target.value)}
-                      />
-                    </td>
-                    <td>
-                      <button type="button" className="tr-del-btn" onClick={() => removeRisk(idx)}>
-                        <Trash2 size={13} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {(reportData.risks || []).map((r, idx) => (
+            <div key={idx} className="tr-repeat-card" style={{ marginBottom: "1rem" }}>
+              <div className="tr-grid-3">
+                <div className="tr-field-group col-span-2">
+                  <label className="tr-label">Identified Risk</label>
+                  <input
+                    type="text"
+                    className="tr-input"
+                    value={r.risk}
+                    onChange={(e) => updateRisk(idx, "risk", e.target.value)}
+                  />
+                </div>
+                <div className="tr-field-group">
+                  <label className="tr-label">Category</label>
+                  <select
+                    className="tr-select"
+                    value={r.category}
+                    onChange={(e) => updateRisk(idx, "category", e.target.value)}
+                  >
+                    <option value="Safety">Safety / Toxicity</option>
+                    <option value="Drug interaction">Drug interaction (DDI)</option>
+                    <option value="Efficacy">Efficacy / Resistance</option>
+                    <option value="CMC">CMC / Formulation</option>
+                  </select>
+                </div>
+                <div className="tr-field-group col-span-3">
+                  <label className="tr-label">Mitigation Plan</label>
+                  <input
+                    type="text"
+                    className="tr-input"
+                    value={r.mitigation}
+                    onChange={(e) => updateRisk(idx, "mitigation", e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="tr-repeat-footer">
+                <span style={{ fontSize: "11px", color: "#64748b" }}>Likelihood: {r.likelihood} &bull; Impact: {r.impact} &bull; Owner: {r.owner}</span>
+                <button type="button" className="tr-btn-icon danger" onClick={() => removeRisk(idx)}>
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
 
         <div className="tr-form-card">
-          <div className="tr-section-title">Block 6.5: Phase Gate Recommendation & Decision</div>
+          <div className="tr-section-title">Executive Progression Decision &amp; Conditions</div>
           <div className="tr-grid-2">
             <div className="tr-field-group">
-              <label className="tr-label required">Formal Phase Gate Recommendation *</label>
+              <label className="tr-label">Recommendation</label>
               <select
-                className="tr-select font-bold"
+                className="tr-select"
                 value={decision.recommendation || "Go with conditions"}
                 onChange={(e) => updateField("decision", { ...decision, recommendation: e.target.value })}
               >
-                <option value="Go">Go (Unconditional approval)</option>
-                <option value="Go with conditions">Go with conditions (Binding action items)</option>
-                <option value="Hold">Hold (Additional nonclinical data required)</option>
-                <option value="No-go">No-go (Programme terminated)</option>
+                <option value="Go">Go (Unconditional progression)</option>
+                <option value="Go with conditions">Go with conditions (Binding actions required)</option>
+                <option value="Hold">Hold (Pending critical gap closure)</option>
+                <option value="No-go">No-go (Terminate programme)</option>
               </select>
             </div>
 
             <div className="tr-field-group col-span-2">
-              <label className="tr-label required">Executive Decision Rationale *</label>
+              <label className="tr-label">Decision Scientific Rationale</label>
               <textarea
-                className="tr-textarea font-bold"
-                rows={3}
+                className="tr-textarea"
+                rows={2}
                 value={decision.rationale || ""}
                 onChange={(e) => updateField("decision", { ...decision, rationale: e.target.value })}
               />
             </div>
 
-            {decision.recommendation === "Go with conditions" && (
-              <div className="tr-field-group col-span-2">
-                <div className="tr-row-header">
-                  <label className="tr-label required">Mandatory Gate Conditions</label>
-                  <button type="button" className="tr-btn-xs" onClick={addCondition}>
-                    <Plus size={12} /> Add Condition
+            <div className="tr-field-group col-span-2">
+              <div className="tr-row-header">
+                <label className="tr-label">Binding Approval Conditions</label>
+                <button type="button" className="tr-btn-xs" onClick={addCondition}>
+                  <Plus size={12} /> Add Condition
+                </button>
+              </div>
+              {(decision.conditions || []).map((cond, idx) => (
+                <div key={idx} className="tr-repeat-row">
+                  <input
+                    type="text"
+                    className="tr-input"
+                    value={cond}
+                    onChange={(e) => updateCondition(idx, e.target.value)}
+                  />
+                  <button type="button" className="tr-del-btn" onClick={() => removeCondition(idx)}>
+                    <Trash2 size={13} />
                   </button>
                 </div>
-                {(decision.conditions || []).map((cond, idx) => (
-                  <div key={idx} className="tr-repeat-row">
-                    <input
-                      type="text"
-                      className="tr-input"
-                      value={cond}
-                      onChange={(e) => updateCondition(idx, e.target.value)}
-                      placeholder="Condition statement..."
-                    />
-                    <button type="button" className="tr-del-btn" onClick={() => removeCondition(idx)}>
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
+              ))}
+            </div>
           </div>
         </div>
 
         <div className="tr-form-card">
           <div className="tr-row-header">
-            <div className="tr-section-title">Block 6.6: Electronic Sign-Off & Attestation (21 CFR Part 11)</div>
-            <button
-              type="button"
-              className="tr-btn-primary"
-              style={{ fontSize: "0.82rem", padding: "6px 14px" }}
-              onClick={() => setESigModalOpen(true)}
-            >
-              <ShieldCheck size={14} /> Add Qualified E-Signature
+            <div className="tr-section-title">
+              <ShieldCheck size={16} color="#059669" style={{ display: "inline-block", verticalAlign: "middle", marginRight: "6px" }} />
+              21 CFR Part 11 Qualified Sign-Off &amp; Audit Seal
+            </div>
+            <button type="button" className="tr-btn-xs primary" onClick={() => setESigModalOpen(true)}>
+              <Plus size={12} /> Add Electronic Signature
             </button>
           </div>
 
-          <div className="tr-table-wrap">
-            <table className="tr-table">
-              <thead>
-                <tr>
-                  <th>Signatory Role</th>
-                  <th>Attesting Reviewer</th>
-                  <th>Decision</th>
-                  <th>Signature Hash</th>
-                  <th>Date</th>
-                  <th>Comments</th>
+          <table className="tr-table" style={{ marginTop: "0.75rem" }}>
+            <thead>
+              <tr>
+                <th>Signatory Role</th>
+                <th>Name</th>
+                <th>Decision</th>
+                <th>Comments</th>
+                <th>Date</th>
+                <th>Cryptographic Hash Seal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(reportData.signatories || []).map((s, idx) => (
+                <tr key={idx}>
+                  <td style={{ fontWeight: 600 }}>{s.role}</td>
+                  <td>{s.name}</td>
+                  <td>
+                    <span className="tr-badge-alert" style={{ background: "#ecfdf5", color: "#059669", border: "1px solid #a7f3d0", padding: "3px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: 700 }}>
+                      {s.decision}
+                    </span>
+                  </td>
+                  <td style={{ fontSize: "12px", color: "#475569" }}>{s.comments}</td>
+                  <td>{s.date}</td>
+                  <td className="font-mono" style={{ fontSize: "11px", color: "#059669" }}>{s.signatureHash}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {(reportData.signatories || []).map((sig, idx) => (
-                  <tr key={idx}>
-                    <td><strong>{sig.role}</strong></td>
-                    <td>{sig.name}</td>
-                    <td>
-                      <span className={`tr-status-pill ${sig.decision.toLowerCase().includes("approved") ? "approved" : "rejected"}`}>
-                        {sig.decision}
-                      </span>
-                    </td>
-                    <td><span className="font-mono text-emerald" style={{ fontSize: "0.78rem" }}>{sig.signatureHash}</span></td>
-                    <td>{sig.date}</td>
-                    <td>{sig.comments}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="tr-form-card">
-          <div className="tr-section-title">Block 6.7: Comprehensive Multi-Format Exporters</div>
-          <p className="tr-hint" style={{ marginBottom: "1rem" }}>
-            Every exported document carries cryptographic version tags, completion date, and data-source provenance tags.
-          </p>
-
-          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-            <button type="button" className="tr-export-btn primary" onClick={handleExportWord}>
-              <Download size={16} />
-              <span>Export Word (.docx)</span>
-            </button>
-            <button type="button" className="tr-export-btn outline" onClick={handlePrintPdf}>
-              <Printer size={16} />
-              <span>Print / Export PDF</span>
-            </button>
-            <button type="button" className="tr-export-btn outline" onClick={handleExportJson}>
-              <FileCode size={16} />
-              <span>Export Raw JSON</span>
-            </button>
-            <button type="button" className="tr-export-btn outline" onClick={handleExportCsv}>
-              <FileSpreadsheet size={16} />
-              <span>Export Evidence CSV</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="tr-outputs-panel">
-        <div className="tr-outputs-header">
-          <div className="tr-outputs-title">
-            <Sparkles size={18} color="#059669" />
-            <span>Research Report Outputs & Executive Summary</span>
-          </div>
-          <button type="button" className="tr-btn-primary" onClick={onGenerateAnalysis}>
-            <span>Generate Analysis</span>
-            <ChevronRight size={16} />
-          </button>
-        </div>
-
-        <div className="tr-outputs-grid">
-          <div className="tr-out-card">
-            <div className="tr-out-lbl">Formal Gate Outcome</div>
-            <div className="tr-out-val text-emerald">{decision.recommendation || "Go with conditions"}</div>
-            <div className="tr-out-sub">Candidate Nomination approved with {(decision.conditions || []).length} binding conditions</div>
-          </div>
-
-          <div className="tr-out-card">
-            <div className="tr-out-lbl">Translational Findings</div>
-            <div className="tr-out-val">{(reportData.findings || []).length} Validated Findings</div>
-            <div className="tr-out-sub">Across in vitro, nonclinical in vivo, and clinical precedents</div>
-          </div>
-
-          <div className="tr-out-card">
-            <div className="tr-out-lbl">Open Actionable Gaps</div>
-            <div className="tr-out-val text-amber">{(reportData.gaps || []).filter((g) => g.status !== "Done").length} Active Gaps</div>
-            <div className="tr-out-sub">Highest priority: {(reportData.gaps || [])[0]?.gap || "Hepatocyte CYP3A4 TDI"}</div>
-          </div>
-
-          <div className="tr-out-card">
-            <div className="tr-out-lbl">Part 11 Qualified Sign-Off</div>
-            <div className="tr-out-val">{(reportData.signatories || []).length} Signatories Locked</div>
-            <div className="tr-out-sub">Version {reportData.version || "1.0"} governance record sealed</div>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
       {eSigModalOpen && (
-        <div className="tr-drawer-overlay" onClick={() => setESigModalOpen(false)}>
-          <div className="tr-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="tr-drawer-header">
-              <div className="tr-drawer-title-row">
-                <ShieldCheck size={20} color="#059669" />
-                <h3>Electronic Review & Attestation Sign-Off</h3>
-              </div>
-            </div>
-
-            <p style={{ fontSize: "0.85rem", color: "#475569", marginBottom: "1rem" }}>
-              By submitting this qualified digital signature, you attest that you have evaluated the nonclinical, ADME, DDI, and safety findings in accordance with good laboratory practice and organizational governance guidelines.
+        <div className="tr-modal-overlay">
+          <div className="tr-modal-card">
+            <h3 style={{ fontSize: "16px", fontWeight: 700, margin: "0 0 12px", color: "#0f172a" }}>
+              21 CFR Part 11 Qualified Electronic Signature
+            </h3>
+            <p style={{ fontSize: "12.5px", color: "#64748b", margin: "0 0 16px" }}>
+              Attest to the accuracy of this translational pharmacology nomination dossier with legally binding cryptographic audit tracking.
             </p>
 
-            <div className="tr-grid-2">
-              <div className="tr-field-group">
-                <label className="tr-label required">Signatory Role</label>
-                <select
-                  className="tr-select"
-                  value={signerRole}
-                  onChange={(e) => setSignerRole(e.target.value)}
-                >
-                  {[
-                    "Programme lead",
-                    "Clinical pharmacologist",
-                    "Toxicologist",
-                    "Pharmacogenomics lead",
-                    "Medicinal chemist",
-                    "Regulatory affairs",
-                    "Quality assurance"
-                  ].map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="tr-field-group">
-                <label className="tr-label required">Reviewer Full Name *</label>
-                <input
-                  type="text"
-                  className="tr-input font-bold"
-                  placeholder="e.g. Dr. Arthur Pendelton"
-                  value={signerName}
-                  onChange={(e) => setSignerName(e.target.value)}
-                />
-              </div>
-
-              <div className="tr-field-group col-span-2">
-                <label className="tr-label required">Decision Outcome</label>
-                <select
-                  className="tr-select font-bold"
-                  value={signerDecision}
-                  onChange={(e) => setSignerDecision(e.target.value)}
-                >
-                  <option value="Approved">Approved</option>
-                  <option value="Approved with comments">Approved with comments</option>
-                  <option value="Rejected">Rejected</option>
-                </select>
-              </div>
-
-              <div className="tr-field-group col-span-2">
-                <label className="tr-label">Reviewer Comments / Observations</label>
-                <textarea
-                  className="tr-textarea"
-                  rows={2}
-                  placeholder="Enter specific comments, caveats or gating remarks..."
-                  value={signerComments}
-                  onChange={(e) => setSignerComments(e.target.value)}
-                />
-              </div>
+            <div className="tr-field-group" style={{ marginBottom: "1rem" }}>
+              <label className="tr-label required">Signatory Role</label>
+              <select
+                className="tr-select"
+                value={signerRole}
+                onChange={(e) => setSignerRole(e.target.value)}
+              >
+                <option value="Programme lead">Programme Lead / Discovery Director</option>
+                <option value="Clinical pharmacologist">VP Clinical Pharmacology &amp; DMPK</option>
+                <option value="Toxicologist">Chief Toxicologist &amp; Safety Officer</option>
+                <option value="Chief Medical Officer">Chief Medical Officer (CMO)</option>
+              </select>
             </div>
 
-            <div style={{ marginTop: "1.2rem", display: "flex", justifyContent: "flex-end", gap: "10px" }}>
-              <button type="button" className="tr-btn-outline" onClick={() => setESigModalOpen(false)}>
+            <div className="tr-field-group" style={{ marginBottom: "1rem" }}>
+              <label className="tr-label required">Signer Legal Full Name</label>
+              <input
+                type="text"
+                className="tr-input"
+                placeholder="e.g. Dr. Arthur Pendelton"
+                value={signerName}
+                onChange={(e) => setSignerName(e.target.value)}
+              />
+            </div>
+
+            <div className="tr-field-group" style={{ marginBottom: "1rem" }}>
+              <label className="tr-label">Endorsement Decision</label>
+              <select
+                className="tr-select"
+                value={signerDecision}
+                onChange={(e) => setSignerDecision(e.target.value)}
+              >
+                <option value="Approved">Approved</option>
+                <option value="Approved with comments">Approved with comments</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+
+            <div className="tr-field-group" style={{ marginBottom: "1.5rem" }}>
+              <label className="tr-label">Attestation Notes</label>
+              <textarea
+                className="tr-textarea"
+                rows={2}
+                placeholder="Enter scientific justification or qualifications..."
+                value={signerComments}
+                onChange={(e) => setSignerComments(e.target.value)}
+              />
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <button
+                type="button"
+                className="tr-btn-outline"
+                onClick={() => setESigModalOpen(false)}
+              >
                 Cancel
               </button>
-              <button type="button" className="tr-btn-primary" onClick={handleApplySignature}>
-                <ShieldCheck size={16} />
-                <span>Confirm & Apply Signature</span>
+              <button
+                type="button"
+                className="tr-btn-primary"
+                onClick={handleApplySignature}
+              >
+                Apply Qualified e-Signature
               </button>
             </div>
           </div>

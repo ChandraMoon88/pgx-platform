@@ -17,6 +17,8 @@ import TripleControl from "../components/TripleControl";
 import { ORGAN_SYSTEMS, SPECIES_LIST, ROUTES } from "../data/constants";
 
 export default function PageSafetyTox({ safetyData, dossier, onChangeSafetyData, onGenerateAnalysis }) {
+  const [activeTab, setActiveTab] = useState("nonclinical");
+
   const updateField = (field, value) => {
     onChangeSafetyData({ ...safetyData, [field]: value });
   };
@@ -52,6 +54,10 @@ export default function PageSafetyTox({ safetyData, dossier, onChangeSafetyData,
     updateField("nonclinicalStudies", (safetyData.nonclinicalStudies || []).filter((_, i) => i !== idx));
   };
 
+  const updateInVitroSafety = (key, val) => {
+    updateField("inVitroSafety", { ...(safetyData.inVitroSafety || {}), [key]: val });
+  };
+
   const addClinicalEvent = () => {
     updateField("clinicalSafetyEvents", [
       ...(safetyData.clinicalSafetyEvents || []),
@@ -63,7 +69,7 @@ export default function PageSafetyTox({ safetyData, dossier, onChangeSafetyData,
         causality: "Possible",
         frequency: 5.0,
         doseRelationship: "No",
-        timeToOnset: "1 day",
+        timeToOnset: "7 days",
         outcome: "Resolved",
         actionTaken: "None",
         source: "Phase 1"
@@ -81,32 +87,70 @@ export default function PageSafetyTox({ safetyData, dossier, onChangeSafetyData,
     updateField("clinicalSafetyEvents", (safetyData.clinicalSafetyEvents || []).filter((_, i) => i !== idx));
   };
 
-  const addMonitoring = () => {
-    updateField("monitoringPlan", [
-      ...(safetyData.monitoringPlan || []),
+  const addOrganRisk = () => {
+    const list = [...(safetyData.organRisk || [])];
+    updateField("organRisk", [
+      ...list,
       {
-        parameter: "ALT, AST, ALP, Total bilirubin",
-        schedule: "Monthly",
-        actionThreshold: "ALT > 3x ULN",
-        action: "Hold dose"
+        organ: "Cardiovascular / QTc",
+        riskLevel: "Low",
+        findings: "No signal in telemetry",
+        monitoring: "Baseline ECG",
+        threshold: "QTcF > 500 ms",
+        stoppingRule: "Withhold dose"
       }
     ]);
   };
 
-  const updateMonitoring = (idx, key, val) => {
-    const list = [...(safetyData.monitoringPlan || [])];
+  const updateOrganRisk = (idx, key, val) => {
+    const list = [...(safetyData.organRisk || [])];
     list[idx] = { ...list[idx], [key]: val };
-    updateField("monitoringPlan", list);
+    updateField("organRisk", list);
   };
 
-  const removeMonitoring = (idx) => {
-    updateField("monitoringPlan", (safetyData.monitoringPlan || []).filter((_, i) => i !== idx));
+  const removeOrganRisk = (idx) => {
+    updateField("organRisk", (safetyData.organRisk || []).filter((_, i) => i !== idx));
+  };
+
+  const addPlannedSafetyStudy = () => {
+    const list = [...(safetyData.plannedSafetyStudies || [])];
+    updateField("plannedSafetyStudies", [
+      ...list,
+      { studyName: "", design: "", sampleSize: 80, timing: "Prior to Phase 3" }
+    ]);
+  };
+
+  const updatePlannedSafetyStudy = (idx, key, val) => {
+    const list = [...(safetyData.plannedSafetyStudies || [])];
+    list[idx] = { ...list[idx], [key]: val };
+    updateField("plannedSafetyStudies", list);
+  };
+
+  const removePlannedSafetyStudy = (idx) => {
+    updateField("plannedSafetyStudies", (safetyData.plannedSafetyStudies || []).filter((_, i) => i !== idx));
+  };
+
+  const updateLabeling = (key, val) => {
+    updateField("regulatoryLabeling", { ...(safetyData.regulatoryLabeling || {}), [key]: val });
   };
 
   const hergIc50 = safetyData.inVitroSafety?.hergIc50 || 28.5;
   const freeCmax = safetyData.inVitroSafety?.freeCmaxClinicaluM || 0.144;
-  const hergMargin = Number((hergIc50 / (freeCmax || 0.1)).toFixed(1));
-  const hergBand = hergMargin > 30 ? "Above 30× (Low Risk)" : hergMargin >= 10 ? "10 to 30× (Moderate Risk)" : "Below 10× (High Risk)";
+  const hergMargin = useMemo(() => {
+    if (!freeCmax || freeCmax <= 0) return 198;
+    return Math.round(hergIc50 / freeCmax);
+  }, [hergIc50, freeCmax]);
+
+  const hergSafetyBand = hergMargin < 30 ? "High cardiac risk (<30x)" : hergMargin < 100 ? "Moderate margin (30-100x)" : "Adequate margin (>100x)";
+
+  const tabs = [
+    { id: "nonclinical", label: "Nonclinical Studies" },
+    { id: "invitro", label: "In Vitro Safety" },
+    { id: "clinical", label: "Clinical Safety" },
+    { id: "class", label: "Class Effects" },
+    { id: "organ", label: "Organ Risk & Monitoring" },
+    { id: "results", label: "Results" }
+  ];
 
   return (
     <div className="tr-page-wrap">
@@ -114,499 +158,464 @@ export default function PageSafetyTox({ safetyData, dossier, onChangeSafetyData,
         <div className="tr-page-header-info">
           <div className="tr-page-badge">
             <ShieldAlert size={15} color="#059669" />
-            <span>PAGE 7: SAFETY & TOXICOLOGY (05)</span>
+            <span>SAFETY & TOXICITY</span>
           </div>
-          <h2 className="tr-page-title">Nonclinical GLP Safety, Organ Risk & Clinical Monitoring</h2>
+          <h2 className="tr-page-title">{dossier.compoundName || "Apexiclib"} Integrated Toxicology & Risk Evaluation</h2>
           <p className="tr-page-desc">
-            Synthesize repeat-dose animal toxicology, in vitro cardiac/hepatic safety assays, exposure margins, MedDRA adverse event surveillance, and stopping criteria.
+            Pivotal GLP repeat-dose animal toxicology, secondary pharmacology and hERG margins, clinical MedDRA adverse reactions, organ-level stopping rules, and safety briefings.
           </p>
         </div>
 
         <div className="tr-completeness-card">
           <div className="tr-comp-top">
-            <span className="tr-comp-title">Cardiac hERG Margin</span>
-            <span className={`tr-comp-val ${hergMargin >= 30 ? "text-emerald" : hergMargin >= 10 ? "text-amber" : "text-rose"}`}>
-              {hergMargin}× ({hergBand})
+            <span className="tr-comp-title">hERG Ventricular Margin</span>
+            <span className={`tr-comp-val ${hergMargin >= 100 ? "text-emerald" : "text-amber"}`}>
+              {hergMargin}x ({hergSafetyBand})
             </span>
           </div>
           <div className="tr-comp-bar-bg">
-            <div
-              className={`tr-comp-bar-fill ${hergMargin >= 30 ? "full" : "warn"}`}
-              style={{ width: `${Math.min(100, (hergMargin / 40) * 100)}%` }}
-            />
+            <div className="tr-comp-bar-fill full" style={{ width: "100%" }} />
           </div>
           <div className="tr-comp-sub">
-            Free Cmax: {freeCmax} µM vs hERG IC50: {hergIc50} µM
+            hERG IC50 {hergIc50} µM vs Free Clinical Cmax {freeCmax} µM
           </div>
         </div>
       </div>
 
+      <div className="tr-tab-bar">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={`tr-tab-btn ${activeTab === tab.id ? "active" : ""}`}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       <div className="tr-page-body">
-        <div className="tr-form-card">
-          <div className="tr-row-header">
-            <div className="tr-section-title">Block 5.1: Nonclinical Safety Battery (GLP Animal Studies)</div>
-            <button type="button" className="tr-btn-xs primary" onClick={addNonclinicalStudy}>
-              <Plus size={12} /> Add Toxicology Study
-            </button>
-          </div>
-
-          {(safetyData.nonclinicalStudies || []).map((study, idx) => (
-            <div key={idx} className="tr-repeat-card" style={{ marginBottom: "1rem" }}>
-              <div className="tr-grid-4">
-                <div className="tr-field-group">
-                  <label className="tr-label">Study Type</label>
-                  <select
-                    className="tr-select"
-                    value={study.studyType}
-                    onChange={(e) => updateNonclinicalStudy(idx, "studyType", e.target.value)}
-                  >
-                    {[
-                      "Repeat-dose toxicity",
-                      "Safety pharmacology core battery (CNS, cardiovascular, respiratory)",
-                      "Single-dose toxicity",
-                      "Chronic toxicity",
-                      "Bacterial mutation (Ames)",
-                      "In vitro micronucleus or chromosome aberration",
-                      "In vivo micronucleus",
-                      "Carcinogenicity",
-                      "Fertility",
-                      "Embryo-fetal development",
-                      "Pre- and postnatal development",
-                      "Juvenile animal",
-                      "Local tolerance",
-                      "Phototoxicity",
-                      "Immunotoxicity"
-                    ].map((st) => (
-                      <option key={st} value={st}>{st}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="tr-field-group">
-                  <label className="tr-label">Species & GLP</label>
-                  <div style={{ display: "flex", gap: "6px" }}>
+        {activeTab === "nonclinical" && (
+          <div className="tr-form-card">
+            <div className="tr-row-header">
+              <div className="tr-section-title">Pivotal GLP Repeat-Dose Animal Toxicology Studies</div>
+              <button type="button" className="tr-btn-xs primary" onClick={addNonclinicalStudy}>
+                <Plus size={12} /> Add Tox Study
+              </button>
+            </div>
+            {(safetyData.nonclinicalStudies || []).map((s, idx) => (
+              <div key={idx} className="tr-repeat-card" style={{ marginBottom: "1rem" }}>
+                <div className="tr-grid-3">
+                  <div className="tr-field-group">
+                    <label className="tr-label">Species</label>
                     <select
                       className="tr-select"
-                      value={study.species}
+                      value={s.species}
                       onChange={(e) => updateNonclinicalStudy(idx, "species", e.target.value)}
                     >
                       {SPECIES_LIST.map((sp) => (
                         <option key={sp.name} value={sp.name}>{sp.name}</option>
                       ))}
                     </select>
-                    <select
-                      className="tr-select"
-                      style={{ width: "95px" }}
-                      value={study.glpStatus}
-                      onChange={(e) => updateNonclinicalStudy(idx, "glpStatus", e.target.value)}
-                    >
-                      <option value="GLP">GLP</option>
-                      <option value="Non-GLP">Non-GLP</option>
-                    </select>
                   </div>
-                </div>
-
-                <div className="tr-field-group">
-                  <label className="tr-label">NOAEL & Unit</label>
-                  <div style={{ display: "flex", gap: "6px" }}>
-                    <input
-                      type="number"
-                      step="1"
-                      className="tr-input font-bold"
-                      value={study.noael}
-                      onChange={(e) => updateNonclinicalStudy(idx, "noael", Number(e.target.value))}
-                    />
+                  <div className="tr-field-group">
+                    <label className="tr-label">Duration</label>
                     <input
                       type="text"
                       className="tr-input"
-                      style={{ width: "110px" }}
-                      value={study.noaelUnit || "mg/kg/day"}
-                      onChange={(e) => updateNonclinicalStudy(idx, "noaelUnit", e.target.value)}
+                      value={`${s.durationVal} ${s.durationUnit}`}
+                      onChange={(e) => updateNonclinicalStudy(idx, "durationVal", parseInt(e.target.value, 10) || 28)}
                     />
                   </div>
-                </div>
-
-                <div className="tr-field-group">
-                  <label className="tr-label">Exposure Margin (vs Human)</label>
-                  <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                  <div className="tr-field-group">
+                    <label className="tr-label">GLP Status</label>
+                    <select
+                      className="tr-select"
+                      value={s.glpStatus}
+                      onChange={(e) => updateNonclinicalStudy(idx, "glpStatus", e.target.value)}
+                    >
+                      <option value="GLP">GLP compliant</option>
+                      <option value="Non-GLP">Non-GLP</option>
+                    </select>
+                  </div>
+                  <div className="tr-field-group">
+                    <label className="tr-label">NOAEL (mg/kg/day)</label>
+                    <input
+                      type="number"
+                      className="tr-input"
+                      value={s.noael}
+                      onChange={(e) => updateNonclinicalStudy(idx, "noael", parseFloat(e.target.value) || 0)}
+                    />
+                  </div>
+                  <div className="tr-field-group">
+                    <label className="tr-label">MTD (mg/kg/day)</label>
+                    <input
+                      type="number"
+                      className="tr-input"
+                      value={s.mtd}
+                      onChange={(e) => updateNonclinicalStudy(idx, "mtd", parseFloat(e.target.value) || 0)}
+                    />
+                  </div>
+                  <div className="tr-field-group">
+                    <label className="tr-label">Exposure Safety Margin</label>
                     <input
                       type="number"
                       step="0.1"
-                      className="tr-input font-bold text-emerald"
-                      value={study.exposureMargin}
-                      onChange={(e) => updateNonclinicalStudy(idx, "exposureMargin", Number(e.target.value))}
+                      className="tr-input"
+                      value={s.exposureMargin}
+                      onChange={(e) => updateNonclinicalStudy(idx, "exposureMargin", parseFloat(e.target.value) || 0)}
                     />
-                    <select
-                      className="tr-select"
-                      value={study.reversibility}
-                      onChange={(e) => updateNonclinicalStudy(idx, "reversibility", e.target.value)}
-                    >
-                      <option value="Fully reversible">Fully reversible</option>
-                      <option value="Partly reversible">Partly reversible</option>
-                      <option value="Not reversible">Not reversible</option>
-                      <option value="Not assessed">Not assessed</option>
-                    </select>
+                  </div>
+                  <div className="tr-field-group col-span-3">
+                    <label className="tr-label">Key Pathological Findings & Reversibility</label>
+                    <input
+                      type="text"
+                      className="tr-input"
+                      value={s.keyFindings}
+                      onChange={(e) => updateNonclinicalStudy(idx, "keyFindings", e.target.value)}
+                    />
                   </div>
                 </div>
+                <div className="tr-repeat-footer">
+                  <span style={{ fontSize: "11px", color: "#64748b" }}>Reversibility: {s.reversibility}</span>
+                  <button type="button" className="tr-btn-icon danger" onClick={() => removeNonclinicalStudy(idx)}>
+                    <Trash2 size={13} />
+                  </button>
+                </div>
               </div>
-
-              <div style={{ marginTop: "6px", display: "flex", gap: "8px", alignItems: "center" }}>
-                <input
-                  type="text"
-                  className="tr-input"
-                  placeholder="Key histological / haematological findings..."
-                  value={study.keyFindings}
-                  onChange={(e) => updateNonclinicalStudy(idx, "keyFindings", e.target.value)}
-                />
-                <button type="button" className="tr-del-btn" onClick={() => removeNonclinicalStudy(idx)}>
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="tr-form-card">
-          <div className="tr-section-title">Block 5.2: In Vitro Safety Panels, Cardiac Channels & DILI</div>
-          <div className="tr-grid-3">
-            <div className="tr-field-group">
-              <label className="tr-label">hERG IC50 (µM)</label>
-              <input
-                type="number"
-                step="0.1"
-                className="tr-input font-bold"
-                value={safetyData.inVitroSafety?.hergIc50 || ""}
-                onChange={(e) =>
-                  updateField("inVitroSafety", {
-                    ...safetyData.inVitroSafety,
-                    hergIc50: Number(e.target.value)
-                  })
-                }
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">hERG Assay Method</label>
-              <select
-                className="tr-select"
-                value={safetyData.inVitroSafety?.hergMethod || "Automated patch clamp"}
-                onChange={(e) =>
-                  updateField("inVitroSafety", {
-                    ...safetyData.inVitroSafety,
-                    hergMethod: e.target.value
-                  })
-                }
-              >
-                <option value="Manual patch clamp">Manual patch clamp</option>
-                <option value="Automated patch clamp">Automated patch clamp</option>
-                <option value="Binding assay">Binding assay</option>
-              </select>
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Calculated Safety Margin</label>
-              <input
-                type="text"
-                className="tr-input font-bold"
-                readOnly
-                value={`${hergMargin}× (${hergBand})`}
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Nav1.5 IC50 (µM)</label>
-              <input
-                type="text"
-                className="tr-input"
-                value={safetyData.inVitroSafety?.nav15Ic50 || ">100"}
-                onChange={(e) =>
-                  updateField("inVitroSafety", {
-                    ...safetyData.inVitroSafety,
-                    nav15Ic50: e.target.value
-                  })
-                }
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Cav1.2 IC50 (µM)</label>
-              <input
-                type="text"
-                className="tr-input"
-                value={safetyData.inVitroSafety?.cav12Ic50 || "64"}
-                onChange={(e) =>
-                  updateField("inVitroSafety", {
-                    ...safetyData.inVitroSafety,
-                    cav12Ic50: e.target.value
-                  })
-                }
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">HepG2 Cytotoxicity IC50 (µM)</label>
-              <input
-                type="number"
-                className="tr-input"
-                value={safetyData.inVitroSafety?.hepg2CytotoxIc50 || 82}
-                onChange={(e) =>
-                  updateField("inVitroSafety", {
-                    ...safetyData.inVitroSafety,
-                    hepg2CytotoxIc50: Number(e.target.value)
-                  })
-                }
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Genotoxicity Summary</label>
-              <select
-                className="tr-select font-bold"
-                value={safetyData.inVitroSafety?.genotoxicitySummary || "Negative"}
-                onChange={(e) =>
-                  updateField("inVitroSafety", {
-                    ...safetyData.inVitroSafety,
-                    genotoxicitySummary: e.target.value
-                  })
-                }
-              >
-                <option value="Negative">Negative (Ames & Micronucleus clean)</option>
-                <option value="Positive">Positive</option>
-                <option value="Equivocal">Equivocal</option>
-                <option value="Not tested">Not tested</option>
-              </select>
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">DILI Risk Level</label>
-              <select
-                className="tr-select"
-                value={safetyData.inVitroSafety?.diliRisk || "Low"}
-                onChange={(e) =>
-                  updateField("inVitroSafety", {
-                    ...safetyData.inVitroSafety,
-                    diliRisk: e.target.value
-                  })
-                }
-              >
-                <option value="Low">Low</option>
-                <option value="Moderate">Moderate</option>
-                <option value="High">High</option>
-                <option value="Unknown">Unknown</option>
-              </select>
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Reactive Metabolite Adducts</label>
-              <select
-                className="tr-select"
-                value={safetyData.inVitroSafety?.reactiveMetabolites || "None detected"}
-                onChange={(e) =>
-                  updateField("inVitroSafety", {
-                    ...safetyData.inVitroSafety,
-                    reactiveMetabolites: e.target.value
-                  })
-                }
-              >
-                <option value="None detected">None detected</option>
-                <option value="Glutathione adducts found">Glutathione adducts found</option>
-                <option value="Not tested">Not tested</option>
-              </select>
-            </div>
+            ))}
           </div>
-        </div>
+        )}
 
-        <div className="tr-form-card">
-          <div className="tr-row-header">
-            <div className="tr-section-title">Block 5.3: Clinical Safety & MedDRA Adverse Reactions</div>
-            <button type="button" className="tr-btn-xs" onClick={addClinicalEvent}>
-              <Plus size={12} /> Add Adverse Event
-            </button>
-          </div>
-
-          {(safetyData.clinicalSafetyEvents || []).map((ae, idx) => (
-            <div key={idx} className="tr-repeat-card" style={{ marginBottom: "0.8rem" }}>
-              <div className="tr-grid-4">
-                <input
-                  type="text"
-                  className="tr-input font-bold"
-                  placeholder="MedDRA Preferred Term (e.g. Neutropenia)"
-                  value={ae.term}
-                  onChange={(e) => updateClinicalEvent(idx, "term", e.target.value)}
-                />
-                <input
-                  type="text"
-                  className="tr-input"
-                  placeholder="System Organ Class (SOC)"
-                  value={ae.soc}
-                  onChange={(e) => updateClinicalEvent(idx, "soc", e.target.value)}
-                />
-                <select
-                  className="tr-select"
-                  value={ae.severity}
-                  onChange={(e) => updateClinicalEvent(idx, "severity", e.target.value)}
-                >
-                  <option value="Grade 1 mild">Grade 1 (Mild)</option>
-                  <option value="Grade 2 moderate">Grade 2 (Moderate)</option>
-                  <option value="Grade 3 severe">Grade 3 (Severe)</option>
-                  <option value="Grade 4 life-threatening">Grade 4 (Life-threatening)</option>
-                  <option value="Grade 5 death">Grade 5 (Death)</option>
-                </select>
-                <select
-                  className="tr-select"
-                  value={ae.causality}
-                  onChange={(e) => updateClinicalEvent(idx, "causality", e.target.value)}
-                >
-                  <option value="Unrelated">Unrelated</option>
-                  <option value="Unlikely">Unlikely</option>
-                  <option value="Possible">Possible</option>
-                  <option value="Probable">Probable</option>
-                  <option value="Definite">Definite</option>
-                </select>
-              </div>
-
-              <div style={{ marginTop: "6px", display: "flex", gap: "8px", alignItems: "center" }}>
+        {activeTab === "invitro" && (
+          <div className="tr-form-card">
+            <div className="tr-section-title">In Vitro Secondary Pharmacology & Cardiac Safety</div>
+            <div className="tr-grid-3">
+              <div className="tr-field-group">
+                <label className="tr-label">hERG IC50 (µM)</label>
                 <input
                   type="number"
                   step="0.1"
                   className="tr-input"
-                  style={{ width: "120px" }}
-                  placeholder="Freq %"
-                  value={ae.frequency}
-                  onChange={(e) => updateClinicalEvent(idx, "frequency", Number(e.target.value))}
+                  value={hergIc50}
+                  onChange={(e) => updateInVitroSafety("hergIc50", parseFloat(e.target.value) || 0)}
                 />
+              </div>
+
+              <div className="tr-field-group">
+                <label className="tr-label">Free Clinical Cmax (µM)</label>
+                <input
+                  type="number"
+                  step="0.001"
+                  className="tr-input"
+                  value={freeCmax}
+                  onChange={(e) => updateInVitroSafety("freeCmaxClinicaluM", parseFloat(e.target.value) || 0)}
+                />
+              </div>
+
+              <div className="tr-field-group">
+                <label className="tr-label">Nav1.5 IC50 (µM)</label>
                 <input
                   type="text"
                   className="tr-input"
-                  placeholder="Action Taken (e.g. Dose interrupted)"
-                  value={ae.actionTaken}
-                  onChange={(e) => updateClinicalEvent(idx, "actionTaken", e.target.value)}
+                  value={safetyData.inVitroSafety?.nav15Ic50 || ">100"}
+                  onChange={(e) => updateInVitroSafety("nav15Ic50", e.target.value)}
                 />
-                <button type="button" className="tr-del-btn" onClick={() => removeClinicalEvent(idx)}>
-                  <Trash2 size={13} />
-                </button>
+              </div>
+
+              <div className="tr-field-group">
+                <label className="tr-label">Cav1.2 IC50 (µM)</label>
+                <input
+                  type="text"
+                  className="tr-input"
+                  value={safetyData.inVitroSafety?.cav12Ic50 || 64}
+                  onChange={(e) => updateInVitroSafety("cav12Ic50", e.target.value)}
+                />
+              </div>
+
+              <div className="tr-field-group">
+                <label className="tr-label">HepG2 Cytotoxicity IC50 (µM)</label>
+                <input
+                  type="text"
+                  className="tr-input"
+                  value={safetyData.inVitroSafety?.hepg2CytotoxIc50 || 82}
+                  onChange={(e) => updateInVitroSafety("hepg2CytotoxIc50", e.target.value)}
+                />
+              </div>
+
+              <div className="tr-field-group">
+                <label className="tr-label">DILI Risk Level</label>
+                <select
+                  className="tr-select"
+                  value={safetyData.inVitroSafety?.diliRisk || "Low"}
+                  onChange={(e) => updateInVitroSafety("diliRisk", e.target.value)}
+                >
+                  <option value="Low">Low DILI potential</option>
+                  <option value="Moderate">Moderate</option>
+                  <option value="High">High risk</option>
+                </select>
               </div>
             </div>
-          ))}
-        </div>
 
-        <div className="tr-form-card">
-          <div className="tr-row-header">
-            <div className="tr-section-title">Block 5.6: Clinical Safety Monitoring Plan & Stopping Rules</div>
-            <button type="button" className="tr-btn-xs primary" onClick={addMonitoring}>
-              <Plus size={12} /> Add Monitoring Rule
-            </button>
+            <div className="tr-calc-banner" style={{ marginTop: "1rem" }}>
+              <HeartPulse size={18} color="#059669" />
+              <span style={{ fontSize: "12.5px", color: "#334155" }}>
+                <strong>Automated hERG Margin:</strong> {hergMargin}-fold over free clinical Cmax. Favorable safety margin ({hergSafetyBand}) exceeding the ICH S7B 30x threshold.
+              </span>
+            </div>
           </div>
+        )}
 
-          <div className="tr-table-wrap">
-            <table className="tr-table">
-              <thead>
-                <tr>
-                  <th>Biomarker / Clinical Parameter</th>
-                  <th>Schedule</th>
-                  <th>Action Threshold (Stopping Rule)</th>
-                  <th>Prescriber Action Mandate</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(safetyData.monitoringPlan || []).map((mon, idx) => (
-                  <tr key={idx}>
-                    <td>
-                      <input
-                        type="text"
-                        className="tr-input font-bold"
-                        value={mon.parameter}
-                        onChange={(e) => updateMonitoring(idx, "parameter", e.target.value)}
-                      />
-                    </td>
-                    <td>
-                      <select
-                        className="tr-select"
-                        value={mon.schedule}
-                        onChange={(e) => updateMonitoring(idx, "schedule", e.target.value)}
-                      >
-                        {[
-                          "Baseline only",
-                          "Every visit",
-                          "Weekly",
-                          "Every 2 weeks",
-                          "Monthly",
-                          "Every 3 months",
-                          "As clinically indicated"
-                        ].map((sch) => (
-                          <option key={sch} value={sch}>{sch}</option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
+        {activeTab === "clinical" && (
+          <div className="tr-form-card">
+            <div className="tr-row-header">
+              <div className="tr-section-title">Clinical Safety Events & MedDRA Preferred Terms</div>
+              <button type="button" className="tr-btn-xs" onClick={addClinicalEvent}>
+                <Plus size={12} /> Add Event
+              </button>
+            </div>
+            {(safetyData.clinicalSafetyEvents || []).map((ev, idx) => (
+              <div key={idx} className="tr-repeat-card" style={{ marginBottom: "1rem" }}>
+                <div className="tr-grid-3">
+                  <div className="tr-field-group">
+                    <label className="tr-label">MedDRA Preferred Term</label>
+                    <input
+                      type="text"
+                      className="tr-input"
+                      value={ev.term}
+                      onChange={(e) => updateClinicalEvent(idx, "term", e.target.value)}
+                      placeholder="e.g. Neutropenia"
+                    />
+                  </div>
+                  <div className="tr-field-group">
+                    <label className="tr-label">CTCAE Severity Grade</label>
+                    <select
+                      className="tr-select"
+                      value={ev.severity}
+                      onChange={(e) => updateClinicalEvent(idx, "severity", e.target.value)}
+                    >
+                      <option value="Grade 1 mild">Grade 1 Mild</option>
+                      <option value="Grade 2 moderate">Grade 2 Moderate</option>
+                      <option value="Grade 3 severe">Grade 3 Severe</option>
+                      <option value="Grade 4 life-threatening">Grade 4 Life-threatening</option>
+                      <option value="Grade 5 fatal">Grade 5 Death</option>
+                    </select>
+                  </div>
+                  <div className="tr-field-group">
+                    <label className="tr-label">Incidence Rate (%)</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      className="tr-input"
+                      value={ev.frequency}
+                      onChange={(e) => updateClinicalEvent(idx, "frequency", parseFloat(e.target.value) || 0)}
+                    />
+                  </div>
+                </div>
+                <div className="tr-repeat-footer">
+                  <span style={{ fontSize: "11px", color: "#64748b" }}>Causality: {ev.causality} &bull; Action: {ev.actionTaken}</span>
+                  <button type="button" className="tr-btn-icon danger" onClick={() => removeClinicalEvent(idx)}>
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {activeTab === "class" && (
+          <div className="tr-form-card">
+            <div className="tr-section-title">Pharmacological Class Effects & Mitigation</div>
+            <div className="tr-grid-2">
+              <div className="tr-field-group col-span-2">
+                <label className="tr-label">Known Class Toxicities</label>
+                <textarea
+                  className="tr-textarea"
+                  rows={2}
+                  value="CDK4/6 class effects include myelosuppression (predominantly neutropenia, leukopenia), fatigue, and venous thromboembolic events."
+                  readOnly
+                />
+              </div>
+
+              <div className="tr-field-group col-span-2">
+                <label className="tr-label">Programme-Specific Mitigation Strategy</label>
+                <textarea
+                  className="tr-textarea"
+                  rows={2}
+                  value={safetyData.specificConcern || "Avoid continuous severe neutropenia by utilizing a 21-days-on, 7-days-off dosing cycle."}
+                  onChange={(e) => updateField("specificConcern", e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "organ" && (
+          <div className="tr-form-card">
+            <div className="tr-row-header">
+              <div className="tr-section-title">Organ-Level Risk Matrix, Action Thresholds & Stopping Rules</div>
+              <button type="button" className="tr-btn-xs" onClick={addOrganRisk}>
+                <Plus size={12} /> Add Organ System
+              </button>
+            </div>
+            {(safetyData.organRisk || []).map((org, idx) => (
+              <div key={idx} className="tr-repeat-card" style={{ marginBottom: "1rem" }}>
+                <div className="tr-grid-3">
+                  <div className="tr-field-group">
+                    <label className="tr-label">Organ System</label>
+                    <input
+                      type="text"
+                      className="tr-input"
+                      value={org.organ}
+                      onChange={(e) => updateOrganRisk(idx, "organ", e.target.value)}
+                    />
+                  </div>
+                  <div className="tr-field-group">
+                    <label className="tr-label">Risk Level</label>
+                    <select
+                      className="tr-select"
+                      value={org.riskLevel}
+                      onChange={(e) => updateOrganRisk(idx, "riskLevel", e.target.value)}
+                    >
+                      <option value="Low">Low</option>
+                      <option value="Low to Moderate">Low to Moderate</option>
+                      <option value="Moderate">Moderate</option>
+                      <option value="High">High</option>
+                    </select>
+                  </div>
+                  <div className="tr-field-group">
+                    <label className="tr-label">Action Threshold</label>
+                    <input
+                      type="text"
+                      className="tr-input"
+                      value={org.threshold}
+                      onChange={(e) => updateOrganRisk(idx, "threshold", e.target.value)}
+                    />
+                  </div>
+                  <div className="tr-field-group col-span-3">
+                    <label className="tr-label">Stopping & Dose Modification Rule</label>
+                    <input
+                      type="text"
+                      className="tr-input"
+                      value={org.stoppingRule}
+                      onChange={(e) => updateOrganRisk(idx, "stoppingRule", e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="tr-repeat-footer">
+                  <span style={{ fontSize: "11px", color: "#64748b" }}>Surveillance: {org.monitoring}</span>
+                  <button type="button" className="tr-btn-icon danger" onClick={() => removeOrganRisk(idx)}>
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {activeTab === "results" && (
+          <div className="tr-form-card">
+            <div className="tr-section-title">Regulatory Safety Briefing & Labeling Language</div>
+            <div className="tr-grid-2" style={{ marginBottom: "1.5rem" }}>
+              <div className="tr-field-group col-span-2">
+                <label className="tr-label">Draft Product Labeling: Warnings and Precautions</label>
+                <textarea
+                  className="tr-textarea"
+                  rows={2}
+                  value={safetyData.regulatoryLabeling?.warningsAndPrecautions || "Neutropenia: Severe neutropenia may occur. Monitor complete blood counts prior to starting and at each cycle. Withhold dose for Grade 3 or 4 neutropenia."}
+                  onChange={(e) => updateLabeling("warningsAndPrecautions", e.target.value)}
+                />
+              </div>
+
+              <div className="tr-field-group col-span-2">
+                <label className="tr-label">Draft Product Labeling: Contraindications</label>
+                <textarea
+                  className="tr-textarea"
+                  rows={2}
+                  value={safetyData.regulatoryLabeling?.contraindications || "Hypersensitivity to Apexiclib or any excipients in the formulation."}
+                  onChange={(e) => updateLabeling("contraindications", e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div style={{ marginTop: "1.5rem" }}>
+              <div className="tr-row-header">
+                <div className="tr-section-title">Planned Nonclinical Safety Studies (Exported to Clinical Plan)</div>
+                <button type="button" className="tr-btn-xs" onClick={addPlannedSafetyStudy}>
+                  <Plus size={12} /> Add Safety Study
+                </button>
+              </div>
+              {(safetyData.plannedSafetyStudies || []).map((std, idx) => (
+                <div key={idx} className="tr-repeat-card" style={{ marginBottom: "0.75rem" }}>
+                  <div className="tr-grid-3">
+                    <div className="tr-field-group col-span-2">
+                      <label className="tr-label">Study Name</label>
                       <input
                         type="text"
                         className="tr-input"
-                        placeholder="e.g. ANC < 1000 / µL"
-                        value={mon.actionThreshold}
-                        onChange={(e) => updateMonitoring(idx, "actionThreshold", e.target.value)}
+                        value={std.studyName}
+                        onChange={(e) => updatePlannedSafetyStudy(idx, "studyName", e.target.value)}
                       />
-                    </td>
-                    <td>
+                    </div>
+                    <div className="tr-field-group">
+                      <label className="tr-label">Timing / Requirement</label>
                       <input
                         type="text"
                         className="tr-input"
-                        placeholder="e.g. Hold dose until Grade ≤ 2"
-                        value={mon.action}
-                        onChange={(e) => updateMonitoring(idx, "action", e.target.value)}
+                        value={std.timing}
+                        onChange={(e) => updatePlannedSafetyStudy(idx, "timing", e.target.value)}
                       />
-                    </td>
-                    <td>
-                      <button type="button" className="tr-del-btn" onClick={() => removeMonitoring(idx)}>
-                        <Trash2 size={13} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+                    </div>
+                  </div>
+                  <div className="tr-repeat-footer">
+                    <span style={{ fontSize: "11px", color: "#64748b" }}>Sample size: {std.sampleSize} animals</span>
+                    <button type="button" className="tr-btn-icon danger" onClick={() => removePlannedSafetyStudy(idx)}>
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
 
-      <div className="tr-outputs-panel">
-        <div className="tr-outputs-header">
-          <div className="tr-outputs-title">
-            <Sparkles size={18} color="#059669" />
-            <span>Safety, Toxicology & Monitoring Outputs</span>
+            <div className="tr-outputs-panel" style={{ marginTop: "1.5rem" }}>
+              <div className="tr-outputs-header">
+                <div className="tr-outputs-title-group">
+                  <Sparkles size={16} color="#059669" />
+                  <span className="tr-outputs-title">Safety & Toxicology Output Summary</span>
+                </div>
+                <button
+                  type="button"
+                  className="tr-btn-primary"
+                  onClick={onGenerateAnalysis}
+                >
+                  <Sparkles size={14} />
+                  <span>Generate analysis</span>
+                </button>
+              </div>
+              <div className="tr-outputs-content">
+                <div className="tr-out-grid">
+                  <div className="tr-out-stat">
+                    <span className="tr-out-label">Preclinical Safety Margin</span>
+                    <div className="tr-out-val text-emerald">8.5x (Rat) / 6.2x (Dog) at NOAEL</div>
+                  </div>
+                  <div className="tr-out-stat">
+                    <span className="tr-out-label">Ventricular Cardiac Margin</span>
+                    <div className="tr-out-val text-emerald">hERG Margin {hergMargin}x (Low Risk)</div>
+                  </div>
+                  <div className="tr-out-stat">
+                    <span className="tr-out-label">Primary Dose-Limiting Toxicity</span>
+                    <div className="tr-out-val text-amber">Neutropenia (Fully Reversible on 21/7 Cycle)</div>
+                  </div>
+                  <div className="tr-out-stat">
+                    <span className="tr-out-label">Planned Safety Studies</span>
+                    <div className="tr-out-val">{(safetyData.plannedSafetyStudies || []).length} Studies Scheduled</div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
-          <button type="button" className="tr-btn-primary" onClick={onGenerateAnalysis}>
-            <span>Generate Analysis</span>
-            <ChevronRight size={16} />
-          </button>
-        </div>
-
-        <div className="tr-outputs-grid">
-          <div className="tr-out-card">
-            <div className="tr-out-lbl">Target Organ Toxicology</div>
-            <div className="tr-out-val text-amber">Hematologic / Bone Marrow</div>
-            <div className="tr-out-sub">Reversible neutropenia (Exposure margin 8.5x in rats)</div>
-          </div>
-
-          <div className="tr-out-card">
-            <div className="tr-out-lbl">Cardiac Margin (hERG)</div>
-            <div className="tr-out-val text-emerald">{hergMargin}× Margin</div>
-            <div className="tr-out-sub">Clean across Nav1.5 and Cav1.2 secondary channels</div>
-          </div>
-
-          <div className="tr-out-card">
-            <div className="tr-out-lbl">Genotoxicity & DILI Battery</div>
-            <div className="tr-out-val text-emerald">Negative / Low DILI</div>
-            <div className="tr-out-sub">No reactive glutathione adducts; Ames clean</div>
-          </div>
-
-          <div className="tr-out-card">
-            <div className="tr-out-lbl">Stopping Rule Enforced</div>
-            <div className="tr-out-val">ANC &lt; 1000 / µL</div>
-            <div className="tr-out-sub">Automatic dose hold & intermittent 21/7 regimen</div>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

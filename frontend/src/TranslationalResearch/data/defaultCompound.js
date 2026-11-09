@@ -96,10 +96,50 @@ export const DEFAULT_COMPOUND = {
     ],
     perpetratorPotential: "Inhibitor",
 
-    designations: ["Breakthrough", "Fast track"],
-    indCtaStatus: "Pre-IND meeting held",
-    targetRegions: ["US FDA (United States)", "EMA (European Union)", "PMDA (Japan)"],
-    patentExpiry: "2042-08-15",
+    admeChemistry: {
+      inVitroAdme: [
+        { assay: "Kinetic solubility", system: "Human", matrix: "Buffer", testConc: 50, result: 145, unit: "µg/mL", replicates: 3, controlCmpd: "Amiodarone", controlResult: 1.2, qcPassed: "Yes", runDate: "2026-10-12", performedBy: "In-house", metabolites: [] },
+        { assay: "Microsomal stability", system: "Human", matrix: "Liver microsomes", testConc: 1.0, result: 18.2, unit: "µL/min/mg", replicates: 3, controlCmpd: "Verapamil", controlResult: 85, qcPassed: "Yes", runDate: "2026-10-14", performedBy: "Measured at CRO", metabolites: [
+          { name: "M1", enzyme: "CYP3A4", percentDrm: 8.5, activity: "Active", isHumanSpecific: "No" },
+          { name: "M2", enzyme: "CYP3A4", percentDrm: 2.1, activity: "Inactive", isHumanSpecific: "No" }
+        ] },
+        { assay: "Caco-2 permeability", system: "Human", matrix: "Cell monolayer", testConc: 10, result: 14.5, unit: "×10⁻⁶ cm/s", replicates: 3, controlCmpd: "Atenolol", controlResult: 0.8, qcPassed: "Yes", runDate: "2026-10-16", performedBy: "Measured at CRO", metabolites: [] },
+        { assay: "Plasma protein binding", system: "Human", matrix: "Plasma", testConc: 2.0, result: 88.5, unit: "%", replicates: 4, controlCmpd: "Warfarin", controlResult: 99.1, qcPassed: "Yes", runDate: "2026-10-18", performedBy: "In-house", metabolites: [] }
+      ],
+      sarData: [
+        { id: "TCT-480", series: "Aminopyrimidine", smiles: "CC1=NC2=C(C=C2)N=C1NC3=NC=C(C=C3)C(=O)C4CCCCC4", potency: 12.4, potencyUnit: "nM", potencyType: "IC50", selectivity: 45, cellPotency: 85, cellUnit: "nM", solubility: 45, permeability: 11.2, clInt: 42, herg: 8.5, status: "Parked" },
+        { id: "TCT-482 (Lead)", series: "Aminopyrimidine", smiles: "CC1=NC2=C(C=C(C=C2)N3CCN(CC3)C)N=C1NC4=NC=C(C=C4)C(=O)C5CCCCC5", potency: 1.8, potencyUnit: "nM", potencyType: "IC50", selectivity: 180, cellPotency: 4.2, cellUnit: "nM", solubility: 145, permeability: 14.5, clInt: 18.2, herg: 28.5, status: "Candidate" }
+      ],
+      candidateCriteria: [
+        { parameter: "Potency", minVal: "< 10 nM", idealVal: "< 2 nM", actualVal: "1.8 nM", result: "Meets ideal" },
+        { parameter: "Selectivity", minVal: "> 50-fold", idealVal: "> 100-fold", actualVal: "180-fold", result: "Meets ideal" },
+        { parameter: "Solubility", minVal: "> 50 µg/mL", idealVal: "> 100 µg/mL", actualVal: "145 µg/mL", result: "Meets ideal" },
+        { parameter: "Permeability", minVal: "> 5 ×10⁻⁶ cm/s", idealVal: "> 10 ×10⁻⁶ cm/s", actualVal: "14.5 ×10⁻⁶ cm/s", result: "Meets ideal" },
+        { parameter: "Metabolic stability", minVal: "< 30 µL/min/mg", idealVal: "< 15 µL/min/mg", actualVal: "18.2 µL/min/mg", result: "Meets minimum" },
+        { parameter: "hERG", minVal: "> 10 µM", idealVal: "> 30 µM", actualVal: "28.5 µM", result: "Meets minimum" }
+      ],
+      compoundQuality: {
+        purityPercent: 99.2,
+        batchId: "LOT-TCT-2026-004",
+        analyticalMethod: "LC-MS",
+        storageCondition: "−20 °C"
+      }
+    },
+
+    regulatory: {
+      designations: ["Breakthrough", "Fast track"],
+      indCtaStatus: "Pre-IND meeting held",
+      filingStrategy: "Primary US FDA IND filing followed by EMA CTA and PMDA consultation for global bridging.",
+      targetAgencies: ["US FDA (United States)", "EMA (European Union)", "PMDA (Japan)"],
+      designationsSought: [
+        { name: "Fast Track Designation", agency: "US FDA", submissionDate: "2027-04-10", status: "Prepared" },
+        { name: "Breakthrough Therapy Designation", agency: "US FDA", submissionDate: "2027-11-20", status: "Targeted post-Phase 1b" },
+        { name: "PRIME Scheme", agency: "EMA", submissionDate: "2027-12-01", status: "Targeted" }
+      ],
+      pediatricStrategy: "Pediatric waiver request based on extreme rarity of HR+/HER2- breast cancer in pediatric populations.",
+      labelingObjectives: "First-line combination therapy with endocrine partners with favorable QT safety label.",
+      patentExpiry: "2042-08-15"
+    },
 
     programmeNotes: "Flagship oral dual CDK4/6 programme optimized for improved brain penetrance and reduced GI/neutropenia profile versus standard of care.",
     plannedCombinations: "Synergistic in ER+ breast cancer with aromatase inhibitors (Letrozole) and SERDs (Fulvestrant).",
@@ -159,43 +199,18 @@ export const DEFAULT_COMPOUND = {
       { compound: "Abemaciclib (Verzenio)", sponsor: "Eli Lilly", stage: "Post-marketing / Approved", mechanism: "CDK4/6 inhibitor", nctId: "NCT02246621", diffNotes: "Continuous dosing, higher GI toxicity", safetySignal: "Severe diarrhea, VTE" }
     ],
 
-    resistanceMechanisms: ["Target mutation", "Pathway bypass", "Drug efflux"],
-    linkedBiomarkers: ["Phospho-Rb (Ser780)", "Thymidine kinase 1 (TK1)", "Cyclin E1/E2 amplification"],
+    resistanceMechanisms: ["Target mutation (CDK4-F93A)", "Pathway bypass (CCNE1 / CCNE2 amplification)", "Drug efflux (ABCG2 upregulation)", "RB1 loss of function"],
+    linkedBiomarkers: ["Phospho-Rb (Ser780)", "Thymidine kinase 1 (TK1)", "Cyclin E1/E2 amplification", "ctDNA RB1 alteration"],
+
+    biomarkers: [
+      { name: "Phospho-Rb (Ser780)", category: "Target engagement", matrix: "PBMCs & Tumor biopsy", assayMethod: "Meso Scale Discovery (MSD) ECL", dynamicRange: "0 - 100%", cutoff: "> 80% inhibition at Cmin", status: "Validated" },
+      { name: "Thymidine Kinase 1 (TK1)", category: "Proximal PD", matrix: "Serum", assayMethod: "DiviTum TKa activity assay", dynamicRange: "10 - 2000 Du/L", cutoff: "> 50% suppression at Day 15", status: "Qualified" },
+      { name: "Cyclin E1 / E2 Amplification", category: "Predictive resistance", matrix: "Tumor tissue / FFPE", assayMethod: "Targeted NGS / FISH", dynamicRange: "Copy number 1 - 20", cutoff: "Copy number > 4 (Resistance)", status: "Exploratory" },
+      { name: "ctDNA RB1 Alteration", category: "Mechanistic resistance", matrix: "Plasma cfDNA", assayMethod: "Ultra-deep liquid biopsy NGS", dynamicRange: "VAF 0.1 - 50%", cutoff: "Detected (Contraindication to continuation)", status: "Exploratory" }
+    ],
+
     analysisFocus: "Competitors and pipeline",
     specificQuestion: "How does the kinase selectivity panel compare against CDK1/2/9 to mitigate bone marrow suppression?"
-  },
-
-  admeChemistry: {
-    inVitroAdme: [
-      { assay: "Kinetic solubility", system: "Human", matrix: "Buffer", testConc: 50, result: 145, unit: "µg/mL", replicates: 3, controlCmpd: "Amiodarone", controlResult: 1.2, qcPassed: "Yes", runDate: "2026-10-12", performedBy: "In-house", metabolites: [] },
-      { assay: "Microsomal stability", system: "Human", matrix: "Liver microsomes", testConc: 1.0, result: 18.2, unit: "µL/min/mg", replicates: 3, controlCmpd: "Verapamil", controlResult: 85, qcPassed: "Yes", runDate: "2026-10-14", performedBy: "Measured at CRO", metabolites: [
-        { name: "M1", enzyme: "CYP3A4", percentDrm: 8.5, activity: "Active", isHumanSpecific: "No" },
-        { name: "M2", enzyme: "CYP3A4", percentDrm: 2.1, activity: "Inactive", isHumanSpecific: "No" }
-      ] },
-      { assay: "Caco-2 permeability", system: "Human", matrix: "Cell monolayer", testConc: 10, result: 14.5, unit: "×10⁻⁶ cm/s", replicates: 3, controlCmpd: "Atenolol", controlResult: 0.8, qcPassed: "Yes", runDate: "2026-10-16", performedBy: "Measured at CRO", metabolites: [] },
-      { assay: "Plasma protein binding", system: "Human", matrix: "Plasma", testConc: 2.0, result: 88.5, unit: "%", replicates: 4, controlCmpd: "Warfarin", controlResult: 99.1, qcPassed: "Yes", runDate: "2026-10-18", performedBy: "In-house", metabolites: [] }
-    ],
-
-    sarData: [
-      { id: "TCT-480", series: "Aminopyrimidine", smiles: "CC1=NC2=C(C=C2)N=C1NC3=NC=C(C=C3)C(=O)C4CCCCC4", potency: 12.4, potencyUnit: "nM", potencyType: "IC50", selectivity: 45, cellPotency: 85, cellUnit: "nM", solubility: 45, permeability: 11.2, clInt: 42, herg: 8.5, status: "Parked" },
-      { id: "TCT-482 (Lead)", series: "Aminopyrimidine", smiles: "CC1=NC2=C(C=C(C=C2)N3CCN(CC3)C)N=C1NC4=NC=C(C=C4)C(=O)C5CCCCC5", potency: 1.8, potencyUnit: "nM", potencyType: "IC50", selectivity: 180, cellPotency: 4.2, cellUnit: "nM", solubility: 145, permeability: 14.5, clInt: 18.2, herg: 28.5, status: "Candidate" }
-    ],
-
-    candidateCriteria: [
-      { parameter: "Potency", minVal: "< 10 nM", idealVal: "< 2 nM", actualVal: "1.8 nM", result: "Meets ideal" },
-      { parameter: "Selectivity", minVal: "> 50-fold", idealVal: "> 100-fold", actualVal: "180-fold", result: "Meets ideal" },
-      { parameter: "Solubility", minVal: "> 50 µg/mL", idealVal: "> 100 µg/mL", actualVal: "145 µg/mL", result: "Meets ideal" },
-      { parameter: "Permeability", minVal: "> 5 ×10⁻⁶ cm/s", idealVal: "> 10 ×10⁻⁶ cm/s", actualVal: "14.5 ×10⁻⁶ cm/s", result: "Meets ideal" },
-      { parameter: "Metabolic stability", minVal: "< 30 µL/min/mg", idealVal: "< 15 µL/min/mg", actualVal: "18.2 µL/min/mg", result: "Meets minimum" },
-      { parameter: "hERG", minVal: "> 10 µM", idealVal: "> 30 µM", actualVal: "28.5 µM", result: "Meets minimum" }
-    ],
-
-    compoundQuality: {
-      purityPercent: 99.2,
-      batchId: "LOT-TCT-2026-004",
-      analyticalMethod: "LC-MS",
-      storageCondition: "−20 °C"
-    }
   },
 
   ddi: {
@@ -239,7 +254,18 @@ export const DEFAULT_COMPOUND = {
     pkEndpoints: ["AUC", "Cmax"],
     noEffectLower: 0.8,
     noEffectUpper: 1.25,
-    specificQuestion: "Will co-administration with strong CYP3A4 inhibitors require a 50% dose reduction?"
+    specificQuestion: "Will co-administration with strong CYP3A4 inhibitors require a 50% dose reduction?",
+
+    regulatoryLabeling: {
+      cyp3aInhibitors: "Avoid co-administration with strong CYP3A inhibitors. If unavoidable, reduce Apexiclib dose to 75 mg once daily.",
+      cyp3aInducers: "Avoid co-administration with strong CYP3A inducers due to substantial reduction in efficacy.",
+      transporterWarning: "Caution when co-administering with narrow therapeutic index P-gp substrates (e.g. Digoxin)."
+    },
+
+    plannedDdiStudies: [
+      { studyName: "Phase 1 Clinical DDI with Itraconazole (Strong CYP3A4 Inhibitor)", design: "Open-label fixed-sequence PK crossover in healthy volunteers", sampleSize: 18, timing: "Prior to Phase 2 dose expansion" },
+      { studyName: "Clinical DDI with Letrozole (Endocrine Combination Partner)", design: "Nested PK cohort in Phase 1b expansion", sampleSize: 24, timing: "During Phase 1b" }
+    ]
   },
 
   dgi: {
@@ -298,85 +324,74 @@ export const DEFAULT_COMPOUND = {
 
     recommendation: {
       action: "Titrate with monitoring",
-      doseAdjustmentPercent: 25,
-      alternativeDrug: "Consider standard dosing with frequent CBC monitoring",
-      strength: "Moderate"
+      doseAdjustment: "Standard starting dose; monitor absolute neutrophil count closely in CYP3A5 *3/*3 non-expressers and reduce dose to 100 mg upon Grade 2 neutropenia.",
+      monitoringNeed: "Weekly CBC with differential during cycle 1 and 2.",
+      evidenceSummary: "CYP3A5 non-expressers (*3/*3) exhibit ~30-45% higher steady-state Ctrough with higher incidence of neutropenia."
     },
 
-    testing: {
-      method: "Targeted PCR or TaqMan",
-      regulatoryStatus: "Laboratory-developed test",
-      turnaroundDays: 3,
-      timing: "Pre-emptive"
+    testingStrategy: {
+      tier: "Recommended",
+      recommendedPanel: "Targeted CYP3A4/5 NGS PGx Panel",
+      turnaroundTargetDays: 3,
+      cliaRequired: "Yes",
+      costCeilingUsd: 180
     },
 
-    trialDesign: {
-      pgxSampling: "All participants (mandatory)",
-      stratification: "Stratified randomisation",
-      hypothesis: "CYP3A5 non-expressers (*3/*3) exhibit 30% higher Ctrough and increased incidence of grade 3 neutropenia.",
-      minCarriersNeeded: 48
-    }
+    trialStratification: {
+      stratificationPlan: "Pre-dose retrospective and prospective pharmacogenomic blood sampling across all Phase 1/2 cohorts.",
+      enrichmentStrategy: "Enrich Phase 1b safety monitoring in African ancestry cohorts where CYP3A5 expresser frequency (*1 allele) reaches 65%.",
+      hypothesis: "CYP3A5 non-expressers exhibit higher Ctrough and increased incidence of grade 3 neutropenia."
+    },
+
+    regulatoryLabeling: {
+      pgxStatement: "Pharmacogenomics: CYP3A4/5 genotype influences systemic clearance. Close hematologic surveillance is recommended in patients carrying decreased function alleles."
+    },
+
+    plannedPgxStudies: [
+      { studyName: "Mandatory PGx Blood Sampling in Phase 1a SAD/MAD", design: "Pre-dose DNA extraction for CYP3A4/CYP3A5 panel correlation with AUC/Cmax", sampleSize: 36, timing: "Phase 1a FIH" },
+      { studyName: "Multi-Ancestry PK/PGx Sub-study in Phase 1b Expansion", design: "Prospective stratification by CYP3A5 expresser status in European vs African cohorts", sampleSize: 45, timing: "Phase 1b Expansion" }
+    ]
   },
 
   pkpd: {
-    studyContext: {
-      studyType: "Single-dose PK",
-      species: "Rat (Sprague-Dawley / Wistar)",
-      matrix: "Plasma",
-      subjectsPerGroup: 6,
-      studyIdRef: "PK-RAT-SAD-2026-01"
-    },
+    species: "Human",
+    studyType: "First-in-human projection",
+    route: "Oral (PO)",
+    formulation: "Immediate-release tablet",
+    fastedFed: "Fasted",
+    doseLevelsMg: [25, 50, 75, 100, 125, 150],
+    selectedRegimen: "125 mg QD (21 days on / 7 days off)",
 
-    doseRegimen: {
-      dose: 10,
-      unit: "mg/kg",
-      route: "Oral (PO)",
-      frequency: "Single dose",
-      durationVal: 1,
-      durationUnit: "Days",
-      formulation: "Oral solution / suspension",
-      fedState: "Fasted",
-      doseLevelsTested: [
-        { level: "3 mg/kg", n: 6 },
-        { level: "10 mg/kg", n: 6 },
-        { level: "30 mg/kg", n: 6 }
+    pkParameters: {
+      cMax: 1.25,
+      cMaxUnit: "µM",
+      tMaxHours: 3.5,
+      auc024: 18.5,
+      aucUnit: "µM·h",
+      clObserved: 18.2,
+      clUnit: "L/h",
+      vss: 650,
+      vssUnit: "L",
+      halfLifeHours: 26.5,
+      bioavailabilityPercent: 64,
+      accumulationRatio: 1.85,
+      metaboliteRatios: [
+        { metabolite: "M1", ratio: 0.085 }
       ]
     },
 
-    pkParameters: [
-      {
-        level: "10 mg/kg (PO)",
-        cmax: 485,
-        cmaxUnit: "ng/mL",
-        tmax: 2.5,
-        auc0t: 4620,
-        aucUnit: "h·ng/mL",
-        auc0Inf: 4850,
-        halfLife: 8.4,
-        clearance: 2.06,
-        clearanceUnit: "L/h/kg",
-        volume: 24.8,
-        volumeUnit: "L/kg",
-        bioavailability: 68.5,
-        cvPercent: 22.4
-      }
-    ],
-
-    specialPopulations: [
-      { population: "Renal impairment", degree: "Moderate", studyNeed: "Modelling is enough", approach: "Population PK covariate analysis", rationale: "Only 6.5% excreted unchanged in urine." },
-      { population: "Hepatic impairment", degree: "Child-Pugh B", studyNeed: "Dedicated study required", approach: "Dedicated clinical study", rationale: "Extensively cleared via hepatic CYP3A4." }
-    ],
+    specialPopulations: {
+      renalImpairmentChange: "Minimal change (<10% AUC increase in severe renal impairment)",
+      hepaticImpairmentChange: "Moderate to severe hepatic impairment predicted to increase AUC 1.8-fold",
+      elderlyChange: "No clinically significant age-related differences noted in PBPK simulations",
+      pediatricProjection: "Waiver targeted; adolescent scaling models available if required"
+    },
 
     pharmacodynamics: {
-      biomarkerName: "Phospho-Rb (Ser780) in PBMCs",
-      biomarkerRole: "Proximal PD",
-      assay: "ELISA / Meso Scale Discovery (MSD)",
-      baselineValue: "100%",
-      emax: "92% inhibition",
-      ec50: 18.5,
-      ec50Unit: "ng/mL",
-      hillCoefficient: 1.4,
-      pdModel: "Indirect response",
+      primaryEndpoint: "Phospho-Rb (Ser780) in PBMCs & Tumor Biopsy",
+      ec50: 4.8,
+      ec50Unit: "nM",
+      eMax: 94,
       targetOccupancy: 85,
       occupancyMethod: "Biomarker-based",
       onsetHours: 1.5,
@@ -410,7 +425,12 @@ export const DEFAULT_COMPOUND = {
       padMgKg: 0.5,
       selectedStartingDoseMg: 25,
       escalationPlan: "Modified Fibonacci"
-    }
+    },
+
+    plannedPkStudies: [
+      { studyName: "Phase 1a FIH Single & Multiple Ascending Dose (SAD / MAD)", design: "Bayesian optimal interval design starting at 25 mg QD with 21/7 schedule", sampleSize: 36, timing: "Q1 2027" },
+      { studyName: "Dedicated Organ Impairment Study (Moderate Hepatic Impairment)", design: "Open-label parallel cohort PK comparison against matched healthy controls", sampleSize: 16, timing: "Post-Phase 1b" }
+    ]
   },
 
   safetyTox: {
@@ -478,51 +498,21 @@ export const DEFAULT_COMPOUND = {
     higherRiskPopulations: ["Elderly (65+)", "Hepatic impairment", "Low body weight"],
     riskManagementNeed: "Routine pharmacovigilance",
 
-    organLevelRisk: [
-      { organ: "Hematologic & Bone Marrow", risk: "High", basis: "Both", mitigation: "Intensive monitoring" },
-      { organ: "Cardiovascular (QTcF)", risk: "Low", basis: "Preclinical", mitigation: "Routine monitoring" },
-      { organ: "Hepatic & Hepatobiliary", risk: "Moderate", basis: "Preclinical", mitigation: "Routine monitoring" },
-      { organ: "Gastrointestinal", risk: "Low", basis: "Both", mitigation: "None" }
+    organRisk: [
+      { organ: "Bone Marrow / Hematologic", riskLevel: "High", findings: "Dose-dependent reversible neutropenia; target engagement-mediated myelosuppression.", monitoring: "Complete blood count with differential weekly in Cycles 1-2, every 2 weeks thereafter.", threshold: "ANC < 1.0 × 10⁹/L (Grade 3)", stoppingRule: "Withhold until ANC ≥ 1.0 × 10⁹/L; resume at next lower dose." },
+      { organ: "Cardiovascular / QTc", riskLevel: "Low", findings: "hERG IC50 = 28.5 µM (>190-fold margin over free clinical Cmax); no QTcF changes in telemetry.", monitoring: "Baseline and on-treatment 12-lead ECG at steady state.", threshold: "QTcF > 500 ms or > 60 ms increase from baseline", stoppingRule: "Interrupt dosing until QTcF < 480 ms." },
+      { organ: "Hepatic", riskLevel: "Low to Moderate", findings: "No hepatocellular necrosis in GLP animals up to MTD; mild ALT elevations at high doses.", monitoring: "Liver function tests (ALT, AST, total bilirubin) baseline and monthly.", threshold: "ALT/AST > 5× ULN or Total Bilirubin > 2× ULN", stoppingRule: "Discontinue permanently if Hy's Law criteria met." }
     ],
 
-    monitoringPlan: [
-      { parameter: "Absolute neutrophil count (ANC)", schedule: "Every 2 weeks", actionThreshold: "ANC < 1000 / µL (Grade 3)", action: "Hold dose until recovery to Grade ≤ 2, then reduce one dose level" },
-      { parameter: "Complete blood count (CBC)", schedule: "Baseline & monthly", actionThreshold: "Platelets < 50,000 / µL", action: "Hold dose" },
-      { parameter: "ALT / AST / Bilirubin", schedule: "Monthly for 6 months", actionThreshold: "ALT > 3x ULN with Bilirubin > 2x ULN (Hy's Law)", action: "Stop drug" },
-      { parameter: "QTcF on ECG", schedule: "Baseline & Day 14", actionThreshold: "QTcF > 500 ms or ΔQTcF > 60 ms", action: "Hold dose" }
+    regulatoryLabeling: {
+      warningsAndPrecautions: "Neutropenia: Severe neutropenia may occur. Monitor complete blood counts prior to starting and at each cycle. Withhold dose for Grade 3 or 4 neutropenia.",
+      contraindications: "Hypersensitivity to Apexiclib or any excipients in the formulation."
+    },
+
+    plannedSafetyStudies: [
+      { studyName: "6-Month GLP Chronic Repeat-Dose Toxicology in Rodent (Rat)", design: "Daily oral gavage at 5, 15, and 45 mg/kg/day with 4-week recovery", sampleSize: 120, timing: "Required prior to Phase 3 dosing >3 months" },
+      { studyName: "GLP Embryo-Fetal Development (EFD) Toxicology Study in Rat & Rabbit", design: "Organogenesis dosing with maternal and fetal visceral/skeletal examination", sampleSize: 80, timing: "Parallel with Phase 2" }
     ]
-  },
-
-  biomarkers: [
-    { name: "Phospho-Rb (Ser780)", category: "Proximal PD", matrix: "PBMCs / Skin punch biopsy", assayMethod: "Meso Scale Discovery (MSD)", dynamicRange: "0 - 100%", cutoff: ">75% suppression indicates target shutoff", status: "Validated" },
-    { name: "Thymidine Kinase 1 (TK1) activity", category: "Distal PD / Efficacy", matrix: "Serum", assayMethod: "DiviTum TKa ELISA", dynamicRange: "20 - 5000 Du/L", cutoff: "Decline >50% at Day 14 predicts progression-free survival", status: "Exploratory" },
-    { name: "RB1 mutation or loss", category: "Predictive (Resistance)", matrix: "ctDNA / Tumor biopsy", assayMethod: "Targeted NGS panel", dynamicRange: "VAF > 0.5%", cutoff: "Deleterious mutation indicates intrinsic resistance (Contraindication)", status: "Validated" }
-  ],
-
-  clinicalPlan: {
-    programmeName: "Apexiclib Global Oncology Development",
-    phases: [
-      { phase: "Phase 1a FIH (SAD / MAD)", design: "3+3 dose escalation with Bayesian BOIN design", population: "Refractory solid tumors with CDK4/6 pathway alterations", sampleSize: 36, primaryEndpoint: "Safety, tolerability, MTD, Recommended Phase 2 Dose (RP2D)", milestone: "Q4 2026 - Q2 2027" },
-      { phase: "Phase 1b Expansion Cohorts", design: "Multi-cohort expansion in HR+/HER2- breast cancer combined with Letrozole", population: "Postmenopausal HR+/HER2- breast cancer, CDK4/6-naive", sampleSize: 45, primaryEndpoint: "Confirmed ORR, CBR at 24 weeks, steady-state PK", milestone: "Q3 2027 - Q1 2028" },
-      { phase: "Phase 2 / 3 Registration Study", design: "Randomized, double-blind, active-controlled superiority trial (Apexiclib + Letrozole vs Placebo + Letrozole)", population: "First-line HR+/HER2- advanced breast cancer", sampleSize: 520, primaryEndpoint: "Progression-Free Survival (PFS by RECIST 1.1)", milestone: "Q2 2028 - Q4 2030" }
-    ],
-    milestones: [
-      { name: "IND Clearance (US FDA)", targetDate: "2026-12-15", status: "In progress" },
-      { name: "First Patient In (Phase 1a FIH)", targetDate: "2027-02-01", status: "Planned" },
-      { name: "RP2D Identification & Cohort Gate", targetDate: "2027-08-30", status: "Planned" }
-    ]
-  },
-
-  regulatory: {
-    filingStrategy: "Primary US FDA IND filing followed by EMA CTA and PMDA consultation for global bridging.",
-    targetAgencies: ["US FDA (United States)", "EMA (European Union)", "PMDA (Japan)"],
-    designationsSought: [
-      { name: "Fast Track Designation", agency: "US FDA", submissionDate: "2027-04-10", status: "Prepared" },
-      { name: "Breakthrough Therapy Designation", agency: "US FDA", submissionDate: "2027-11-20", status: "Targeted post-Phase 1b" },
-      { name: "PRIME Scheme", agency: "EMA", submissionDate: "2027-12-01", status: "Targeted" }
-    ],
-    pediatricStrategy: "Pediatric waiver request based on extreme rarity of HR+/HER2- breast cancer in pediatric populations.",
-    labelingObjectives: "First-line combination therapy with endocrine partners with favorable QT safety label."
   },
 
   researchReport: {
@@ -536,30 +526,27 @@ export const DEFAULT_COMPOUND = {
     status: "In review",
     confidentiality: "Confidential",
     sectionsIncluded: [
-      "00 Compound Dossier",
-      "01 Target & Pathway",
-      "A ADME & Chemistry",
-      "02 Drug–Drug Interaction",
-      "03 Drug–Gene Interaction",
-      "04 Pharmacokinetics & Pharmacodynamics",
-      "05 Safety & Toxicity",
-      "B Biomarkers",
-      "C Clinical Development Plan",
-      "D Regulatory Strategy"
+      "Compound Dossier",
+      "Target & Pathway",
+      "Drug–Drug Interaction",
+      "Drug–Gene Interaction",
+      "PK / PD",
+      "Safety & Toxicity"
     ],
 
     findings: [
       { finding: "Sub-nanomolar cellular CDK4 potency (IC50 1.8 nM) with 180-fold selectivity over CDK1/2", section: "Target & Pathway", evidenceType: "In vitro", evidenceStrength: "High", confidence: "High", source: "PMID:34218902" },
-      { finding: "High oral bioavailability (F = 68.5% in rats, 64% predicted in humans) with BCS Class II properties", section: "ADME & Chemistry", evidenceType: "Preclinical in vivo", evidenceStrength: "High", confidence: "High", source: "CRO-Caco2-88" },
+      { finding: "High oral bioavailability (F = 68.5% in rats, 64% predicted in humans) with BCS Class II properties", section: "Compound Dossier", evidenceType: "Preclinical in vivo", evidenceStrength: "High", confidence: "High", source: "CRO-Caco2-88" },
       { finding: "Primary clearance mediated by CYP3A4 (fm = 0.82) with time-dependent inhibition risk (kinact/KI = 0.042/6.2)", section: "Drug–Drug Interaction", evidenceType: "In vitro", evidenceStrength: "Moderate", confidence: "Medium", source: "DDI-VIC-01" },
-      { finding: "Reversible hematologic neutropenia identified as primary dose-limiting toxicity in 28-day GLP rat & dog studies", section: "Safety & Toxicity", evidenceType: "Preclinical in vivo", evidenceStrength: "High", confidence: "High", source: "GLP-TOX-01" },
-      { finding: "Phospho-Rb Ser780 PBMC assay demonstrates >85% target engagement sustained for 24 hours post-dose", section: "Biomarkers", evidenceType: "Preclinical in vivo", evidenceStrength: "High", confidence: "High", source: "MSD-PBMC-04" }
+      { finding: "CYP3A5 non-expressers (*3/*3) exhibit 45% increased AUC requiring closer hematologic monitoring", section: "Drug–Gene Interaction", evidenceType: "Clinical cohort", evidenceStrength: "High", confidence: "High", source: "PMID:31808605" },
+      { finding: "Phospho-Rb Ser780 PBMC assay demonstrates >85% target engagement sustained for 24 hours post-dose", section: "PK / PD", evidenceType: "Preclinical in vivo", evidenceStrength: "High", confidence: "High", source: "MSD-PBMC-04" },
+      { finding: "Reversible hematologic neutropenia identified as primary dose-limiting toxicity in 28-day GLP rat & dog studies", section: "Safety & Toxicity", evidenceType: "Preclinical in vivo", evidenceStrength: "High", confidence: "High", source: "GLP-TOX-01" }
     ],
 
     gaps: [
       { gap: "CYP3A4 time-dependent inhibition in freshly plated human hepatocytes", section: "Drug–Drug Interaction", impact: "Major", experiment: "In vitro assay", priority: "P1", owner: "ADME Lead", targetDate: "2026-11-28", status: "In progress" },
       { gap: "Formal phototoxicity 3T3 NRU assay for oral solid formulation", section: "Safety & Toxicity", impact: "Minor", experiment: "In vitro assay", priority: "P2", owner: "Tox Lead", targetDate: "2026-12-05", status: "Planned" },
-      { gap: "MABEL dose assessment for immunocompetent patient starting cohorts", section: "PK/PD", impact: "Major", experiment: "Modelling", priority: "P1", owner: "Clin Pharm Lead", targetDate: "2026-11-20", status: "Done" }
+      { gap: "MABEL dose assessment for immunocompetent patient starting cohorts", section: "PK / PD", impact: "Major", experiment: "Modelling", priority: "P1", owner: "Clin Pharm Lead", targetDate: "2026-11-20", status: "Done" }
     ],
 
     risks: [

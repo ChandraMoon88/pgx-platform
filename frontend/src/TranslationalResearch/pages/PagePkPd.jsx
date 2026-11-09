@@ -17,31 +17,52 @@ import TripleControl from "../components/TripleControl";
 import { SPECIES_LIST, ROUTES, FREQUENCIES, DOSAGE_FORMS, calculateFihDose, calculateAccumulationRatio } from "../data/constants";
 
 export default function PagePkPd({ pkpdData, dossier, onChangePkpdData, onGenerateAnalysis }) {
+  const [activeTab, setActiveTab] = useState("study");
+
   const updateField = (field, value) => {
     onChangePkpdData({ ...pkpdData, [field]: value });
   };
 
-  const addSpecialPop = () => {
-    updateField("specialPopulations", [
-      ...(pkpdData.specialPopulations || []),
-      {
-        population: "Renal impairment",
-        degree: "Moderate",
-        studyNeed: "Modelling is enough",
-        approach: "Population PK covariate analysis",
-        rationale: "Negligible renal clearance."
-      }
+  const updatePkParams = (key, val) => {
+    updateField("pkParameters", { ...(pkpdData.pkParameters || {}), [key]: val });
+  };
+
+  const updateSpecialPopulations = (key, val) => {
+    updateField("specialPopulations", { ...(pkpdData.specialPopulations || {}), [key]: val });
+  };
+
+  const updatePharmacodynamics = (key, val) => {
+    updateField("pharmacodynamics", { ...(pkpdData.pharmacodynamics || {}), [key]: val });
+  };
+
+  const updateExposureResponse = (key, val) => {
+    updateField("exposureResponse", { ...(pkpdData.exposureResponse || {}), [key]: val });
+  };
+
+  const updateModelling = (key, val) => {
+    updateField("modelling", { ...(pkpdData.modelling || {}), [key]: val });
+  };
+
+  const updateFihDose = (key, val) => {
+    updateField("fihDose", { ...(pkpdData.fihDose || {}), [key]: val });
+  };
+
+  const addPlannedPkStudy = () => {
+    const list = [...(pkpdData.plannedPkStudies || [])];
+    updateField("plannedPkStudies", [
+      ...list,
+      { studyName: "", design: "", sampleSize: 24, timing: "Phase 1" }
     ]);
   };
 
-  const updateSpecialPop = (idx, key, val) => {
-    const list = [...(pkpdData.specialPopulations || [])];
+  const updatePlannedPkStudy = (idx, key, val) => {
+    const list = [...(pkpdData.plannedPkStudies || [])];
     list[idx] = { ...list[idx], [key]: val };
-    updateField("specialPopulations", list);
+    updateField("plannedPkStudies", list);
   };
 
-  const removeSpecialPop = (idx) => {
-    updateField("specialPopulations", (pkpdData.specialPopulations || []).filter((_, i) => i !== idx));
+  const removePlannedPkStudy = (idx) => {
+    updateField("plannedPkStudies", (pkpdData.plannedPkStudies || []).filter((_, i) => i !== idx));
   };
 
   const fihCalc = useMemo(() => {
@@ -59,8 +80,14 @@ export default function PagePkPd({ pkpdData, dossier, onChangePkpdData, onGenera
     return calculateAccumulationRatio(halfLife, 24);
   }, [dossier.terminalHalfLifeHours]);
 
-  const selectedDose = pkpdData.fihDose?.selectedStartingDoseMg || 25;
-  const isDoseAboveMrsd = fihCalc && selectedDose > fihCalc.finalStartingDoseMg;
+  const tabs = [
+    { id: "study", label: "Study & Dose" },
+    { id: "pk", label: "PK Parameters" },
+    { id: "populations", label: "Special Populations" },
+    { id: "pd", label: "PD & Exposure–Response" },
+    { id: "fih", label: "Modelling & FIH Dose" },
+    { id: "results", label: "Results" }
+  ];
 
   return (
     <div className="tr-page-wrap">
@@ -68,531 +95,421 @@ export default function PagePkPd({ pkpdData, dossier, onChangePkpdData, onGenera
         <div className="tr-page-header-info">
           <div className="tr-page-badge">
             <Activity size={15} color="#059669" />
-            <span>PAGE 6: PHARMACOKINETICS & PHARMACODYNAMICS (04)</span>
+            <span>PK / PD</span>
           </div>
-          <h2 className="tr-page-title">Nonclinical PK/PD, E-R Modelling & FIH Starting Dose</h2>
+          <h2 className="tr-page-title">{dossier.compoundName || "Apexiclib"} Translational PK/PD & First-in-Human Sizing</h2>
           <p className="tr-page-desc">
-            Translate animal exposure profiles, special population clearance impacts, and target engagement into human equivalent doses (HED) and maximum recommended starting doses (MRSD).
+            Systemic pharmacokinetics, target engagement pharmacodynamics, exposure–response Emax simulations, and allometrically scaled FIH starting dose.
           </p>
         </div>
 
         <div className="tr-completeness-card">
           <div className="tr-comp-top">
-            <span className="tr-comp-title">Calculated FIH Starting Dose</span>
-            <span className={`tr-comp-val ${isDoseAboveMrsd ? "text-amber" : "text-emerald"}`}>
-              {fihCalc?.finalStartingDoseMg || 29.2} mg
-            </span>
+            <span className="tr-comp-title">FIH Safe Starting Dose (MRSD)</span>
+            <span className="tr-comp-val text-emerald">{fihCalc.mrsdTotalMg} mg PO QD</span>
           </div>
           <div className="tr-comp-bar-bg">
-            <div className={`tr-comp-bar-fill ${isDoseAboveMrsd ? "warn" : "full"}`} style={{ width: "90%" }} />
+            <div className="tr-comp-bar-fill full" style={{ width: "100%" }} />
           </div>
           <div className="tr-comp-sub">
-            {isDoseAboveMrsd
-              ? "Warning: Selected dose exceeds conservative MRSD / MABEL threshold!"
-              : "HED / 10x safety factor compliant with FDA FIH Guidance"}
+            NOAEL {pkpdData.fihDose?.noaelMgKg || 30} mg/kg &bull; 10x Safety Factor &bull; HED {fihCalc.hedMgKg} mg/kg
           </div>
         </div>
+      </div>
+
+      <div className="tr-tab-bar">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={`tr-tab-btn ${activeTab === tab.id ? "active" : ""}`}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       <div className="tr-page-body">
-        <div className="tr-form-card">
-          <div className="tr-section-title">Block 4.1 & 4.2: Study Context, Dose Levels & Formulation</div>
-          <div className="tr-grid-3">
-            <div className="tr-field-group">
-              <label className="tr-label required">Study Type *</label>
-              <select
-                className="tr-select"
-                value={pkpdData.studyContext?.studyType || "Single-dose PK"}
-                onChange={(e) =>
-                  updateField("studyContext", {
-                    ...pkpdData.studyContext,
-                    studyType: e.target.value
-                  })
-                }
-              >
-                {[
-                  "Single-dose PK",
-                  "Multiple-dose PK",
-                  "Dose proportionality",
-                  "Food effect",
-                  "Bioavailability or bioequivalence",
-                  "Mass balance",
-                  "Drug–drug interaction",
-                  "Special population",
-                  "Concentration–QTc",
-                  "Population PK"
-                ].map((st) => (
-                  <option key={st} value={st}>{st}</option>
-                ))}
-              </select>
-            </div>
+        {activeTab === "study" && (
+          <div className="tr-form-card">
+            <div className="tr-section-title">Study Context & Target Regimen</div>
+            <div className="tr-grid-2">
+              <div className="tr-field-group">
+                <label className="tr-label">Study Subject Species</label>
+                <select
+                  className="tr-select"
+                  value={pkpdData.species || "Human"}
+                  onChange={(e) => updateField("species", e.target.value)}
+                >
+                  <option value="Human">Human (Clinical projection)</option>
+                  <option value="Rat (Sprague-Dawley / Wistar)">Rat (Sprague-Dawley)</option>
+                  <option value="Dog (Beagle)">Dog (Beagle)</option>
+                  <option value="Monkey (Cynomolgus)">Monkey (Cynomolgus)</option>
+                </select>
+              </div>
 
-            <div className="tr-field-group">
-              <label className="tr-label required">Animal Species *</label>
-              <select
-                className="tr-select font-bold"
-                value={pkpdData.studyContext?.species || "Rat (Sprague-Dawley / Wistar)"}
-                onChange={(e) =>
-                  updateField("studyContext", {
-                    ...pkpdData.studyContext,
-                    species: e.target.value
-                  })
-                }
-              >
-                {SPECIES_LIST.map((sp) => (
-                  <option key={sp.name} value={sp.name}>{sp.name} (Km = {sp.km})</option>
-                ))}
-              </select>
-            </div>
+              <div className="tr-field-group">
+                <label className="tr-label">Route of Administration</label>
+                <select
+                  className="tr-select"
+                  value={pkpdData.route || dossier.route || "Oral (PO)"}
+                  onChange={(e) => updateField("route", e.target.value)}
+                >
+                  {ROUTES.map((r) => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
+              </div>
 
-            <div className="tr-field-group">
-              <label className="tr-label">Biological Matrix</label>
-              <select
-                className="tr-select"
-                value={pkpdData.studyContext?.matrix || "Plasma"}
-                onChange={(e) =>
-                  updateField("studyContext", {
-                    ...pkpdData.studyContext,
-                    matrix: e.target.value
-                  })
-                }
-              >
-                {["Plasma", "Serum", "Whole blood", "Urine", "Faeces", "Bile", "Tissue", "CSF"].map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            </div>
+              <div className="tr-field-group">
+                <label className="tr-label">Clinical Regimen</label>
+                <input
+                  type="text"
+                  className="tr-input"
+                  value={pkpdData.selectedRegimen || "125 mg QD (21 days on / 7 days off)"}
+                  onChange={(e) => updateField("selectedRegimen", e.target.value)}
+                />
+              </div>
 
-            <div className="tr-field-group">
-              <label className="tr-label">Administered Dose (mg/kg)</label>
-              <input
-                type="number"
-                step="0.1"
-                className="tr-input font-bold"
-                value={pkpdData.doseRegimen?.dose || 10}
-                onChange={(e) =>
-                  updateField("doseRegimen", {
-                    ...pkpdData.doseRegimen,
-                    dose: Number(e.target.value)
-                  })
-                }
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Route of Administration</label>
-              <select
-                className="tr-select"
-                value={pkpdData.doseRegimen?.route || "Oral (PO)"}
-                onChange={(e) =>
-                  updateField("doseRegimen", {
-                    ...pkpdData.doseRegimen,
-                    route: e.target.value
-                  })
-                }
-              >
-                {ROUTES.map((r) => (
-                  <option key={r} value={r}>{r}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Fed State</label>
-              <select
-                className="tr-select"
-                value={pkpdData.doseRegimen?.fedState || "Fasted"}
-                onChange={(e) =>
-                  updateField("doseRegimen", {
-                    ...pkpdData.doseRegimen,
-                    fedState: e.target.value
-                  })
-                }
-              >
-                <option value="Fasted">Fasted</option>
-                <option value="Fed (high-fat meal)">Fed (high-fat meal)</option>
-                <option value="Fed (low-fat meal)">Fed (low-fat meal)</option>
-                <option value="Not controlled">Not controlled</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div className="tr-form-card">
-          <div className="tr-section-title">Block 4.3: Observed In Vivo PK Parameters</div>
-          <div className="tr-grid-4">
-            <div className="tr-field-group">
-              <label className="tr-label">Cmax (ng/mL)</label>
-              <input
-                type="number"
-                className="tr-input font-bold"
-                value={pkpdData.pkParameters?.[0]?.cmax || 485}
-                onChange={(e) => {
-                  const list = [...(pkpdData.pkParameters || [{}])];
-                  list[0] = { ...list[0], cmax: Number(e.target.value) };
-                  updateField("pkParameters", list);
-                }}
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Tmax (hours)</label>
-              <input
-                type="number"
-                step="0.1"
-                className="tr-input"
-                value={pkpdData.pkParameters?.[0]?.tmax || 2.5}
-                onChange={(e) => {
-                  const list = [...(pkpdData.pkParameters || [{}])];
-                  list[0] = { ...list[0], tmax: Number(e.target.value) };
-                  updateField("pkParameters", list);
-                }}
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">AUC0–t (h·ng/mL)</label>
-              <input
-                type="number"
-                className="tr-input font-bold"
-                value={pkpdData.pkParameters?.[0]?.auc0t || 4620}
-                onChange={(e) => {
-                  const list = [...(pkpdData.pkParameters || [{}])];
-                  list[0] = { ...list[0], auc0t: Number(e.target.value) };
-                  updateField("pkParameters", list);
-                }}
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Terminal Half-Life (t½ hours)</label>
-              <input
-                type="number"
-                step="0.1"
-                className="tr-input"
-                value={pkpdData.pkParameters?.[0]?.halfLife || 8.4}
-                onChange={(e) => {
-                  const list = [...(pkpdData.pkParameters || [{}])];
-                  list[0] = { ...list[0], halfLife: Number(e.target.value) };
-                  updateField("pkParameters", list);
-                }}
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Total Clearance (L/h/kg)</label>
-              <input
-                type="number"
-                step="0.01"
-                className="tr-input"
-                value={pkpdData.pkParameters?.[0]?.clearance || 2.06}
-                onChange={(e) => {
-                  const list = [...(pkpdData.pkParameters || [{}])];
-                  list[0] = { ...list[0], clearance: Number(e.target.value) };
-                  updateField("pkParameters", list);
-                }}
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Volume of Distribution (Vz L/kg)</label>
-              <input
-                type="number"
-                step="0.1"
-                className="tr-input"
-                value={pkpdData.pkParameters?.[0]?.volume || 24.8}
-                onChange={(e) => {
-                  const list = [...(pkpdData.pkParameters || [{}])];
-                  list[0] = { ...list[0], volume: Number(e.target.value) };
-                  updateField("pkParameters", list);
-                }}
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Oral Bioavailability (F %)</label>
-              <input
-                type="number"
-                step="0.1"
-                className="tr-input font-bold"
-                value={pkpdData.pkParameters?.[0]?.bioavailability || 68.5}
-                onChange={(e) => {
-                  const list = [...(pkpdData.pkParameters || [{}])];
-                  list[0] = { ...list[0], bioavailability: Number(e.target.value) };
-                  updateField("pkParameters", list);
-                }}
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Inter-Subject CV %</label>
-              <input
-                type="number"
-                step="0.1"
-                className="tr-input"
-                value={pkpdData.pkParameters?.[0]?.cvPercent || 22.4}
-                onChange={(e) => {
-                  const list = [...(pkpdData.pkParameters || [{}])];
-                  list[0] = { ...list[0], cvPercent: Number(e.target.value) };
-                  updateField("pkParameters", list);
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="tr-calc-banner" style={{ marginTop: "1rem" }}>
-            <div className="tr-calc-title">
-              <Clock size={18} color="#059669" />
-              <span>Steady-State Kinetic Projections (Human t½ = {dossier.terminalHalfLifeHours || 26.5} h)</span>
-            </div>
-            <div style={{ display: "flex", gap: "20px", marginTop: "6px", fontSize: "0.85rem" }}>
-              <span>Projected Accumulation Ratio (QD): <strong>{accumRatio || 2.15}</strong></span>
-              <span>Time to Steady State (4 to 5 half-lives): <strong>~{Math.round((dossier.terminalHalfLifeHours || 26.5) * 4.5)} hours (4–5 days)</strong></span>
-            </div>
-          </div>
-        </div>
-
-        <div className="tr-form-card">
-          <div className="tr-row-header">
-            <div className="tr-section-title">Block 4.4: Special Populations Clearance Evaluation</div>
-            <button type="button" className="tr-btn-xs" onClick={addSpecialPop}>
-              <Plus size={12} /> Add Special Population
-            </button>
-          </div>
-
-          {(pkpdData.specialPopulations || []).map((sp, idx) => (
-            <div key={idx} className="tr-repeat-row-multi">
-              <select
-                className="tr-select"
-                value={sp.population}
-                onChange={(e) => updateSpecialPop(idx, "population", e.target.value)}
-              >
-                {[
-                  "Renal impairment",
-                  "Hepatic impairment",
-                  "Paediatric",
-                  "Geriatric",
-                  "Pregnancy",
-                  "Lactation",
-                  "Obesity",
-                  "Ancestry or ethnic group",
-                  "Sex",
-                  "Genotype subgroup"
-                ].map((p) => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </select>
-
-              <input
-                type="text"
-                className="tr-input"
-                placeholder="Degree (e.g. Child-Pugh B / Moderate)"
-                value={sp.degree}
-                onChange={(e) => updateSpecialPop(idx, "degree", e.target.value)}
-              />
-
-              <select
-                className="tr-select"
-                value={sp.studyNeed}
-                onChange={(e) => updateSpecialPop(idx, "studyNeed", e.target.value)}
-              >
-                <option value="Dedicated study required">Dedicated study required</option>
-                <option value="Study recommended">Study recommended</option>
-                <option value="Modelling is enough">Modelling is enough</option>
-                <option value="Not needed">Not needed</option>
-              </select>
-
-              <select
-                className="tr-select"
-                value={sp.approach}
-                onChange={(e) => updateSpecialPop(idx, "approach", e.target.value)}
-              >
-                <option value="Dedicated clinical study">Dedicated clinical study</option>
-                <option value="Population PK covariate analysis">PopPK covariate analysis</option>
-                <option value="PBPK extrapolation">PBPK extrapolation</option>
-                <option value="Label statement only">Label statement only</option>
-              </select>
-
-              <input
-                type="text"
-                className="tr-input"
-                placeholder="Rationale..."
-                value={sp.rationale}
-                onChange={(e) => updateSpecialPop(idx, "rationale", e.target.value)}
-              />
-
-              <button type="button" className="tr-del-btn" onClick={() => removeSpecialPop(idx)}>
-                <Trash2 size={13} />
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <div className="tr-form-card">
-          <div className="tr-section-title">Block 4.8: First-in-Human (FIH) Starting Dose Calculation</div>
-          <div className="tr-grid-3">
-            <div className="tr-field-group">
-              <label className="tr-label required">Toxicology Species *</label>
-              <select
-                className="tr-select font-bold"
-                value={pkpdData.fihDose?.species || "Rat (Sprague-Dawley / Wistar)"}
-                onChange={(e) =>
-                  updateField("fihDose", {
-                    ...pkpdData.fihDose,
-                    species: e.target.value
-                  })
-                }
-              >
-                {SPECIES_LIST.filter((s) => s.name !== "Human").map((s) => (
-                  <option key={s.name} value={s.name}>{s.name} (Km = {s.km})</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label required">Animal NOAEL (mg/kg) *</label>
-              <input
-                type="number"
-                step="1"
-                className="tr-input font-bold"
-                value={pkpdData.fihDose?.noaelMgKg || 30}
-                onChange={(e) =>
-                  updateField("fihDose", {
-                    ...pkpdData.fihDose,
-                    noaelMgKg: Number(e.target.value)
-                  })
-                }
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Safety Factor (Default = 10)</label>
-              <input
-                type="number"
-                step="1"
-                className="tr-input"
-                value={pkpdData.fihDose?.safetyFactor || 10}
-                onChange={(e) =>
-                  updateField("fihDose", {
-                    ...pkpdData.fihDose,
-                    safetyFactor: Number(e.target.value)
-                  })
-                }
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">MABEL (mg/kg, for high-risk mechanisms)</label>
-              <input
-                type="number"
-                step="0.01"
-                className="tr-input"
-                value={pkpdData.fihDose?.mabelMgKg || 0.1}
-                onChange={(e) =>
-                  updateField("fihDose", {
-                    ...pkpdData.fihDose,
-                    mabelMgKg: Number(e.target.value)
-                  })
-                }
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label required">Selected Starting Dose (mg) *</label>
-              <input
-                type="number"
-                className={`tr-input font-bold ${isDoseAboveMrsd ? "border-amber" : ""}`}
-                value={pkpdData.fihDose?.selectedStartingDoseMg || 25}
-                onChange={(e) =>
-                  updateField("fihDose", {
-                    ...pkpdData.fihDose,
-                    selectedStartingDoseMg: Number(e.target.value)
-                  })
-                }
-              />
-            </div>
-
-            <div className="tr-field-group">
-              <label className="tr-label">Dose-Escalation Plan</label>
-              <select
-                className="tr-select"
-                value={pkpdData.fihDose?.escalationPlan || "Modified Fibonacci"}
-                onChange={(e) =>
-                  updateField("fihDose", {
-                    ...pkpdData.fihDose,
-                    escalationPlan: e.target.value
-                  })
-                }
-              >
-                <option value="Modified Fibonacci">Modified Fibonacci (100%, 67%, 50%, 33%)</option>
-                <option value="Doubling then smaller steps">Doubling then smaller steps</option>
-                <option value="Model-based (BOIN or CRM)">Model-based (BOIN or CRM)</option>
-                <option value="Exposure-capped">Exposure-capped</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="tr-calc-banner" style={{ marginTop: "1rem" }}>
-            <div className="tr-calc-title">
-              <Scale size={18} color="#059669" />
-              <span>Dose Allometry & Safety Margins (Human 60 kg Standard)</span>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "10px", marginTop: "8px", fontSize: "0.86rem" }}>
-              <div>Human Equivalent Dose (HED): <strong>{fihCalc?.hedMgKg} mg/kg</strong> (~{Math.round((fihCalc?.hedMgKg || 0) * 60)} mg total)</div>
-              <div>Maximum Recommended Starting Dose (MRSD): <strong>{fihCalc?.mrsdMgKg} mg/kg</strong> ({fihCalc?.recommendedTotalMg} mg)</div>
-              <div>MABEL Total Dose: <strong>{fihCalc?.mabelTotalMg || "—"} mg</strong></div>
-              <div>Safe Starting Upper Bound: <strong className="text-emerald">{fihCalc?.finalStartingDoseMg} mg</strong></div>
-            </div>
-          </div>
-
-          {isDoseAboveMrsd && (
-            <div className="tr-warning-box" style={{ marginTop: "0.8rem" }}>
-              <AlertTriangle size={18} color="#b45309" />
-              <div>
-                <strong>Warning:</strong> Selected dose ({selectedDose} mg) is higher than the conservative MRSD limit ({fihCalc?.finalStartingDoseMg} mg). Please adjust dose or provide clinical justification in the protocol notes.
+              <div className="tr-field-group">
+                <label className="tr-label">Food Effect Context</label>
+                <select
+                  className="tr-select"
+                  value={pkpdData.fastedFed || "Fasted"}
+                  onChange={(e) => updateField("fastedFed", e.target.value)}
+                >
+                  <option value="Fasted">Fasted (Baseline)</option>
+                  <option value="Fed (standard high-fat)">Fed (Standard high-fat meal)</option>
+                  <option value="Either">Either (No clinically relevant food effect)</option>
+                </select>
               </div>
             </div>
-          )}
-        </div>
-      </div>
-
-      <div className="tr-outputs-panel">
-        <div className="tr-outputs-header">
-          <div className="tr-outputs-title">
-            <Sparkles size={18} color="#059669" />
-            <span>PK/PD & FIH Dose Outputs</span>
           </div>
-          <button type="button" className="tr-btn-primary" onClick={onGenerateAnalysis}>
-            <span>Generate Analysis</span>
-            <ChevronRight size={16} />
-          </button>
-        </div>
+        )}
 
-        <div className="tr-outputs-grid">
-          <div className="tr-out-card">
-            <div className="tr-out-lbl">Recommended Starting Dose</div>
-            <div className="tr-out-val text-emerald">{fihCalc?.finalStartingDoseMg || 25} mg PO QD</div>
-            <div className="tr-out-sub">Allometric conversion from rat NOAEL (30 mg/kg)</div>
-          </div>
+        {activeTab === "pk" && (
+          <div className="tr-form-card">
+            <div className="tr-section-title">Steady-State Pharmacokinetic Parameters</div>
+            <div className="tr-grid-3">
+              <div className="tr-field-group">
+                <label className="tr-label">Cmax (µM)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="tr-input"
+                  value={pkpdData.pkParameters?.cMax || 1.25}
+                  onChange={(e) => updatePkParams("cMax", parseFloat(e.target.value) || 0)}
+                />
+              </div>
 
-          <div className="tr-out-card">
-            <div className="tr-out-lbl">Human Accumulation Ratio</div>
-            <div className="tr-out-val">{accumRatio || 2.15}-fold</div>
-            <div className="tr-out-sub">t½ = {dossier.terminalHalfLifeHours || 26.5} h; steady state reached by Day 5</div>
-          </div>
+              <div className="tr-field-group">
+                <label className="tr-label">AUC0-24 (µM·h)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  className="tr-input"
+                  value={pkpdData.pkParameters?.auc024 || 18.5}
+                  onChange={(e) => updatePkParams("auc024", parseFloat(e.target.value) || 0)}
+                />
+              </div>
 
-          <div className="tr-out-card">
-            <div className="tr-out-lbl">Special Population Mandate</div>
-            <div className="tr-out-val">Child-Pugh B Clinical Study</div>
-            <div className="tr-out-sub">Hepatic clearance represents primary elimination organ</div>
-          </div>
+              <div className="tr-field-group">
+                <label className="tr-label">Clearance (L/h)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  className="tr-input"
+                  value={pkpdData.pkParameters?.clObserved || 18.2}
+                  onChange={(e) => updatePkParams("clObserved", parseFloat(e.target.value) || 0)}
+                />
+              </div>
 
-          <div className="tr-out-card">
-            <div className="tr-out-lbl">Dose Escalation Scheme</div>
-            <div className="tr-out-val">Modified Fibonacci</div>
-            <div className="tr-out-sub">25 mg &rarr; 50 mg &rarr; 85 mg &rarr; 125 mg (Projected RP2D)</div>
+              <div className="tr-field-group">
+                <label className="tr-label">Volume of Distribution (Vss, L)</label>
+                <input
+                  type="number"
+                  className="tr-input"
+                  value={pkpdData.pkParameters?.vss || 650}
+                  onChange={(e) => updatePkParams("vss", parseFloat(e.target.value) || 0)}
+                />
+              </div>
+
+              <div className="tr-field-group">
+                <label className="tr-label">Terminal Half-Life (hours)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  className="tr-input"
+                  value={pkpdData.pkParameters?.halfLifeHours || 26.5}
+                  onChange={(e) => updatePkParams("halfLifeHours", parseFloat(e.target.value) || 0)}
+                />
+              </div>
+
+              <div className="tr-field-group">
+                <label className="tr-label">Oral Bioavailability F (%)</label>
+                <input
+                  type="number"
+                  className="tr-input"
+                  value={pkpdData.pkParameters?.bioavailabilityPercent || 64}
+                  onChange={(e) => updatePkParams("bioavailabilityPercent", parseFloat(e.target.value) || 0)}
+                />
+              </div>
+            </div>
+
+            <div className="tr-calc-banner" style={{ marginTop: "1rem" }}>
+              <span style={{ fontSize: "12px", color: "#334155" }}>
+                <strong>Calculated Accumulation Ratio (QD):</strong> {accumRatio} &bull; Half-life of {dossier.terminalHalfLifeHours || 26.5} hours supports once-daily dosing with moderate steady-state accumulation.
+              </span>
+            </div>
           </div>
-        </div>
+        )}
+
+        {activeTab === "populations" && (
+          <div className="tr-form-card">
+            <div className="tr-section-title">Special Populations & Organ Impairment Exposure Impact</div>
+            <div className="tr-grid-2">
+              <div className="tr-field-group col-span-2">
+                <label className="tr-label">Renal Impairment Impact</label>
+                <input
+                  type="text"
+                  className="tr-input"
+                  value={pkpdData.specialPopulations?.renalImpairmentChange || ""}
+                  onChange={(e) => updateSpecialPopulations("renalImpairmentChange", e.target.value)}
+                />
+              </div>
+
+              <div className="tr-field-group col-span-2">
+                <label className="tr-label">Hepatic Impairment Impact</label>
+                <input
+                  type="text"
+                  className="tr-input"
+                  value={pkpdData.specialPopulations?.hepaticImpairmentChange || ""}
+                  onChange={(e) => updateSpecialPopulations("hepaticImpairmentChange", e.target.value)}
+                />
+              </div>
+
+              <div className="tr-field-group col-span-2">
+                <label className="tr-label">Elderly (65+) Covariate Effect</label>
+                <input
+                  type="text"
+                  className="tr-input"
+                  value={pkpdData.specialPopulations?.elderlyChange || ""}
+                  onChange={(e) => updateSpecialPopulations("elderlyChange", e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "pd" && (
+          <div className="tr-form-card">
+            <div className="tr-section-title">Pharmacodynamics & Exposure–Response Emax Simulations</div>
+            <div className="tr-grid-2">
+              <div className="tr-field-group">
+                <label className="tr-label">Primary PD Biomarker Endpoint</label>
+                <input
+                  type="text"
+                  className="tr-input"
+                  value={pkpdData.pharmacodynamics?.primaryEndpoint || "Phospho-Rb (Ser780) in PBMCs & Tumor Biopsy"}
+                  onChange={(e) => updatePharmacodynamics("primaryEndpoint", e.target.value)}
+                />
+              </div>
+
+              <div className="tr-field-group">
+                <label className="tr-label">In Vivo In Situ EC50 (nM)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  className="tr-input"
+                  value={pkpdData.pharmacodynamics?.ec50 || 4.8}
+                  onChange={(e) => updatePharmacodynamics("ec50", parseFloat(e.target.value) || 0)}
+                />
+              </div>
+
+              <div className="tr-field-group">
+                <label className="tr-label">Maximal Target Engagement Emax (%)</label>
+                <input
+                  type="number"
+                  className="tr-input"
+                  value={pkpdData.pharmacodynamics?.eMax || 94}
+                  onChange={(e) => updatePharmacodynamics("eMax", parseFloat(e.target.value) || 0)}
+                />
+              </div>
+
+              <div className="tr-field-group">
+                <label className="tr-label">Trough Target Occupancy at Cmin (%)</label>
+                <input
+                  type="number"
+                  className="tr-input"
+                  value={pkpdData.pharmacodynamics?.targetOccupancy || 85}
+                  onChange={(e) => updatePharmacodynamics("targetOccupancy", parseFloat(e.target.value) || 0)}
+                />
+              </div>
+
+              <div className="tr-field-group col-span-2">
+                <label className="tr-label">Exposure–Safety Response Relationship (ANC Nadir)</label>
+                <input
+                  type="text"
+                  className="tr-input"
+                  value="Sigmoidal Emax model demonstrates neutropenia nadir correlates with AUC; Grade 4 risk minimized by 21/7 schedule."
+                  readOnly
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "fih" && (
+          <div className="tr-form-card">
+            <div className="tr-section-title">First-in-Human Starting Dose & Allometric Sizing (FDA Guidance)</div>
+            <div className="tr-grid-3">
+              <div className="tr-field-group">
+                <label className="tr-label">Preclinical Pivotal Species</label>
+                <select
+                  className="tr-select"
+                  value={pkpdData.fihDose?.species || "Rat (Sprague-Dawley / Wistar)"}
+                  onChange={(e) => updateFihDose("species", e.target.value)}
+                >
+                  {SPECIES_LIST.map((sp) => (
+                    <option key={sp.name} value={sp.name}>{sp.name} (Km = {sp.km})</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="tr-field-group">
+                <label className="tr-label">Animal NOAEL (mg/kg/day)</label>
+                <input
+                  type="number"
+                  className="tr-input"
+                  value={pkpdData.fihDose?.noaelMgKg || 30}
+                  onChange={(e) => updateFihDose("noaelMgKg", parseFloat(e.target.value) || 0)}
+                />
+              </div>
+
+              <div className="tr-field-group">
+                <label className="tr-label">Safety Factor</label>
+                <input
+                  type="number"
+                  className="tr-input"
+                  value={pkpdData.fihDose?.safetyFactor || 10}
+                  onChange={(e) => updateFihDose("safetyFactor", parseFloat(e.target.value) || 0)}
+                />
+              </div>
+            </div>
+
+            <div className="tr-calc-banner" style={{ marginTop: "1rem" }}>
+              <Scale size={18} color="#059669" />
+              <div style={{ fontSize: "12.5px", color: "#334155" }}>
+                <strong>Allometrically Scaled HED:</strong> {fihCalc.hedMgKg} mg/kg &bull; <strong>FDA Standard MRSD:</strong> {fihCalc.mrsdTotalMg} mg PO (Based on 60 kg adult)
+              </div>
+            </div>
+
+            <div className="tr-grid-2" style={{ marginTop: "1rem" }}>
+              <div className="tr-field-group">
+                <label className="tr-label">Selected Starting Clinical Dose (mg PO QD)</label>
+                <input
+                  type="number"
+                  className="tr-input"
+                  value={pkpdData.fihDose?.selectedStartingDoseMg || 25}
+                  onChange={(e) => updateFihDose("selectedStartingDoseMg", parseFloat(e.target.value) || 0)}
+                />
+              </div>
+
+              <div className="tr-field-group">
+                <label className="tr-label">Escalation Methodology</label>
+                <select
+                  className="tr-select"
+                  value={pkpdData.fihDose?.escalationPlan || "Modified Fibonacci"}
+                  onChange={(e) => updateFihDose("escalationPlan", e.target.value)}
+                >
+                  <option value="Modified Fibonacci">Modified Fibonacci (100%, 67%, 50%, 33%)</option>
+                  <option value="Bayesian BOIN design">Bayesian BOIN design (Adaptive)</option>
+                  <option value="Accelerated titration">Accelerated titration</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "results" && (
+          <div className="tr-form-card">
+            <div className="tr-section-title">Planned PK/PD Studies (Exported to Clinical Plan)</div>
+            <div className="tr-row-header" style={{ marginBottom: "1rem" }}>
+              <span style={{ fontSize: "12px", color: "#64748b" }}>Dedicated Clinical Pharmacokinetic & Pharmacodynamic Protocols</span>
+              <button type="button" className="tr-btn-xs" onClick={addPlannedPkStudy}>
+                <Plus size={12} /> Add PK Study
+              </button>
+            </div>
+            {(pkpdData.plannedPkStudies || []).map((std, idx) => (
+              <div key={idx} className="tr-repeat-card" style={{ marginBottom: "0.75rem" }}>
+                <div className="tr-grid-3">
+                  <div className="tr-field-group col-span-2">
+                    <label className="tr-label">Study Name</label>
+                    <input
+                      type="text"
+                      className="tr-input"
+                      value={std.studyName}
+                      onChange={(e) => updatePlannedPkStudy(idx, "studyName", e.target.value)}
+                    />
+                  </div>
+                  <div className="tr-field-group">
+                    <label className="tr-label">Timing / Target Window</label>
+                    <input
+                      type="text"
+                      className="tr-input"
+                      value={std.timing}
+                      onChange={(e) => updatePlannedPkStudy(idx, "timing", e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="tr-repeat-footer">
+                  <span style={{ fontSize: "11px", color: "#64748b" }}>Sample size: {std.sampleSize} patients</span>
+                  <button type="button" className="tr-btn-icon danger" onClick={() => removePlannedPkStudy(idx)}>
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            <div className="tr-outputs-panel" style={{ marginTop: "1.5rem" }}>
+              <div className="tr-outputs-header">
+                <div className="tr-outputs-title-group">
+                  <Sparkles size={16} color="#059669" />
+                  <span className="tr-outputs-title">PK/PD & FIH Dose Output Summary</span>
+                </div>
+                <button
+                  type="button"
+                  className="tr-btn-primary"
+                  onClick={onGenerateAnalysis}
+                >
+                  <Sparkles size={14} />
+                  <span>Generate analysis</span>
+                </button>
+              </div>
+              <div className="tr-outputs-content">
+                <div className="tr-out-grid">
+                  <div className="tr-out-stat">
+                    <span className="tr-out-label">FDA Maximum Recommended Safe Starting Dose</span>
+                    <div className="tr-out-val text-emerald">{fihCalc.mrsdTotalMg} mg PO (Starting at 25 mg QD)</div>
+                  </div>
+                  <div className="tr-out-stat">
+                    <span className="tr-out-label">Target Engagement at Steady State</span>
+                    <div className="tr-out-val">&gt;85% Sustained Phospho-Rb Inhibition</div>
+                  </div>
+                  <div className="tr-out-stat">
+                    <span className="tr-out-label">Accumulation Ratio</span>
+                    <div className="tr-out-val">Rac = {accumRatio} (Moderate accumulation)</div>
+                  </div>
+                  <div className="tr-out-stat">
+                    <span className="tr-out-label">Planned Clinical PK/PD Studies</span>
+                    <div className="tr-out-val">{(pkpdData.plannedPkStudies || []).length} Studies Scheduled</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

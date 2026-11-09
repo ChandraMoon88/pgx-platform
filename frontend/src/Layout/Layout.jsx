@@ -4,6 +4,7 @@ import {
   Activity,
   AlertTriangle,
   Camera,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -31,6 +32,7 @@ import {
   Sliders,
   Sparkles,
   Stethoscope,
+  Target,
   User,
   UserCheck,
   UserPlus,
@@ -108,12 +110,42 @@ const CLINICAL_NAV_GROUPS = [
     ],
   },
   {
-    group: "DRUG DISCOVERY & RESEARCH",
+    group: "DRUG DISCOVERY",
     items: [
       {
-        path: "/translational-research",
-        label: "Translational Research Suite",
-        icon: FlaskConical,
+        path: "/translational-research?page=dossier",
+        label: "Compound Dossier",
+        icon: FileText,
+        moduleKey: "translational_research",
+      },
+      {
+        path: "/translational-research?page=target_pathway",
+        label: "Target & Pathway",
+        icon: Target,
+        moduleKey: "translational_research",
+      },
+      {
+        path: "/translational-research?page=ddi",
+        label: "Drug–Drug Interaction",
+        icon: Layers,
+        moduleKey: "translational_research",
+      },
+      {
+        path: "/translational-research?page=dgi",
+        label: "Drug–Gene Interaction",
+        icon: Dna,
+        moduleKey: "translational_research",
+      },
+      {
+        path: "/translational-research?page=pkpd",
+        label: "PK / PD",
+        icon: Activity,
+        moduleKey: "translational_research",
+      },
+      {
+        path: "/translational-research?page=safety",
+        label: "Safety & Toxicity",
+        icon: ShieldAlert,
         moduleKey: "translational_research",
       },
     ],
@@ -206,10 +238,17 @@ export default function Layout() {
       return false;
     }
 
+    if (targetPath === "/translational-research") {
+      if (currentPath !== "/translational-research") return false;
+      const currentPage = new URLSearchParams(location.search).get("page") || "dossier";
+      const targetPage = targetQuery ? new URLSearchParams(targetQuery).get("page") : "dossier";
+      return currentPage === targetPage;
+    }
+
     if (targetQuery) {
       return currentPath === targetPath && currentQuery.includes(targetQuery);
     }
-    return currentPath === targetPath && (!currentQuery || currentPath !== "/clinical-cds");
+    return currentPath === targetPath && (!currentQuery || (currentPath !== "/clinical-cds" && currentPath !== "/translational-research"));
   };
 
   const displayName = registration?.name || user?.name || user?.email || "Attending Physician";
@@ -330,7 +369,15 @@ export default function Layout() {
       if (q.includes("page=reports") || q.includes("stage=reports")) return "Reports & Patient Outputs";
       return "Clinical Decision Support";
     }
-    if (p === "/translational-research") return "Translational Pharmacology & Research Dossier";
+    if (p === "/translational-research") {
+      if (q.includes("page=target_pathway")) return "Target & Pathway";
+      if (q.includes("page=ddi")) return "Drug–Drug Interaction";
+      if (q.includes("page=dgi")) return "Drug–Gene Interaction";
+      if (q.includes("page=pkpd")) return "PK / PD";
+      if (q.includes("page=safety")) return "Safety & Toxicity";
+      if (q.includes("page=report")) return "Research Report";
+      return "Compound Dossier";
+    }
     if (p === "/drug-to-gene-report") return "Drug-to-Gene PGx CDS Report Generator";
     if (p === "/pgx-monographs") return "Drug-to-Gene Monographs (62,918 Rules)";
     if (p === "/register") return "Patient Demographics";
@@ -495,6 +542,11 @@ export default function Layout() {
                           {item.path === "/clinical-cds" && pendingSignoffCount > 0 && (
                             <span className="nav-badge" style={{ background: "#059669", color: "#ffffff", marginLeft: "auto" }}>
                               {pendingSignoffCount}
+                            </span>
+                          )}
+                          {groupObj.group === "DRUG DISCOVERY" && (
+                            <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center" }} title="Complete">
+                              <CheckCircle2 size={13} color="#059669" />
                             </span>
                           )}
                         </div>
