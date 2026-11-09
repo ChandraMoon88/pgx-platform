@@ -116,6 +116,14 @@ export const ALL_PLATFORM_MODULES = [
     path: "/workspace?tab=adr",
     defaultForNewUsers: false,
   },
+  {
+    key: "translational_research",
+    label: "Translational Pharmacology Suite",
+    category: "Drug Discovery & Translation",
+    description: "Candidate dossier, target validation, in vitro ADME, DDI/DGI, PK/PD, safety & research report",
+    path: "/translational-research",
+    defaultForNewUsers: true,
+  },
 ];
 
 export default function UserAccessManagement() {

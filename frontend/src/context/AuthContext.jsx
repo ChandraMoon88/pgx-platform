@@ -95,7 +95,7 @@ export function AuthProvider({ children }) {
         clinical_center: (clinical_center || "").trim() || data.user.clinical_center || "",
         clinical_center_logo: clinical_center_logo || data.user.clinical_center_logo || "",
         role: data.user.role || "user",
-        allowed_modules: data.user.allowed_modules || ["gene_to_drug", "drug_to_gene", "demographics"],
+        allowed_modules: data.user.allowed_modules || ["gene_to_drug", "drug_to_gene", "demographics", "clinical_cds", "translational_research"],
       };
 
       const nextToken = data.access_token || data.token || "";
@@ -113,7 +113,7 @@ export function AuthProvider({ children }) {
           clinical_center: (clinical_center || "").trim(),
           clinical_center_logo: clinical_center_logo || "",
           role: "user",
-          allowed_modules: ["gene_to_drug", "drug_to_gene", "demographics"],
+          allowed_modules: ["gene_to_drug", "drug_to_gene", "demographics", "clinical_cds", "translational_research"],
           is_offline: true,
         };
         setUser(offlineUser);
@@ -162,7 +162,7 @@ export function AuthProvider({ children }) {
         clinical_center: data.user.clinical_center || savedCenter || "",
         clinical_center_logo: data.user.clinical_center_logo || savedLogo || "",
         role: data.user.role || "user",
-        allowed_modules: data.user.allowed_modules || ["gene_to_drug", "drug_to_gene", "demographics"],
+        allowed_modules: data.user.allowed_modules || ["gene_to_drug", "drug_to_gene", "demographics", "clinical_cds", "translational_research"],
       };
 
       const nextToken = data.access_token || data.token || "";
@@ -179,7 +179,7 @@ export function AuthProvider({ children }) {
           name: isAdminCred ? "Clinical Director (Administrator)" : (normalized.split("@")[0].replace(".", " ") || "Clinician"),
           email: normalized,
           role: isAdminCred ? "admin" : "user",
-          allowed_modules: isAdminCred ? ["all"] : ["gene_to_drug", "drug_to_gene", "demographics"],
+          allowed_modules: isAdminCred ? ["all"] : ["gene_to_drug", "drug_to_gene", "demographics", "clinical_cds", "translational_research"],
           is_offline: true,
         };
         setUser(fallbackUser);
@@ -203,7 +203,9 @@ export function AuthProvider({ children }) {
       moduleKey === "drug_to_gene" ||
       moduleKey === "demographics" ||
       moduleKey === "reports" ||
-      moduleKey === "support"
+      moduleKey === "support" ||
+      moduleKey === "clinical_cds" ||
+      moduleKey === "translational_research"
     ) {
       return true;
     }

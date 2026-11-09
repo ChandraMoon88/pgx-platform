@@ -13,6 +13,7 @@ import {
   FileCheck2,
   FileClock,
   FileText,
+  FlaskConical,
   History,
   Home as HomeIcon,
   Layers,
@@ -103,6 +104,17 @@ const CLINICAL_NAV_GROUPS = [
         label: "Adverse Reaction (ADR) Checker",
         icon: AlertTriangle,
         moduleKey: "adr_checker",
+      },
+    ],
+  },
+  {
+    group: "DRUG DISCOVERY & RESEARCH",
+    items: [
+      {
+        path: "/translational-research",
+        label: "Translational Research Suite",
+        icon: FlaskConical,
+        moduleKey: "translational_research",
       },
     ],
   },
@@ -318,6 +330,7 @@ export default function Layout() {
       if (q.includes("page=reports") || q.includes("stage=reports")) return "Reports & Patient Outputs";
       return "Clinical Decision Support";
     }
+    if (p === "/translational-research") return "Translational Pharmacology & Research Dossier";
     if (p === "/drug-to-gene-report") return "Drug-to-Gene PGx CDS Report Generator";
     if (p === "/pgx-monographs") return "Drug-to-Gene Monographs (62,918 Rules)";
     if (p === "/register") return "Patient Demographics";

@@ -20,6 +20,7 @@ import RequireAuth from "./Registration/RequireAuth";
 import ClinicalCDSPage from "./ClinicalCDS/ClinicalCDSPage";
 import PgxMonographsPage from "./Pharmaco/PgxMonographsPage";
 import DrugToGeneReport from "./Pharmaco/components/DrugToGeneReport";
+import TranslationalResearchSuite from "./TranslationalResearch/TranslationalResearchSuite";
 
 import UserAccessManagement from "./Admin/UserAccessManagement";
 import AdminOverview from "./Admin/AdminOverview";
@@ -93,6 +94,7 @@ function App() {
                 <Route path="/find-drugs" element={<RequireAuth moduleKey="prescription"><FindDrugsPage /></RequireAuth>} />
                 <Route path="/results" element={<RequireAuth moduleKey="prescription"><DrugResultsPage /></RequireAuth>} />
                 <Route path="/support" element={<RequireAuth moduleKey="support"><SupportComplaints /></RequireAuth>} />
+                <Route path="/translational-research" element={<RequireAuth moduleKey="translational_research"><TranslationalResearchSuite /></RequireAuth>} />
 
                 <Route path="/admin" element={<RequireAuth adminOnly><AdminOverview /></RequireAuth>} />
                 <Route path="/admin/users" element={<RequireAuth adminOnly><UserAccessManagement /></RequireAuth>} />

@@ -478,7 +478,16 @@ export default function ClinicalCDSPage() {
     return INITIAL_SEED_CASES[0]?.id || "";
   });
 
-  const [activeCase, setActiveCase] = useState(() => INITIAL_SEED_CASES[0]);
+  const [activeCase, setActiveCase] = useState(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed[0];
+      }
+    } catch {}
+    return INITIAL_SEED_CASES[0];
+  });
 
   const [signoffFilterSpecialty, setSignoffFilterSpecialty] = useState("all");
   const [signoffFilterStatus, setSignoffFilterStatus] = useState("Pending sign-off");
@@ -1252,6 +1261,17 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
     }));
     return [...defaultList, ...registeredMapped];
   }, [existingPatients]);
+
+  if (!activeCase) {
+    return (
+      <div className="cds-suite-container">
+        <div style={{ padding: "40px", textAlign: "center" }}>
+          <h2>Clinical Decision Support</h2>
+          <p>Initializing case workspace...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="cds-suite-container">
