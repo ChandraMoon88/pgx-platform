@@ -68,6 +68,16 @@ import "./ClinicalCDS.css";
 
 const STORAGE_KEY = "pgx_cds_cases_v1";
 
+const CLINICAL_CDS_SECTIONS = [
+  { id: "patient", label: "Patient & Context", icon: User },
+  { id: "specialty", label: "Specialty & Indication", icon: Stethoscope },
+  { id: "medications", label: "Medication Intake", icon: Pill },
+  { id: "labs", label: "Diagnostic Labs & Results", icon: Dna },
+  { id: "phenotype", label: "Phenotype Translation", icon: Microscope },
+  { id: "advisory", label: "Clinical Advisory & Risk", icon: ShieldAlert },
+  { id: "disposition", label: "Case Disposition", icon: Send }
+];
+
 const INITIAL_SEED_CASES = [
   {
     id: "CDS-2026-0811",
@@ -452,7 +462,7 @@ export default function ClinicalCDSPage() {
     return INITIAL_SEED_CASES[0]?.id || "";
   });
 
-  const [wizardStep, setWizardStep] = useState(1);
+  const [activeSection, setActiveSection] = useState("patient");
   const [activeCase, setActiveCase] = useState(() => INITIAL_SEED_CASES[0]);
 
   const [signoffFilterSpecialty, setSignoffFilterSpecialty] = useState("all");
@@ -959,7 +969,7 @@ export default function ClinicalCDSPage() {
     setShowAmendModal(false);
     setAmendReason("");
     switchStage("cds");
-    setWizardStep(1);
+    setActiveSection("patient");
   };
 
   const handleLogExport = (format) => {
@@ -1188,7 +1198,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             onClick={() => switchStage("signoff")}
           >
             <FileCheck2 size={15} />
-            <span>Review & Sign-Off</span>
+            <span>Review &amp; Sign-Off</span>
             {cases.filter((c) => c.caseStatus === "Pending sign-off").length > 0 && (
               <span
                 style={{
@@ -1210,7 +1220,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             onClick={() => switchStage("reports")}
           >
             <FileText size={15} />
-            <span>Reports & Patient Outputs</span>
+            <span>Reports &amp; Patient Outputs</span>
           </button>
           <button
             type="button"
@@ -1228,41 +1238,34 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
         <div>
           <div className="cds-active-view-header">
             <div className="cds-view-header-left">
-              <h1 className="cds-view-title">Clinical Decision Support Wizard</h1>
+              <h1 className="cds-view-title">Clinical Decision Support Workspace</h1>
               <p className="cds-view-desc">
-                Specialty and lab test driven clinical evaluation engine. Screen prescription drugs, auto-build multi-gene & safety panels, translate phenotypes, and compute risk triage.
+                Specialty and biomarker-driven clinical evaluation. Screen medications, configure diagnostic panels, translate phenotypes, and compute risk stratification.
               </p>
             </div>
           </div>
 
-          <div className="cds-stepper">
-            {[
-              { num: 1, label: "Case & Patient" },
-              { num: 2, label: "Specialty" },
-              { num: 3, label: "Indication" },
-              { num: 4, label: "Medications" },
-              { num: 5, label: "Lab Test Panel" },
-              { num: 6, label: "Enter Results" },
-              { num: 7, label: "Phenotype" },
-              { num: 8, label: "Decision & Risk" },
-              { num: 9, label: "Save & Submit" }
-            ].map((st) => (
-              <React.Fragment key={st.num}>
-                <div
-                  className={`cds-step-item ${wizardStep === st.num ? "active" : wizardStep > st.num ? "completed" : ""}`}
-                  onClick={() => setWizardStep(st.num)}
+          <div className="cds-nav-tabs">
+            {CLINICAL_CDS_SECTIONS.map((sec) => {
+              const IconComp = sec.icon;
+              const isActive = activeSection === sec.id;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  className={`cds-nav-tab ${isActive ? "active" : ""}`}
+                  onClick={() => setActiveSection(sec.id)}
                 >
-                  <div className="cds-step-num">{wizardStep > st.num ? <Check size={13} /> : st.num}</div>
-                  <span className="cds-step-label">{st.label}</span>
-                </div>
-                {st.num < 9 && <span className="cds-step-sep">&gt;</span>}
-              </React.Fragment>
-            ))}
+                  <IconComp size={15} />
+                  <span>{sec.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          {wizardStep === 1 && (
+          {activeSection === "patient" && (
             <div className="cds-card">
-              <h3 className="cds-card-title">Step 1: Patient Demographics & Clinical Context</h3>
+              <h3 className="cds-card-title">Patient Demographics &amp; Clinical Context</h3>
               <p className="cds-card-subtitle">
                 Select an existing registered patient or register new patient demographics. Clinical context factors such as age, organ function, allergies, and pregnancy status directly adjust the downstream advisory engine.
               </p>
@@ -1437,7 +1440,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                       }
                     >
                       <option value="South Asian">South Asian</option>
-                      <option value="East Asian">East Asian (CYP2C19 *2/*3, HLA-B*58:01)</option>
+                      <option value="East Asian">East Asian</option>
                       <option value="European">European</option>
                       <option value="African / African-American">African / African-American</option>
                       <option value="Indigenous / Native">Indigenous / Native</option>
@@ -1475,21 +1478,24 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               </div>
 
               <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(2)}>
-                  <span>Proceed to Specialty Selection</span> <ArrowRight size={15} />
+                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setActiveSection("specialty")}>
+                  <span>Specialty &amp; Indication</span> <ArrowRight size={15} />
                 </button>
               </div>
             </div>
           )}
 
-          {wizardStep === 2 && (
+          {activeSection === "specialty" && (
             <div className="cds-card">
-              <h3 className="cds-card-title">Step 2: Choose Clinical Specialty</h3>
+              <h3 className="cds-card-title">Clinical Specialty &amp; Indication</h3>
               <p className="cds-card-subtitle">
-                Select one primary clinical specialty and optional secondary specialties. The specialty list is strictly data-driven, allowing health systems to configure regional panels.
+                Select clinical specialty and diagnosis. Each indication links ICD-10 and SNOMED CT terminology directly to downstream candidate medications and diagnostic biomarker panels.
               </p>
 
-              <div className="cds-specialty-grid">
+              <div style={{ fontSize: "13.5px", fontWeight: 800, color: "#1e293b", marginBottom: "8px" }}>
+                1. Select Primary Clinical Specialty:
+              </div>
+              <div className="cds-specialty-grid" style={{ marginBottom: "24px" }}>
                 {CLINICAL_SPECIALTIES.map((spec) => {
                   const isPrimary = activeCase.specialty?.id === spec.id;
                   const isSecondary = activeCase.specialty?.secondaries?.includes(spec.id);
@@ -1542,73 +1548,60 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                 })}
               </div>
 
+              <div style={{ borderTop: "1.5px solid #e2e8f0", paddingTop: "20px", marginTop: "20px" }}>
+                <div style={{ fontSize: "13.5px", fontWeight: 800, color: "#1e293b", marginBottom: "10px" }}>
+                  2. Select Indication for {activeSpecialtyObj.name}:
+                </div>
+                <div>
+                  {(activeSpecialtyObj.indications || []).map((ind) => {
+                    const isSel = activeCase.indication?.id === ind.id;
+                    return (
+                      <div
+                        key={ind.id}
+                        className={`cds-indication-card ${isSel ? "selected" : ""}`}
+                        onClick={() => handleSelectIndication(ind)}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px" }}>
+                          <div style={{ fontWeight: 800, fontSize: "15px", color: isSel ? "#064e3b" : "#0f172a" }}>
+                            {ind.name}
+                          </div>
+                          <div style={{ display: "flex", gap: "8px" }}>
+                            <span style={{ fontSize: "11px", fontWeight: 700, background: "#f1f5f9", padding: "2px 8px", borderRadius: "6px", color: "#334155" }}>
+                              ICD-10: {ind.icd10}
+                            </span>
+                            <span style={{ fontSize: "11px", fontWeight: 700, background: "#f1f5f9", padding: "2px 8px", borderRadius: "6px", color: "#334155" }}>
+                              SNOMED: {ind.snomed}
+                            </span>
+                          </div>
+                        </div>
+                        <div style={{ fontSize: "12.5px", color: "#475569", marginTop: "4px" }}>
+                          <strong>Suggested Drugs:</strong> {(ind.suggestedDrugs || []).join(", ")}
+                        </div>
+                        <div style={{ fontSize: "12px", color: "#059669", marginTop: "4px" }}>
+                          <strong>Downstream Tests:</strong> Genes: {(ind.relevantGenes || []).join(", ")} &bull; Safety Labs: {(ind.monitoringLabs || []).join(", ")}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
-                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(1)}>
-                  <ArrowLeft size={15} /> Back
+                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setActiveSection("patient")}>
+                  <ArrowLeft size={15} /> Patient Context
                 </button>
-                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(3)}>
-                  <span>Proceed to Indication</span> <ArrowRight size={15} />
+                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setActiveSection("medications")}>
+                  <span>Medication Intake</span> <ArrowRight size={15} />
                 </button>
               </div>
             </div>
           )}
 
-          {wizardStep === 3 && (
+          {activeSection === "medications" && (
             <div className="cds-card">
-              <h3 className="cds-card-title">Step 3: Choose Clinical Indication</h3>
+              <h3 className="cds-card-title">Medication Intake &amp; Prescription Screening</h3>
               <p className="cds-card-subtitle">
-                Select the primary indication for {activeSpecialtyObj.name}. Each indication links ICD-10 and SNOMED CT terminology directly to downstream candidate medications and required diagnostic lab panels.
-              </p>
-
-              <div>
-                {(activeSpecialtyObj.indications || []).map((ind) => {
-                  const isSel = activeCase.indication?.id === ind.id;
-                  return (
-                    <div
-                      key={ind.id}
-                      className={`cds-indication-card ${isSel ? "selected" : ""}`}
-                      onClick={() => handleSelectIndication(ind)}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px" }}>
-                        <div style={{ fontWeight: 800, fontSize: "15px", color: isSel ? "#064e3b" : "#0f172a" }}>
-                          {ind.name}
-                        </div>
-                        <div style={{ display: "flex", gap: "8px" }}>
-                          <span style={{ fontSize: "11px", fontWeight: 700, background: "#f1f5f9", padding: "2px 8px", borderRadius: "6px", color: "#334155" }}>
-                            ICD-10: {ind.icd10}
-                          </span>
-                          <span style={{ fontSize: "11px", fontWeight: 700, background: "#f1f5f9", padding: "2px 8px", borderRadius: "6px", color: "#334155" }}>
-                            SNOMED: {ind.snomed}
-                          </span>
-                        </div>
-                      </div>
-                      <div style={{ fontSize: "12.5px", color: "#475569", marginTop: "4px" }}>
-                        <strong>Suggested Drugs:</strong> {(ind.suggestedDrugs || []).join(", ")}
-                      </div>
-                      <div style={{ fontSize: "12px", color: "#059669", marginTop: "4px" }}>
-                        <strong>Downstream Tests:</strong> Genes: {(ind.relevantGenes || []).join(", ")} &bull; Safety Labs: {(ind.monitoringLabs || []).join(", ")}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
-                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(2)}>
-                  <ArrowLeft size={15} /> Back
-                </button>
-                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(4)}>
-                  <span>Proceed to Medications</span> <ArrowRight size={15} />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {wizardStep === 4 && (
-            <div className="cds-card">
-              <h3 className="cds-card-title">Step 4: Prescribed Medications & Prescription Intake</h3>
-              <p className="cds-card-subtitle">
-                Add target medications via prescription OCR, manual search, or indication suggested items. OCR and added medications must be verified on the confirmation screen before entering the clinical decision engine.
+                Add target medications via prescription OCR, manual formulary search, or indication suggested items. OCR and added medications must be verified on the confirmation screen before entering the clinical decision engine.
               </p>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "20px" }}>
@@ -1686,7 +1679,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                 <thead>
                   <tr>
                     <th>Medication / Brand</th>
-                    <th>Standard Dose & Form</th>
+                    <th>Standard Dose &amp; Form</th>
                     <th>RxNorm / ATC</th>
                     <th>Guideline Status</th>
                     <th>Genetic Assessment</th>
@@ -1734,21 +1727,21 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               </table>
 
               <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
-                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(3)}>
-                  <ArrowLeft size={15} /> Back
+                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setActiveSection("specialty")}>
+                  <ArrowLeft size={15} /> Specialty &amp; Indication
                 </button>
-                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(5)}>
-                  <span>Proceed to Lab Test Panel</span> <ArrowRight size={15} />
+                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setActiveSection("labs")}>
+                  <span>Diagnostic Labs &amp; Results</span> <ArrowRight size={15} />
                 </button>
               </div>
             </div>
           )}
 
-          {wizardStep === 5 && (
+          {activeSection === "labs" && (
             <div className="cds-card">
-              <h3 className="cds-card-title">Step 5: Auto-Built Lab Test Panel</h3>
+              <h3 className="cds-card-title">Diagnostic Lab Battery &amp; Molecular Results</h3>
               <p className="cds-card-subtitle">
-                The diagnostic panel is auto-built from {activeSpecialtyObj.name} + {activeCase.indication?.name} + prescribed medications in 3 clinical categories: Pharmacogenetic diplotypes, Therapeutic Drug Monitoring (TDM), and Organ Function Safety.
+                Biomarker test battery auto-built from {activeSpecialtyObj.name} + {activeCase.indication?.name} + prescribed medications. Enter diplotypes, monitor organ function, and capture accredited laboratory metadata.
               </p>
 
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -1778,30 +1771,41 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
 
               <div style={{ marginBottom: "20px" }}>
                 <div style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", borderRadius: "8px", padding: "10px 14px", fontWeight: 700, color: "#064e3b", fontSize: "13.5px", marginBottom: "10px" }}>
-                  1. Pharmacogenetic Diplotype Panel
+                  1. Pharmacogenetic Diplotype Panel &amp; Result Entry
                 </div>
                 <table className="cds-table">
                   <thead>
                     <tr>
                       <th>Gene</th>
                       <th>Validated Assay Method</th>
-                      <th>Status</th>
+                      <th>Diplotype Result</th>
                       <th>LOINC</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {(activeCase.labPanel?.genetic || []).map((g, idx) => (
-                      <tr key={idx}>
-                        <td><strong>{g.gene}</strong></td>
-                        <td>{g.method}</td>
-                        <td>
-                          <span style={{ background: "#d1fae5", color: "#064e3b", padding: "2px 8px", borderRadius: "10px", fontSize: "11.5px", fontWeight: 700 }}>
-                            {g.status}
-                          </span>
-                        </td>
-                        <td>{GENE_TEST_PANEL_DEFINITIONS[g.gene]?.loinc || "81247-9"}</td>
-                      </tr>
-                    ))}
+                    {(activeCase.labPanel?.genetic || []).map((g, idx) => {
+                      const geneDef = GENE_TEST_PANEL_DEFINITIONS[g.gene] || GENE_TEST_PANEL_DEFINITIONS["CYP2C19"];
+                      return (
+                        <tr key={idx}>
+                          <td><strong>{g.gene}</strong></td>
+                          <td>{g.method}</td>
+                          <td>
+                            <select
+                              style={{ padding: "6px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12.5px" }}
+                              value={g.diplotype}
+                              onChange={(e) => handleDiplotypeChange(g.gene, e.target.value)}
+                            >
+                              {geneDef.allowedDiplotypes.map((dp) => (
+                                <option key={dp} value={dp}>
+                                  {dp} ({geneDef.diplotypePhenotypeMap[dp] || "Tested"})
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td>{geneDef.loinc || "81247-9"}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1870,52 +1874,6 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                 </table>
               </div>
 
-              <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
-                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(4)}>
-                  <ArrowLeft size={15} /> Back
-                </button>
-                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(6)}>
-                  <span>Proceed to Result Entry</span> <ArrowRight size={15} />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {wizardStep === 6 && (
-            <div className="cds-card">
-              <h3 className="cds-card-title">Step 6: Enter Genotype &amp; Laboratory Results</h3>
-              <p className="cds-card-subtitle">
-                Enter laboratory diplotypes and biomarker readings. Alleles are strictly validated against CPIC allele registries. Never assume *1/*1 silently if untested. Lab accreditation metadata is recorded for auditability.
-              </p>
-
-              <div style={{ background: "#f8fafc", border: "1.5px solid #cbd5e1", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
-                <h4 style={{ margin: "0 0 10px 0", fontSize: "14px", fontWeight: 700, color: "#064e3b" }}>
-                  Genotype Diplotype Entry
-                </h4>
-                {(activeCase.labPanel?.genetic || []).map((g, idx) => {
-                  const geneDef = GENE_TEST_PANEL_DEFINITIONS[g.gene] || GENE_TEST_PANEL_DEFINITIONS["CYP2C19"];
-                  return (
-                    <div key={idx} style={{ display: "flex", gap: "16px", alignItems: "center", marginBottom: "10px" }}>
-                      <span style={{ fontWeight: 800, width: "120px", color: "#0f172a" }}>{g.gene}:</span>
-                      <select
-                        style={{ padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13.5px", minWidth: "220px" }}
-                        value={g.diplotype}
-                        onChange={(e) => handleDiplotypeChange(g.gene, e.target.value)}
-                      >
-                        {geneDef.allowedDiplotypes.map((dp) => (
-                          <option key={dp} value={dp}>
-                            {dp} ({geneDef.diplotypePhenotypeMap[dp] || "Tested"})
-                          </option>
-                        ))}
-                      </select>
-                      <span style={{ fontSize: "12px", color: "#059669", fontWeight: 600 }}>
-                        Allele registry validated
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-
               <div style={{ background: "#f8fafc", border: "1.5px solid #cbd5e1", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
                 <h4 style={{ margin: "0 0 12px 0", fontSize: "14px", fontWeight: 700, color: "#1e293b" }}>
                   Accredited Molecular Lab Metadata
@@ -1976,19 +1934,19 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               </div>
 
               <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
-                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(5)}>
-                  <ArrowLeft size={15} /> Back
+                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setActiveSection("medications")}>
+                  <ArrowLeft size={15} /> Medication Intake
                 </button>
-                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(7)}>
-                  <span>Proceed to Phenotype Translation</span> <ArrowRight size={15} />
+                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setActiveSection("phenotype")}>
+                  <span>Phenotype Translation</span> <ArrowRight size={15} />
                 </button>
               </div>
             </div>
           )}
 
-          {wizardStep === 7 && (
+          {activeSection === "phenotype" && (
             <div className="cds-card">
-              <h3 className="cds-card-title">Step 7: Phenotype Translation &amp; Phenoconversion</h3>
+              <h3 className="cds-card-title">Phenotype Translation &amp; Phenoconversion</h3>
               <p className="cds-card-subtitle">
                 Diplotypes are converted into standardized phenotype terms per gene family (CYP: Metabolizer; SLCO1B1: Transporter Function; HLA: Carrier/Non-Carrier). Clinician overrides require mandatory documented justification.
               </p>
@@ -2046,19 +2004,19 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               </div>
 
               <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
-                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(6)}>
-                  <ArrowLeft size={15} /> Back
+                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setActiveSection("labs")}>
+                  <ArrowLeft size={15} /> Diagnostic Labs
                 </button>
-                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(8)}>
-                  <span>Proceed to Decision &amp; Risk Triage</span> <ArrowRight size={15} />
+                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setActiveSection("advisory")}>
+                  <span>Clinical Advisory &amp; Risk</span> <ArrowRight size={15} />
                 </button>
               </div>
             </div>
           )}
 
-          {wizardStep === 8 && (
+          {activeSection === "advisory" && (
             <div className="cds-card">
-              <h3 className="cds-card-title">Step 8: Decision Support &amp; Risk Triage</h3>
+              <h3 className="cds-card-title">Clinical Decision Support &amp; Risk Triage</h3>
               <p className="cds-card-subtitle">
                 Presented in three distinct layers to ensure clarity: Genetic Phenotype, Guideline Recommendation with source metadata, and Risk Triage. Non-genetic lab factors are presented separately.
               </p>
@@ -2144,19 +2102,19 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               </div>
 
               <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
-                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(7)}>
-                  <ArrowLeft size={15} /> Back
+                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setActiveSection("phenotype")}>
+                  <ArrowLeft size={15} /> Phenotype Translation
                 </button>
-                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(9)}>
-                  <span>Proceed to Save &amp; Submit</span> <ArrowRight size={15} />
+                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setActiveSection("disposition")}>
+                  <span>Case Disposition</span> <ArrowRight size={15} />
                 </button>
               </div>
             </div>
           )}
 
-          {wizardStep === 9 && (
+          {activeSection === "disposition" && (
             <div className="cds-card">
-              <h3 className="cds-card-title">Step 9: Save &amp; Submit Case</h3>
+              <h3 className="cds-card-title">Case Disposition &amp; Sign-Off Routing</h3>
               <p className="cds-card-subtitle">
                 Select case disposition status. Knowledge base version ({activeCase.kbVersion}) will be locked to ensure future advisory stability. Submitted cases route immediately to the Review &amp; Sign-Off queue.
               </p>
@@ -2227,8 +2185,8 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               </div>
 
               <div style={{ display: "flex", justifyContent: "space-between", marginTop: "20px" }}>
-                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(8)}>
-                  <ArrowLeft size={15} /> Back
+                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setActiveSection("advisory")}>
+                  <ArrowLeft size={15} /> Clinical Advisory
                 </button>
               </div>
             </div>
@@ -2402,10 +2360,10 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               {activeCase.caseStatus === "Pending sign-off" ? (
                 <div className="cds-checklist-box">
                   <h4 style={{ margin: "0 0 8px 0", fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>
-                    Mandatory 5-Point Review Checklist
+                    Clinical Review Checklist
                   </h4>
                   <p style={{ margin: "0 0 14px 0", fontSize: "12.5px", color: "#64748b" }}>
-                    All 5 clinical verification gates must be ticked before electronic sign-off unlocks.
+                    All clinical verification gates must be ticked before electronic sign-off unlocks.
                   </p>
 
                   <div className="cds-check-item">
@@ -2416,7 +2374,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                       onChange={() => handleToggleChecklistItem("medicationsConfirmed")}
                     />
                     <label htmlFor="chk1" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
-                      1. Prescription items, dosage, and dosage forms confirmed against patient chart
+                      Prescription items, dosage, and dosage forms confirmed against patient chart
                     </label>
                   </div>
 
@@ -2428,7 +2386,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                       onChange={() => handleToggleChecklistItem("genotypeConfirmed")}
                     />
                     <label htmlFor="chk2" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
-                      2. Laboratory molecular genotype, star-alleles, and assay method verified
+                      Laboratory molecular genotype, star-alleles, and assay method verified
                     </label>
                   </div>
 
@@ -2440,7 +2398,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                       onChange={() => handleToggleChecklistItem("labsConfirmed")}
                     />
                     <label htmlFor="chk3" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
-                      3. Non-genetic safety labs (renal function eGFR, hepatic ALT/AST, blood counts) verified
+                      Non-genetic safety labs (renal function eGFR, hepatic ALT/AST, blood counts) verified
                     </label>
                   </div>
 
@@ -2452,7 +2410,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                       onChange={() => handleToggleChecklistItem("recommendationsReviewed")}
                     />
                     <label htmlFor="chk4" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
-                      4. CPIC guideline recommendations and clinical risk triage verified
+                      CPIC guideline recommendations and clinical risk triage verified
                     </label>
                   </div>
 
@@ -2464,7 +2422,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                       onChange={() => handleToggleChecklistItem("overridesReviewed")}
                     />
                     <label htmlFor="chk5" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
-                      5. Clinical overrides and documented justifications reviewed (or none requested)
+                      Clinical overrides and documented justifications reviewed (or none requested)
                     </label>
                   </div>
 
@@ -2676,9 +2634,9 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
                     onChange={(e) => setWalletLang(e.target.value)}
                   >
                     <option value="en">English</option>
-                    <option value="hi">Hindi (हिंदी)</option>
-                    <option value="te">Telugu (తెలుగు)</option>
-                    <option value="ta">Tamil (தமிழ்)</option>
+                    <option value="hi">Hindi</option>
+                    <option value="te">Telugu</option>
+                    <option value="ta">Tamil</option>
                   </select>
                   <button type="button" className="cds-btn cds-btn-primary" onClick={handleExportPDF}>
                     <Download size={14} /> Print Card
