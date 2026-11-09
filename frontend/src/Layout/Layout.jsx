@@ -69,6 +69,12 @@ const CLINICAL_NAV_GROUPS = [
         icon: Dna,
         moduleKey: "gene_to_drug",
       },
+      {
+        path: "/drug-to-gene-report",
+        label: "Drug-to-Gene CDS Report",
+        icon: FileText,
+        moduleKey: "drug_to_gene",
+      },
     ],
   },
   {
@@ -312,7 +318,7 @@ export default function Layout() {
       if (q.includes("page=reports") || q.includes("stage=reports")) return "Reports & Patient Outputs";
       return "Clinical Decision Support";
     }
-    if (p === "/drug-to-gene-report") return "Clinical Decision Support";
+    if (p === "/drug-to-gene-report") return "Drug-to-Gene PGx CDS Report Generator";
     if (p === "/pgx-monographs") return "Drug-to-Gene Monographs (62,918 Rules)";
     if (p === "/register") return "Patient Demographics";
     if (p === "/workspace") {
