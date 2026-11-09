@@ -19,7 +19,7 @@ import PatientRegistration from "./Registration/PatientRegistration";
 import RequireAuth from "./Registration/RequireAuth";
 import ClinicalCDSPage from "./ClinicalCDS/ClinicalCDSPage";
 import PgxMonographsPage from "./Pharmaco/PgxMonographsPage";
-import DrugToGeneReport from "./Pharmaco/components/DrugToGeneReport";
+
 import UserAccessManagement from "./Admin/UserAccessManagement";
 import AdminOverview from "./Admin/AdminOverview";
 import UploadHistory from "./Admin/UploadHistory";
@@ -85,8 +85,8 @@ function App() {
 
                 <Route path="/workspace" element={<RequireAuth moduleKey="prescription"><Workspace /></RequireAuth>} />
                 <Route path="/pgx-monographs" element={<RequireAuth moduleKey="drug_to_gene"><PgxMonographsPage /></RequireAuth>} />
-                <Route path="/drug-to-gene-report" element={<RequireAuth moduleKey="drug_to_gene"><DrugToGeneReport /></RequireAuth>} />
-                <Route path="/drug-gene-report" element={<Navigate to="/drug-to-gene-report" replace />} />
+                <Route path="/drug-to-gene-report" element={<Navigate to="/clinical-cds" replace />} />
+                <Route path="/drug-gene-report" element={<Navigate to="/clinical-cds" replace />} />
                 <Route path="/clinical-cds" element={<RequireAuth moduleKey="clinical_cds"><ClinicalCDSPage /></RequireAuth>} />
                 <Route path="/pgx-report" element={<RequireAuth moduleKey="gene_to_drug"><PharmacoPage /></RequireAuth>} />
                 <Route path="/find-drugs" element={<RequireAuth moduleKey="prescription"><FindDrugsPage /></RequireAuth>} />

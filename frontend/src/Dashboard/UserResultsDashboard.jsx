@@ -362,7 +362,7 @@ export default function UserResultsDashboard() {
                   <span>Launch Gene-to-Drug Analyzer</span>
                 </Link>
                 <Link
-                  to="/drug-to-gene-report"
+                  to="/clinical-cds"
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
@@ -377,7 +377,7 @@ export default function UserResultsDashboard() {
                   }}
                 >
                   <FileText size={16} />
-                  <span>Launch Drug-to-Gene CDS Report</span>
+                  <span>Launch Clinical Decision Support</span>
                 </Link>
                 {!(isAdmin || hasAccess("demographics")) && (
                   <Link

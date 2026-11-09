@@ -319,7 +319,7 @@ export default function Layout() {
       if (q.includes("stage=reports")) return "Reports & Patient Outputs";
       return "Clinical Decision Support";
     }
-    if (p === "/drug-to-gene-report") return "Drug-to-Gene PGx CDS Report Generator";
+    if (p === "/drug-to-gene-report") return "Clinical Decision Support";
     if (p === "/pgx-monographs") return "Drug-to-Gene Monographs (62,918 Rules)";
     if (p === "/register") return "Patient Demographics";
     if (p === "/workspace") {
