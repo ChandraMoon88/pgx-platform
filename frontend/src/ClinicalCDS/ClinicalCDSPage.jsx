@@ -715,7 +715,7 @@ export default function ClinicalCDSPage() {
 
   const handleDiplotypeChange = (geneKey, newDiplo) => {
     const geneDef = GENE_TEST_PANEL_DEFINITIONS[geneKey];
-    const newTerm = geneDef?.diplotypePhenotypeMap?.[newDiplo] || "Normal Metabolizer";
+    const newTerm = geneDef?.phenotypeMap?.[newDiplo] || geneDef?.diplotypePhenotypeMap?.[newDiplo] || "Normal Metabolizer";
     updateActiveCase((prev) => ({
       ...prev,
       labPanel: {
@@ -1639,7 +1639,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                 >
                   {(GENE_TEST_PANEL_DEFINITIONS[activeCase.phenotype?.gene || "CYP2C19"]?.allowedDiplotypes || []).map((dp) => (
                     <option key={dp} value={dp}>
-                      {dp} &bull; {GENE_TEST_PANEL_DEFINITIONS[activeCase.phenotype?.gene || "CYP2C19"]?.diplotypePhenotypeMap[dp] || "Tested"}
+                      {dp} &bull; {GENE_TEST_PANEL_DEFINITIONS[activeCase.phenotype?.gene || "CYP2C19"]?.phenotypeMap?.[dp] || GENE_TEST_PANEL_DEFINITIONS[activeCase.phenotype?.gene || "CYP2C19"]?.diplotypePhenotypeMap?.[dp] || "Tested"}
                     </option>
                   ))}
                 </select>
