@@ -2,8 +2,6 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   UserCheck,
-  Activity,
-  Sparkles,
   ArrowRight,
   Dna,
   FileText,
@@ -11,14 +9,9 @@ import {
   CheckCircle2,
   User,
   PlusCircle,
-  Calendar,
 } from "lucide-react";
 import { usePatient } from "../context/PatientContext";
 import { useAuth } from "../context/AuthContext";
-import {
-  CLINICAL_SPECIALIZATIONS,
-  SAMPLE_PGX_DEMO_CASES,
-} from "../data/clinicalIndications";
 import "./PatientRegistration.css";
 
 export default function PatientRegistration() {
@@ -41,12 +34,6 @@ export default function PatientRegistration() {
     })
   );
 
-  const [specialization, setSpecialization] = useState(() => patientInfo?.specialization || "Cardiovascular");
-  const [indicationCode, setIndicationCode] = useState(() => patientInfo?.indicationCode || "ACS");
-  const [comorbidities, setComorbidities] = useState(() => patientInfo?.comorbidities || "Hypertension, Type 2 Diabetes");
-  const [primaryDrug, setPrimaryDrug] = useState(() => patientInfo?.primaryDrug || "Clopidogrel");
-  const [currentMedications, setCurrentMedications] = useState(() => patientInfo?.currentMedications || "Clopidogrel, Aspirin");
-
   const [saving, setSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [formErrors, setFormErrors] = useState({});
@@ -60,11 +47,6 @@ export default function PatientRegistration() {
       setDob(patientInfo.dob || "");
       setHeight(patientInfo.height ? String(patientInfo.height) : "");
       setWeight(patientInfo.weight ? String(patientInfo.weight) : "");
-      setSpecialization(patientInfo.specialization || "Cardiovascular");
-      setIndicationCode(patientInfo.indicationCode || "ACS");
-      setComorbidities(patientInfo.comorbidities || "");
-      setPrimaryDrug(patientInfo.primaryDrug || "");
-      setCurrentMedications(patientInfo.currentMedications || "");
     }
   }, [patientInfo]);
 
@@ -107,22 +89,6 @@ export default function PatientRegistration() {
     return err;
   };
 
-  const currentSpecObj = CLINICAL_SPECIALIZATIONS.find(
-    (s) => s.specialization === specialization
-  );
-  const indicationsList = currentSpecObj ? currentSpecObj.indications : [];
-
-  const handleSpecChange = (e) => {
-    const newSpec = e.target.value;
-    setSpecialization(newSpec);
-    const specObj = CLINICAL_SPECIALIZATIONS.find(
-      (s) => s.specialization === newSpec
-    );
-    if (specObj && specObj.indications.length > 0) {
-      setIndicationCode(specObj.indications[0].code);
-    }
-  };
-
   const handleSelectExisting = (existing) => {
     selectPatient(existing);
     setPatientId(existing.patientId || existing.id || `PGX-${Date.now()}`);
@@ -132,11 +98,6 @@ export default function PatientRegistration() {
     setDob(existing.dob || "1968-04-12");
     setHeight(existing.height ? String(existing.height) : "170");
     setWeight(existing.weight ? String(existing.weight) : "70");
-    setSpecialization(existing.specialization || "Cardiovascular");
-    setIndicationCode(existing.indicationCode || "ACS");
-    setComorbidities(existing.comorbidities || "");
-    setPrimaryDrug(existing.primaryDrug || "");
-    setCurrentMedications(existing.currentMedications || existing.primaryDrug || "");
     setSuccessMsg(`Loaded demographics for existing patient: ${existing.patientName || existing.name}`);
     setTimeout(() => setSuccessMsg(""), 3500);
   };
@@ -149,31 +110,9 @@ export default function PatientRegistration() {
     setDob("");
     setHeight("");
     setWeight("");
-    setSpecialization("Cardiovascular");
-    setIndicationCode("ACS");
-    setComorbidities("");
-    setPrimaryDrug("");
-    setCurrentMedications("");
     setFormErrors({});
     setSuccessMsg("Form cleared. Enter new patient demographics.");
     setTimeout(() => setSuccessMsg(""), 3000);
-  };
-
-  const handleLoadDemo = (demo) => {
-    setPatientId(demo.id);
-    setName(demo.name);
-    setAge(demo.age.toString());
-    setSex(demo.sex);
-    setDob("1968-04-12");
-    setHeight("172");
-    setWeight("68");
-    setSpecialization(demo.specialization);
-    setIndicationCode(demo.indicationCode);
-    setComorbidities(demo.comorbidities.join(", "));
-    setPrimaryDrug(demo.primaryDrug);
-    setCurrentMedications(demo.primaryDrug);
-    setSuccessMsg(`Loaded case profile for ${demo.name} (${demo.indicationName}).`);
-    setTimeout(() => setSuccessMsg(""), 4000);
   };
 
   const handleSaveAndProceed = async (targetWorkflow) => {
@@ -203,14 +142,6 @@ export default function PatientRegistration() {
       height: height ? parseFloat(height) : null,
       weight: weight ? parseFloat(weight) : null,
       reportDate,
-      specialization,
-      indicationCode,
-      indicationName:
-        indicationsList.find((i) => i.code === indicationCode)?.name ||
-        indicationCode,
-      comorbidities: comorbidities ? comorbidities.split(",").map((s) => s.trim()).join(", ") : "",
-      primaryDrug: primaryDrug.trim(),
-      currentMedications: currentMedications ? currentMedications.trim() : primaryDrug.trim(),
       ownerUserId: user?.id,
       timestamp: Date.now(),
     };
@@ -221,7 +152,7 @@ export default function PatientRegistration() {
     if (targetWorkflow === "gene_to_drug") {
       navigate("/pgx-report");
     } else if (targetWorkflow === "drug_to_gene") {
-      navigate(`/drug-to-gene-report?patientId=${encodeURIComponent(patientData.patientId)}&name=${encodeURIComponent(patientData.name)}&med=${encodeURIComponent(patientData.primaryDrug || "Clopidogrel")}&view=flow`);
+      navigate(`/drug-to-gene-report?patientId=${encodeURIComponent(patientData.patientId)}&name=${encodeURIComponent(patientData.name)}&view=flow`);
     } else {
       navigate("/clinical-cds?stage=cds");
     }
@@ -307,24 +238,6 @@ export default function PatientRegistration() {
             </div>
           </div>
         )}
-
-        <div className="reg-quick-cases">
-          <span className="quick-cases-label">
-            <Sparkles size={14} color="#059669" /> Demo Specimen:
-          </span>
-          <div className="quick-case-pills">
-            {SAMPLE_PGX_DEMO_CASES.map((demo) => (
-              <button
-                key={demo.id}
-                type="button"
-                className={`quick-case-btn ${patientId === demo.id ? "active" : ""}`}
-                onClick={() => handleLoadDemo(demo)}
-              >
-                <strong>{demo.name}</strong> ({demo.specialization} · {demo.primaryDrug})
-              </button>
-            ))}
-          </div>
-        </div>
 
         {successMsg && (
           <div className="reg-alert success">
@@ -498,78 +411,6 @@ export default function PatientRegistration() {
                     <span>{formErrors.weight}</span>
                   </div>
                 )}
-              </div>
-            </div>
-          </div>
-
-          <div className="reg-section">
-            <h3 className="section-heading">
-              <Activity size={18} color="#059669" />
-              <span>Clinical Indication &amp; Medications</span>
-            </h3>
-
-            <div className="reg-grid cols-2">
-              <div className="form-group">
-                <label>Therapeutic Specialization</label>
-                <select
-                  className="reg-input"
-                  value={specialization}
-                  onChange={handleSpecChange}
-                >
-                  {CLINICAL_SPECIALIZATIONS.map((s) => (
-                    <option key={s.specialization} value={s.specialization}>
-                      {s.specialization}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label>Clinical Indication</label>
-                <select
-                  className="reg-input"
-                  value={indicationCode}
-                  onChange={(e) => setIndicationCode(e.target.value)}
-                >
-                  {indicationsList.map((ind) => (
-                    <option key={ind.code} value={ind.code}>
-                      {ind.code} — {ind.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group span-2">
-                <label>Primary Medicine under Evaluation</label>
-                <input
-                  type="text"
-                  className="reg-input"
-                  value={primaryDrug}
-                  onChange={(e) => setPrimaryDrug(e.target.value)}
-                  placeholder="e.g. Clopidogrel (CYP2C19), Warfarin (CYP2C9/VKORC1), Simvastatin (SLCO1B1)"
-                />
-              </div>
-
-              <div className="form-group span-2">
-                <label>Current Medications / Phenoconversion Intake</label>
-                <input
-                  type="text"
-                  className="reg-input"
-                  value={currentMedications}
-                  onChange={(e) => setCurrentMedications(e.target.value)}
-                  placeholder="e.g. Warfarin, Clopidogrel, Fluoxetine, Omeprazole"
-                />
-              </div>
-
-              <div className="form-group span-2">
-                <label>Comorbidities (optional)</label>
-                <input
-                  type="text"
-                  className="reg-input"
-                  value={comorbidities}
-                  onChange={(e) => setComorbidities(e.target.value)}
-                  placeholder="e.g. Hypertension, Type 2 Diabetes, Renal insufficiency"
-                />
               </div>
             </div>
           </div>
