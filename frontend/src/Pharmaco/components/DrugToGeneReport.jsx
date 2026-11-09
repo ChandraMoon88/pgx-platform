@@ -609,11 +609,6 @@ export default function DrugToGeneReport() {
     return (
       <div className="pharmaco-scope pgx-page">
         <div className="pgx-upload-shell pgx-patient-choice">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-            <button type="button" className="pgx-back-link" onClick={() => setActiveView("list")}>
-              <ChevronLeft size={16} /> View Case List
-            </button>
-          </div>
           <div className="pgx-upload-header">
             <div className="pgx-eyebrow"><Dna size={16} /><span>Drug-to-Gene CDS Report</span></div>
             <h1>Select a patient profile</h1>
@@ -649,50 +644,43 @@ export default function DrugToGeneReport() {
             <p>Choose one saved patient profile from your account to generate a Drug-to-Gene CDS report.</p>
           </div>
           {loadingPatients && <div className="pgx-profile-state">Loading your patient profiles...</div>}
-          {!loadingPatients && (!savedPatients || savedPatients.length === 0) && (
-            <div className="pgx-profile-empty">
-              <p>No patient profiles found.</p>
+          {!loadingPatients && savedPatients.length === 0 && (
+            <div className="pgx-profile-state" style={{ textAlign: "center", padding: "2rem" }}>
+              <p>No saved patient profiles found for this account.</p>
               <button
                 type="button"
                 className="pgx-primary-btn"
                 onClick={() => navigate("/register?from=drug_to_gene")}
+                style={{ margin: "1rem auto 0 auto" }}
               >
-                Create a new patient
+                <UserPlus size={16} /> Create New Patient
               </button>
             </div>
           )}
-          {!loadingPatients && savedPatients && savedPatients.length > 0 && (
-            <div className="pgx-patient-list">
-              {savedPatients.map((p) => {
-                const pName = p.patientName || p.name || "Unnamed Patient";
-                const pId = p.patientId || p.id || "";
-                return (
-                  <button
-                    key={pId || pName}
-                    type="button"
-                    className="pgx-profile-card"
-                    onClick={() => {
-                      handleSelectPatientProfile(p);
-                      setActiveView("flow");
-                      setActivePage(1);
-                    }}
-                  >
-                    <div className="pgx-profile-avatar"><User size={20} /></div>
-                    <div className="pgx-profile-body">
-                      <div className="pgx-profile-name">{pName}</div>
-                      <div className="pgx-profile-meta">
-                        {pId ? `MRN: ${pId}` : ""}
-                        {p.age ? ` · Age: ${p.age}` : ""}
-                        {p.gender || p.sex ? ` · ${p.gender || p.sex}` : ""}
-                        {p.dob ? ` · DOB: ${p.dob}` : ""}
-                      </div>
-                    </div>
-                    <div className="pgx-profile-cta">Select patient &rarr;</div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <div className="pgx-patient-list">
+            {savedPatients.map((patient) => (
+              <button
+                type="button"
+                className="pgx-profile-card"
+                key={patient.id || patient.patientId || patient.name}
+                onClick={() => {
+                  handleSelectPatientProfile(patient);
+                  setActiveView("flow");
+                  setActivePage(1);
+                }}
+              >
+                <User size={22} />
+                <span>
+                  <strong>{patient.name || patient.patientName || "Unnamed patient"}</strong>
+                  <small>
+                    {patient.age ? `${patient.age} years` : "Age not recorded"}
+                    {patient.gender || patient.sex ? ` · ${patient.gender || patient.sex}` : ""}
+                    {patient.patientId || patient.id ? ` · MRN: ${patient.patientId || patient.id}` : ""}
+                  </small>
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     );
