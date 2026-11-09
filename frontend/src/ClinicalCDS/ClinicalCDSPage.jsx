@@ -1286,6 +1286,18 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
         </div>
 
         <div className="cds-top-actions">
+          <select
+            className="cds-select"
+            style={{ width: "auto", minWidth: "185px", height: "36px", fontSize: "12.5px" }}
+            value={activePage}
+            onChange={(e) => switchPage(e.target.value)}
+          >
+            {CDS_PAGES.map((pg) => (
+              <option key={pg.id} value={pg.id}>
+                {pg.label} {pg.id === "signoff" && cases.some((c) => c.caseStatus === "Pending sign-off") ? `(${cases.filter((c) => c.caseStatus === "Pending sign-off").length})` : ""}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             className="cds-btn cds-btn-secondary"
@@ -1304,32 +1316,6 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             <span>Audit Trail</span>
           </button>
         </div>
-      </div>
-
-      <div className="cds-nav-tabs">
-        {CDS_PAGES.map((page) => {
-          const IconComp = page.icon;
-          const isActive = activePage === page.id;
-          const isPendingSignoff = page.id === "signoff" && cases.some((c) => c.caseStatus === "Pending sign-off");
-          const pendingCount = cases.filter((c) => c.caseStatus === "Pending sign-off").length;
-
-          return (
-            <button
-              key={page.id}
-              type="button"
-              className={`cds-nav-tab ${isActive ? "active" : ""}`}
-              onClick={() => switchPage(page.id)}
-            >
-              <IconComp size={15} />
-              <span>{page.label}</span>
-              {isPendingSignoff && (
-                <span className="cds-nav-tab-badge">
-                  {pendingCount}
-                </span>
-              )}
-            </button>
-          );
-        })}
       </div>
 
       {activePage === "patient" && (
