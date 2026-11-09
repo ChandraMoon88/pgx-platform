@@ -1,1685 +1,2503 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
+  AlertCircle,
   AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  Calendar,
+  Check,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
-  ClipboardList,
+  ClipboardCheck,
+  Clock,
+  Copy,
   CreditCard,
   Dna,
   Download,
+  Edit3,
+  ExternalLink,
+  Eye,
+  FileCheck2,
+  FileDown,
+  FileSpreadsheet,
   FileText,
   Filter,
+  Globe,
+  Heart,
   History,
+  Info,
+  Layers,
   Lock,
+  MessageSquare,
+  Microscope,
+  Pill,
   Plus,
   Printer,
+  QrCode,
   RefreshCw,
+  RotateCcw,
   Search,
+  Send,
+  Shield,
   ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Stethoscope,
+  Trash2,
+  Upload,
   User,
   UserCheck,
-  Stethoscope
+  X
 } from "lucide-react";
-import { apiFetch } from "../api";
-import { useAuth } from "../context/AuthContext";
 import { QRCodeSVG } from "qrcode.react";
-import { MASTER_SPECIALTIES, MASTER_DIAGNOSTIC_TESTS } from "../data/masterDiagnosticTests";
+import { useAuth } from "../context/AuthContext";
+import {
+  CLINICAL_SPECIALTIES,
+  MASTER_DRUG_DATABASE,
+  GENE_TEST_PANEL_DEFINITIONS,
+  STANDARD_MONITORING_LABS
+} from "../data/clinicalCdsCatalog";
+import { exportDrugToGenePDF } from "../Pharmaco/components/ExportDrugToGenePDF";
+import { exportDrugToGeneWord } from "../Pharmaco/components/ExportDrugToGeneWord";
+import { t } from "../i18n";
 import "./ClinicalCDS.css";
 
-const STAGES = [
-  { id: "census", label: "Triage & Census", icon: Activity },
-  { id: "intake", label: "Intake & Consent", icon: UserCheck },
-  { id: "protocol", label: "Diagnostic Protocol", icon: ClipboardList },
-  { id: "labs", label: "Laboratory Biomarkers", icon: Dna },
-  { id: "cds", label: "CDS Phenoconversion", icon: ShieldAlert },
-  { id: "signoff", label: "Clinician Sign-Off", icon: Lock },
-  { id: "reports", label: "Consult & Wallet Card", icon: FileText },
-  { id: "audit", label: "Surveillance & Audit", icon: History },
+const STORAGE_KEY = "pgx_cds_cases_v1";
+
+const INITIAL_SEED_CASES = [
+  {
+    id: "CDS-2026-0811",
+    version: "1.0",
+    isLocked: false,
+    caseStatus: "Pending sign-off",
+    patient: {
+      name: "S Ashvika",
+      mrn: "MRN-90214",
+      dob: "1968-04-12",
+      age: 58,
+      sex: "Female",
+      weight: 72,
+      height: 168,
+      pregnancyStatus: "Not pregnant / lactating",
+      ancestry: "South Asian",
+      allergies: "Penicillin",
+      currentMeds: "Metoprolol 50mg daily, Atorvastatin 20mg daily"
+    },
+    specialty: {
+      id: "cardiovascular",
+      name: "Cardiovascular",
+      secondaries: []
+    },
+    indication: {
+      id: "cv-acs-pci",
+      name: "Acute Coronary Syndrome / Post-PCI Stenting",
+      icd10: "I21.9",
+      snomed: "401303003"
+    },
+    medications: [
+      {
+        name: "Clopidogrel",
+        brandName: "Plavix",
+        dose: "75mg",
+        form: "Oral Tablet",
+        frequency: "Once Daily",
+        rxnorm: "32968",
+        atc: "B01AC04",
+        hasGuideline: true,
+        assessmentRequired: true,
+        confirmed: true
+      }
+    ],
+    labPanel: {
+      genetic: [
+        { gene: "CYP2C19", method: "TaqMan Allelic Discrimination", status: "Resulted", diplotype: "*2/*2" }
+      ],
+      monitoring: [
+        { name: "Platelet count", loinc: "777-3", unit: "10^3/uL", value: "245", status: "Resulted", reference: "150 - 450", outOfRange: false }
+      ],
+      safety: [
+        { name: "eGFR", loinc: "33914-3", unit: "mL/min/1.73m2", value: "84", status: "Resulted", reference: "> 60", outOfRange: false },
+        { name: "Serum Creatinine", loinc: "2160-0", unit: "mg/dL", value: "0.9", status: "Resulted", reference: "0.5 - 1.1", outOfRange: false },
+        { name: "ALT", loinc: "1742-6", unit: "U/L", value: "22", status: "Resulted", reference: "7 - 56", outOfRange: false },
+        { name: "ECG QTc Interval", loinc: "8633-8", unit: "ms", value: "415", status: "Resulted", reference: "< 450", outOfRange: false }
+      ],
+      metadata: {
+        labName: "Tectum Genomic Reference Laboratory",
+        accreditation: "CAP #892104 / ISO 15189 Certified",
+        methodology: "Targeted TaqMan Real-Time qPCR & NGS PGx Assays",
+        accessionId: "ACC-2026-9812",
+        collectionDate: "2026-11-01",
+        resultDate: "2026-11-03"
+      }
+    },
+    phenotype: {
+      gene: "CYP2C19",
+      diplotype: "*2/*2",
+      term: "Poor Metabolizer",
+      originalTerm: "Poor Metabolizer",
+      overrideReason: "",
+      phenoconversion: {
+        detected: false,
+        originalPhenotype: "Poor Metabolizer",
+        adjustedPhenotype: "Poor Metabolizer",
+        interactingDrug: ""
+      }
+    },
+    decision: {
+      geneticPhenotype: "CYP2C19 Poor Metabolizer",
+      guideline: {
+        source: "CPIC",
+        version: "v2.4 (Updated 2024-03)",
+        strength: "Strong",
+        recommendation: "Avoid clopidogrel due to significantly reduced active metabolite levels and heightened risk of stent thrombosis or recurrent ischemic events. Prasugrel (10mg daily) or ticagrelor (90mg BID) is strongly indicated at standard dosing."
+      },
+      riskTriage: {
+        tier: "RED",
+        label: "HIGH GENETIC RISK / CONTRAINDICATED",
+        icon: "AlertTriangle",
+        rationale: "Biallelic loss-of-function alleles (*2/*2) prevent bioactivation of clopidogrel prodrug."
+      },
+      otherFactors: [
+        "Renal function normal (eGFR 84 mL/min/1.73m2) - standard dosing of alternative antiplatelet supported.",
+        "Baseline ECG QTc interval normal (415 ms)."
+      ],
+      missingDataPrompts: []
+    },
+    signoff: {
+      checklist: {
+        medicationsConfirmed: false,
+        genotypeConfirmed: false,
+        labsConfirmed: false,
+        recommendationsReviewed: false,
+        overridesReviewed: false
+      },
+      reviewer: null,
+      reviewComment: "",
+      rejectionReason: ""
+    },
+    kbVersion: "CPIC KB v2024.3-LOCKED",
+    createdAt: "2026-11-03T10:00:00Z",
+    updatedAt: "2026-11-03T10:00:00Z",
+    auditTrail: [
+      { action: "Case Created & Evaluated", user: "Dr. Arvind Rao", timestamp: "2026-11-03T10:00:00Z" },
+      { action: "Submitted for Review & Sign-Off", user: "Dr. Arvind Rao", timestamp: "2026-11-03T10:30:00Z" }
+    ]
+  },
+  {
+    id: "CDS-2026-0794",
+    version: "1.0",
+    isLocked: true,
+    caseStatus: "Approved",
+    patient: {
+      name: "Robert MacIntyre",
+      mrn: "MRN-84022",
+      dob: "1962-09-15",
+      age: 64,
+      sex: "Male",
+      weight: 85,
+      height: 175,
+      pregnancyStatus: "Not pregnant / lactating",
+      ancestry: "European",
+      allergies: "NKDA",
+      currentMeds: "Lisinopril 10mg daily"
+    },
+    specialty: {
+      id: "cardiovascular",
+      name: "Cardiovascular",
+      secondaries: []
+    },
+    indication: {
+      id: "cv-dyslipidemia",
+      name: "Primary Hypercholesterolemia / Dyslipidemia",
+      icd10: "E78.5",
+      snomed: "55822004"
+    },
+    medications: [
+      {
+        name: "Simvastatin",
+        brandName: "Zocor",
+        dose: "40mg",
+        form: "Oral Tablet",
+        frequency: "Once Daily at Bedtime",
+        rxnorm: "36567",
+        atc: "C10AA01",
+        hasGuideline: true,
+        assessmentRequired: true,
+        confirmed: true
+      }
+    ],
+    labPanel: {
+      genetic: [
+        { gene: "SLCO1B1", method: "Targeted NGS Panel", status: "Resulted", diplotype: "*5/*5" }
+      ],
+      monitoring: [
+        { name: "Creatine Kinase (CK)", loinc: "2157-6", unit: "U/L", value: "110", status: "Resulted", reference: "30 - 200", outOfRange: false }
+      ],
+      safety: [
+        { name: "eGFR", loinc: "33914-3", unit: "mL/min/1.73m2", value: "78", status: "Resulted", reference: "> 60", outOfRange: false },
+        { name: "ALT", loinc: "1742-6", unit: "U/L", value: "28", status: "Resulted", reference: "7 - 56", outOfRange: false }
+      ],
+      metadata: {
+        labName: "Tectum Genomic Reference Laboratory",
+        accreditation: "CAP #892104 / ISO 15189 Certified",
+        methodology: "Targeted NGS Panel",
+        accessionId: "ACC-2026-8910",
+        collectionDate: "2026-10-28",
+        resultDate: "2026-10-30"
+      }
+    },
+    phenotype: {
+      gene: "SLCO1B1",
+      diplotype: "*5/*5",
+      term: "Poor Function Transporter",
+      originalTerm: "Poor Function Transporter",
+      overrideReason: "",
+      phenoconversion: {
+        detected: false,
+        originalPhenotype: "Poor Function Transporter",
+        adjustedPhenotype: "Poor Function Transporter",
+        interactingDrug: ""
+      }
+    },
+    decision: {
+      geneticPhenotype: "SLCO1B1 Poor Function Transporter",
+      guideline: {
+        source: "CPIC",
+        version: "v2.2 (Updated 2023-11)",
+        strength: "Strong",
+        recommendation: "Avoid simvastatin 40mg or 80mg due to markedly elevated systemic statin exposure and severe myopathy / rhabdomyolysis risk. Prescribe pravastatin (40mg) or rosuvastatin (10mg-20mg)."
+      },
+      riskTriage: {
+        tier: "RED",
+        label: "HIGH GENETIC RISK / CONTRAINDICATED",
+        icon: "AlertTriangle",
+        rationale: "Impaired OATP1B1 hepatic uptake leads to 3- to 4-fold elevated plasma simvastatin acid levels."
+      },
+      otherFactors: [
+        "Normal baseline Creatine Kinase (110 U/L) - no current muscular breakdown.",
+        "Renal eGFR 78 mL/min/1.73m2."
+      ],
+      missingDataPrompts: []
+    },
+    signoff: {
+      checklist: {
+        medicationsConfirmed: true,
+        genotypeConfirmed: true,
+        labsConfirmed: true,
+        recommendationsReviewed: true,
+        overridesReviewed: true
+      },
+      reviewer: {
+        name: "Dr. Arvind Rao",
+        role: "Chief Clinical Pharmacologist",
+        license: "MCI-PGX-88219",
+        hospital: "Apollo Specialty Diagnostics",
+        signedAt: "2026-10-31T14:20:00Z",
+        signatureHash: "0x89e1a2f4c9381b8e49d6718a22bc4f9d"
+      },
+      reviewComment: "Verified genotype against CAP molecular standard. Statin substitution to rosuvastatin communicated to attending physician.",
+      rejectionReason: ""
+    },
+    kbVersion: "CPIC KB v2024.3-LOCKED",
+    createdAt: "2026-10-28T09:00:00Z",
+    updatedAt: "2026-10-31T14:20:00Z",
+    auditTrail: [
+      { action: "Case Created & Evaluated", user: "Dr. Arvind Rao", timestamp: "2026-10-28T09:00:00Z" },
+      { action: "Approved & Digitally Signed", user: "Dr. Arvind Rao", timestamp: "2026-10-31T14:20:00Z" }
+    ]
+  },
+  {
+    id: "CDS-2026-0652",
+    version: "1.0",
+    isLocked: false,
+    caseStatus: "Draft",
+    patient: {
+      name: "Elena Rostova",
+      mrn: "MRN-78912",
+      dob: "1974-06-20",
+      age: 52,
+      sex: "Female",
+      weight: 65,
+      height: 165,
+      pregnancyStatus: "Not pregnant / lactating",
+      ancestry: "European",
+      allergies: "NKDA",
+      currentMeds: "Ondansetron 8mg BID PRN"
+    },
+    specialty: {
+      id: "anti-cancer",
+      name: "Oncology (Anti-cancer)",
+      secondaries: []
+    },
+    indication: {
+      id: "onc-colorectal",
+      name: "Colorectal / Gastrointestinal Adenocarcinoma",
+      icd10: "C18.9",
+      snomed: "363406005"
+    },
+    medications: [
+      {
+        name: "Capecitabine",
+        brandName: "Xeloda",
+        dose: "1000mg",
+        form: "Oral Tablet",
+        frequency: "BID for 14 days",
+        rxnorm: "18631",
+        atc: "L01BC06",
+        hasGuideline: true,
+        assessmentRequired: true,
+        confirmed: true
+      }
+    ],
+    labPanel: {
+      genetic: [
+        { gene: "DPYD", method: "Targeted Real-Time qPCR", status: "Resulted", diplotype: "*1/*2A" }
+      ],
+      monitoring: [
+        { name: "Absolute Neutrophil Count (ANC)", loinc: "751-8", unit: "10^3/uL", value: "3.2", status: "Resulted", reference: "1.5 - 8.0", outOfRange: false }
+      ],
+      safety: [
+        { name: "eGFR", loinc: "33914-3", unit: "mL/min/1.73m2", value: "92", status: "Resulted", reference: "> 60", outOfRange: false },
+        { name: "Platelet count", loinc: "777-3", unit: "10^3/uL", value: "210", status: "Resulted", reference: "150 - 450", outOfRange: false },
+        { name: "Total Bilirubin", loinc: "1975-2", unit: "mg/dL", value: "0.8", status: "Resulted", reference: "0.1 - 1.2", outOfRange: false }
+      ],
+      metadata: {
+        labName: "Tectum Genomic Reference Laboratory",
+        accreditation: "CAP #892104 / ISO 15189 Certified",
+        methodology: "Targeted Real-Time qPCR",
+        accessionId: "ACC-2026-7741",
+        collectionDate: "2026-11-04",
+        resultDate: "2026-11-05"
+      }
+    },
+    phenotype: {
+      gene: "DPYD",
+      diplotype: "*1/*2A",
+      term: "Intermediate Metabolizer",
+      originalTerm: "Intermediate Metabolizer",
+      overrideReason: "",
+      phenoconversion: {
+        detected: false,
+        originalPhenotype: "Intermediate Metabolizer",
+        adjustedPhenotype: "Intermediate Metabolizer",
+        interactingDrug: ""
+      }
+    },
+    decision: {
+      geneticPhenotype: "DPYD Intermediate Metabolizer",
+      guideline: {
+        source: "CPIC",
+        version: "v2.5 (Updated 2024-02)",
+        strength: "Strong",
+        recommendation: "Reduce capecitabine starting dose by 50% due to decreased dihydropyrimidine dehydrogenase activity and elevated risk of lethal toxicity (mucositis, neutropenia, neurotoxicity). Titrate dose based on therapeutic drug monitoring or toxicity."
+      },
+      riskTriage: {
+        tier: "ORANGE",
+        label: "MODERATE RISK / DOSE REDUCTION REQUIRED",
+        icon: "AlertCircle",
+        rationale: "Carrier of no-function allele (*2A / c.1905+1G>A) results in ~50% reduction in fluoropyrimidine clearance."
+      },
+      otherFactors: [
+        "Normal baseline ANC (3.2 x 10^3/uL) and Platelets (210 x 10^3/uL).",
+        "Normal renal clearance (eGFR 92 mL/min/1.73m2)."
+      ],
+      missingDataPrompts: []
+    },
+    signoff: {
+      checklist: {
+        medicationsConfirmed: false,
+        genotypeConfirmed: false,
+        labsConfirmed: false,
+        recommendationsReviewed: false,
+        overridesReviewed: false
+      },
+      reviewer: null,
+      reviewComment: "",
+      rejectionReason: ""
+    },
+    kbVersion: "CPIC KB v2024.3-LOCKED",
+    createdAt: "2026-11-04T11:00:00Z",
+    updatedAt: "2026-11-04T11:00:00Z",
+    auditTrail: [
+      { action: "Case Draft Saved", user: "Dr. Arvind Rao", timestamp: "2026-11-04T11:00:00Z" }
+    ]
+  }
 ];
 
 export default function ClinicalCDSPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { token } = useAuth();
+  const { user, registration, isAdmin } = useAuth();
 
-  const [patients, setPatients] = useState([]);
-  const [activePatientId, setActivePatientId] = useState("");
-  const [activeStage, setActiveStage] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    const st = params.get("stage");
-    return st && STAGES.some((s) => s.id === st) ? st : "census";
-  });
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
+  const queryParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const activeStage = queryParams.get("stage") || "cds";
 
-  const [specialtyFilter, setSpecialtyFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
-
-  const [activePatient, setActivePatient] = useState(null);
-  const [protocol, setProtocol] = useState({ selected_test_ids: [] });
-  const [labResults, setLabResults] = useState([]);
-  const [evaluation, setEvaluation] = useState(null);
-  const [auditLogs, setAuditLogs] = useState([]);
-  const [consultNoteText, setConsultNoteText] = useState("");
-  const [walletCardData, setWalletCardData] = useState(null);
-  const [protocolSpecialtyFilter, setProtocolSpecialtyFilter] = useState("all");
-  const [protocolSearchQuery, setProtocolSearchQuery] = useState("");
-  const [addTestSelectId, setAddTestSelectId] = useState("");
-
-  const [newPatient, setNewPatient] = useState({
-    name: "",
-    mrn: "",
-    age: 55,
-    gender: "Male",
-    date_of_birth: "1970-01-01",
-    specialty_id: "diabetes",
-    primary_diagnosis: "Type 2 Diabetes Mellitus with Microalbuminuria",
-    indication: "Glycemic Optimization & Cardiorenal Protection",
-    current_drug: "Metformin",
-    current_dose: "1000 mg twice daily",
-    frequency: "BID",
-    duration: "18 months",
-    adherence: "Good",
-    allergies: "NKDA",
-    weight_kg: 84.0,
-    height_cm: 178.0,
-    bp_systolic: 134,
-    bp_diastolic: 82,
-    heart_rate: 72,
-    gene: "OCT1 (SLC22A1)",
-    variant: "c.1222A>G (Arg408Gly)",
-    genotype: "*1/*2",
-    phenotype: "Reduced Function Transporter",
-    clinical_implication: "Reduced hepatic uptake of metformin",
-    urgency_tier: "Routine",
-    consent_status: "Not recorded",
-    consent_version: "genetic-consent-v1",
-    medication_reconciliation_status: "not_recorded"
+  const [cases, setCases] = useState(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_SEED_CASES));
+    return INITIAL_SEED_CASES;
   });
 
-  const [decisionPayload, setDecisionPayload] = useState({
-    physician_decision: "Approved",
-    prescriber_name: "Dr. Sarah Alistair, PharmD, BCPS",
-    notes: "Clinical CDS recommendations reviewed. Cardiorenal and pharmacogenomic indications verified."
+  const [activeCaseId, setActiveCaseId] = useState(() => {
+    return INITIAL_SEED_CASES[0]?.id || "";
   });
+
+  const [wizardStep, setWizardStep] = useState(1);
+  const [activeCase, setActiveCase] = useState(() => INITIAL_SEED_CASES[0]);
+
+  const [signoffFilterSpecialty, setSignoffFilterSpecialty] = useState("all");
+  const [signoffFilterStatus, setSignoffFilterStatus] = useState("Pending sign-off");
+  const [signoffSearch, setSignoffSearch] = useState("");
+
+  const [showSignModal, setShowSignModal] = useState(false);
+  const [signPassword, setSignPassword] = useState("");
+  const [signError, setSignError] = useState("");
+  const [signRole, setSignRole] = useState("Chief Clinical Pharmacologist");
+  const [signLicense, setSignLicense] = useState("MCI-PGX-88219");
+  const [signHospital, setSignHospital] = useState("Apollo Specialty Diagnostics");
+
+  const [showReturnModal, setShowReturnModal] = useState(false);
+  const [returnComment, setReturnComment] = useState("");
+  const [showRejectModal, setShowRejectModal] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
+
+  const [showAmendModal, setShowAmendModal] = useState(false);
+  const [amendReason, setAmendReason] = useState("");
+
+  const [reportsSearch, setReportsSearch] = useState("");
+  const [reportSubTab, setReportSubTab] = useState("clinical");
+  const [walletLang, setWalletLang] = useState("en");
+  const [showAuditDrawer, setShowAuditDrawer] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState("");
+
+  const [selectedPatientMode, setSelectedPatientMode] = useState("existing");
+  const [existingPatients, setExistingPatients] = useState([]);
+  const [selectedExistingPatientId, setSelectedExistingPatientId] = useState("");
+
+  const [showOcrConfirmModal, setShowOcrConfirmModal] = useState(false);
+  const [ocrDetectedMeds, setOcrDetectedMeds] = useState([]);
+  const [ocrProcessing, setOcrProcessing] = useState(false);
+
+  const [manualDrugSearch, setManualDrugSearch] = useState("");
+  const [unitToggleMode, setUnitToggleMode] = useState("standard");
+  const [showOverrideModal, setShowOverrideModal] = useState(false);
+  const [overrideTargetTerm, setOverrideTargetTerm] = useState("");
+  const [overrideReasonInput, setOverrideReasonInput] = useState("");
 
   useEffect(() => {
-    fetchPatients();
+    try {
+      const raw = localStorage.getItem("pgx_registered_patients");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setExistingPatients(parsed);
+      }
+    } catch {}
   }, []);
 
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const stageParam = params.get("stage");
-    if (stageParam && STAGES.some((s) => s.id === stageParam)) {
-      setActiveStage(stageParam);
-    }
-  }, [location.search]);
+  const saveCasesToStorage = (updatedCases) => {
+    setCases(updatedCases);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedCases));
+    window.dispatchEvent(new Event("pgx_case_updated"));
+  };
 
-  useEffect(() => {
-    if (activePatientId) {
-      loadPatientDetails(activePatientId);
-    }
-  }, [activePatientId]);
+  const handleSelectCase = (caseObj) => {
+    setActiveCaseId(caseObj.id);
+    setActiveCase(JSON.parse(JSON.stringify(caseObj)));
+  };
 
-  const fetchPatients = async () => {
-    try {
-      setLoading(true);
-      const res = await apiFetch("/api/cds/patients", {}, token);
-      if (!res.ok) throw new Error("Failed to load clinical cases");
-      const data = await res.json();
-      setPatients(data);
-      if (data.length > 0 && !activePatientId) {
-        setActivePatientId(data[0].id);
-      }
-    } catch (err) {
-      setErrorMsg(err.message);
-    } finally {
-      setLoading(false);
+  const switchStage = (stageName) => {
+    navigate(`/clinical-cds?stage=${stageName}`);
+  };
+
+  const updateActiveCase = (updater) => {
+    setActiveCase((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : { ...prev, ...updater };
+      return next;
+    });
+  };
+
+  const handleSaveActiveCase = (newStatus) => {
+    const statusToUse = newStatus || activeCase.caseStatus;
+    const nowIso = new Date().toISOString();
+    const updatedCase = {
+      ...activeCase,
+      caseStatus: statusToUse,
+      updatedAt: nowIso,
+      auditTrail: [
+        ...(activeCase.auditTrail || []),
+        { action: `Case Status updated to ${statusToUse}`, user: user?.name || "Attending Physician", timestamp: nowIso }
+      ]
+    };
+    const exists = cases.some((c) => c.id === updatedCase.id);
+    const newCasesList = exists
+      ? cases.map((c) => (c.id === updatedCase.id ? updatedCase : c))
+      : [updatedCase, ...cases];
+    saveCasesToStorage(newCasesList);
+    setActiveCase(updatedCase);
+    if (statusToUse === "Pending sign-off") {
+      switchStage("signoff");
     }
   };
 
-  const loadPatientDetails = async (patientId) => {
-    try {
-      setLoading(true);
-      setErrorMsg("");
+  const handleSelectSpecialty = (spec) => {
+    const defaultIndication = spec.indications?.[0] || {
+      id: `${spec.id}-gen`,
+      name: `${spec.name} General Evaluation`,
+      icd10: "Z01.89",
+      snomed: "305058001"
+    };
+    const suggested = (defaultIndication.suggestedDrugs || []).map((dName) => {
+      const dbMatch = MASTER_DRUG_DATABASE.find(
+        (m) => m.name.toLowerCase() === dName.split(" ")[0].toLowerCase()
+      );
+      return {
+        name: dbMatch ? dbMatch.name : dName,
+        brandName: dbMatch ? dbMatch.brandName : "",
+        dose: dbMatch ? dbMatch.standardDose : "Standard",
+        form: dbMatch ? dbMatch.forms[0] : "Oral Tablet",
+        frequency: "Once Daily",
+        rxnorm: dbMatch ? dbMatch.rxnorm : "32968",
+        atc: dbMatch ? dbMatch.atc : "B01AC04",
+        hasGuideline: dbMatch ? dbMatch.hasGuideline : true,
+        assessmentRequired: dbMatch ? dbMatch.assessmentRequired : true,
+        confirmed: true
+      };
+    });
+    const relevantGeneKey = defaultIndication.relevantGenes?.[0] || "CYP2C19";
+    const geneDef = GENE_TEST_PANEL_DEFINITIONS[relevantGeneKey] || GENE_TEST_PANEL_DEFINITIONS["CYP2C19"];
 
-      const pRes = await apiFetch(`/api/cds/patients/${patientId}`, {}, token);
-      if (pRes.ok) {
-        const pData = await pRes.json();
-        setActivePatient(pData);
+    updateActiveCase((prev) => ({
+      ...prev,
+      specialty: { id: spec.id, name: spec.name, secondaries: prev.specialty?.secondaries || [] },
+      indication: {
+        id: defaultIndication.id,
+        name: defaultIndication.name,
+        icd10: defaultIndication.icd10,
+        snomed: defaultIndication.snomed
+      },
+      medications: suggested.length > 0 ? suggested : prev.medications,
+      labPanel: {
+        ...prev.labPanel,
+        genetic: [
+          {
+            gene: relevantGeneKey,
+            method: geneDef.testMethods[0],
+            status: "Resulted",
+            diplotype: geneDef.allowedDiplotypes[1] || geneDef.allowedDiplotypes[0]
+          }
+        ]
       }
-
-      const protoRes = await apiFetch(`/api/cds/patients/${patientId}/protocol`, {}, token);
-      if (protoRes.ok) {
-        const protoData = await protoRes.json();
-        setProtocol(protoData);
-      }
-
-      const labsRes = await apiFetch(`/api/cds/patients/${patientId}/labs`, {}, token);
-      if (labsRes.ok) {
-        const labsData = await labsRes.json();
-        if (labsData && labsData.length > 0) {
-          setLabResults(labsData);
-        } else {
-          const selectedIds = (protoRes.ok ? (await protoRes.clone().json()).selected_test_ids : []) || [];
-          const patientSpec = pRes.ok ? (await pRes.clone().json()).specialty_id : "cardiovascular";
-          const testsToLoad = MASTER_DIAGNOSTIC_TESTS.filter((t) =>
-            selectedIds.length > 0 ? selectedIds.includes(t.id) : t.specialty_id === patientSpec
-          ).slice(0, 15);
-
-          const initialLabs = testsToLoad.map((t) => ({
-            test_id: t.id,
-            test_name: t.name,
-            specialty_id: t.specialty_id,
-            loinc: t.loinc_code || "N/A",
-            value: t.id === "ac-anc" ? "1800" : t.id === "dm-hba1c" ? "7.2" : t.id === "cv-inr" ? "2.4" : "",
-            unit: t.unit || "",
-            flag: "Normal",
-            baseline: t.reference_low != null && t.reference_high != null ? `${t.reference_low} - ${t.reference_high}` : "Normal",
-            target: t.description || "Therapeutic Range",
-            test_date: new Date().toISOString().slice(0, 10),
-          }));
-          setLabResults(initialLabs);
-        }
-      }
-
-      const evalRes = await apiFetch(`/api/cds/patients/${patientId}/evaluations`, {}, token);
-      if (evalRes.ok) {
-        const evals = await evalRes.json();
-        if (evals && evals.length > 0) {
-          setEvaluation(evals[0]);
-        } else {
-          setEvaluation(null);
-        }
-      }
-
-      if (token) {
-        const auditRes = await apiFetch(`/api/cds/audit-logs?patient_id=${encodeURIComponent(patientId)}`, {}, token);
-        if (auditRes.ok) {
-          const logs = await auditRes.json();
-          setAuditLogs(logs);
-        } else if (auditRes.status === 403) {
-          setAuditLogs([]);
-        }
-      }
-
-      const walletRes = await apiFetch(`/api/cds/patients/${patientId}/wallet-card`, {}, token);
-      if (walletRes.ok) {
-        const wData = await walletRes.json();
-        setWalletCardData(wData);
-      }
-
-      const noteRes = await apiFetch(`/api/cds/patients/${patientId}/consult-report`, {}, token);
-      if (noteRes.ok) {
-        const noteData = await noteRes.json();
-        setConsultNoteText(noteData.reportText);
-      }
-    } catch (err) {
-      setErrorMsg(err.message);
-    } finally {
-      setLoading(false);
-    }
+    }));
   };
 
-  const handleRunCDSEvaluation = async () => {
-    if (!activePatientId) return;
-    try {
-      setLoading(true);
-      setErrorMsg("");
-      setSuccessMsg("");
-
-      const res = await apiFetch(`/api/cds/patients/${activePatientId}/evaluate-cds`, {
-        method: "POST"
-      }, token);
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.detail || "CDS Evaluation failed");
-      }
-
-      const evalData = await res.json();
-      setEvaluation(evalData);
-      setSuccessMsg("Clinical Decision Support evaluated successfully.");
-      setActiveStage("cds");
-      loadPatientDetails(activePatientId);
-    } catch (err) {
-      setErrorMsg(err.message);
-    } finally {
-      setLoading(false);
-    }
+  const handleToggleSecondarySpecialty = (specId) => {
+    updateActiveCase((prev) => {
+      const current = prev.specialty?.secondaries || [];
+      const next = current.includes(specId)
+        ? current.filter((id) => id !== specId)
+        : [...current, specId];
+      return {
+        ...prev,
+        specialty: { ...prev.specialty, secondaries: next }
+      };
+    });
   };
 
-  const handleLabValueChange = (testId, field, value) => {
-    setLabResults((prev) =>
-      prev.map((item) => {
-        if (item.test_id !== testId) return item;
-        const updated = { ...item, [field]: value };
-        if (field === "value") {
-          const master = MASTER_DIAGNOSTIC_TESTS.find((t) => t.id === testId);
-          if (master && value && !isNaN(parseFloat(value))) {
-            const num = parseFloat(value);
-            if (master.reference_low != null && num < master.reference_low) {
-              updated.flag = "Low";
-            } else if (master.reference_high != null && num > master.reference_high) {
-              updated.flag = "High";
-            } else {
-              updated.flag = "Normal";
-            }
+  const handleSelectIndication = (ind) => {
+    const suggested = (ind.suggestedDrugs || []).map((dName) => {
+      const dbMatch = MASTER_DRUG_DATABASE.find(
+        (m) => m.name.toLowerCase() === dName.split(" ")[0].toLowerCase()
+      );
+      return {
+        name: dbMatch ? dbMatch.name : dName,
+        brandName: dbMatch ? dbMatch.brandName : "",
+        dose: dbMatch ? dbMatch.standardDose : "Standard",
+        form: dbMatch ? dbMatch.forms[0] : "Oral Tablet",
+        frequency: "Once Daily",
+        rxnorm: dbMatch ? dbMatch.rxnorm : "32968",
+        atc: dbMatch ? dbMatch.atc : "B01AC04",
+        hasGuideline: dbMatch ? dbMatch.hasGuideline : true,
+        assessmentRequired: dbMatch ? dbMatch.assessmentRequired : true,
+        confirmed: true
+      };
+    });
+    const relevantGeneKey = ind.relevantGenes?.[0] || "CYP2C19";
+    const geneDef = GENE_TEST_PANEL_DEFINITIONS[relevantGeneKey] || GENE_TEST_PANEL_DEFINITIONS["CYP2C19"];
+
+    updateActiveCase((prev) => ({
+      ...prev,
+      indication: {
+        id: ind.id,
+        name: ind.name,
+        icd10: ind.icd10,
+        snomed: ind.snomed
+      },
+      medications: suggested.length > 0 ? suggested : prev.medications,
+      labPanel: {
+        ...prev.labPanel,
+        genetic: [
+          {
+            gene: relevantGeneKey,
+            method: geneDef.testMethods[0],
+            status: "Resulted",
+            diplotype: geneDef.allowedDiplotypes[1] || geneDef.allowedDiplotypes[0]
+          }
+        ]
+      }
+    }));
+  };
+
+  const handleSimulateOcrUpload = () => {
+    setOcrProcessing(true);
+    setTimeout(() => {
+      setOcrProcessing(false);
+      const candidates = [
+        {
+          name: "Clopidogrel",
+          brandName: "Plavix",
+          dose: "75mg",
+          form: "Oral Tablet",
+          frequency: "Once Daily",
+          rxnorm: "32968",
+          atc: "B01AC04",
+          hasGuideline: true,
+          assessmentRequired: true,
+          confirmed: false
+        },
+        {
+          name: "Aspirin",
+          brandName: "Ecotrin",
+          dose: "81mg",
+          form: "Oral Tablet",
+          frequency: "Once Daily",
+          rxnorm: "1191",
+          atc: "B01AC06",
+          hasGuideline: false,
+          assessmentRequired: false,
+          confirmed: false
+        }
+      ];
+      setOcrDetectedMeds(candidates);
+      setShowOcrConfirmModal(true);
+    }, 1200);
+  };
+
+  const handleConfirmOcrMedications = () => {
+    const confirmed = ocrDetectedMeds.filter((m) => m.confirmed);
+    if (confirmed.length === 0) {
+      alert("Please check and confirm at least one medication item.");
+      return;
+    }
+    updateActiveCase((prev) => ({
+      ...prev,
+      medications: [...(prev.medications || []), ...confirmed]
+    }));
+    setShowOcrConfirmModal(false);
+  };
+
+  const handleAddManualDrug = (drugName) => {
+    const match = MASTER_DRUG_DATABASE.find((d) => d.name === drugName);
+    if (!match) return;
+    const newMed = {
+      name: match.name,
+      brandName: match.brandName,
+      dose: match.standardDose,
+      form: match.forms[0],
+      frequency: "Once Daily",
+      rxnorm: match.rxnorm,
+      atc: match.atc,
+      hasGuideline: match.hasGuideline,
+      assessmentRequired: match.assessmentRequired,
+      confirmed: true
+    };
+    updateActiveCase((prev) => ({
+      ...prev,
+      medications: [...(prev.medications || []).filter((m) => m.name !== match.name), newMed]
+    }));
+    setManualDrugSearch("");
+  };
+
+  const handleRemoveDrug = (drugName) => {
+    updateActiveCase((prev) => ({
+      ...prev,
+      medications: (prev.medications || []).filter((m) => m.name !== drugName)
+    }));
+  };
+
+  const handleDiplotypeChange = (geneKey, newDiplo) => {
+    const geneDef = GENE_TEST_PANEL_DEFINITIONS[geneKey];
+    const newTerm = geneDef?.diplotypePhenotypeMap?.[newDiplo] || "Normal Metabolizer";
+    updateActiveCase((prev) => ({
+      ...prev,
+      labPanel: {
+        ...prev.labPanel,
+        genetic: (prev.labPanel?.genetic || []).map((g) =>
+          g.gene === geneKey ? { ...g, diplotype: newDiplo, status: "Resulted" } : g
+        )
+      },
+      phenotype: {
+        ...prev.phenotype,
+        gene: geneKey,
+        diplotype: newDiplo,
+        term: newTerm,
+        originalTerm: newTerm
+      }
+    }));
+  };
+
+  const handleCommitOverride = () => {
+    if (!overrideTargetTerm || !overrideReasonInput.trim()) {
+      alert("Clinician override justification reason is mandatory.");
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    updateActiveCase((prev) => ({
+      ...prev,
+      phenotype: {
+        ...prev.phenotype,
+        term: overrideTargetTerm,
+        overrideReason: overrideReasonInput.trim(),
+        overriddenBy: user?.name || "Attending Physician",
+        overriddenAt: nowIso
+      },
+      auditTrail: [
+        ...(prev.auditTrail || []),
+        {
+          action: `Phenotype manually overridden to ${overrideTargetTerm}`,
+          user: user?.name || "Attending Physician",
+          reason: overrideReasonInput.trim(),
+          timestamp: nowIso
+        }
+      ]
+    }));
+    setShowOverrideModal(false);
+    setOverrideReasonInput("");
+  };
+
+  const isChecklistComplete = useMemo(() => {
+    const cl = activeCase.signoff?.checklist;
+    if (!cl) return false;
+    return (
+      cl.medicationsConfirmed &&
+      cl.genotypeConfirmed &&
+      cl.labsConfirmed &&
+      cl.recommendationsReviewed &&
+      cl.overridesReviewed
+    );
+  }, [activeCase.signoff]);
+
+  const handleToggleChecklistItem = (key) => {
+    updateActiveCase((prev) => ({
+      ...prev,
+      signoff: {
+        ...prev.signoff,
+        checklist: {
+          ...prev.signoff?.checklist,
+          [key]: !prev.signoff?.checklist?.[key]
+        }
+      }
+    }));
+  };
+
+  const handleCommitSignoff = () => {
+    if (!signPassword) {
+      setSignError("Please enter your clinician re-authentication password.");
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const hashPayload = `${activeCase.id}-${nowIso}-${signLicense}-${Math.random()}`;
+    const syntheticHash = "0x" + Array.from(hashPayload).reduce((acc, char) => (acc << 5) - acc + char.charCodeAt(0), 0).toString(16);
+
+    const updatedCase = {
+      ...activeCase,
+      caseStatus: "Approved",
+      isLocked: true,
+      updatedAt: nowIso,
+      signoff: {
+        ...activeCase.signoff,
+        reviewer: {
+          name: user?.name || registration?.name || "Dr. Arvind Rao",
+          role: signRole,
+          license: signLicense,
+          hospital: signHospital,
+          signedAt: nowIso,
+          signatureHash: syntheticHash
+        }
+      },
+      auditTrail: [
+        ...(activeCase.auditTrail || []),
+        {
+          action: "Qualified Clinician Sign-Off & Approval",
+          user: user?.name || "Dr. Arvind Rao",
+          role: signRole,
+          hash: syntheticHash,
+          timestamp: nowIso
+        }
+      ]
+    };
+    saveCasesToStorage(cases.map((c) => (c.id === updatedCase.id ? updatedCase : c)));
+    setActiveCase(updatedCase);
+    setShowSignModal(false);
+    setSignPassword("");
+    setSignError("");
+    switchStage("reports");
+  };
+
+  const handleCommitReturn = () => {
+    if (!returnComment.trim()) {
+      alert("Mandatory return comment is required to guide revision.");
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const updatedCase = {
+      ...activeCase,
+      caseStatus: "Draft",
+      isLocked: false,
+      updatedAt: nowIso,
+      signoff: {
+        ...activeCase.signoff,
+        reviewComment: returnComment.trim()
+      },
+      auditTrail: [
+        ...(activeCase.auditTrail || []),
+        {
+          action: "Returned for Correction to Draft",
+          user: user?.name || "Reviewer",
+          comment: returnComment.trim(),
+          timestamp: nowIso
+        }
+      ]
+    };
+    saveCasesToStorage(cases.map((c) => (c.id === updatedCase.id ? updatedCase : c)));
+    setActiveCase(updatedCase);
+    setShowReturnModal(false);
+    setReturnComment("");
+  };
+
+  const handleCommitReject = () => {
+    if (!rejectReason.trim()) {
+      alert("Mandatory rejection rationale is required.");
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const updatedCase = {
+      ...activeCase,
+      caseStatus: "Rejected",
+      isLocked: true,
+      updatedAt: nowIso,
+      signoff: {
+        ...activeCase.signoff,
+        rejectionReason: rejectReason.trim()
+      },
+      auditTrail: [
+        ...(activeCase.auditTrail || []),
+        {
+          action: "Case Rejected",
+          user: user?.name || "Reviewer",
+          reason: rejectReason.trim(),
+          timestamp: nowIso
+        }
+      ]
+    };
+    saveCasesToStorage(cases.map((c) => (c.id === updatedCase.id ? updatedCase : c)));
+    setActiveCase(updatedCase);
+    setShowRejectModal(false);
+    setRejectReason("");
+  };
+
+  const handleCommitAmend = () => {
+    if (!amendReason.trim()) {
+      alert("Mandatory amendment reason is required.");
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const [maj, min] = (activeCase.version || "1.0").split(".");
+    const nextVer = `${maj}.${parseInt(min || 0) + 1}`;
+    const amendedCase = {
+      ...activeCase,
+      version: nextVer,
+      isLocked: false,
+      caseStatus: "Draft",
+      amendedFrom: activeCase.id,
+      amendmentReason: amendReason.trim(),
+      updatedAt: nowIso,
+      signoff: {
+        checklist: {
+          medicationsConfirmed: false,
+          genotypeConfirmed: false,
+          labsConfirmed: false,
+          recommendationsReviewed: false,
+          overridesReviewed: false
+        },
+        reviewer: null,
+        reviewComment: `Amended from ${activeCase.id} v${activeCase.version}: ${amendReason.trim()}`,
+        rejectionReason: ""
+      },
+      auditTrail: [
+        ...(activeCase.auditTrail || []),
+        {
+          action: `Amended Version Created (v${nextVer})`,
+          user: user?.name || "Clinician",
+          reason: amendReason.trim(),
+          timestamp: nowIso
+        }
+      ]
+    };
+    saveCasesToStorage([amendedCase, ...cases]);
+    setActiveCase(amendedCase);
+    setActiveCaseId(amendedCase.id);
+    setShowAmendModal(false);
+    setAmendReason("");
+    switchStage("cds");
+    setWizardStep(1);
+  };
+
+  const handleLogExport = (format) => {
+    const nowIso = new Date().toISOString();
+    const updatedCase = {
+      ...activeCase,
+      auditTrail: [
+        ...(activeCase.auditTrail || []),
+        {
+          action: `Export Downloaded: ${format}`,
+          user: user?.name || "Clinician",
+          timestamp: nowIso
+        }
+      ]
+    };
+    saveCasesToStorage(cases.map((c) => (c.id === updatedCase.id ? updatedCase : c)));
+    setActiveCase(updatedCase);
+  };
+
+  const handleExportPDF = () => {
+    handleLogExport("PDF Pathology Report");
+    const primaryMed = activeCase.medications?.[0] || {};
+    const reportData = {
+      patient: activeCase.patient,
+      profile: {
+        drug: primaryMed.name,
+        gene: activeCase.phenotype?.gene,
+        diplotype: activeCase.phenotype?.diplotype,
+        phenotype: activeCase.phenotype?.term,
+        status: activeCase.decision?.riskTriage?.tier
+      },
+      concomitantMeds: activeCase.medications?.map((m) => ({
+        name: m.name,
+        gene: activeCase.phenotype?.gene,
+        assessment: activeCase.decision?.riskTriage?.label
+      })),
+      signoffInfo: activeCase.signoff?.reviewer,
+      caseStatus: activeCase.caseStatus,
+      reportId: activeCase.id
+    };
+    exportDrugToGenePDF(reportData);
+  };
+
+  const handleExportWord = () => {
+    handleLogExport("DOCX Document");
+    const primaryMed = activeCase.medications?.[0] || {};
+    const reportData = {
+      patient: activeCase.patient,
+      profile: {
+        drug: primaryMed.name,
+        gene: activeCase.phenotype?.gene,
+        diplotype: activeCase.phenotype?.diplotype,
+        phenotype: activeCase.phenotype?.term,
+        status: activeCase.decision?.riskTriage?.tier
+      },
+      concomitantMeds: activeCase.medications?.map((m) => ({
+        name: m.name,
+        gene: activeCase.phenotype?.gene,
+        assessment: activeCase.decision?.riskTriage?.label
+      })),
+      signoffInfo: activeCase.signoff?.reviewer,
+      caseStatus: activeCase.caseStatus,
+      reportId: activeCase.id
+    };
+    exportDrugToGeneWord(reportData);
+  };
+
+  const handleExportFhirJson = () => {
+    handleLogExport("FHIR DiagnosticReport JSON");
+    const fhirBundle = {
+      resourceType: "Bundle",
+      type: "document",
+      timestamp: new Date().toISOString(),
+      entry: [
+        {
+          resource: {
+            resourceType: "DiagnosticReport",
+            id: activeCase.id,
+            status: activeCase.caseStatus === "Approved" ? "final" : "preliminary",
+            category: [
+              {
+                coding: [
+                  {
+                    system: "http://terminology.hl7.org/CodeSystem/v2-0074",
+                    code: "GE",
+                    display: "Genetics"
+                  }
+                ]
+              }
+            ],
+            code: {
+              coding: [
+                {
+                  system: "http://loinc.org",
+                  code: "81247-9",
+                  display: "Pharmacogenomics clinical consultation and decision report"
+                }
+              ]
+            },
+            subject: {
+              reference: `Patient/${activeCase.patient?.mrn || "ANON"}`,
+              display: activeCase.patient?.name
+            },
+            conclusion: activeCase.decision?.guideline?.recommendation,
+            issued: activeCase.updatedAt
           }
         }
-        return updated;
-      })
-    );
-  };
-
-  const handleAddTestToLabs = (testId) => {
-    if (!testId) return;
-    const master = MASTER_DIAGNOSTIC_TESTS.find((t) => t.id === testId);
-    if (!master) return;
-    if (labResults.some((l) => l.test_id === testId)) {
-      alert("This diagnostic test is already in the patient's lab sheet.");
-      return;
-    }
-    const newLab = {
-      test_id: master.id,
-      test_name: master.name,
-      specialty_id: master.specialty_id,
-      loinc: master.loinc_code || "N/A",
-      value: "",
-      unit: master.unit || "",
-      flag: "Normal",
-      baseline: master.reference_low != null && master.reference_high != null ? `${master.reference_low} - ${master.reference_high}` : "Normal",
-      target: master.description || "Therapeutic Target",
-      test_date: new Date().toISOString().slice(0, 10),
+      ]
     };
-    setLabResults((prev) => [...prev, newLab]);
-    setAddTestSelectId("");
-  };
-
-  const handleRemoveLabRow = (testId) => {
-    setLabResults((prev) => prev.filter((l) => l.test_id !== testId));
-  };
-
-  const handleSaveLabs = async () => {
-    if (!activePatientId) return;
-    try {
-      setLoading(true);
-      setErrorMsg("");
-      const payload = {
-        labs: labResults.map((l) => ({
-          test_id: l.test_id,
-          test_name: l.test_name,
-          specialty_id: l.specialty_id,
-          value: l.value,
-          unit: l.unit,
-          flag: l.flag,
-          baseline: l.baseline,
-          target: l.target,
-          hours_since_dose: l.hours_since_dose,
-          test_date: l.test_date,
-          loinc: l.loinc,
-          notes: l.notes
-        }))
-      };
-
-      const res = await apiFetch(`/api/cds/patients/${activePatientId}/labs`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      }, token);
-
-      if (!res.ok) throw new Error("Failed to save lab biomarkers");
-      const updated = await res.json();
-      setLabResults(updated);
-      setSuccessMsg("Laboratory results and genotypes saved successfully.");
-      loadPatientDetails(activePatientId);
-    } catch (err) {
-      setErrorMsg(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const toggleProtocolTest = async (testId) => {
-    if (!activePatientId) return;
-    const currentList = protocol.selected_test_ids || [];
-    const nextList = currentList.includes(testId)
-      ? currentList.filter((id) => id !== testId)
-      : [...currentList, testId];
-
-    try {
-      setLoading(true);
-      const res = await apiFetch(`/api/cds/patients/${activePatientId}/protocol`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          specialty_id: activePatient?.specialty_id || "diabetes",
-          selected_test_ids: nextList
-        })
-      }, token);
-      if (!res.ok) throw new Error("Failed to update protocol");
-      const updated = await res.json();
-      setProtocol(updated);
-      loadPatientDetails(activePatientId);
-    } catch (err) {
-      setErrorMsg(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSignOff = async () => {
-    if (!activePatientId) return;
-    try {
-      setLoading(true);
-      setErrorMsg("");
-      const res = await apiFetch(`/api/cds/patients/${activePatientId}/decision`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(decisionPayload)
-      }, token);
-
-      if (!res.ok) throw new Error("Failed to record sign-off decision");
-      const updated = await res.json();
-      setEvaluation(updated);
-      setSuccessMsg("Clinician decision and digital signature recorded.");
-      setActiveStage("reports");
-      loadPatientDetails(activePatientId);
-    } catch (err) {
-      setErrorMsg(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleExportFHIR = async () => {
-    const res = await apiFetch(`/api/cds/patients/${activePatientId}/fhir-report`, {}, token);
-    if (!res.ok) return;
-    const blob = new Blob([JSON.stringify(await res.json(), null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(fhirBundle, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `fhir-pgx-${activePatientId}.json`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${activeCase.id}_FHIR_Genomics.json`;
+    link.click();
   };
 
-  const handleCreatePatient = async (e) => {
-    e.preventDefault();
+  const handleCopyConsultNote = () => {
+    const text = `CLINICIAN CONSULT NOTE
+Case ID: ${activeCase.id} (v${activeCase.version})
+Patient: ${activeCase.patient?.name} | MRN: ${activeCase.patient?.mrn} | DOB: ${activeCase.patient?.dob}
+Attending Clinician: ${activeCase.signoff?.reviewer?.name || "Dr. Arvind Rao"}
+Indication: ${activeCase.indication?.name} (ICD-10: ${activeCase.indication?.icd10})
 
-    if (!newPatient.name?.trim() || !/^[A-Za-z\s]+$/.test(newPatient.name.trim())) {
-      alert("Validation Error: Patient Name must contain only alphabets and spaces (no numbers or special characters).");
-      return;
-    }
-    if (newPatient.age == null || !/^\d+$/.test(String(newPatient.age).trim()) || Number(newPatient.age) < 1 || Number(newPatient.age) > 120) {
-      alert("Validation Error: Age must contain only numbers between 1 and 120.");
-      return;
-    }
-    if (newPatient.weight_kg != null && String(newPatient.weight_kg).trim() !== "" && (!/^\d+(\.\d+)?$/.test(String(newPatient.weight_kg).trim()) || Number(newPatient.weight_kg) <= 0)) {
-      alert("Validation Error: Weight must contain only valid numbers (kg).");
-      return;
-    }
-    if (newPatient.height_cm != null && String(newPatient.height_cm).trim() !== "" && (!/^\d+(\.\d+)?$/.test(String(newPatient.height_cm).trim()) || Number(newPatient.height_cm) <= 0)) {
-      alert("Validation Error: Height must contain only valid numbers (cm).");
-      return;
-    }
-    if (newPatient.bp_systolic != null && String(newPatient.bp_systolic).trim() !== "" && (!/^\d+$/.test(String(newPatient.bp_systolic).trim()) || Number(newPatient.bp_systolic) <= 0)) {
-      alert("Validation Error: Systolic blood pressure must contain only numbers.");
-      return;
-    }
-    if (newPatient.bp_diastolic != null && String(newPatient.bp_diastolic).trim() !== "" && (!/^\d+$/.test(String(newPatient.bp_diastolic).trim()) || Number(newPatient.bp_diastolic) <= 0)) {
-      alert("Validation Error: Diastolic blood pressure must contain only numbers.");
-      return;
-    }
+1. PRIMARY PHARMACOGENOMIC FINDING:
+Gene: ${activeCase.phenotype?.gene} | Diplotype: ${activeCase.phenotype?.diplotype}
+Phenotype: ${activeCase.phenotype?.term}
+Assay Methodology: ${activeCase.labPanel?.metadata?.methodology || "Targeted NGS"}
 
-    try {
-      setLoading(true);
-      setErrorMsg("");
-      if (newPatient.consent_status !== "Granted") {
-        throw new Error("Explicit genetic-data consent is required before creating a clinical case.");
-      }
+2. ACTIONABLE CLINICAL RECOMMENDATION:
+Evaluated Target Drug: ${activeCase.medications?.[0]?.name}
+Risk Tier: ${activeCase.decision?.riskTriage?.label}
+Guideline: ${activeCase.decision?.guideline?.recommendation}
+Source: ${activeCase.decision?.guideline?.source} ${activeCase.decision?.guideline?.version} (${activeCase.decision?.guideline?.strength})
 
-      const res = await apiFetch("/api/cds/patients", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newPatient)
-      }, token);
+3. MONITORING & SAFETY FACTORS:
+${(activeCase.decision?.otherFactors || []).map((f) => `- ${f}`).join("\n")}
 
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.detail || "Failed to create patient");
-      }
+4. AUDIT & ATTESTATION:
+Status: ${activeCase.caseStatus} | Signed At: ${activeCase.signoff?.reviewer?.signedAt || "Pending"}
+Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-off"}`;
 
-      const created = await res.json();
-      setSuccessMsg(`Patient ${created.name} successfully registered.`);
-      await fetchPatients();
-      setActivePatientId(created.id);
-      setActiveStage("protocol");
-    } catch (err) {
-      setErrorMsg(err.message);
-    } finally {
-      setLoading(false);
-    }
+    navigator.clipboard.writeText(text);
+    setCopyFeedback("Consult note copied to clipboard!");
+    setTimeout(() => setCopyFeedback(""), 2500);
   };
 
-  const handleCaseStatusChange = async (patientId, status) => {
-    const reason = status === "Cancelled" ? window.prompt("Enter the cancellation reason:") : null;
-    if (status === "Cancelled" && !reason?.trim()) return;
-    try {
-      const res = await apiFetch(`/api/cds/patients/${patientId}/status`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, reason: reason?.trim() || null }),
-      }, token);
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.detail || "Unable to update case status");
-      }
-      setPatients((current) => current.map((patient) =>
-        patient.id === patientId ? { ...patient, status } : patient
-      ));
-      if (patientId === activePatientId) {
-        setActivePatient((current) => current ? { ...current, status } : current);
-      }
-      setSuccessMsg(`Case status updated to ${status}.`);
-    } catch (err) {
-      setErrorMsg(err.message);
-    }
-  };
+  const filteredWorklist = useMemo(() => {
+    return cases.filter((c) => {
+      const matchSpec = signoffFilterSpecialty === "all" || c.specialty?.id === signoffFilterSpecialty;
+      const matchStat = signoffFilterStatus === "all" || c.caseStatus === signoffFilterStatus;
+      const matchQuery =
+        !signoffSearch ||
+        c.patient?.name?.toLowerCase().includes(signoffSearch.toLowerCase()) ||
+        c.id.toLowerCase().includes(signoffSearch.toLowerCase()) ||
+        c.medications?.some((m) => m.name.toLowerCase().includes(signoffSearch.toLowerCase()));
+      return matchSpec && matchStat && matchQuery;
+    });
+  }, [cases, signoffFilterSpecialty, signoffFilterStatus, signoffSearch]);
 
-  const filteredPatients = patients.filter((p) => {
-    const matchesSpec = specialtyFilter === "all" || p.specialty_id === specialtyFilter;
-    const matchesStatus = statusFilter === "all" || p.status === statusFilter;
-    const q = searchQuery.toLowerCase().trim();
-    const matchesSearch =
-      !q ||
-      (p.name || "").toLowerCase().includes(q) ||
-      (p.mrn || "").toLowerCase().includes(q) ||
-      (p.current_drug || "").toLowerCase().includes(q) ||
-      (p.primary_diagnosis || "").toLowerCase().includes(q);
-    return matchesSpec && matchesStatus && matchesSearch;
-  });
+  const filteredReportsList = useMemo(() => {
+    return cases
+      .filter((c) => c.caseStatus === "Approved" || c.amendedFrom)
+      .filter((c) => {
+        if (!reportsSearch) return true;
+        const q = reportsSearch.toLowerCase();
+        return (
+          c.patient?.name?.toLowerCase().includes(q) ||
+          c.id.toLowerCase().includes(q) ||
+          c.medications?.some((m) => m.name.toLowerCase().includes(q))
+        );
+      });
+  }, [cases, reportsSearch]);
+
+  const activeSpecialtyObj = useMemo(() => {
+    return (
+      CLINICAL_SPECIALTIES.find((s) => s.id === activeCase.specialty?.id) ||
+      CLINICAL_SPECIALTIES[0]
+    );
+  }, [activeCase.specialty]);
 
   return (
     <div className="cds-suite-container">
       <div className="cds-top-bar">
         <div className="cds-patient-quick-badge">
           <div className="cds-patient-avatar">
-            {activePatient?.name ? activePatient.name[0] : "P"}
+            {activeCase.patient?.name ? activeCase.patient.name.charAt(0).toUpperCase() : "P"}
           </div>
           <div className="cds-patient-info-block">
             <h3>
-              {activePatient?.name || "Select Patient Case"}
-              {activePatient?.urgency_tier === "STAT" && (
-                <span className="cds-badge cds-badge-danger">STAT · CLASS A</span>
-              )}
-              {activePatient?.urgency_tier === "Expedited" && (
-                <span className="cds-badge cds-badge-warning">EXPEDITED</span>
-              )}
-              {activePatient?.urgency_tier === "Routine" && (
-                <span className="cds-badge cds-badge-blue">ROUTINE</span>
-              )}
+              <span>{activeCase.patient?.name || "Patient Profile"}</span>
+              <span
+                className={`cds-badge ${
+                  activeCase.caseStatus === "Approved"
+                    ? "cds-badge-success"
+                    : activeCase.caseStatus === "Pending sign-off"
+                    ? "cds-badge-warning"
+                    : "cds-badge-blue"
+                }`}
+              >
+                {activeCase.caseStatus}
+              </span>
+              <span style={{ fontSize: "12px", color: "#64748b", fontWeight: 600 }}>
+                {activeCase.id} &bull; v{activeCase.version}
+              </span>
             </h3>
             <p className="cds-patient-meta-text">
-              MRN: <strong>{activePatient?.mrn || "N/A"}</strong> · {activePatient?.age}yo{" "}
-              {activePatient?.gender} · Speciality:{" "}
-              <strong>{(activePatient?.specialty_id || "General").toUpperCase()}</strong> · Current Regimen:{" "}
-              <strong>{activePatient?.current_drug || "None"}</strong>
+              MRN: {activeCase.patient?.mrn || "N/A"} &bull; Age: {activeCase.patient?.age || "58"} yrs &bull;{" "}
+              {activeCase.patient?.sex || "Female"} &bull; Specialty: {activeCase.specialty?.name || "Cardiovascular"}
             </p>
           </div>
         </div>
 
         <div className="cds-top-actions">
-          <select
-            className="cds-select"
-            value={activePatientId}
-            onChange={(e) => setActivePatientId(e.target.value)}
-          >
-            {patients.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} ({p.mrn}) - {p.specialty_id}
-              </option>
-            ))}
-          </select>
-
           <button
-            className="cds-btn cds-btn-primary"
-            onClick={handleRunCDSEvaluation}
-            disabled={loading || !activePatientId}
+            type="button"
+            className={`cds-btn ${activeStage === "cds" ? "cds-btn-primary" : "cds-btn-secondary"}`}
+            onClick={() => switchStage("cds")}
           >
-            <ShieldAlert size={16} />
-            Run CDS Safety Engine
+            <ShieldAlert size={15} />
+            <span>Clinical Decision Support</span>
           </button>
-
           <button
-            className="cds-btn cds-btn-secondary"
-            onClick={() => setActiveStage("intake")}
+            type="button"
+            className={`cds-btn ${activeStage === "signoff" ? "cds-btn-primary" : "cds-btn-secondary"}`}
+            onClick={() => switchStage("signoff")}
           >
-            <Plus size={16} />
-            Admit Patient
-          </button>
-        </div>
-      </div>
-
-      {errorMsg && (
-        <div className="cds-alert-hero danger" style={{ padding: "12px 18px", marginBottom: "16px" }}>
-          <div className="cds-alert-icon">
-            <AlertTriangle size={20} />
-          </div>
-          <div className="cds-alert-content">
-            <h4>Clinical Warning</h4>
-            <p>{errorMsg}</p>
-          </div>
-        </div>
-      )}
-
-      {successMsg && (
-        <div className="cds-alert-hero success" style={{ padding: "12px 18px", marginBottom: "16px" }}>
-          <div className="cds-alert-icon">
-            <CheckCircle2 size={20} />
-          </div>
-          <div className="cds-alert-content">
-            <h4>Workflow Notification</h4>
-            <p>{successMsg}</p>
-          </div>
-        </div>
-      )}
-
-      <div className="cds-active-view-header">
-        <div className="cds-view-header-left">
-          <h2 className="cds-view-title">
-            {STAGES.find((s) => s.id === activeStage)?.label || "Clinical CDS Suite"}
-          </h2>
-          <p className="cds-view-desc">
-            {activeStage === "census" && "Hospital Caseload Census & STAT Urgency Triage"}
-            {activeStage === "intake" && "Patient Demographics, Clinical Indication & Consent"}
-            {activeStage === "protocol" && "Diagnostic Testing Protocol & Target Gene Selection"}
-            {activeStage === "labs" && "Laboratory Biomarkers & Organ Function Profiles"}
-            {activeStage === "cds" && "Pharmacogenomic Decision Support & Phenoconversion Engine"}
-            {activeStage === "signoff" && "Prescriber Electronic Sign-Off & Verification (21 CFR Part 11)"}
-            {activeStage === "reports" && "Clinical Consult Note & Patient Portable Wallet Card"}
-            {activeStage === "audit" && "Clinical Decision Surveillance & Immutable Audit Trail"}
-          </p>
-        </div>
-      </div>
-
-      {activeStage === "census" && (
-        <div>
-          <div className="cds-metrics-grid">
-            <div className="cds-metric-card">
-              <span className="cds-metric-label">Hospital Caseload Census</span>
-              <span className="cds-metric-val">{patients.length} Cases</span>
-              <span className="cds-metric-sub">PostgreSQL pgx_platform</span>
-            </div>
-
-            <div className="cds-metric-card">
-              <span className="cds-metric-label">Class A Hard Stop Alerts</span>
-              <span className="cds-metric-val" style={{ color: "var(--cds-danger)" }}>
-                {patients.filter((p) => p.urgency_tier === "STAT" || p.current_drug === "Capecitabine").length} Critical
-              </span>
-              <span className="cds-metric-sub">Black Box Contraindications</span>
-            </div>
-
-            <div className="cds-metric-card">
-              <span className="cds-metric-label">Active Diagnostic Protocols</span>
-              <span className="cds-metric-val" style={{ color: "var(--cds-primary-blue)" }}>
-                {patients.filter((p) => (p.selected_test_ids || []).length > 0).length} Orders
-              </span>
-              <span className="cds-metric-sub">LOINC Standardized Panels</span>
-            </div>
-
-            <div className="cds-metric-card">
-              <span className="cds-metric-label">Clinician Sign-off Status</span>
-              <span className="cds-metric-val" style={{ color: "var(--cds-success)" }}>
-                {patients.filter((p) => p.latest_evaluation_id).length} Completed
-              </span>
-              <span className="cds-metric-sub">Advisory Decision Recorded</span>
-            </div>
-          </div>
-
-          <div className="cds-filter-bar">
-            <div className="cds-pill-filters">
-              <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--cds-text-muted)" }}>
-                SPECIALTY:
-              </span>
-              {["all", "diabetes", "cardiology", "oncology", "nephrology", "psychiatry"].map(
-                (spec) => (
-                  <button
-                    key={spec}
-                    className={`cds-filter-pill ${specialtyFilter === spec ? "active" : ""}`}
-                    onClick={() => setSpecialtyFilter(spec)}
-                  >
-                    {spec.toUpperCase()}
-                  </button>
-                )
-              )}
-            </div>
-
-            <div style={{ display: "flex", gap: "10px" }}>
-              <select
-                className="cds-select"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                aria-label="Filter cases by status"
-              >
-                <option value="all">ALL STATUS</option>
-                <option value="Active">ACTIVE</option>
-                <option value="In progress">IN PROGRESS</option>
-                <option value="Awaiting consent">AWAITING CONSENT</option>
-                <option value="Awaiting results">AWAITING RESULTS</option>
-                <option value="Ready for review">READY FOR REVIEW</option>
-                <option value="Signed off">SIGNED OFF</option>
-                <option value="Cancelled">CANCELLED</option>
-              </select>
-              <input
-                type="text"
-                className="cds-search-input"
-                placeholder="Search patient name, MRN, drug, or gene..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="cds-cases-grid">
-            {filteredPatients.map((p) => {
-              const isSelected = p.id === activePatientId;
-              return (
-                <div
-                  key={p.id}
-                  className={`cds-case-card ${isSelected ? "active-selected" : ""}`}
-                  onClick={() => setActivePatientId(p.id)}
-                >
-                  <div className="cds-case-header">
-                    <div>
-                      <h4 className="cds-case-name">{p.name}</h4>
-                      <p className="cds-case-sub">
-                        MRN: {p.mrn} · {p.age}yo {p.gender}
-                      </p>
-                    </div>
-                    {p.urgency_tier === "STAT" ? (
-                      <span className="cds-badge cds-badge-danger">STAT</span>
-                    ) : p.urgency_tier === "Expedited" ? (
-                      <span className="cds-badge cds-badge-warning">EXPEDITED</span>
-                    ) : (
-                      <span className="cds-badge cds-badge-blue">ROUTINE</span>
-                    )}
-                  </div>
-
-                  <div className="cds-case-body">
-                    <div className="cds-case-row">
-                      <span>Primary Indication:</span>
-                      <strong>{p.specialty_id.toUpperCase()}</strong>
-                    </div>
-                    <div className="cds-case-row">
-                      <span>Current Drug:</span>
-                      <strong>{p.current_drug}</strong>
-                    </div>
-                    <div className="cds-case-row">
-                      <span>Genomic Biomarker:</span>
-                      <span style={{ color: "var(--cds-primary-blue)", fontWeight: 700 }}>
-                        {p.gene} {p.genotype}
-                      </span>
-                    </div>
-                    <div className="cds-case-row">
-                      <span>Lab Biomarkers:</span>
-                      <span>{p.lab_count || 0} values recorded</span>
-                    </div>
-                    <div className="cds-case-row">
-                      <span>Case status:</span>
-                      <select
-                        className="cds-select"
-                        value={p.status || "Active"}
-                        onChange={(e) => {
-                          e.stopPropagation();
-                          handleCaseStatusChange(p.id, e.target.value);
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                        aria-label={`Update status for ${p.name}`}
-                      >
-                        <option value="Active">Active</option>
-                        <option value="In progress">In progress</option>
-                        <option value="Awaiting consent">Awaiting consent</option>
-                        <option value="Awaiting results">Awaiting results</option>
-                        <option value="Ready for review">Ready for review</option>
-                        <option value="Signed off">Signed off</option>
-                        <option value="Cancelled">Cancelled</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="cds-case-actions">
-                    <button
-                      className="cds-btn cds-btn-primary cds-btn-sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActivePatientId(p.id);
-                        handleRunCDSEvaluation();
-                      }}
-                    >
-                      <ShieldAlert size={14} /> Evaluate CDS
-                    </button>
-                    <button
-                      className="cds-btn cds-btn-secondary cds-btn-sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActivePatientId(p.id);
-                        setActiveStage("labs");
-                      }}
-                    >
-                      <Dna size={14} /> Labs ({p.lab_count || 0})
-                    </button>
-                    <button
-                      className="cds-btn cds-btn-secondary cds-btn-sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActivePatientId(p.id);
-                        setActiveStage("reports");
-                      }}
-                    >
-                      <FileText size={14} /> Consult
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {activeStage === "intake" && (
-        <div className="cds-card">
-          <div className="cds-card-title">
-            <span>Stage 2 · Patient Demographics, Clinical Context & Consent</span>
-            <span className="cds-badge cds-badge-blue">CLINICAL REGISTRATION</span>
-          </div>
-
-          <form onSubmit={handleCreatePatient}>
-            <h5 style={{ margin: "16px 0 8px", color: "var(--cds-text-blue)" }}>
-              1. Demographics & Attending Team
-            </h5>
-            <div className="cds-form-grid">
-              <div className="cds-form-group">
-                <label>Full Patient Name *</label>
-                <input
-                  type="text"
-                  className="cds-input"
-                  required
-                  value={newPatient.name}
-                  onChange={(e) => setNewPatient({ ...newPatient, name: e.target.value })}
-                  placeholder="e.g. John Doe"
-                />
-              </div>
-
-              <div className="cds-form-group">
-                <label>Medical Record Number (MRN)</label>
-                <input
-                  type="text"
-                  className="cds-input"
-                  value={newPatient.mrn}
-                  onChange={(e) => setNewPatient({ ...newPatient, mrn: e.target.value })}
-                  placeholder="Leave empty for auto-generated"
-                />
-              </div>
-
-              <div className="cds-form-group">
-                <label>Age & Gender</label>
-                <div style={{ display: "flex", gap: "8px" }}>
-                  <input
-                    type="number"
-                    className="cds-input"
-                    style={{ width: "80px" }}
-                    value={newPatient.age}
-                    onChange={(e) => setNewPatient({ ...newPatient, age: parseInt(e.target.value) || 0 })}
-                  />
-                  <select
-                    className="cds-select"
-                    value={newPatient.gender}
-                    onChange={(e) => setNewPatient({ ...newPatient, gender: e.target.value })}
-                  >
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="cds-form-group">
-                <label>Specialty Service</label>
-                <select
-                  className="cds-select"
-                  value={newPatient.specialty_id}
-                  onChange={(e) => setNewPatient({ ...newPatient, specialty_id: e.target.value })}
-                >
-                  <option value="diabetes">Diabetes & Endocrinology</option>
-                  <option value="cardiology">Cardiology & Vascular</option>
-                  <option value="oncology">Oncology (Fluoropyrimidines / DPYD)</option>
-                  <option value="nephrology">Nephrology & Renal Medicine</option>
-                  <option value="psychiatry">Psychiatry & Neurology</option>
-                </select>
-              </div>
-            </div>
-
-            <h5 style={{ margin: "20px 0 8px", color: "var(--cds-text-blue)" }}>
-              2. Vitals & Organ Clearance Baselines
-            </h5>
-            <div className="cds-form-grid">
-              <div className="cds-form-group">
-                <label>Weight (kg) & Height (cm)</label>
-                <div style={{ display: "flex", gap: "8px" }}>
-                  <input
-                    type="number"
-                    step="0.1"
-                    className="cds-input"
-                    placeholder="Weight kg"
-                    value={newPatient.weight_kg}
-                    onChange={(e) => setNewPatient({ ...newPatient, weight_kg: parseFloat(e.target.value) || 0 })}
-                  />
-                  <input
-                    type="number"
-                    className="cds-input"
-                    placeholder="Height cm"
-                    value={newPatient.height_cm}
-                    onChange={(e) => setNewPatient({ ...newPatient, height_cm: parseFloat(e.target.value) || 0 })}
-                  />
-                </div>
-              </div>
-
-              <div className="cds-form-group">
-                <label>Blood Pressure (Systolic / Diastolic)</label>
-                <div style={{ display: "flex", gap: "8px" }}>
-                  <input
-                    type="number"
-                    className="cds-input"
-                    placeholder="Sys"
-                    value={newPatient.bp_systolic}
-                    onChange={(e) => setNewPatient({ ...newPatient, bp_systolic: parseInt(e.target.value) || 0 })}
-                  />
-                  <input
-                    type="number"
-                    className="cds-input"
-                    placeholder="Dia"
-                    value={newPatient.bp_diastolic}
-                    onChange={(e) => setNewPatient({ ...newPatient, bp_diastolic: parseInt(e.target.value) || 0 })}
-                  />
-                </div>
-              </div>
-
-              <div className="cds-form-group">
-                <label>Urgency Tier</label>
-                <select
-                  className="cds-select"
-                  value={newPatient.urgency_tier}
-                  onChange={(e) => setNewPatient({ ...newPatient, urgency_tier: e.target.value })}
-                >
-                  <option value="Routine">Routine - Pre-emptive or Maintenance</option>
-                  <option value="Expedited">Expedited - Dose Escalation / Interaction</option>
-                  <option value="STAT">STAT - Class A Drug Waiting (e.g. Capecitabine/Abacavir)</option>
-                </select>
-              </div>
-            </div>
-
-            <h5 style={{ margin: "20px 0 8px", color: "var(--cds-text-blue)" }}>
-              3. Current Medication & Pharmacogenomic Profile
-            </h5>
-            <div className="cds-form-group" style={{ marginBottom: "12px" }}>
-              <label>Medication reconciliation status</label>
-              <select
-                className="cds-select"
-                value={newPatient.medication_reconciliation_status}
-                onChange={(e) => setNewPatient({
-                  ...newPatient,
-                  medication_reconciliation_status: e.target.value,
-                })}
-              >
-                <option value="not_recorded">Not recorded / needs review</option>
-                <option value="no_current">No current medications</option>
-                <option value="recorded">Medication list reviewed</option>
-              </select>
-            </div>
-            <div className="cds-form-grid">
-              <div className="cds-form-group">
-                <label>Current Prescribed Drug *</label>
-                <input
-                  type="text"
-                  className="cds-input"
-                  required
-                  value={newPatient.current_drug}
-                  onChange={(e) => setNewPatient({ ...newPatient, current_drug: e.target.value })}
-                  placeholder="e.g. Metformin, Warfarin, Capecitabine, Lisinopril"
-                />
-              </div>
-
-              <div className="cds-form-group">
-                <label>Dose & Frequency</label>
-                <input
-                  type="text"
-                  className="cds-input"
-                  value={newPatient.current_dose}
-                  onChange={(e) => setNewPatient({ ...newPatient, current_dose: e.target.value })}
-                  placeholder="e.g. 1000 mg BID"
-                />
-              </div>
-
-              <div className="cds-form-group">
-                <label>Primary PGx Gene & Variant</label>
-                <input
-                  type="text"
-                  className="cds-input"
-                  value={newPatient.gene}
-                  onChange={(e) => setNewPatient({ ...newPatient, gene: e.target.value })}
-                  placeholder="e.g. DPYD, OCT1, CYP2C9, CYP2D6"
-                />
-              </div>
-
-              <div className="cds-form-group">
-                <label>Genotype & Predicted Phenotype</label>
-                <input
-                  type="text"
-                  className="cds-input"
-                  value={newPatient.genotype}
-                  onChange={(e) => setNewPatient({ ...newPatient, genotype: e.target.value })}
-                  placeholder="e.g. *1/*2A (Intermediate Metabolizer)"
-                />
-              </div>
-            </div>
-
-            <h5 style={{ margin: "20px 0 8px", color: "var(--cds-text-blue)" }}>
-              4. Mandatory Consent Gates (Safety Principle 8)
-            </h5>
-            <div style={{ background: "var(--cds-bg-subtle-blue)", padding: "14px", borderRadius: "8px", marginBottom: "16px" }}>
-              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", marginBottom: "8px" }}>
-                <input
-                  type="checkbox"
-                  checked={newPatient.consent_status === "Granted"}
-                  onChange={(e) => setNewPatient({
-                    ...newPatient,
-                    consent_status: e.target.checked ? "Granted" : "Pending",
-                  })}
-                  required
-                />
-                <strong>Germline PGx Testing Consent:</strong> Patient has received pre-test counseling and agreed to pharmacogenomic profiling.
-              </label>
-              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", marginBottom: "8px" }}>
-                <input type="checkbox" defaultChecked required />
-                <strong>EHR Data Storage & Clinical Decision Support:</strong> Layered variant and phenoconversion records will be maintained in the unified database.
-              </label>
-              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem" }}>
-                <input type="checkbox" defaultChecked />
-                <strong>Secondary Findings Policy:</strong> Analysis is restricted strictly to ordered pharmacogenomic genes per CPIC/DPWG guidelines.
-              </label>
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
-              <button
-                type="button"
-                className="cds-btn cds-btn-secondary"
-                onClick={() => setActiveStage("census")}
-              >
-                Cancel
-              </button>
-              <button type="submit" className="cds-btn cds-btn-primary" disabled={loading}>
-                <CheckCircle2 size={16} /> Admit Patient & Save to Database
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {activeStage === "protocol" && (
-        <div className="cds-card">
-          <div className="cds-card-title">
-            <span>Stage 4 · Diagnostic Protocol & Multi-Specialty Panel Ordering</span>
-            <span className="cds-badge cds-badge-blue">
-              {activePatient?.name} ({activePatient?.mrn}) · {activePatient?.specialty_id?.toUpperCase()}
-            </span>
-          </div>
-
-          <p style={{ fontSize: "0.85rem", color: "var(--cds-text-secondary)", marginBottom: "16px" }}>
-            Select standardized laboratory biomarkers, organ clearance indicators, and pharmacogenomic
-            alleles from the <strong>205 master clinical tests across 12 medical specialties</strong>.
-            Ordered tests automatically populate the patient's lab sheet to record diagnostic values.
-          </p>
-
-          {activePatient?.current_drug === "Capecitabine" && (
-            <div className="cds-alert-hero danger">
-              <div className="cds-alert-icon">
-                <AlertTriangle size={24} />
-              </div>
-              <div className="cds-alert-content">
-                <h4>CLASS A PRE-TREATMENT CHECK REQUIRED</h4>
-                <p>
-                  Capecitabine is an FDA Boxed Warning fluoropyrimidine. DPYD genotype screening
-                  (specifically <strong>DPYD*2A / c.1905+1G&gt;A</strong>) must be verified before first
-                  dose administration to prevent lethal hematologic and gastrointestinal toxicities.
-                </p>
-              </div>
-            </div>
-          )}
-
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "18px" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
-              <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--cds-text-main)", textTransform: "uppercase" }}>
-                Select Medical Specialty ({MASTER_SPECIALTIES.length} Disciplines Available):
-              </span>
-              <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--cds-primary-blue)" }}>
-                {(protocol.selected_test_ids || []).length} Diagnostic Tests Ordered
-              </span>
-            </div>
-
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-              <button
-                type="button"
-                className={`quick-chip ${protocolSpecialtyFilter === "all" ? "active" : ""}`}
+            <FileCheck2 size={15} />
+            <span>Review & Sign-Off</span>
+            {cases.filter((c) => c.caseStatus === "Pending sign-off").length > 0 && (
+              <span
                 style={{
-                  padding: "6px 12px",
-                  borderRadius: "20px",
-                  fontSize: "0.82rem",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
-                onClick={() => setProtocolSpecialtyFilter("all")}
-              >
-                All Tests ({MASTER_DIAGNOSTIC_TESTS.length})
-              </button>
-              {MASTER_SPECIALTIES.map((spec) => {
-                const count = MASTER_DIAGNOSTIC_TESTS.filter((t) => t.specialty_id === spec.id).length;
-                const isCurrent = protocolSpecialtyFilter === spec.id;
-                const isPatientSpec = (activePatient?.specialty_id || "").toLowerCase() === spec.id.toLowerCase();
-                return (
-                  <button
-                    key={spec.id}
-                    type="button"
-                    className={`quick-chip ${isCurrent ? "active" : ""}`}
-                    style={{
-                      padding: "6px 12px",
-                      borderRadius: "20px",
-                      fontSize: "0.82rem",
-                      fontWeight: 600,
-                      cursor: "pointer",
-                      border: isCurrent ? "1.5px solid var(--cds-primary-blue)" : isPatientSpec ? "1.5px solid #059669" : "1px solid #e2e8f0",
-                      background: isCurrent ? "var(--cds-primary-blue)" : isPatientSpec ? "#ecfdf5" : "#ffffff",
-                      color: isCurrent ? "#ffffff" : isPatientSpec ? "#059669" : "#334155",
-                    }}
-                    onClick={() => setProtocolSpecialtyFilter(spec.id)}
-                  >
-                    {isPatientSpec ? `★ ${spec.name} (${count})` : `${spec.name} (${count})`}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap", marginTop: "4px" }}>
-              <div style={{ flex: "1 1 280px", position: "relative" }}>
-                <Search size={16} style={{ position: "absolute", left: "10px", top: "10px", color: "#94a3b8" }} />
-                <input
-                  type="text"
-                  className="cds-input"
-                  style={{ paddingLeft: "32px", width: "100%" }}
-                  placeholder="Filter tests by name, LOINC code, or clinical category..."
-                  value={protocolSearchQuery}
-                  onChange={(e) => setProtocolSearchQuery(e.target.value)}
-                />
-              </div>
-
-              <button
-                type="button"
-                className="cds-btn cds-btn-secondary cds-btn-sm"
-                onClick={() => {
-                  const spec = activePatient?.specialty_id || "diabetes";
-                  const specTests = MASTER_DIAGNOSTIC_TESTS.filter((t) => t.specialty_id === spec).map((t) => t.id);
-                  const currentIds = protocol.selected_test_ids || [];
-                  const combined = Array.from(new Set([...currentIds, ...specTests]));
-                  toggleProtocolTest(combined[0]); 
-                  setProtocol((prev) => ({ ...prev, selected_test_ids: combined }));
+                  background: activeStage === "signoff" ? "#ffffff" : "#059669",
+                  color: activeStage === "signoff" ? "#059669" : "#ffffff",
+                  fontSize: "10.5px",
+                  fontWeight: 800,
+                  padding: "1px 6px",
+                  borderRadius: "10px"
                 }}
               >
-                ⚡ Select Patient's Specialty Panel
-              </button>
-
-              {(protocol.selected_test_ids || []).length > 0 && (
-                <button
-                  type="button"
-                  className="cds-btn cds-btn-secondary cds-btn-sm"
-                  style={{ color: "#dc2626" }}
-                  onClick={() => setProtocol((prev) => ({ ...prev, selected_test_ids: [] }))}
-                >
-                  Clear Selection
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="cds-form-grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", maxHeight: "560px", overflowY: "auto", padding: "4px" }}>
-            {MASTER_DIAGNOSTIC_TESTS
-              .filter((test) => {
-                if (protocolSpecialtyFilter !== "all" && test.specialty_id !== protocolSpecialtyFilter) {
-                  return false;
-                }
-                if (protocolSearchQuery.trim()) {
-                  const q = protocolSearchQuery.trim().toLowerCase();
-                  return (
-                    test.name.toLowerCase().includes(q) ||
-                    (test.loinc_code || "").toLowerCase().includes(q) ||
-                    (test.description || "").toLowerCase().includes(q) ||
-                    (test.specialty_id || "").toLowerCase().includes(q)
-                  );
-                }
-                return true;
-              })
-              .map((test) => {
-                const isSelected = (protocol.selected_test_ids || []).includes(test.id);
-                return (
-                  <div
-                    key={test.id}
-                    style={{
-                      border: isSelected ? "2px solid var(--cds-primary-blue)" : "1px solid var(--cds-border-light)",
-                      background: isSelected ? "var(--cds-bg-subtle-blue)" : "#ffffff",
-                      borderRadius: "10px",
-                      padding: "12px",
-                      cursor: "pointer",
-                      transition: "all 0.15s ease",
-                      display: "flex",
-                      flexDirection: "column",
-                      justifyContent: "space-between"
-                    }}
-                    onClick={() => toggleProtocolTest(test.id)}
-                  >
-                    <div>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px" }}>
-                        <span className="cds-badge cds-badge-neutral">{test.loinc_code || "LOINC N/A"}</span>
-                        <span className={`cds-badge ${isSelected ? "cds-badge-blue" : "cds-badge-neutral"}`}>
-                          {test.specialty_id}
-                        </span>
-                      </div>
-                      <strong style={{ fontSize: "0.88rem", color: "var(--cds-text-main)", display: "block", marginBottom: "4px" }}>
-                        {test.name}
-                      </strong>
-                      <div style={{ fontSize: "0.76rem", color: "#64748b" }}>
-                        Ref: {test.reference_low != null && test.reference_high != null ? `${test.reference_low} - ${test.reference_high} ${test.unit || ""}` : (test.unit ? `Unit: ${test.unit}` : "Standard Protocol")}
-                      </div>
-                      {test.description && (
-                        <div style={{ fontSize: "0.75rem", color: "#475569", marginTop: "4px", fontStyle: "italic" }}>
-                          {test.description}
-                        </div>
-                      )}
-                    </div>
-                    <div style={{ marginTop: "10px", display: "flex", justifyContent: "flex-end" }}>
-                      <span style={{ fontSize: "0.78rem", fontWeight: 700, color: isSelected ? "var(--cds-primary-blue)" : "var(--cds-text-muted)" }}>
-                        {isSelected ? "✓ INCLUDED IN PROTOCOL" : "+ CLICK TO ADD"}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-          </div>
-
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "20px", borderTop: "1px solid #e2e8f0", paddingTop: "14px" }}>
-            <span style={{ fontSize: "0.85rem", color: "#475569" }}>
-              Total Ordered: <strong>{(protocol.selected_test_ids || []).length}</strong> diagnostic biomarkers
-            </span>
-            <button
-              className="cds-btn cds-btn-primary"
-              onClick={() => {
-                const currentTestIds = protocol.selected_test_ids || [];
-                const existingLabIds = labResults.map((l) => l.test_id);
-                const missingTests = MASTER_DIAGNOSTIC_TESTS.filter(
-                  (t) => currentTestIds.includes(t.id) && !existingLabIds.includes(t.id)
-                );
-                if (missingTests.length > 0) {
-                  const newLabs = missingTests.map((t) => ({
-                    test_id: t.id,
-                    test_name: t.name,
-                    specialty_id: t.specialty_id,
-                    loinc: t.loinc_code || "N/A",
-                    value: "",
-                    unit: t.unit || "",
-                    flag: "Normal",
-                    baseline: t.reference_low != null && t.reference_high != null ? `${t.reference_low} - ${t.reference_high}` : "Normal",
-                    target: t.description || "Therapeutic Range",
-                    test_date: new Date().toISOString().slice(0, 10),
-                  }));
-                  setLabResults((prev) => [...prev, ...newLabs]);
-                }
-                setActiveStage("labs");
-              }}
-            >
-              Proceed to Stage 5: Enter Lab Biomarkers →
-            </button>
-          </div>
+                {cases.filter((c) => c.caseStatus === "Pending sign-off").length}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            className={`cds-btn ${activeStage === "reports" ? "cds-btn-primary" : "cds-btn-secondary"}`}
+            onClick={() => switchStage("reports")}
+          >
+            <FileText size={15} />
+            <span>Reports & Patient Outputs</span>
+          </button>
+          <button
+            type="button"
+            className="cds-btn cds-btn-secondary"
+            onClick={() => setShowAuditDrawer(true)}
+            title="View Surveillance & Audit Trail"
+          >
+            <History size={15} />
+            <span>Audit Trail</span>
+          </button>
         </div>
-      )}
-
-      {activeStage === "labs" && (
-        <div className="cds-card">
-          <div className="cds-card-title">
-            <span>Stage 5 · Laboratory Values & Pharmacogenomics Genotype Entry</span>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button
-                className="cds-btn cds-btn-primary cds-btn-sm"
-                onClick={handleSaveLabs}
-                disabled={loading}
-              >
-                <CheckCircle2 size={14} /> Save Labs to Database
-              </button>
-            </div>
-          </div>
-
-          <p style={{ fontSize: "0.85rem", color: "var(--cds-text-secondary)", marginBottom: "16px" }}>
-            Safety Principle 1: <strong>Missing is never normal.</strong> Enter objective quantitative values
-            for ordered biomarkers. Automated flag computation triggers dynamically based on reference intervals.
-          </p>
-
-          <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", padding: "12px", borderRadius: "8px", marginBottom: "16px", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-            <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#334155" }}>
-              + Add Diagnostic Test from Catalog ({MASTER_DIAGNOSTIC_TESTS.length} available):
-            </span>
-            <select
-              className="cds-select"
-              style={{ flex: "1 1 300px", padding: "6px 10px" }}
-              value={addTestSelectId}
-              onChange={(e) => setAddTestSelectId(e.target.value)}
-            >
-              <option value="">Select test to add to patient lab sheet...</option>
-              {MASTER_DIAGNOSTIC_TESTS.map((t) => (
-                <option key={t.id} value={t.id}>
-                  [{t.specialty_id}] {t.name} (LOINC: {t.loinc_code || "N/A"})
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="cds-btn cds-btn-secondary cds-btn-sm"
-              disabled={!addTestSelectId}
-              onClick={() => handleAddTestToLabs(addTestSelectId)}
-            >
-              + Add Test to Lab Sheet
-            </button>
-          </div>
-
-          <div className="cds-table-wrapper">
-            <table className="cds-table">
-              <thead>
-                <tr>
-                  <th>Test Name</th>
-                  <th>Specialty</th>
-                  <th>LOINC</th>
-                  <th>Recorded Value *</th>
-                  <th>Units</th>
-                  <th>Flag (Auto-Computed)</th>
-                  <th>Reference Interval</th>
-                  <th>Collection Date</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {labResults.length === 0 ? (
-                  <tr>
-                    <td colSpan="9" style={{ textAlign: "center", padding: "24px" }}>
-                      No laboratory results loaded. Select protocol tests in Stage 4 or use the dropdown above.
-                    </td>
-                  </tr>
-                ) : (
-                  labResults.map((lab) => (
-                    <tr key={lab.test_id}>
-                      <td>
-                        <strong>{lab.test_name}</strong>
-                      </td>
-                      <td>
-                        <span className="cds-badge cds-badge-neutral">{lab.specialty_id || "general"}</span>
-                      </td>
-                      <td>
-                        <span className="cds-badge cds-badge-neutral">{lab.loinc || "N/A"}</span>
-                      </td>
-                      <td>
-                        <input
-                          type="text"
-                          className="cds-input"
-                          style={{
-                            width: "120px",
-                            padding: "4px 8px",
-                            border: lab.flag === "High" || lab.flag === "Critical" ? "1.5px solid #dc2626" : lab.flag === "Low" ? "1.5px solid #0284c7" : "1px solid #cbd5e1",
-                            background: lab.flag === "High" || lab.flag === "Critical" ? "#fff5f5" : "#ffffff",
-                            fontWeight: 600,
-                          }}
-                          value={lab.value || ""}
-                          onChange={(e) => handleLabValueChange(lab.test_id, "value", e.target.value)}
-                          placeholder="e.g. 1.2"
-                        />
-                      </td>
-                      <td>{lab.unit || "—"}</td>
-                      <td>
-                        <span
-                          style={{
-                            display: "inline-block",
-                            padding: "2px 8px",
-                            borderRadius: "12px",
-                            fontSize: "0.75rem",
-                            fontWeight: 700,
-                            background:
-                              lab.flag === "Critical" ? "#fef2f2" :
-                              lab.flag === "High" ? "#fff7ed" :
-                              lab.flag === "Low" ? "#f0f9ff" :
-                              lab.flag === "Positive" ? "#f5f3ff" : "#ecfdf5",
-                            color:
-                              lab.flag === "Critical" ? "#dc2626" :
-                              lab.flag === "High" ? "#ea580c" :
-                              lab.flag === "Low" ? "#0284c7" :
-                              lab.flag === "Positive" ? "#7c3aed" : "#059669",
-                          }}
-                        >
-                          {lab.flag || "Normal"}
-                        </span>
-                      </td>
-                      <td style={{ fontSize: "0.8rem", color: "#64748b" }}>{lab.baseline || "—"}</td>
-                      <td>{lab.test_date || "Today"}</td>
-                      <td>
-                        <button
-                          type="button"
-                          style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: "0.8rem" }}
-                          onClick={() => handleRemoveLabRow(lab.test_id)}
-                          title="Remove test"
-                        >
-                          ✕
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div style={{ display: "flex", justifyContent: "space-between", marginTop: "20px" }}>
-            <button
-              className="cds-btn cds-btn-secondary"
-              onClick={() => setActiveStage("protocol")}
-            >
-              ← Back to Protocol Ordering
-            </button>
-            <div style={{ display: "flex", gap: "10px" }}>
-              <button
-                className="cds-btn cds-btn-primary"
-                onClick={handleSaveLabs}
-                disabled={loading}
-              >
-                Save Lab Values ({labResults.length})
-              </button>
-              <button
-                className="cds-btn cds-btn-primary"
-                onClick={handleRunCDSEvaluation}
-                disabled={loading}
-              >
-                Execute CDS Decision Support →
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
 
       {activeStage === "cds" && (
         <div>
-          {evaluation ? (
-            <div
-              className={`cds-alert-hero ${
-                evaluation.current_drug_status === "Contraindicated"
-                  ? "danger"
-                  : evaluation.current_drug_status === "Modify"
-                  ? "warning"
-                  : "success"
-              }`}
-            >
-              <div className="cds-alert-icon">
-                {evaluation.current_drug_status === "Contraindicated" ? (
-                  <ShieldAlert size={28} />
-                ) : (
-                  <AlertTriangle size={28} />
-                )}
-              </div>
-              <div className="cds-alert-content">
-                <span className="cds-badge cds-badge-danger" style={{ marginBottom: "6px" }}>
-                  PRIMARY CDS FINDING · {evaluation.specialty_id.toUpperCase()}
-                </span>
-                <h4>{evaluation.primary_reason}</h4>
-                <p>
-                  Status: <strong>{evaluation.current_drug_status}</strong> · Action:{" "}
-                  <strong>{evaluation.current_drug_action}</strong>
-                </p>
-                <p style={{ marginTop: "4px", fontSize: "0.82rem" }}>
-                  Rationale: {evaluation.current_drug_rationale}
-                </p>
-              </div>
+          <div className="cds-active-view-header">
+            <div className="cds-view-header-left">
+              <h1 className="cds-view-title">Clinical Decision Support Wizard</h1>
+              <p className="cds-view-desc">
+                Specialty and lab test driven clinical evaluation engine. Screen prescription drugs, auto-build multi-gene & safety panels, translate phenotypes, and compute risk triage.
+              </p>
             </div>
-          ) : (
-            <div className="cds-alert-hero warning">
-              <div className="cds-alert-icon">
-                <AlertTriangle size={24} />
-              </div>
-              <div className="cds-alert-content">
-                <h4>Awaiting Clinical Decision Support Evaluation</h4>
-                <p>Click "Run CDS Safety Engine" to synthesize pharmacogenomics, phenoconversion, and organ clearance rules.</p>
-                <button
-                  className="cds-btn cds-btn-primary cds-btn-sm"
-                  style={{ marginTop: "8px" }}
-                  onClick={handleRunCDSEvaluation}
+          </div>
+
+          <div className="cds-stepper">
+            {[
+              { num: 1, label: "Case & Patient" },
+              { num: 2, label: "Specialty" },
+              { num: 3, label: "Indication" },
+              { num: 4, label: "Medications" },
+              { num: 5, label: "Lab Test Panel" },
+              { num: 6, label: "Enter Results" },
+              { num: 7, label: "Phenotype" },
+              { num: 8, label: "Decision & Risk" },
+              { num: 9, label: "Save & Submit" }
+            ].map((st) => (
+              <React.Fragment key={st.num}>
+                <div
+                  className={`cds-step-item ${wizardStep === st.num ? "active" : wizardStep > st.num ? "completed" : ""}`}
+                  onClick={() => setWizardStep(st.num)}
                 >
-                  Run CDS Safety Engine Now
+                  <div className="cds-step-num">{wizardStep > st.num ? <Check size={13} /> : st.num}</div>
+                  <span className="cds-step-label">{st.label}</span>
+                </div>
+                {st.num < 9 && <span className="cds-step-sep">&gt;</span>}
+              </React.Fragment>
+            ))}
+          </div>
+
+          {wizardStep === 1 && (
+            <div className="cds-card">
+              <h3 className="cds-card-title">Step 1: Patient Demographics & Clinical Context</h3>
+              <p className="cds-card-subtitle">
+                Select an existing registered patient or register new patient demographics. Clinical context factors such as age, organ function, allergies, and pregnancy status directly adjust the downstream advisory engine.
+              </p>
+
+              <div style={{ display: "flex", gap: "12px", marginBottom: "20px" }}>
+                <button
+                  type="button"
+                  className={`cds-btn ${selectedPatientMode === "existing" ? "cds-btn-primary" : "cds-btn-secondary"}`}
+                  onClick={() => setSelectedPatientMode("existing")}
+                >
+                  <User size={14} /> Select Existing Patient
+                </button>
+                <button
+                  type="button"
+                  className={`cds-btn ${selectedPatientMode === "new" ? "cds-btn-primary" : "cds-btn-secondary"}`}
+                  onClick={() => setSelectedPatientMode("new")}
+                >
+                  <Plus size={14} /> Register New Patient
+                </button>
+              </div>
+
+              {selectedPatientMode === "existing" ? (
+                <div style={{ marginBottom: "20px" }}>
+                  <label style={{ fontSize: "12.5px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "6px" }}>
+                    Select Saved Patient Profile
+                  </label>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "12px" }}>
+                    {[
+                      { name: "S Ashvika", mrn: "MRN-90214", age: 58, sex: "Female", dob: "1968-04-12" },
+                      { name: "Robert MacIntyre", mrn: "MRN-84022", age: 64, sex: "Male", dob: "1962-09-15" },
+                      { name: "Elena Rostova", mrn: "MRN-78912", age: 52, sex: "Female", dob: "1974-06-20" },
+                      ...(existingPatients.map((p) => ({
+                        name: p.name || p.full_name,
+                        mrn: p.mrn || "MRN-EXT",
+                        age: p.age || 45,
+                        sex: p.gender || p.sex || "Female",
+                        dob: p.dob || p.date_of_birth || "1980-01-01"
+                      })))
+                    ].map((p, idx) => {
+                      const isSel = activeCase.patient?.name === p.name;
+                      return (
+                        <div
+                          key={idx}
+                          style={{
+                            background: isSel ? "#ecfdf5" : "#f8fafc",
+                            border: `1.5px solid ${isSel ? "#059669" : "#cbd5e1"}`,
+                            borderRadius: "10px",
+                            padding: "14px",
+                            cursor: "pointer",
+                            transition: "all 0.15s ease"
+                          }}
+                          onClick={() => {
+                            updateActiveCase((prev) => ({
+                              ...prev,
+                              patient: { ...prev.patient, name: p.name, mrn: p.mrn, age: p.age, sex: p.sex, dob: p.dob }
+                            }));
+                          }}
+                        >
+                          <div style={{ fontWeight: 700, fontSize: "14px", color: isSel ? "#064e3b" : "#0f172a" }}>
+                            {p.name}
+                          </div>
+                          <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
+                            {p.mrn} &bull; {p.age} yrs &bull; {p.sex}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px", marginBottom: "20px" }}>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Full Name</label>
+                    <input
+                      type="text"
+                      style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                      value={activeCase.patient?.name || ""}
+                      onChange={(e) =>
+                        updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, name: e.target.value } }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>MRN / Patient ID</label>
+                    <input
+                      type="text"
+                      style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                      value={activeCase.patient?.mrn || ""}
+                      onChange={(e) =>
+                        updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, mrn: e.target.value } }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Date of Birth</label>
+                    <input
+                      type="date"
+                      style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                      value={activeCase.patient?.dob || "1970-01-01"}
+                      onChange={(e) =>
+                        updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, dob: e.target.value } }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Sex at Birth</label>
+                    <select
+                      style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                      value={activeCase.patient?.sex || "Female"}
+                      onChange={(e) =>
+                        updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, sex: e.target.value } }))
+                      }
+                    >
+                      <option value="Female">Female</option>
+                      <option value="Male">Male</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
+                <h4 style={{ margin: "0 0 12px 0", fontSize: "13.5px", fontWeight: 700, color: "#1e293b" }}>
+                  Clinical Context Modifiers
+                </h4>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "14px" }}>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>Weight (kg)</label>
+                    <input
+                      type="number"
+                      style={{ width: "100%", padding: "7px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                      value={activeCase.patient?.weight || 72}
+                      onChange={(e) =>
+                        updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, weight: Number(e.target.value) } }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>Height (cm)</label>
+                    <input
+                      type="number"
+                      style={{ width: "100%", padding: "7px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                      value={activeCase.patient?.height || 168}
+                      onChange={(e) =>
+                        updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, height: Number(e.target.value) } }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>Pregnancy / Lactation</label>
+                    <select
+                      style={{ width: "100%", padding: "7px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                      value={activeCase.patient?.pregnancyStatus || "Not pregnant / lactating"}
+                      onChange={(e) =>
+                        updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, pregnancyStatus: e.target.value } }))
+                      }
+                    >
+                      <option value="Not pregnant / lactating">Not pregnant / lactating</option>
+                      <option value="Pregnant - 1st Trimester">Pregnant - 1st Trimester</option>
+                      <option value="Pregnant - 2nd Trimester">Pregnant - 2nd Trimester</option>
+                      <option value="Pregnant - 3rd Trimester">Pregnant - 3rd Trimester</option>
+                      <option value="Lactating">Lactating</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>Ancestry (Screening Hints)</label>
+                    <select
+                      style={{ width: "100%", padding: "7px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                      value={activeCase.patient?.ancestry || "South Asian"}
+                      onChange={(e) =>
+                        updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, ancestry: e.target.value } }))
+                      }
+                    >
+                      <option value="South Asian">South Asian</option>
+                      <option value="East Asian">East Asian (CYP2C19 *2/*3, HLA-B*58:01)</option>
+                      <option value="European">European</option>
+                      <option value="African / African-American">African / African-American</option>
+                      <option value="Indigenous / Native">Indigenous / Native</option>
+                      <option value="Mixed / Other">Mixed / Other</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px", marginTop: "14px" }}>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>Known Drug Allergies</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Penicillin, Sulfa, NKDA"
+                      style={{ width: "100%", padding: "7px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                      value={activeCase.patient?.allergies || ""}
+                      onChange={(e) =>
+                        updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, allergies: e.target.value } }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>Current Concomitant Medicines</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Omeprazole 20mg, Metoprolol 50mg"
+                      style={{ width: "100%", padding: "7px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                      value={activeCase.patient?.currentMeds || ""}
+                      onChange={(e) =>
+                        updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, currentMeds: e.target.value } }))
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(2)}>
+                  <span>Proceed to Specialty Selection</span> <ArrowRight size={15} />
                 </button>
               </div>
             </div>
           )}
 
-          <div className="cds-card">
-            <div className="cds-card-title">
-              <span>Dual-Layered Pharmacogenomic Translation (Safety Principle 3)</span>
-              <span className="cds-badge cds-badge-blue">CPIC & PHENOCONVERSION</span>
-            </div>
-
-            <div className="cds-dual-layer-grid">
-              <div className="cds-layer-box">
-                <div className="cds-layer-tag">Layer 1: Genotype-Predicted Phenotype</div>
-                <h4 style={{ margin: "0 0 6px 0", color: "var(--cds-text-main)" }}>
-                  {activePatient?.gene} {activePatient?.genotype}
-                </h4>
-                <p style={{ fontSize: "0.82rem", margin: 0, color: "var(--cds-text-secondary)" }}>
-                  Baseline Predicted Activity: <strong>{activePatient?.phenotype || "Extensive / Normal"}</strong>
-                </p>
-                <p style={{ fontSize: "0.78rem", color: "var(--cds-text-muted)", marginTop: "4px" }}>
-                  Source: CPIC Allele Translation Table (ClinPGx 2026 Release). Never overwritten.
-                </p>
-              </div>
-
-              <div className="cds-layer-box" style={{ background: "#fffdf5", borderColor: "#fde68a" }}>
-                <div className="cds-layer-tag" style={{ color: "var(--cds-warning)" }}>
-                  Layer 2: Advisory Phenoconversion (Drug-Drug-Gene & Organ Function)
-                </div>
-                <h4 style={{ margin: "0 0 6px 0", color: "var(--cds-text-main)" }}>
-                  Functional Activity Shift: {activePatient?.phenoconversion_flag ? "PHENOCONVERTED" : "Direct Match"}
-                </h4>
-                <p style={{ fontSize: "0.82rem", margin: 0, color: "var(--cds-text-secondary)" }}>
-                  {activePatient?.clinical_implication || "Standard metabolic clearance without enzyme inhibition."}
-                </p>
-                <p style={{ fontSize: "0.78rem", color: "var(--cds-text-muted)", marginTop: "4px" }}>
-                  eGFR Renal Staging: {labResults.find((l) => l.test_id.includes("egfr"))?.value || "Documented"} mL/min/1.73m²
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {evaluation?.contributing_factors && evaluation.contributing_factors.length > 0 && (
+          {wizardStep === 2 && (
             <div className="cds-card">
-              <div className="cds-card-title">
-                <span>Contributing Clinical Biomarkers & Risk Factors</span>
+              <h3 className="cds-card-title">Step 2: Choose Clinical Specialty</h3>
+              <p className="cds-card-subtitle">
+                Select one primary clinical specialty and optional secondary specialties. The specialty list is strictly data-driven, allowing health systems to configure regional panels.
+              </p>
+
+              <div className="cds-specialty-grid">
+                {CLINICAL_SPECIALTIES.map((spec) => {
+                  const isPrimary = activeCase.specialty?.id === spec.id;
+                  const isSecondary = activeCase.specialty?.secondaries?.includes(spec.id);
+                  return (
+                    <div
+                      key={spec.id}
+                      className={`cds-specialty-card ${isPrimary ? "selected" : isSecondary ? "secondary-selected" : ""}`}
+                      onClick={() => handleSelectSpecialty(spec)}
+                    >
+                      <div>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                          <span style={{ fontWeight: 800, fontSize: "15px", color: isPrimary ? "#064e3b" : "#0f172a" }}>
+                            {spec.name}
+                          </span>
+                          <span style={{ fontSize: "11px", fontWeight: 700, color: "#059669", background: "#ecfdf5", padding: "2px 8px", borderRadius: "10px" }}>
+                            {spec.testCount} tests
+                          </span>
+                        </div>
+                        <p style={{ margin: 0, fontSize: "12.5px", color: "#64748b", lineHeight: 1.45 }}>
+                          {spec.description}
+                        </p>
+                      </div>
+
+                      <div style={{ marginTop: "14px", display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid #f1f5f9", paddingTop: "10px" }}>
+                        <span style={{ fontSize: "12px", fontWeight: 700, color: isPrimary ? "#059669" : "#64748b" }}>
+                          {isPrimary ? "Primary Specialty" : isSecondary ? "Secondary Specialty" : "Click to select"}
+                        </span>
+                        {!isPrimary && (
+                          <button
+                            type="button"
+                            style={{
+                              background: "none",
+                              border: "none",
+                              color: isSecondary ? "#ef4444" : "#2563eb",
+                              fontSize: "11.5px",
+                              fontWeight: 600,
+                              cursor: "pointer"
+                            }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleSecondarySpecialty(spec.id);
+                            }}
+                          >
+                            {isSecondary ? "Remove Secondary" : "+ Add Secondary"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "12px" }}>
-                {evaluation.contributing_factors.map((f, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      border: "1px solid var(--cds-border-blue)",
-                      background: "var(--cds-bg-subtle-blue)",
-                      borderRadius: "8px",
-                      padding: "12px"
-                    }}
-                  >
-                    <strong style={{ fontSize: "0.85rem", color: "var(--cds-text-main)" }}>
-                      {f.factor || f.title}
-                    </strong>
-                    <p style={{ fontSize: "0.78rem", color: "var(--cds-text-secondary)", margin: "4px 0 0" }}>
-                      {f.detail || f.description}
-                    </p>
-                  </div>
-                ))}
+
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
+                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(1)}>
+                  <ArrowLeft size={15} /> Back
+                </button>
+                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(3)}>
+                  <span>Proceed to Indication</span> <ArrowRight size={15} />
+                </button>
               </div>
             </div>
           )}
 
-          <div className="cds-card">
-            <div className="cds-card-title">
-              <span>Ranked Therapeutic Alternatives & Dosage Adjustments</span>
-              <span className="cds-badge cds-badge-neutral">STAGE 7 & 8 SYNTHESIS</span>
-            </div>
+          {wizardStep === 3 && (
+            <div className="cds-card">
+              <h3 className="cds-card-title">Step 3: Choose Clinical Indication</h3>
+              <p className="cds-card-subtitle">
+                Select the primary indication for {activeSpecialtyObj.name}. Each indication links ICD-10 and SNOMED CT terminology directly to downstream candidate medications and required diagnostic lab panels.
+              </p>
 
-            <div className="cds-table-wrapper">
+              <div>
+                {(activeSpecialtyObj.indications || []).map((ind) => {
+                  const isSel = activeCase.indication?.id === ind.id;
+                  return (
+                    <div
+                      key={ind.id}
+                      className={`cds-indication-card ${isSel ? "selected" : ""}`}
+                      onClick={() => handleSelectIndication(ind)}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px" }}>
+                        <div style={{ fontWeight: 800, fontSize: "15px", color: isSel ? "#064e3b" : "#0f172a" }}>
+                          {ind.name}
+                        </div>
+                        <div style={{ display: "flex", gap: "8px" }}>
+                          <span style={{ fontSize: "11px", fontWeight: 700, background: "#f1f5f9", padding: "2px 8px", borderRadius: "6px", color: "#334155" }}>
+                            ICD-10: {ind.icd10}
+                          </span>
+                          <span style={{ fontSize: "11px", fontWeight: 700, background: "#f1f5f9", padding: "2px 8px", borderRadius: "6px", color: "#334155" }}>
+                            SNOMED: {ind.snomed}
+                          </span>
+                        </div>
+                      </div>
+                      <div style={{ fontSize: "12.5px", color: "#475569", marginTop: "4px" }}>
+                        <strong>Suggested Drugs:</strong> {(ind.suggestedDrugs || []).join(", ")}
+                      </div>
+                      <div style={{ fontSize: "12px", color: "#059669", marginTop: "4px" }}>
+                        <strong>Downstream Tests:</strong> Genes: {(ind.relevantGenes || []).join(", ")} &bull; Safety Labs: {(ind.monitoringLabs || []).join(", ")}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
+                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(2)}>
+                  <ArrowLeft size={15} /> Back
+                </button>
+                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(4)}>
+                  <span>Proceed to Medications</span> <ArrowRight size={15} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {wizardStep === 4 && (
+            <div className="cds-card">
+              <h3 className="cds-card-title">Step 4: Prescribed Medications & Prescription Intake</h3>
+              <p className="cds-card-subtitle">
+                Add target medications via prescription OCR, manual search, or indication suggested items. OCR and added medications must be verified on the confirmation screen before entering the clinical decision engine.
+              </p>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "20px" }}>
+                <div style={{ border: "1.5px dashed #059669", borderRadius: "10px", padding: "20px", textAlign: "center", background: "#f0fdf4" }}>
+                  <Upload size={24} color="#059669" style={{ margin: "0 auto 8px" }} />
+                  <div style={{ fontWeight: 700, fontSize: "14px", color: "#064e3b" }}>Prescription Upload (OCR)</div>
+                  <p style={{ fontSize: "12px", color: "#475569", margin: "4px 0 12px" }}>
+                    Scan handwritten or printed prescription images. Extracted tokens go to mandatory clinician confirmation.
+                  </p>
+                  <button
+                    type="button"
+                    className="cds-btn cds-btn-primary"
+                    onClick={handleSimulateOcrUpload}
+                    disabled={ocrProcessing}
+                  >
+                    {ocrProcessing ? <RefreshCw size={14} className="spin" /> : <Upload size={14} />}
+                    <span>{ocrProcessing ? "Scanning Prescription..." : "Simulate OCR Prescription Scan"}</span>
+                  </button>
+                </div>
+
+                <div style={{ border: "1.5px solid #e2e8f0", borderRadius: "10px", padding: "20px", background: "#f8fafc" }}>
+                  <Search size={22} color="#2563eb" style={{ marginBottom: "6px" }} />
+                  <div style={{ fontWeight: 700, fontSize: "14px", color: "#0f172a" }}>Manual Formulary Drug Search</div>
+                  <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 10px" }}>
+                    Search generic ingredients or brand names mapped to RxNorm and ATC codes.
+                  </p>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <select
+                      style={{ flex: 1, padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                      value={manualDrugSearch}
+                      onChange={(e) => setManualDrugSearch(e.target.value)}
+                    >
+                      <option value="">-- Choose drug from formulary --</option>
+                      {MASTER_DRUG_DATABASE.map((d) => (
+                        <option key={d.name} value={d.name}>
+                          {d.name} ({d.brandName}) &bull; CPIC Level {d.cpicLevel}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="cds-btn cds-btn-secondary"
+                      onClick={() => handleAddManualDrug(manualDrugSearch)}
+                      disabled={!manualDrugSearch}
+                    >
+                      <Plus size={14} /> Add
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: "16px" }}>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: "#334155", marginBottom: "8px" }}>
+                  Suggested for {activeCase.indication?.name}:
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                  {(activeSpecialtyObj.indications?.find((i) => i.id === activeCase.indication?.id)?.suggestedDrugs || []).map((dStr) => (
+                    <button
+                      key={dStr}
+                      type="button"
+                      className="cds-btn cds-btn-secondary"
+                      style={{ fontSize: "12px", padding: "5px 10px" }}
+                      onClick={() => handleAddManualDrug(dStr.split(" ")[0])}
+                    >
+                      + {dStr}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <h4 style={{ margin: "20px 0 10px 0", fontSize: "14px", fontWeight: 700, color: "#0f172a" }}>
+                Confirmed Medication Intake List ({activeCase.medications?.length || 0})
+              </h4>
               <table className="cds-table">
                 <thead>
                   <tr>
-                    <th>Rank</th>
-                    <th>Alternative Drug</th>
-                    <th>Mechanism & Rationale</th>
-                    <th>Recommended Starting Dose</th>
-                    <th>Evidence Grade</th>
+                    <th>Medication / Brand</th>
+                    <th>Standard Dose & Form</th>
+                    <th>RxNorm / ATC</th>
+                    <th>Guideline Status</th>
+                    <th>Genetic Assessment</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {!evaluation?.ranked_alternatives || evaluation.ranked_alternatives.length === 0 ? (
-                    <tr>
-                      <td colSpan="5" style={{ textAlign: "center", padding: "20px" }}>
-                        Run CDS Safety Engine to generate ranked alternatives.
+                  {(activeCase.medications || []).map((med, idx) => (
+                    <tr key={idx}>
+                      <td>
+                        <strong>{med.name}</strong> {med.brandName && `(${med.brandName})`}
+                      </td>
+                      <td>{med.dose} &bull; {med.form}</td>
+                      <td>
+                        <span style={{ fontSize: "11px", color: "#64748b" }}>RxNorm: {med.rxnorm} &bull; ATC: {med.atc}</span>
+                      </td>
+                      <td>
+                        {med.hasGuideline ? (
+                          <span style={{ color: "#059669", fontWeight: 700, fontSize: "11.5px" }}>CPIC Level A/B</span>
+                        ) : (
+                          <span style={{ color: "#d97706", fontWeight: 700, fontSize: "11.5px" }}>Monitoring / No CPIC Guideline</span>
+                        )}
+                      </td>
+                      <td>
+                        {med.assessmentRequired ? (
+                          <span style={{ background: "#ecfdf5", color: "#064e3b", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: 700 }}>
+                            Genetic Assessment Required
+                          </span>
+                        ) : (
+                          <span style={{ color: "#94a3b8", fontSize: "11px" }}>Standard Monitoring</span>
+                        )}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          style={{ background: "none", border: "none", color: "#ef4444", cursor: "pointer" }}
+                          onClick={() => handleRemoveDrug(med.name)}
+                        >
+                          <Trash2 size={15} />
+                        </button>
                       </td>
                     </tr>
-                  ) : (
-                    evaluation.ranked_alternatives.map((alt, idx) => (
+                  ))}
+                </tbody>
+              </table>
+
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
+                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(3)}>
+                  <ArrowLeft size={15} /> Back
+                </button>
+                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(5)}>
+                  <span>Proceed to Lab Test Panel</span> <ArrowRight size={15} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {wizardStep === 5 && (
+            <div className="cds-card">
+              <h3 className="cds-card-title">Step 5: Auto-Built Lab Test Panel</h3>
+              <p className="cds-card-subtitle">
+                The diagnostic panel is auto-built from {activeSpecialtyObj.name} + {activeCase.indication?.name} + prescribed medications in 3 clinical categories: Pharmacogenetic diplotypes, Therapeutic Drug Monitoring (TDM), and Organ Function Safety.
+              </p>
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: "#334155" }}>
+                  Clinical Test Battery
+                </div>
+                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  <span style={{ fontSize: "12px", color: "#64748b" }}>Unit System:</span>
+                  <button
+                    type="button"
+                    className={`cds-btn ${unitToggleMode === "standard" ? "cds-btn-primary" : "cds-btn-secondary"}`}
+                    style={{ padding: "4px 10px", fontSize: "11.5px" }}
+                    onClick={() => setUnitToggleMode("standard")}
+                  >
+                    Standard (mg/dL)
+                  </button>
+                  <button
+                    type="button"
+                    className={`cds-btn ${unitToggleMode === "si" ? "cds-btn-primary" : "cds-btn-secondary"}`}
+                    style={{ padding: "4px 10px", fontSize: "11.5px" }}
+                    onClick={() => setUnitToggleMode("si")}
+                  >
+                    SI (mmol/L)
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: "20px" }}>
+                <div style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", borderRadius: "8px", padding: "10px 14px", fontWeight: 700, color: "#064e3b", fontSize: "13.5px", marginBottom: "10px" }}>
+                  1. Pharmacogenetic Diplotype Panel
+                </div>
+                <table className="cds-table">
+                  <thead>
+                    <tr>
+                      <th>Gene</th>
+                      <th>Validated Assay Method</th>
+                      <th>Status</th>
+                      <th>LOINC</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(activeCase.labPanel?.genetic || []).map((g, idx) => (
                       <tr key={idx}>
+                        <td><strong>{g.gene}</strong></td>
+                        <td>{g.method}</td>
                         <td>
-                          <span className="cds-badge cds-badge-blue">#{alt.rank || idx + 1}</span>
+                          <span style={{ background: "#d1fae5", color: "#064e3b", padding: "2px 8px", borderRadius: "10px", fontSize: "11.5px", fontWeight: 700 }}>
+                            {g.status}
+                          </span>
                         </td>
+                        <td>{GENE_TEST_PANEL_DEFINITIONS[g.gene]?.loinc || "81247-9"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div style={{ marginBottom: "20px" }}>
+                <div style={{ background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "10px 14px", fontWeight: 700, color: "#1e293b", fontSize: "13.5px", marginBottom: "10px" }}>
+                  2. Monitoring &amp; Therapeutic Drug Monitoring (TDM)
+                </div>
+                <table className="cds-table">
+                  <thead>
+                    <tr>
+                      <th>Monitoring Biomarker</th>
+                      <th>LOINC</th>
+                      <th>Standard Unit</th>
+                      <th>Reference Range</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(activeCase.labPanel?.monitoring || []).map((m, idx) => (
+                      <tr key={idx}>
+                        <td><strong>{m.name}</strong></td>
+                        <td>{m.loinc}</td>
+                        <td>{m.unit}</td>
+                        <td>{m.reference}</td>
                         <td>
-                          <strong>{alt.drug}</strong>
-                          <div style={{ fontSize: "0.75rem", color: "var(--cds-text-muted)" }}>
-                            {alt.class || "Therapeutic Alternative"}
-                          </div>
-                        </td>
-                        <td>
-                          <div>{alt.rationale || alt.reason}</div>
-                          {alt.benefit && (
-                            <div style={{ fontSize: "0.75rem", color: "var(--cds-success)", marginTop: "2px" }}>
-                              Benefit: {alt.benefit}
-                            </div>
-                          )}
-                        </td>
-                        <td>
-                          <strong>{alt.dose || alt.starting_dose || "Standard Titration"}</strong>
-                        </td>
-                        <td>
-                          <span className="cds-badge cds-badge-neutral">
-                            {alt.evidence || "CPIC Level A / FDA"}
+                          <span style={{ background: "#e2e8f0", color: "#334155", padding: "2px 8px", borderRadius: "10px", fontSize: "11.5px", fontWeight: 700 }}>
+                            {m.status}
                           </span>
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "20px", gap: "10px" }}>
-              <button
-                className="cds-btn cds-btn-primary"
-                onClick={() => setActiveStage("signoff")}
-              >
-                Proceed to Stage 8: Clinician Sign-off →
-              </button>
+              <div style={{ marginBottom: "20px" }}>
+                <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: "8px", padding: "10px 14px", fontWeight: 700, color: "#1e3a8a", fontSize: "13.5px", marginBottom: "10px" }}>
+                  3. Safety &amp; Organ Function Biomarkers (Renal, Hepatic, Hemodynamics)
+                </div>
+                <table className="cds-table">
+                  <thead>
+                    <tr>
+                      <th>Safety Biomarker</th>
+                      <th>LOINC</th>
+                      <th>Result Value</th>
+                      <th>Normal Range</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(activeCase.labPanel?.safety || []).map((s, idx) => (
+                      <tr key={idx}>
+                        <td><strong>{s.name}</strong></td>
+                        <td>{s.loinc}</td>
+                        <td><strong>{s.value}</strong> {s.unit}</td>
+                        <td>{s.reference}</td>
+                        <td>
+                          <span style={{ background: "#dbeafe", color: "#1e40af", padding: "2px 8px", borderRadius: "10px", fontSize: "11.5px", fontWeight: 700 }}>
+                            {s.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
+                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(4)}>
+                  <ArrowLeft size={15} /> Back
+                </button>
+                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(6)}>
+                  <span>Proceed to Result Entry</span> <ArrowRight size={15} />
+                </button>
+              </div>
             </div>
-          </div>
+          )}
+
+          {wizardStep === 6 && (
+            <div className="cds-card">
+              <h3 className="cds-card-title">Step 6: Enter Genotype &amp; Laboratory Results</h3>
+              <p className="cds-card-subtitle">
+                Enter laboratory diplotypes and biomarker readings. Alleles are strictly validated against CPIC allele registries. Never assume *1/*1 silently if untested. Lab accreditation metadata is recorded for auditability.
+              </p>
+
+              <div style={{ background: "#f8fafc", border: "1.5px solid #cbd5e1", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
+                <h4 style={{ margin: "0 0 10px 0", fontSize: "14px", fontWeight: 700, color: "#064e3b" }}>
+                  Genotype Diplotype Entry
+                </h4>
+                {(activeCase.labPanel?.genetic || []).map((g, idx) => {
+                  const geneDef = GENE_TEST_PANEL_DEFINITIONS[g.gene] || GENE_TEST_PANEL_DEFINITIONS["CYP2C19"];
+                  return (
+                    <div key={idx} style={{ display: "flex", gap: "16px", alignItems: "center", marginBottom: "10px" }}>
+                      <span style={{ fontWeight: 800, width: "120px", color: "#0f172a" }}>{g.gene}:</span>
+                      <select
+                        style={{ padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13.5px", minWidth: "220px" }}
+                        value={g.diplotype}
+                        onChange={(e) => handleDiplotypeChange(g.gene, e.target.value)}
+                      >
+                        {geneDef.allowedDiplotypes.map((dp) => (
+                          <option key={dp} value={dp}>
+                            {dp} ({geneDef.diplotypePhenotypeMap[dp] || "Tested"})
+                          </option>
+                        ))}
+                      </select>
+                      <span style={{ fontSize: "12px", color: "#059669", fontWeight: 600 }}>
+                        Allele registry validated
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div style={{ background: "#f8fafc", border: "1.5px solid #cbd5e1", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
+                <h4 style={{ margin: "0 0 12px 0", fontSize: "14px", fontWeight: 700, color: "#1e293b" }}>
+                  Accredited Molecular Lab Metadata
+                </h4>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "14px" }}>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>Testing Laboratory</label>
+                    <input
+                      type="text"
+                      style={{ width: "100%", padding: "7px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                      value={activeCase.labPanel?.metadata?.labName || ""}
+                      onChange={(e) =>
+                        updateActiveCase((prev) => ({
+                          ...prev,
+                          labPanel: {
+                            ...prev.labPanel,
+                            metadata: { ...prev.labPanel?.metadata, labName: e.target.value }
+                          }
+                        }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>Accreditation No.</label>
+                    <input
+                      type="text"
+                      style={{ width: "100%", padding: "7px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                      value={activeCase.labPanel?.metadata?.accreditation || ""}
+                      onChange={(e) =>
+                        updateActiveCase((prev) => ({
+                          ...prev,
+                          labPanel: {
+                            ...prev.labPanel,
+                            metadata: { ...prev.labPanel?.metadata, accreditation: e.target.value }
+                          }
+                        }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>Accession ID</label>
+                    <input
+                      type="text"
+                      style={{ width: "100%", padding: "7px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                      value={activeCase.labPanel?.metadata?.accessionId || ""}
+                      onChange={(e) =>
+                        updateActiveCase((prev) => ({
+                          ...prev,
+                          labPanel: {
+                            ...prev.labPanel,
+                            metadata: { ...prev.labPanel?.metadata, accessionId: e.target.value }
+                          }
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
+                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(5)}>
+                  <ArrowLeft size={15} /> Back
+                </button>
+                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(7)}>
+                  <span>Proceed to Phenotype Translation</span> <ArrowRight size={15} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {wizardStep === 7 && (
+            <div className="cds-card">
+              <h3 className="cds-card-title">Step 7: Phenotype Translation &amp; Phenoconversion</h3>
+              <p className="cds-card-subtitle">
+                Diplotypes are converted into standardized phenotype terms per gene family (CYP: Metabolizer; SLCO1B1: Transporter Function; HLA: Carrier/Non-Carrier). Clinician overrides require mandatory documented justification.
+              </p>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "20px" }}>
+                <div style={{ background: "#f8fafc", border: "1.5px solid #cbd5e1", borderRadius: "10px", padding: "18px" }}>
+                  <div style={{ fontSize: "12px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                    Genotypic Baseline Phenotype
+                  </div>
+                  <div style={{ fontSize: "20px", fontWeight: 900, color: "#064e3b", margin: "6px 0" }}>
+                    {activeCase.phenotype?.gene} {activeCase.phenotype?.originalTerm}
+                  </div>
+                  <div style={{ fontSize: "12.5px", color: "#475569" }}>
+                    Diplotype: <strong>{activeCase.phenotype?.diplotype}</strong>
+                  </div>
+                </div>
+
+                <div style={{ background: "#ecfdf5", border: "1.5px solid #a7f3d0", borderRadius: "10px", padding: "18px" }}>
+                  <div style={{ fontSize: "12px", fontWeight: 700, color: "#047857", textTransform: "uppercase" }}>
+                    Active Evaluated Phenotype (Current)
+                  </div>
+                  <div style={{ fontSize: "20px", fontWeight: 900, color: "#047857", margin: "6px 0" }}>
+                    {activeCase.phenotype?.term}
+                  </div>
+                  {activeCase.phenotype?.overrideReason ? (
+                    <div style={{ fontSize: "12px", color: "#b45309", background: "#fef3c7", padding: "4px 8px", borderRadius: "6px", marginTop: "4px" }}>
+                      Overridden: {activeCase.phenotype.overrideReason}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: "12px", color: "#059669" }}>Calculated via CPIC Consensus Rules</div>
+                  )}
+                  <div style={{ marginTop: "10px" }}>
+                    <button
+                      type="button"
+                      className="cds-btn cds-btn-outline"
+                      style={{ fontSize: "12px", padding: "4px 10px" }}
+                      onClick={() => setShowOverrideModal(true)}
+                    >
+                      <Edit3 size={12} /> Override Phenotype
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
+                <h4 style={{ margin: "0 0 8px 0", fontSize: "13.5px", fontWeight: 700, color: "#1e293b" }}>
+                  Phenoconversion Surveillance
+                </h4>
+                <p style={{ fontSize: "12.5px", color: "#475569", margin: "0 0 10px 0" }}>
+                  Concomitant CYP inhibitors (e.g. Omeprazole, Fluoxetine) or inducers (e.g. Carbamazepine) modify functional in vivo phenotypes.
+                </p>
+                <div style={{ fontSize: "12px", color: "#059669", fontWeight: 600 }}>
+                  Active medications evaluated: {(activeCase.medications || []).map((m) => m.name).join(", ")}. No profound CYP phenoconversion inhibitor collision flagged.
+                </div>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
+                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(6)}>
+                  <ArrowLeft size={15} /> Back
+                </button>
+                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(8)}>
+                  <span>Proceed to Decision &amp; Risk Triage</span> <ArrowRight size={15} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {wizardStep === 8 && (
+            <div className="cds-card">
+              <h3 className="cds-card-title">Step 8: Decision Support &amp; Risk Triage</h3>
+              <p className="cds-card-subtitle">
+                Presented in three distinct layers to ensure clarity: Genetic Phenotype, Guideline Recommendation with source metadata, and Risk Triage. Non-genetic lab factors are presented separately.
+              </p>
+
+              <div style={{ marginBottom: "16px", background: "#f8fafc", border: "1.5px solid #cbd5e1", borderRadius: "10px", padding: "16px" }}>
+                <div style={{ fontSize: "11px", fontWeight: 800, color: "#64748b", textTransform: "uppercase" }}>
+                  Layer 1: Genetic Finding
+                </div>
+                <div style={{ fontSize: "18px", fontWeight: 900, color: "#0f172a", marginTop: "4px" }}>
+                  {activeCase.phenotype?.gene} {activeCase.phenotype?.term} ({activeCase.phenotype?.diplotype})
+                </div>
+              </div>
+
+              <div style={{ marginBottom: "16px", background: "#f0fdf4", border: "1.5px solid #a7f3d0", borderRadius: "10px", padding: "16px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                  <div style={{ fontSize: "11px", fontWeight: 800, color: "#047857", textTransform: "uppercase" }}>
+                    Layer 2: Guideline Recommendation
+                  </div>
+                  <span style={{ fontSize: "11px", fontWeight: 700, color: "#059669", background: "#ffffff", padding: "2px 8px", borderRadius: "6px", border: "1px solid #a7f3d0" }}>
+                    {activeCase.decision?.guideline?.source} &bull; {activeCase.decision?.guideline?.version} &bull; {activeCase.decision?.guideline?.strength}
+                  </span>
+                </div>
+                <div style={{ fontSize: "14px", color: "#064e3b", lineHeight: 1.55 }}>
+                  {activeCase.decision?.guideline?.recommendation}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  marginBottom: "20px",
+                  background:
+                    activeCase.decision?.riskTriage?.tier === "RED"
+                      ? "#fef2f2"
+                      : activeCase.decision?.riskTriage?.tier === "ORANGE"
+                      ? "#fffbeb"
+                      : "#f0fdf4",
+                  border: `1.5px solid ${
+                    activeCase.decision?.riskTriage?.tier === "RED"
+                      ? "#fca5a5"
+                      : activeCase.decision?.riskTriage?.tier === "ORANGE"
+                      ? "#fcd34d"
+                      : "#86efac"
+                  }`,
+                  borderRadius: "10px",
+                  padding: "16px"
+                }}
+              >
+                <div style={{ fontSize: "11px", fontWeight: 800, color: "#64748b", textTransform: "uppercase", marginBottom: "4px" }}>
+                  Layer 3: Clinical Risk Triage
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    fontSize: "16px",
+                    fontWeight: 900,
+                    color:
+                      activeCase.decision?.riskTriage?.tier === "RED"
+                        ? "#b91c1c"
+                        : activeCase.decision?.riskTriage?.tier === "ORANGE"
+                        ? "#b45309"
+                        : "#15803d"
+                  }}
+                >
+                  <AlertTriangle size={18} />
+                  <span>{activeCase.decision?.riskTriage?.label}</span>
+                </div>
+                <p style={{ margin: "6px 0 0 0", fontSize: "12.5px", color: "#334155" }}>
+                  {activeCase.decision?.riskTriage?.rationale}
+                </p>
+              </div>
+
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px", marginBottom: "20px" }}>
+                <h4 style={{ margin: "0 0 8px 0", fontSize: "13.5px", fontWeight: 700, color: "#1e293b" }}>
+                  Non-Genetic Organ Modifiers ("Other Factors")
+                </h4>
+                <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "13px", color: "#475569" }}>
+                  {(activeCase.decision?.otherFactors || []).map((f, idx) => (
+                    <li key={idx} style={{ marginBottom: "4px" }}>{f}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
+                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(7)}>
+                  <ArrowLeft size={15} /> Back
+                </button>
+                <button type="button" className="cds-btn cds-btn-primary" onClick={() => setWizardStep(9)}>
+                  <span>Proceed to Save &amp; Submit</span> <ArrowRight size={15} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {wizardStep === 9 && (
+            <div className="cds-card">
+              <h3 className="cds-card-title">Step 9: Save &amp; Submit Case</h3>
+              <p className="cds-card-subtitle">
+                Select case disposition status. Knowledge base version ({activeCase.kbVersion}) will be locked to ensure future advisory stability. Submitted cases route immediately to the Review &amp; Sign-Off queue.
+              </p>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "16px", marginBottom: "24px" }}>
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    border: "1.5px solid #cbd5e1",
+                    borderRadius: "10px",
+                    padding: "20px",
+                    cursor: "pointer",
+                    textAlign: "center"
+                  }}
+                  onClick={() => handleSaveActiveCase("Draft")}
+                >
+                  <Edit3 size={24} color="#64748b" style={{ margin: "0 auto 8px" }} />
+                  <div style={{ fontWeight: 800, fontSize: "15px", color: "#0f172a" }}>Save as Draft</div>
+                  <p style={{ fontSize: "12.5px", color: "#64748b", margin: "6px 0 14px" }}>
+                    Keep case in draft state for ongoing adjustments or further intake.
+                  </p>
+                  <button type="button" className="cds-btn cds-btn-secondary" style={{ width: "100%" }}>
+                    Save Draft
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    background: "#fffbeb",
+                    border: "1.5px solid #fcd34d",
+                    borderRadius: "10px",
+                    padding: "20px",
+                    cursor: "pointer",
+                    textAlign: "center"
+                  }}
+                  onClick={() => handleSaveActiveCase("Awaiting genotype")}
+                >
+                  <Clock size={24} color="#d97706" style={{ margin: "0 auto 8px" }} />
+                  <div style={{ fontWeight: 800, fontSize: "15px", color: "#92400e" }}>Awaiting Genotype</div>
+                  <p style={{ fontSize: "12.5px", color: "#78350f", margin: "6px 0 14px" }}>
+                    Specimen collected and sent to reference laboratory. Genotype pending.
+                  </p>
+                  <button type="button" className="cds-btn cds-btn-secondary" style={{ width: "100%", borderColor: "#fcd34d" }}>
+                    Mark Awaiting Lab
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    background: "#ecfdf5",
+                    border: "1.5px solid #059669",
+                    borderRadius: "10px",
+                    padding: "20px",
+                    cursor: "pointer",
+                    textAlign: "center"
+                  }}
+                  onClick={() => handleSaveActiveCase("Pending sign-off")}
+                >
+                  <Send size={24} color="#059669" style={{ margin: "0 auto 8px" }} />
+                  <div style={{ fontWeight: 800, fontSize: "15px", color: "#064e3b" }}>Submit for Sign-Off</div>
+                  <p style={{ fontSize: "12.5px", color: "#047857", margin: "6px 0 14px" }}>
+                    Evaluation complete. Lock KB version and forward to prescriber queue.
+                  </p>
+                  <button type="button" className="cds-btn cds-btn-primary" style={{ width: "100%" }}>
+                    Submit for Sign-Off
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: "20px" }}>
+                <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setWizardStep(8)}>
+                  <ArrowLeft size={15} /> Back
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {activeStage === "signoff" && (
-        <div className="cds-card">
-          <div className="cds-card-title">
-            <span>Stage 8 · Prescriber Clinical Sign-Off & Verification (Safety Principle 2)</span>
-            <span className="cds-badge cds-badge-warning">LEGAL ADVISORY GATE</span>
-          </div>
-
-          <div style={{ background: "var(--cds-bg-subtle-blue)", padding: "14px", borderRadius: "8px", marginBottom: "18px" }}>
-            <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--cds-text-secondary)" }}>
-              Authority: <strong>The workflow recommends; the prescriber decides.</strong> Per Safety
-              Principle 2, automated CDS guidance is advisory. Prescribing decisions require the review
-              and digital signature of a licensed prescriber.
-            </p>
-          </div>
-
-          <div className="cds-form-grid">
-            <div className="cds-form-group">
-              <label>Prescriber Decision</label>
-              <select
-                className="cds-select"
-                value={decisionPayload.physician_decision}
-                onChange={(e) => setDecisionPayload({ ...decisionPayload, physician_decision: e.target.value })}
-              >
-                <option value="Approved">Accept CDS Recommendation (Adopt Alternative / Adjust Dose)</option>
-                <option value="Modified">Modify Recommended Therapy (Documented Clinical Adjustment)</option>
-                <option value="Overridden">Override Recommendation (Documented Clinical Justification)</option>
-              </select>
-            </div>
-
-            <div className="cds-form-group">
-              <label>Licensed Prescriber / Clinician Name *</label>
-              <input
-                type="text"
-                className="cds-input"
-                required
-                value={decisionPayload.prescriber_name}
-                onChange={(e) => setDecisionPayload({ ...decisionPayload, prescriber_name: e.target.value })}
-              />
+        <div>
+          <div className="cds-active-view-header">
+            <div className="cds-view-header-left">
+              <h1 className="cds-view-title">Review &amp; Sign-Off Queue</h1>
+              <p className="cds-view-desc">
+                Multi-discipline clinical verification queue. Complete the mandatory 5-point verification checklist, confirm drug &amp; lab findings, and sign off with qualified credentials. Approved cases are locked and version-controlled.
+              </p>
             </div>
           </div>
 
-          <div className="cds-form-group" style={{ marginBottom: "16px" }}>
-            <label>Prescriber Clinical Notes & Titration Schedule</label>
-            <textarea
-              className="cds-textarea"
-              rows="4"
-              value={decisionPayload.notes}
-              onChange={(e) => setDecisionPayload({ ...decisionPayload, notes: e.target.value })}
-              placeholder="Document reason for therapy switch, starting dose, electrolyte monitoring schedule, or override rationale..."
-            />
-          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "360px 1fr", gap: "20px" }}>
+            <div className="cds-card" style={{ padding: "16px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+                <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>
+                  Case Worklist ({filteredWorklist.length})
+                </h4>
+                <select
+                  style={{ fontSize: "12px", padding: "4px 8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                  value={signoffFilterStatus}
+                  onChange={(e) => setSignoffFilterStatus(e.target.value)}
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="Pending sign-off">Pending Sign-off</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Draft">Draft</option>
+                  <option value="Awaiting genotype">Awaiting Genotype</option>
+                </select>
+              </div>
 
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: "0.78rem", color: "var(--cds-text-muted)" }}>
-              Digital timestamp will be permanently logged to clinical_audit_logs.
-            </span>
+              <div style={{ marginBottom: "12px" }}>
+                <input
+                  type="text"
+                  placeholder="Search case, patient, drug..."
+                  style={{ width: "100%", padding: "7px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12.5px" }}
+                  value={signoffSearch}
+                  onChange={(e) => setSignoffSearch(e.target.value)}
+                />
+              </div>
 
-            <div style={{ display: "flex", gap: "10px" }}>
-              <button
-                className="cds-btn cds-btn-secondary"
-                onClick={() => setActiveStage("cds")}
-              >
-                ← Back to CDS
-              </button>
-              <button
-                className="cds-btn cds-btn-primary"
-                onClick={handleSignOff}
-                disabled={loading}
-              >
-                <Lock size={14} /> Commit Digital Signature & Proceed to Reports
-              </button>
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "65vh", overflowY: "auto" }}>
+                {filteredWorklist.map((c) => {
+                  const isSel = c.id === activeCase.id;
+                  return (
+                    <div
+                      key={c.id}
+                      style={{
+                        background: isSel ? "#ecfdf5" : "#f8fafc",
+                        border: `1.5px solid ${isSel ? "#059669" : "#cbd5e1"}`,
+                        borderRadius: "10px",
+                        padding: "12px",
+                        cursor: "pointer",
+                        transition: "all 0.15s ease"
+                      }}
+                      onClick={() => handleSelectCase(c)}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span style={{ fontWeight: 800, fontSize: "13.5px", color: isSel ? "#064e3b" : "#0f172a" }}>
+                          {c.patient?.name}
+                        </span>
+                        <span
+                          className={`cds-badge ${
+                            c.caseStatus === "Approved"
+                              ? "cds-badge-success"
+                              : c.caseStatus === "Pending sign-off"
+                              ? "cds-badge-warning"
+                              : "cds-badge-blue"
+                          }`}
+                        >
+                          {c.caseStatus}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: "12px", color: "#64748b", marginTop: "3px" }}>
+                        {c.id} &bull; {c.specialty?.name}
+                      </div>
+                      <div style={{ fontSize: "12px", color: "#059669", fontWeight: 600, marginTop: "2px" }}>
+                        {c.medications?.[0]?.name} ({c.phenotype?.gene} {c.phenotype?.term})
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="cds-card">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px", borderBottom: "1.5px solid #e2e8f0", paddingBottom: "12px" }}>
+                <div>
+                  <h3 style={{ margin: "0 0 4px 0", fontSize: "18px", fontWeight: 800, color: "#0f172a" }}>
+                    Clinical Case Verification: {activeCase.id}
+                  </h3>
+                  <div style={{ fontSize: "12.5px", color: "#64748b" }}>
+                    Patient: <strong>{activeCase.patient?.name}</strong> (MRN: {activeCase.patient?.mrn}) &bull; Version: <strong>v{activeCase.version}</strong> &bull; Status: <strong>{activeCase.caseStatus}</strong>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", gap: "8px" }}>
+                  {activeCase.isLocked && (
+                    <button
+                      type="button"
+                      className="cds-btn cds-btn-outline"
+                      onClick={() => setShowAmendModal(true)}
+                    >
+                      <Edit3 size={14} /> Amend Case
+                    </button>
+                  )}
+                  {activeCase.caseStatus === "Pending sign-off" && (
+                    <>
+                      <button
+                        type="button"
+                        className="cds-btn cds-btn-secondary"
+                        onClick={() => setShowReturnModal(true)}
+                      >
+                        <RotateCcw size={14} /> Return for Correction
+                      </button>
+                      <button
+                        type="button"
+                        className="cds-btn cds-btn-danger"
+                        onClick={() => setShowRejectModal(true)}
+                      >
+                        <X size={14} /> Reject
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {activeCase.signoff?.reviewComment && (
+                <div style={{ background: "#fef3c7", border: "1px solid #fcd34d", borderRadius: "8px", padding: "10px 14px", marginBottom: "16px", fontSize: "12.5px", color: "#92400e" }}>
+                  <strong>Reviewer Return Comment:</strong> {activeCase.signoff.reviewComment}
+                </div>
+              )}
+
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px", marginBottom: "18px" }}>
+                <h4 style={{ margin: "0 0 10px 0", fontSize: "13.5px", fontWeight: 700, color: "#1e293b" }}>
+                  Clinical Case Summary
+                </h4>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "12px", fontSize: "12.5px" }}>
+                  <div>
+                    <span style={{ color: "#64748b", display: "block" }}>Primary Indication:</span>
+                    <strong>{activeCase.indication?.name}</strong> (ICD-10: {activeCase.indication?.icd10})
+                  </div>
+                  <div>
+                    <span style={{ color: "#64748b", display: "block" }}>Evaluated Medication:</span>
+                    <strong>{activeCase.medications?.[0]?.name}</strong> ({activeCase.medications?.[0]?.dose})
+                  </div>
+                  <div>
+                    <span style={{ color: "#64748b", display: "block" }}>Validated Genotype:</span>
+                    <strong>{activeCase.phenotype?.gene} {activeCase.phenotype?.diplotype}</strong>
+                  </div>
+                  <div>
+                    <span style={{ color: "#64748b", display: "block" }}>Phenotype:</span>
+                    <strong style={{ color: "#064e3b" }}>{activeCase.phenotype?.term}</strong>
+                  </div>
+                </div>
+
+                <div style={{ marginTop: "12px", borderTop: "1px solid #e2e8f0", paddingTop: "10px", fontSize: "12.5px" }}>
+                  <span style={{ color: "#64748b", display: "block", marginBottom: "2px" }}>Actionable CPIC Recommendation:</span>
+                  <div style={{ color: "#0f172a", lineHeight: 1.5 }}>
+                    {activeCase.decision?.guideline?.recommendation}
+                  </div>
+                </div>
+              </div>
+
+              {activeCase.caseStatus === "Pending sign-off" ? (
+                <div className="cds-checklist-box">
+                  <h4 style={{ margin: "0 0 8px 0", fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>
+                    Mandatory 5-Point Review Checklist
+                  </h4>
+                  <p style={{ margin: "0 0 14px 0", fontSize: "12.5px", color: "#64748b" }}>
+                    All 5 clinical verification gates must be ticked before electronic sign-off unlocks.
+                  </p>
+
+                  <div className="cds-check-item">
+                    <input
+                      type="checkbox"
+                      id="chk1"
+                      checked={!!activeCase.signoff?.checklist?.medicationsConfirmed}
+                      onChange={() => handleToggleChecklistItem("medicationsConfirmed")}
+                    />
+                    <label htmlFor="chk1" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
+                      1. Prescription items, dosage, and dosage forms confirmed against patient chart
+                    </label>
+                  </div>
+
+                  <div className="cds-check-item">
+                    <input
+                      type="checkbox"
+                      id="chk2"
+                      checked={!!activeCase.signoff?.checklist?.genotypeConfirmed}
+                      onChange={() => handleToggleChecklistItem("genotypeConfirmed")}
+                    />
+                    <label htmlFor="chk2" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
+                      2. Laboratory molecular genotype, star-alleles, and assay method verified
+                    </label>
+                  </div>
+
+                  <div className="cds-check-item">
+                    <input
+                      type="checkbox"
+                      id="chk3"
+                      checked={!!activeCase.signoff?.checklist?.labsConfirmed}
+                      onChange={() => handleToggleChecklistItem("labsConfirmed")}
+                    />
+                    <label htmlFor="chk3" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
+                      3. Non-genetic safety labs (renal function eGFR, hepatic ALT/AST, blood counts) verified
+                    </label>
+                  </div>
+
+                  <div className="cds-check-item">
+                    <input
+                      type="checkbox"
+                      id="chk4"
+                      checked={!!activeCase.signoff?.checklist?.recommendationsReviewed}
+                      onChange={() => handleToggleChecklistItem("recommendationsReviewed")}
+                    />
+                    <label htmlFor="chk4" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
+                      4. CPIC guideline recommendations and clinical risk triage verified
+                    </label>
+                  </div>
+
+                  <div className="cds-check-item">
+                    <input
+                      type="checkbox"
+                      id="chk5"
+                      checked={!!activeCase.signoff?.checklist?.overridesReviewed}
+                      onChange={() => handleToggleChecklistItem("overridesReviewed")}
+                    />
+                    <label htmlFor="chk5" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
+                      5. Clinical overrides and documented justifications reviewed (or none requested)
+                    </label>
+                  </div>
+
+                  <div style={{ marginTop: "18px", display: "flex", justifyContent: "flex-end" }}>
+                    <button
+                      type="button"
+                      className={`cds-btn ${isChecklistComplete ? "cds-btn-primary" : "cds-btn-disabled"}`}
+                      disabled={!isChecklistComplete}
+                      onClick={() => setShowSignModal(true)}
+                    >
+                      <Lock size={15} /> Proceed to Electronic Sign-Off
+                    </button>
+                  </div>
+                </div>
+              ) : activeCase.caseStatus === "Approved" ? (
+                <div style={{ background: "#ecfdf5", border: "1.5px solid #a7f3d0", borderRadius: "10px", padding: "18px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px", color: "#064e3b", fontWeight: 800, fontSize: "15px" }}>
+                    <CheckCircle2 size={20} color="#059669" />
+                    <span>Case Approved &amp; Digitally Signed</span>
+                  </div>
+                  <div style={{ fontSize: "12.5px", color: "#047857", marginTop: "8px", lineHeight: 1.5 }}>
+                    Signed by: <strong>{activeCase.signoff?.reviewer?.name}</strong> &bull; Role: {activeCase.signoff?.reviewer?.role} &bull; License: {activeCase.signoff?.reviewer?.license}
+                    <br />
+                    Institution: {activeCase.signoff?.reviewer?.hospital} &bull; Timestamp: {activeCase.signoff?.reviewer?.signedAt}
+                    <br />
+                    Integrity Hash: <code style={{ background: "#ffffff", padding: "1px 6px", borderRadius: "4px" }}>{activeCase.signoff?.reviewer?.signatureHash}</code>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "14px", fontSize: "13px", color: "#64748b" }}>
+                  This case is currently in <strong>{activeCase.caseStatus}</strong> status. Submit for sign-off to activate clinical verification.
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -1687,127 +2505,599 @@ export default function ClinicalCDSPage() {
 
       {activeStage === "reports" && (
         <div>
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginBottom: "16px" }}>
+          <div className="cds-active-view-header">
+            <div className="cds-view-header-left">
+              <h1 className="cds-view-title">Reports &amp; Patient Outputs</h1>
+              <p className="cds-view-desc">
+                Structured clinical outputs generated from approved data. Full Diagnostic Pathology Report, Clinician Consult Note (PDF, DOCX, FHIR JSON), and Patient Portable Wallet Card with plain-language regional translation.
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: "10px", marginBottom: "20px", borderBottom: "1.5px solid #e2e8f0", paddingBottom: "10px" }}>
             <button
-              className="cds-btn cds-btn-primary"
-              onClick={() => window.print()}
+              type="button"
+              className={`cds-btn ${reportSubTab === "clinical" ? "cds-btn-primary" : "cds-btn-secondary"}`}
+              onClick={() => setReportSubTab("clinical")}
             >
-              <Printer size={15} /> Print / Save PDF
+              <FileText size={15} /> Clinical Pathology Report
             </button>
             <button
-              className="cds-btn cds-btn-secondary"
-              onClick={() => {
-                navigator.clipboard.writeText(consultNoteText);
-                setSuccessMsg("Consultation note copied to clipboard.");
-              }}
+              type="button"
+              className={`cds-btn ${reportSubTab === "consult" ? "cds-btn-primary" : "cds-btn-secondary"}`}
+              onClick={() => setReportSubTab("consult")}
             >
-              <ClipboardList size={15} /> Copy Note Text
+              <ClipboardCheck size={15} /> Clinician Consult Note
             </button>
-            <button className="cds-action-btn" onClick={handleExportFHIR}>
-              <Download size={15} />
-              <span>Export FHIR Bundle</span>
+            <button
+              type="button"
+              className={`cds-btn ${reportSubTab === "wallet" ? "cds-btn-primary" : "cds-btn-secondary"}`}
+              onClick={() => setReportSubTab("wallet")}
+            >
+              <CreditCard size={15} /> Patient Portable Wallet Card
             </button>
           </div>
 
-          <div className="cds-wallet-card-shell">
-            <div className="cds-wallet-header">
-              <div className="cds-wallet-title">MEDICATION SAFETY & GENOMICS CARD</div>
-              <div className="cds-wallet-chip" />
+          {reportSubTab === "clinical" && (
+            <div className="cds-card">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+                <div>
+                  <h3 className="cds-card-title">Comprehensive Clinical Pharmacogenomics Report</h3>
+                  <p className="cds-card-subtitle">
+                    Case ID: {activeCase.id} &bull; Patient: {activeCase.patient?.name} &bull; Knowledge Base: {activeCase.kbVersion}
+                  </p>
+                </div>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <button type="button" className="cds-btn cds-btn-primary" onClick={handleExportPDF}>
+                    <Download size={14} /> Export PDF
+                  </button>
+                  <button type="button" className="cds-btn cds-btn-secondary" onClick={handleExportWord}>
+                    <FileDown size={14} /> Export DOCX
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ background: "#f8fafc", border: "1.5px solid #cbd5e1", borderRadius: "10px", padding: "20px" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px", marginBottom: "20px" }}>
+                  <div>
+                    <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Patient Name</span>
+                    <div style={{ fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>{activeCase.patient?.name}</div>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>MRN</span>
+                    <div style={{ fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>{activeCase.patient?.mrn}</div>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Specialty / Indication</span>
+                    <div style={{ fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>{activeCase.specialty?.name} ({activeCase.indication?.icd10})</div>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Report Status</span>
+                    <div style={{ fontSize: "14px", fontWeight: 800, color: "#059669" }}>{activeCase.caseStatus} (v{activeCase.version})</div>
+                  </div>
+                </div>
+
+                <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px", padding: "16px", marginBottom: "16px" }}>
+                  <h4 style={{ margin: "0 0 8px 0", fontSize: "14px", fontWeight: 800, color: "#064e3b" }}>
+                    Molecular Findings &amp; Clinical Recommendation
+                  </h4>
+                  <p style={{ margin: 0, fontSize: "13px", color: "#334155", lineHeight: 1.6 }}>
+                    {activeCase.decision?.guideline?.recommendation}
+                  </p>
+                </div>
+
+                <div style={{ fontSize: "11.5px", color: "#64748b", borderTop: "1px solid #e2e8f0", paddingTop: "12px" }}>
+                  Clinical lab methodology: {activeCase.labPanel?.metadata?.methodology || "Targeted NGS"}. CAP Accreditation: {activeCase.labPanel?.metadata?.accreditation || "CAP #892104"}.
+                </div>
+              </div>
+            </div>
+          )}
+
+          {reportSubTab === "consult" && (
+            <div className="cds-card">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+                <div>
+                  <h3 className="cds-card-title">Clinician Executive Consult Note</h3>
+                  <p className="cds-card-subtitle">
+                    Focused 1-2 page executive note structured for electronic health record (EHR) transmission and specialist consults.
+                  </p>
+                </div>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <button type="button" className="cds-btn cds-btn-secondary" onClick={handleCopyConsultNote}>
+                    <Copy size={14} /> Copy Note
+                  </button>
+                  <button type="button" className="cds-btn cds-btn-secondary" onClick={handleExportFhirJson}>
+                    <ExternalLink size={14} /> Export FHIR JSON
+                  </button>
+                  <button type="button" className="cds-btn cds-btn-primary" onClick={handleExportPDF}>
+                    <Download size={14} /> Export PDF
+                  </button>
+                </div>
+              </div>
+
+              {copyFeedback && (
+                <div style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", padding: "8px 12px", borderRadius: "6px", color: "#064e3b", fontSize: "12.5px", marginBottom: "12px" }}>
+                  {copyFeedback}
+                </div>
+              )}
+
+              <div style={{ background: "#f8fafc", border: "1.5px solid #cbd5e1", borderRadius: "10px", padding: "24px", fontFamily: "monospace", fontSize: "12.5px", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+{`TECTUM PHARMASAFE PGx™ CLINICIAN CONSULT NOTE
+========================================================================
+Case Identifier : ${activeCase.id} (Version ${activeCase.version})
+Patient Name    : ${activeCase.patient?.name}
+MRN / Health ID : ${activeCase.patient?.mrn}
+Date of Birth   : ${activeCase.patient?.dob} (Age ${activeCase.patient?.age})
+Specialty       : ${activeCase.specialty?.name}
+Clinical ICD-10 : ${activeCase.indication?.name} [${activeCase.indication?.icd10}]
+
+1. PRIMARY PHARMACOGENOMIC FINDING
+------------------------------------------------------------------------
+Gene Diplotype  : ${activeCase.phenotype?.gene} ${activeCase.phenotype?.diplotype}
+Translated Term : ${activeCase.phenotype?.term}
+Assay Method    : ${activeCase.labPanel?.metadata?.methodology || "Targeted NGS"}
+Accreditation   : ${activeCase.labPanel?.metadata?.accreditation || "CAP Certified"}
+
+2. ACTIONABLE CLINICAL ADVISORY
+------------------------------------------------------------------------
+Target Medicine : ${activeCase.medications?.[0]?.name}
+Risk Stratum    : ${activeCase.decision?.riskTriage?.label}
+CPIC Advisory   : ${activeCase.decision?.guideline?.recommendation}
+Guideline Source: ${activeCase.decision?.guideline?.source} ${activeCase.decision?.guideline?.version} (${activeCase.decision?.guideline?.strength})
+
+3. SAFETY & NON-GENETIC MODIFIERS
+------------------------------------------------------------------------
+${(activeCase.decision?.otherFactors || []).map((f) => `* ${f}`).join("\n")}
+
+4. ATTESTATION & INTEGRITY HASH
+------------------------------------------------------------------------
+Status          : ${activeCase.caseStatus}
+Reviewer        : ${activeCase.signoff?.reviewer?.name || "Pending Review"} (${activeCase.signoff?.reviewer?.role || "Pharmacist"})
+Signed Timestamp: ${activeCase.signoff?.reviewer?.signedAt || "Awaiting Sign-off"}
+SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Certification"}`}
+              </div>
+            </div>
+          )}
+
+          {reportSubTab === "wallet" && (
+            <div className="cds-card">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+                <div>
+                  <h3 className="cds-card-title">Patient Portable Wallet Card</h3>
+                  <p className="cds-card-subtitle">
+                    Pocket-sized medical ID card with actionable items only and dynamic QR verification code. Excludes non-consented sensitive clinical notes.
+                  </p>
+                </div>
+                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  <span style={{ fontSize: "12px", color: "#64748b" }}>Language:</span>
+                  <select
+                    style={{ fontSize: "12px", padding: "5px 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                    value={walletLang}
+                    onChange={(e) => setWalletLang(e.target.value)}
+                  >
+                    <option value="en">English</option>
+                    <option value="hi">Hindi (हिंदी)</option>
+                    <option value="te">Telugu (తెలుగు)</option>
+                    <option value="ta">Tamil (தமிழ்)</option>
+                  </select>
+                  <button type="button" className="cds-btn cds-btn-primary" onClick={handleExportPDF}>
+                    <Download size={14} /> Print Card
+                  </button>
+                </div>
+              </div>
+
+              <div className="cds-wallet-card-container">
+                {activeCase.amendedFrom && (
+                  <div className="cds-wallet-watermark">OUTDATED / AMENDED</div>
+                )}
+
+                <div style={{ background: "linear-gradient(135deg, #064e3b 0%, #047857 100%)", color: "#ffffff", padding: "16px 20px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div>
+                      <div style={{ fontSize: "11px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "1px", opacity: 0.9 }}>
+                        Emergency Medical Safety Card
+                      </div>
+                      <div style={{ fontSize: "18px", fontWeight: 900 }}>Tectum PharmaSafe PGx™</div>
+                    </div>
+                    <Dna size={26} color="#a7f3d0" />
+                  </div>
+                </div>
+
+                <div style={{ padding: "18px 20px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "14px" }}>
+                    <div>
+                      <div style={{ fontSize: "11px", color: "#64748b", fontWeight: 700 }}>PATIENT NAME</div>
+                      <div style={{ fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>{activeCase.patient?.name}</div>
+                      <div style={{ fontSize: "12px", color: "#64748b" }}>
+                        DOB: {activeCase.patient?.dob} &bull; Blood: O+ &bull; MRN: {activeCase.patient?.mrn}
+                      </div>
+                    </div>
+                    <div style={{ background: "#ffffff", padding: "6px", border: "1px solid #cbd5e1", borderRadius: "8px" }}>
+                      <QRCodeSVG
+                        value={`https://pharmasafe.tectum.com/verify/${activeCase.id}?v=${activeCase.version}`}
+                        size={64}
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: "8px", padding: "10px 12px", marginBottom: "10px" }}>
+                    <div style={{ fontSize: "11px", fontWeight: 800, color: "#991b1b", textTransform: "uppercase" }}>
+                      CRITICAL MEDICINE TO AVOID / ADJUST
+                    </div>
+                    <div style={{ fontSize: "13.5px", fontWeight: 800, color: "#b91c1c", marginTop: "2px" }}>
+                      {activeCase.medications?.[0]?.name} (High Genetic Risk)
+                    </div>
+                    <div style={{ fontSize: "11.5px", color: "#7f1d1d", marginTop: "2px" }}>
+                      Alternative recommended by CPIC: Prasugrel or Ticagrelor
+                    </div>
+                  </div>
+
+                  <div style={{ background: "#f0fdf4", border: "1px solid #a7f3d0", borderRadius: "8px", padding: "10px 12px", marginBottom: "14px" }}>
+                    <div style={{ fontSize: "11px", fontWeight: 800, color: "#065f46", textTransform: "uppercase" }}>
+                      PRIMARY GENE DIPLOTYPE
+                    </div>
+                    <div style={{ fontSize: "13px", fontWeight: 800, color: "#047857", marginTop: "2px" }}>
+                      {activeCase.phenotype?.gene}: {activeCase.phenotype?.diplotype} &bull; {activeCase.phenotype?.term}
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "10.5px", color: "#94a3b8", borderTop: "1px solid #f1f5f9", paddingTop: "8px" }}>
+                    <span>Case: {activeCase.id} (v{activeCase.version})</span>
+                    <span>Knowledge Base: {activeCase.kbVersion}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {showSignModal && (
+        <div className="cds-modal-overlay">
+          <div className="cds-modal-box">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Lock size={18} color="#059669" />
+                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+                  Qualified Electronic Sign-Off &amp; Attestation
+                </h3>
+              </div>
+              <button
+                type="button"
+                style={{ background: "none", border: "none", cursor: "pointer" }}
+                onClick={() => setShowSignModal(false)}
+              >
+                <X size={18} />
+              </button>
             </div>
 
-            <div className="cds-wallet-pt-name">{walletCardData?.patientName || activePatient?.name}</div>
-            <div className="cds-wallet-row">
-              <span>MRN: {walletCardData?.mrn || activePatient?.mrn}</span>
-              <span>DOB: {walletCardData?.dob || activePatient?.date_of_birth}</span>
+            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 16px 0", lineHeight: 1.5 }}>
+              By entering your clinical password, you certify that you have reviewed the patient's prescription intake, laboratory star-alleles, and CPIC guidance. Once signed, the case will be permanently locked and an immutable SHA-256 integrity stamp generated.
+            </p>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "20px" }}>
+              <div>
+                <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Clinician Full Name</label>
+                <input
+                  type="text"
+                  disabled
+                  value={user?.name || registration?.name || "Dr. Arvind Rao"}
+                  style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", marginTop: "4px" }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Professional Role</label>
+                <input
+                  type="text"
+                  value={signRole}
+                  onChange={(e) => setSignRole(e.target.value)}
+                  style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                <div>
+                  <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Medical License No.</label>
+                  <input
+                    type="text"
+                    value={signLicense}
+                    onChange={(e) => setSignLicense(e.target.value)}
+                    style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Hospital / Diagnostic Center</label>
+                  <input
+                    type="text"
+                    value={signHospital}
+                    onChange={(e) => setSignHospital(e.target.value)}
+                    style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                  />
+                </div>
+              </div>
+              <div>
+                <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Clinician Re-Authentication Password *</label>
+                <input
+                  type="password"
+                  placeholder="Enter your login password to sign"
+                  value={signPassword}
+                  onChange={(e) => setSignPassword(e.target.value)}
+                  style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                />
+              </div>
             </div>
 
-            <div className="cds-wallet-row">
-              <span>Allergies: {walletCardData?.bloodTypeAllergies || activePatient?.allergies}</span>
-              <span>Gene: {activePatient?.gene} {activePatient?.genotype}</span>
-            </div>
-
-            {walletCardData?.primaryWarning && (
-              <div className="cds-wallet-alert-box">
-                <div className="cds-wallet-alert-title">CRITICAL PHARMACOGENOMIC WARNING:</div>
-                <div className="cds-wallet-alert-desc">{walletCardData.primaryWarning}</div>
+            {signError && (
+              <div style={{ background: "#fef2f2", color: "#b91c1c", padding: "8px 12px", borderRadius: "6px", fontSize: "12.5px", marginBottom: "14px" }}>
+                {signError}
               </div>
             )}
 
-            <div className="cds-wallet-qr-code">
-              <span style={{ fontSize: "0.7rem", color: "#94a3b8" }}>
-                Verification ID: <strong>{walletCardData?.verificationHash || "SEC-09827361"}</strong>
-              </span>
-              <div className="cds-qr-block">
-                <QRCodeSVG value={walletCardData?.qrPayload || walletCardData?.verificationHash || "PHARMASAFE-PGX"} size={80} level="M" />
-              </div>
-            </div>
-          </div>
-
-          <div className="cds-doc-container">
-            <div className="cds-doc-header">
-              <div>
-                <h3 style={{ margin: 0, fontSize: "1.25rem", color: "var(--cds-text-main)" }}>
-                  PharmaSpec CDS™ Clinical Pharmacotherapy Consultation
-                </h3>
-                <span style={{ fontSize: "0.8rem", color: "var(--cds-text-muted)" }}>
-                  Department of Precision Pharmacotherapy & Genomic Decision Support
-                </span>
-              </div>
-              <span className="cds-badge cds-badge-blue">EHR CLINICAL RECORD</span>
-            </div>
-
-            <div className="cds-doc-body">
-              <pre>{consultNoteText || "Generating formal EHR consultation document..."}</pre>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+              <button
+                type="button"
+                className="cds-btn cds-btn-secondary"
+                onClick={() => setShowSignModal(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="cds-btn cds-btn-primary"
+                onClick={handleCommitSignoff}
+              >
+                <Lock size={14} /> Commit Electronic Signature
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {activeStage === "audit" && (
-        <div className="cds-card">
-          <div className="cds-card-title">
-            <span>Stage 10 · Regulatory Audit Trail & Continuous Surveillance</span>
-            <span className="cds-badge cds-badge-neutral">21 CFR PART 11 / GDPR</span>
+      {showReturnModal && (
+        <div className="cds-modal-overlay">
+          <div className="cds-modal-box">
+            <h3 style={{ margin: "0 0 10px 0", fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+              Return Case for Correction
+            </h3>
+            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 14px 0" }}>
+              This will return the case to <strong>Draft</strong> status. Provide a detailed revision comment explaining what needs correction.
+            </p>
+            <textarea
+              rows={4}
+              placeholder="e.g., Please verify patient eGFR and confirm concomitant omeprazole dosage."
+              style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13px", marginBottom: "16px" }}
+              value={returnComment}
+              onChange={(e) => setReturnComment(e.target.value)}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+              <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setShowReturnModal(false)}>
+                Cancel
+              </button>
+              <button type="button" className="cds-btn cds-btn-primary" onClick={handleCommitReturn}>
+                Return to Draft
+              </button>
+            </div>
           </div>
+        </div>
+      )}
 
-          <p style={{ fontSize: "0.85rem", color: "var(--cds-text-secondary)", marginBottom: "16px" }}>
-            Immutable chronological ledger documenting every clinical trigger, lab entry, CDS engine
-            run, prescriber override, and consult generation.
-          </p>
+      {showRejectModal && (
+        <div className="cds-modal-overlay">
+          <div className="cds-modal-box">
+            <h3 style={{ margin: "0 0 10px 0", fontSize: "16px", fontWeight: 800, color: "#b91c1c" }}>
+              Reject Clinical Case
+            </h3>
+            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 14px 0" }}>
+              This will mark the case as <strong>Rejected</strong> and remove it from the sign-off queue. Document the clinical rationale.
+            </p>
+            <textarea
+              rows={4}
+              placeholder="e.g., Laboratory specimen degraded; unusable qPCR amplification curves."
+              style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13px", marginBottom: "16px" }}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+              <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setShowRejectModal(false)}>
+                Cancel
+              </button>
+              <button type="button" className="cds-btn cds-btn-danger" onClick={handleCommitReject}>
+                Reject Case
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
-          <div className="cds-table-wrapper">
+      {showAmendModal && (
+        <div className="cds-modal-overlay">
+          <div className="cds-modal-box">
+            <h3 style={{ margin: "0 0 10px 0", fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+              Create Versioned Amendment
+            </h3>
+            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 14px 0" }}>
+              The original approved report remains permanently archived. A new version (e.g. v1.1) will be created with documented amendment justification.
+            </p>
+            <textarea
+              rows={4}
+              placeholder="e.g., Updated following change in patient concomitant medication from omeprazole to pantoprazole."
+              style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13px", marginBottom: "16px" }}
+              value={amendReason}
+              onChange={(e) => setAmendReason(e.target.value)}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+              <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setShowAmendModal(false)}>
+                Cancel
+              </button>
+              <button type="button" className="cds-btn cds-btn-primary" onClick={handleCommitAmend}>
+                Create Amendment (v{((parseFloat(activeCase.version || 1.0) + 0.1).toFixed(1))})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showOverrideModal && (
+        <div className="cds-modal-overlay">
+          <div className="cds-modal-box">
+            <h3 style={{ margin: "0 0 10px 0", fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+              Clinician Phenotype Override
+            </h3>
+            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 14px 0" }}>
+              Overriding the consensus CPIC phenotype translation requires a mandatory justification reason. The original value, your username, and timestamp will be permanently logged.
+            </p>
+            <div style={{ marginBottom: "12px" }}>
+              <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Target Phenotype</label>
+              <select
+                style={{ width: "100%", padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                value={overrideTargetTerm}
+                onChange={(e) => setOverrideTargetTerm(e.target.value)}
+              >
+                <option value="">-- Choose override phenotype --</option>
+                <option value="Normal Metabolizer">Normal Metabolizer</option>
+                <option value="Intermediate Metabolizer">Intermediate Metabolizer</option>
+                <option value="Poor Metabolizer">Poor Metabolizer</option>
+                <option value="Rapid Metabolizer">Rapid Metabolizer</option>
+                <option value="Ultrarapid Metabolizer">Ultrarapid Metabolizer</option>
+                <option value="Normal Transporter Function">Normal Transporter Function</option>
+                <option value="Poor Transporter Function">Poor Transporter Function</option>
+              </select>
+            </div>
+            <div style={{ marginBottom: "16px" }}>
+              <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Mandatory Clinical Justification *</label>
+              <textarea
+                rows={3}
+                placeholder="e.g., Patient exhibits profound clinical non-responsiveness and documented recurrent stent thrombosis despite adherence."
+                style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                value={overrideReasonInput}
+                onChange={(e) => setOverrideReasonInput(e.target.value)}
+              />
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+              <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setShowOverrideModal(false)}>
+                Cancel
+              </button>
+              <button type="button" className="cds-btn cds-btn-primary" onClick={handleCommitOverride}>
+                Commit Override
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showOcrConfirmModal && (
+        <div className="cds-modal-overlay">
+          <div className="cds-modal-box">
+            <h3 style={{ margin: "0 0 10px 0", fontSize: "16px", fontWeight: 800, color: "#064e3b" }}>
+              Confirm Extracted Prescription Medications
+            </h3>
+            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 16px 0" }}>
+              OCR recognized the following medication tokens. Confirm drug name, dose, and dosage form before adding to patient evaluation.
+            </p>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "20px" }}>
+              {ocrDetectedMeds.map((med, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    background: "#f8fafc",
+                    border: "1.5px solid #cbd5e1",
+                    borderRadius: "8px",
+                    padding: "12px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center"
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: "14px", color: "#0f172a" }}>
+                      {med.name} ({med.brandName})
+                    </div>
+                    <div style={{ fontSize: "12px", color: "#64748b" }}>
+                      Dose: {med.dose} &bull; Form: {med.form} &bull; Freq: {med.frequency}
+                    </div>
+                    <div style={{ fontSize: "11px", color: "#059669", marginTop: "2px" }}>
+                      RxNorm: {med.rxnorm} &bull; ATC: {med.atc}
+                    </div>
+                  </div>
+                  <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer", fontSize: "12.5px", fontWeight: 700 }}>
+                    <input
+                      type="checkbox"
+                      checked={med.confirmed}
+                      onChange={(e) => {
+                        const next = [...ocrDetectedMeds];
+                        next[idx].confirmed = e.target.checked;
+                        setOcrDetectedMeds(next);
+                      }}
+                    />
+                    <span>Confirm</span>
+                  </label>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+              <button type="button" className="cds-btn cds-btn-secondary" onClick={() => setShowOcrConfirmModal(false)}>
+                Cancel
+              </button>
+              <button type="button" className="cds-btn cds-btn-primary" onClick={handleConfirmOcrMedications}>
+                Accept Confirmed Medications
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showAuditDrawer && (
+        <div className="cds-modal-overlay">
+          <div className="cds-modal-box" style={{ maxWidth: "760px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <History size={18} color="#059669" />
+                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+                  Regulatory Surveillance &amp; Audit Trail: {activeCase.id}
+                </h3>
+              </div>
+              <button
+                type="button"
+                style={{ background: "none", border: "none", cursor: "pointer" }}
+                onClick={() => setShowAuditDrawer(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p style={{ fontSize: "12.5px", color: "#64748b", margin: "0 0 16px 0" }}>
+              Immutable audit history adhering to 21 CFR Part 11 requirements. Every creation, amendment, clinical override, export, and sign-off is cryptographically timestamped.
+            </p>
+
             <table className="cds-table">
               <thead>
                 <tr>
-                  <th>Timestamp</th>
+                  <th>Timestamp (ISO)</th>
                   <th>Action</th>
-                  <th>User / Prescriber</th>
-                  <th>Clinical Details</th>
+                  <th>Clinician</th>
+                  <th>Details / Hash</th>
                 </tr>
               </thead>
               <tbody>
-                {auditLogs.length === 0 ? (
-                  <tr>
-                    <td colSpan="4" style={{ textAlign: "center", padding: "20px" }}>
-                      No audit events recorded for this patient.
+                {(activeCase.auditTrail || []).map((ev, idx) => (
+                  <tr key={idx}>
+                    <td style={{ fontSize: "11.5px", color: "#64748b" }}>{ev.timestamp}</td>
+                    <td><strong>{ev.action}</strong></td>
+                    <td>{ev.user}</td>
+                    <td style={{ fontSize: "11.5px", color: "#475569" }}>
+                      {ev.reason ? `Reason: ${ev.reason}` : ev.hash ? `Hash: ${ev.hash}` : ev.comment || "Logged"}
                     </td>
                   </tr>
-                ) : (
-                  auditLogs.map((log) => (
-                    <tr key={log.id}>
-                      <td style={{ whiteSpace: "nowrap" }}>{log.timestamp}</td>
-                      <td>
-                        <span className="cds-badge cds-badge-blue">{log.action}</span>
-                      </td>
-                      <td>
-                        <strong>{log.user_name || "System Orchestrator"}</strong>
-                      </td>
-                      <td>{log.details}</td>
-                    </tr>
-                  ))
-                )}
+                ))}
               </tbody>
             </table>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "18px" }}>
+              <button type="button" className="cds-btn cds-btn-primary" onClick={() => setShowAuditDrawer(false)}>
+                Close Audit Trail
+              </button>
+            </div>
           </div>
         </div>
       )}

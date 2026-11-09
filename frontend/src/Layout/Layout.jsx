@@ -39,6 +39,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useMedications } from "../context/MedicationContext";
 import UserProfileModal from "./UserProfileModal";
+import { t } from "../i18n";
 import "./Layout.css";
 
 const CLINICAL_NAV_GROUPS = [
@@ -68,16 +69,11 @@ const CLINICAL_NAV_GROUPS = [
         icon: Dna,
         moduleKey: "gene_to_drug",
       },
-      {
-        path: "/drug-to-gene-report",
-        label: "Drug-to-Gene CDS Report",
-        icon: FileText,
-        moduleKey: "drug_to_gene",
-      },
     ],
   },
   {
     group: "CLINICAL DECISION & REPORTING",
+    i18nKey: "clinical_decision_reporting",
     items: [
       {
         path: "/clinical-cds?stage=cds",
@@ -87,13 +83,13 @@ const CLINICAL_NAV_GROUPS = [
       },
       {
         path: "/clinical-cds?stage=signoff",
-        label: "Prescriber Sign-Off & Verification",
+        label: "Review & Sign-Off",
         icon: FileCheck2,
         moduleKey: "signoff",
       },
       {
         path: "/clinical-cds?stage=reports",
-        label: "Consult Note & Wallet Card",
+        label: "Reports & Patient Outputs",
         icon: FileText,
         moduleKey: "consult_note",
       },
@@ -129,6 +125,43 @@ export default function Layout() {
   });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+
+  const [pendingSignoffCount, setPendingSignoffCount] = useState(() => {
+    try {
+      const raw = localStorage.getItem("pgx_cds_cases_v1");
+      if (!raw) return 1;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return 1;
+      return parsed.filter((c) => c.caseStatus === "Pending sign-off" || c.caseStatus === "Pending Sign-off").length;
+    } catch {
+      return 1;
+    }
+  });
+
+  useEffect(() => {
+    const refreshCount = () => {
+      try {
+        const raw = localStorage.getItem("pgx_cds_cases_v1");
+        if (!raw) {
+          setPendingSignoffCount(1);
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const count = parsed.filter((c) => c.caseStatus === "Pending sign-off" || c.caseStatus === "Pending Sign-off").length;
+          setPendingSignoffCount(count);
+        }
+      } catch {
+        setPendingSignoffCount(0);
+      }
+    };
+    window.addEventListener("storage", refreshCount);
+    window.addEventListener("pgx_case_updated", refreshCount);
+    return () => {
+      window.removeEventListener("storage", refreshCount);
+      window.removeEventListener("pgx_case_updated", refreshCount);
+    };
+  }, []);
 
   useEffect(() => {
     localStorage.setItem("pgx_sidebar_collapsed", collapsed);
@@ -281,15 +314,10 @@ export default function Layout() {
     if (p === "/admin/settings") return "Enterprise Platform Settings";
     if (p === "/admin/kba") return "Knowledge Base Administration";
     if (p === "/clinical-cds") {
-      if (q.includes("stage=census")) return "Patient Caseload Census";
-      if (q.includes("stage=intake")) return "Patient Intake & Consent";
-      if (q.includes("stage=protocol")) return "Diagnostic & PGx Protocol";
-      if (q.includes("stage=labs")) return "Laboratory Biomarkers";
-      if (q.includes("stage=cds")) return "CDS Phenoconversion Engine";
-      if (q.includes("stage=signoff")) return "Prescriber Sign-Off & Verification";
-      if (q.includes("stage=reports")) return "Clinical Consult Note & Wallet Card";
-      if (q.includes("stage=audit")) return "Surveillance & Regulatory Audit";
-      return "Clinical Decision Support Suite";
+      if (q.includes("stage=cds")) return "Clinical Decision Support";
+      if (q.includes("stage=signoff")) return "Review & Sign-Off";
+      if (q.includes("stage=reports")) return "Reports & Patient Outputs";
+      return "Clinical Decision Support";
     }
     if (p === "/drug-to-gene-report") return "Drug-to-Gene PGx CDS Report Generator";
     if (p === "/pgx-monographs") return "Drug-to-Gene Monographs (62,918 Rules)";
@@ -404,7 +432,35 @@ export default function Layout() {
 
           {allNavGroups.map((groupObj, gIdx) => (
             <div key={gIdx} className="nav-group">
-              {!collapsed && <div className="nav-group-header">{groupObj.group}</div>}
+              {!collapsed && (
+                <div
+                  className="nav-group-header"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    paddingRight: "6px"
+                  }}
+                >
+                  <span>{groupObj.i18nKey ? t(groupObj.i18nKey, groupObj.group) : groupObj.group}</span>
+                  {groupObj.group === "CLINICAL DECISION & REPORTING" && pendingSignoffCount > 0 && (
+                    <span
+                      style={{
+                        background: "#059669",
+                        color: "#ffffff",
+                        fontSize: "10.5px",
+                        fontWeight: 800,
+                        padding: "2px 7px",
+                        borderRadius: "10px",
+                        lineHeight: 1
+                      }}
+                      title={`${pendingSignoffCount} cases waiting for sign-off`}
+                    >
+                      {pendingSignoffCount}
+                    </span>
+                  )}
+                </div>
+              )}
               {collapsed && <div className="nav-group-divider" />}
 
               {groupObj.items.map((item, iIdx) => {

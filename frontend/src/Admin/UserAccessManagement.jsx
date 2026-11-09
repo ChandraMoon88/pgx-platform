@@ -78,15 +78,15 @@ export const ALL_PLATFORM_MODULES = [
   },
   {
     key: "signoff",
-    label: "Prescriber Sign-Off & Verification",
+    label: "Review & Sign-Off",
     category: "Governance",
-    description: "21 CFR Part 11 compliant electronic signature & attestation",
+    description: "Multi-discipline clinical sign-off, checklist verification & qualified e-signature",
     path: "/clinical-cds?stage=signoff",
     defaultForNewUsers: false,
   },
   {
     key: "consult_note",
-    label: "Consult Note & Wallet Card",
+    label: "Reports & Patient Outputs",
     category: "Reporting",
     description: "Patient PGx wallet passport card & clinical consult notes",
     path: "/clinical-cds?stage=reports",
