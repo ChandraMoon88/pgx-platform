@@ -11,7 +11,15 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
       const raw = localStorage.getItem(AUTH_KEY);
-      return raw ? JSON.parse(raw) : null;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.role !== "admin" && Array.isArray(parsed.allowed_modules)) {
+        const hasLegacyDefaults = parsed.allowed_modules.includes("clinical_cds") && parsed.allowed_modules.includes("translational_research") && !parsed.explicitly_granted_by_admin;
+        if (hasLegacyDefaults) {
+          parsed.allowed_modules = ["gene_to_drug", "drug_to_gene"];
+        }
+      }
+      return parsed;
     } catch {
       return null;
     }
@@ -95,7 +103,7 @@ export function AuthProvider({ children }) {
         clinical_center: (clinical_center || "").trim() || data.user.clinical_center || "",
         clinical_center_logo: clinical_center_logo || data.user.clinical_center_logo || "",
         role: data.user.role || "user",
-        allowed_modules: data.user.allowed_modules || ["gene_to_drug", "drug_to_gene", "demographics", "clinical_cds", "translational_research"],
+        allowed_modules: data.user.allowed_modules || ["gene_to_drug", "drug_to_gene"],
       };
 
       const nextToken = data.access_token || data.token || "";
@@ -113,7 +121,7 @@ export function AuthProvider({ children }) {
           clinical_center: (clinical_center || "").trim(),
           clinical_center_logo: clinical_center_logo || "",
           role: "user",
-          allowed_modules: ["gene_to_drug", "drug_to_gene", "demographics", "clinical_cds", "translational_research"],
+          allowed_modules: ["gene_to_drug", "drug_to_gene"],
           is_offline: true,
         };
         setUser(offlineUser);
@@ -162,7 +170,7 @@ export function AuthProvider({ children }) {
         clinical_center: data.user.clinical_center || savedCenter || "",
         clinical_center_logo: data.user.clinical_center_logo || savedLogo || "",
         role: data.user.role || "user",
-        allowed_modules: data.user.allowed_modules || ["gene_to_drug", "drug_to_gene", "demographics", "clinical_cds", "translational_research"],
+        allowed_modules: data.user.allowed_modules || ["gene_to_drug", "drug_to_gene"],
       };
 
       const nextToken = data.access_token || data.token || "";
@@ -179,7 +187,7 @@ export function AuthProvider({ children }) {
           name: isAdminCred ? "Clinical Director (Administrator)" : (normalized.split("@")[0].replace(".", " ") || "Clinician"),
           email: normalized,
           role: isAdminCred ? "admin" : "user",
-          allowed_modules: isAdminCred ? ["all"] : ["gene_to_drug", "drug_to_gene", "demographics", "clinical_cds", "translational_research"],
+          allowed_modules: isAdminCred ? ["all"] : ["gene_to_drug", "drug_to_gene"],
           is_offline: true,
         };
         setUser(fallbackUser);
@@ -201,11 +209,7 @@ export function AuthProvider({ children }) {
       moduleKey === "dashboard" ||
       moduleKey === "gene_to_drug" ||
       moduleKey === "drug_to_gene" ||
-      moduleKey === "demographics" ||
-      moduleKey === "reports" ||
-      moduleKey === "support" ||
-      moduleKey === "clinical_cds" ||
-      moduleKey === "translational_research"
+      moduleKey === "support"
     ) {
       return true;
     }
@@ -231,6 +235,7 @@ export function AuthProvider({ children }) {
       setUser((prev) => ({
         ...prev,
         allowed_modules: allowedModules,
+        explicitly_granted_by_admin: true,
       }));
     }
 

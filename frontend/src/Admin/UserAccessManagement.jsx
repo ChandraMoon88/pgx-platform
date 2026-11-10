@@ -42,7 +42,7 @@ export const ALL_PLATFORM_MODULES = [
     category: "Pharmacogenomics",
     description: "62,918 CPIC/DPWG drug-gene clinical guidelines, indications & levels",
     path: "/pgx-monographs",
-    defaultForNewUsers: false,
+    defaultForNewUsers: true,
   },
   {
     key: "gene_to_drug",
@@ -122,7 +122,7 @@ export const ALL_PLATFORM_MODULES = [
     category: "Drug Discovery & Translation",
     description: "Candidate dossier, target validation, in vitro ADME, DDI/DGI, PK/PD, safety & research report",
     path: "/translational-research",
-    defaultForNewUsers: true,
+    defaultForNewUsers: false,
   },
 ];
 
@@ -155,12 +155,12 @@ export default function UserAccessManagement() {
         const refreshed = data.users.find((u) => u.id === selectedUser.id);
         if (refreshed) {
           setSelectedUser(refreshed);
-          setWorkingPermissions(refreshed.allowed_modules || ["gene_to_drug"]);
+          setWorkingPermissions(refreshed.allowed_modules || ["gene_to_drug", "drug_to_gene"]);
         }
       } else if (data.users && data.users.length > 0) {
         const defaultUser = data.users.find((u) => u.role !== "admin") || data.users[0];
         setSelectedUser(defaultUser);
-        setWorkingPermissions(defaultUser.allowed_modules || ["gene_to_drug"]);
+        setWorkingPermissions(defaultUser.allowed_modules || ["gene_to_drug", "drug_to_gene"]);
       }
     } catch (err) {
       setError(err.message || "Could not retrieve users from database.");
@@ -195,7 +195,7 @@ export default function UserAccessManagement() {
   };
 
   const handleGrantStandardOnly = () => {
-    setWorkingPermissions(["prescription", "gene_to_drug"]);
+    setWorkingPermissions(["gene_to_drug", "drug_to_gene"]);
   };
 
   const handleGrantAllModules = () => {
@@ -649,7 +649,7 @@ export default function UserAccessManagement() {
                       type="button"
                       className="uam-preset-btn"
                       onClick={handleGrantStandardOnly}
-                      title="Set to Default: Only Prescription & Gene-to-Drug"
+                      title="Set to Default: Only Gene-to-Drug and Drug-to-Gene"
                     >
                       <Lock size={13} />
                       <span>Default Access Only (2)</span>
@@ -661,7 +661,7 @@ export default function UserAccessManagement() {
                       title="Unlock all platform modules for this clinician"
                     >
                       <Unlock size={13} />
-                      <span>Grant All Modules (11)</span>
+                      <span>Grant All Modules ({ALL_PLATFORM_MODULES.length})</span>
                     </button>
                   </div>
                 </div>

@@ -45,7 +45,7 @@ export default function RequireAuth({ children, moduleKey, adminOnly = false }) 
         </div>
         <h2 style={{ fontSize: 22, fontWeight: 700, color: "#0f172a", margin: "0 0 8px" }}>Module Authorization Required</h2>
         <p style={{ fontSize: 14, color: "#475569", lineHeight: 1.6, margin: "0 0 16px" }}>
-          Your clinician account is currently authorized for <strong>Gene-to-Drug Pharmacogenomics</strong>.
+          Your clinician account is currently authorized for standard <strong>Gene-to-Drug and Drug-to-Gene Pharmacogenomics</strong>.
           Access to this clinical module requires explicit administrative rights granted by an institutional administrator.
         </p>
 
@@ -53,7 +53,7 @@ export default function RequireAuth({ children, moduleKey, adminOnly = false }) 
           <div style={{ fontWeight: 600, color: "#0f172a", marginBottom: 4 }}>Account Details:</div>
           <div>Clinician: <strong>{user?.name || user?.email}</strong></div>
           <div>Role: <strong>{user?.role || "user"}</strong></div>
-          <div>Authorized Modules: <strong>{(user?.allowed_modules || ["gene_to_drug"]).join(", ")}</strong></div>
+          <div>Authorized Modules: <strong>{(user?.allowed_modules || ["gene_to_drug", "drug_to_gene"]).join(", ")}</strong></div>
         </div>
 
         <div style={{ display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
@@ -65,11 +65,11 @@ export default function RequireAuth({ children, moduleKey, adminOnly = false }) 
             <span>Go to Gene-to-Drug Analysis</span>
           </button>
           <button
-            onClick={() => navigate("/pgx-monographs")}
+            onClick={() => navigate("/drug-to-gene-report")}
             style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "#ffffff", color: "#059669", border: "1.5px solid #059669", padding: "10px 18px", borderRadius: 8, fontSize: 13.5, fontWeight: 600, cursor: "pointer" }}
           >
             <BookOpen size={15} />
-            <span>View Drug Monographs</span>
+            <span>Go to Drug-to-Gene Report</span>
           </button>
         </div>
       </div>

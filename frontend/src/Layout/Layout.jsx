@@ -19,6 +19,7 @@ import {
   Home as HomeIcon,
   Layers,
   LayoutDashboard,
+  Lock,
   LogIn,
   LogOut,
   MessageSquareText,
@@ -525,13 +526,14 @@ export default function Layout() {
               {groupObj.items.map((item, iIdx) => {
                 const IconComponent = item.icon;
                 const active = isItemActive(item.path);
+                const isAllowed = !item.moduleKey || hasAccess(item.moduleKey);
 
                 return (
                   <Link
                     key={iIdx}
                     to={item.path}
-                    className={`nav-link ${active ? "active" : ""}`}
-                    title={collapsed ? item.label : undefined}
+                    className={`nav-link ${active ? "active" : ""} ${!isAllowed ? "locked" : ""}`}
+                    title={collapsed ? `${item.label}${!isAllowed ? " (Restricted Access)" : ""}` : undefined}
                   >
                     <IconComponent size={18} className="nav-icon" />
                     {!collapsed && (
@@ -539,15 +541,21 @@ export default function Layout() {
                         <div className="nav-title-row">
                           <span className="nav-label">{item.label}</span>
                           {item.badge && <span className="nav-badge">{item.badge}</span>}
-                          {item.path === "/clinical-cds" && pendingSignoffCount > 0 && (
+                          {item.path === "/clinical-cds" && pendingSignoffCount > 0 && isAllowed && (
                             <span className="nav-badge" style={{ background: "#059669", color: "#ffffff", marginLeft: "auto" }}>
                               {pendingSignoffCount}
                             </span>
                           )}
-                          {groupObj.group === "DRUG DISCOVERY" && (
-                            <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center" }} title="Complete">
-                              <CheckCircle2 size={13} color="#059669" />
+                          {!isAllowed ? (
+                            <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center" }} title="Authorization Required">
+                              <Lock size={12} color="#94A3B8" />
                             </span>
+                          ) : (
+                            groupObj.group === "DRUG DISCOVERY" && (
+                              <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center" }} title="Complete">
+                                <CheckCircle2 size={13} color="#059669" />
+                              </span>
+                            )
                           )}
                         </div>
                       </div>

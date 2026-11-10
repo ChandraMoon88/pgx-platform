@@ -200,6 +200,20 @@
   color: #059669;
 }
 
+.nav-link.locked {
+  opacity: 0.65;
+  color: #64748b;
+}
+
+.nav-link.locked:hover {
+  background-color: #f8fafc;
+  color: #475569;
+}
+
+.nav-link.locked .nav-icon {
+  color: #94a3b8;
+}
+
 .nav-icon {
   flex-shrink: 0;
   color: #64748b;
