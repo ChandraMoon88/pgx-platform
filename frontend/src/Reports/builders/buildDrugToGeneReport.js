@@ -29,25 +29,21 @@ export function buildDrugToGeneReport({
   signoff = null,
   isDemo = false,
 } = {}) {
-  const meds = prescribedMeds.length > 0 ? prescribedMeds : [
-    { name: "Atorvastatin 40mg", gene: "SLCO1B1", assessment: "Standard prescribing pathway", status: "GREEN" },
-    { name: "Metoprolol 50mg", gene: "CYP2D6", assessment: "Standard prescribing pathway", status: "GREEN" },
-    { name: "Aspirin 81mg", gene: "No established actionable association", assessment: "Standard prescribing pathway", status: "GREEN" },
-    { name: "Clopidogrel 75mg", gene: "CYP2C19", assessment: "Genetic assessment required", status: "RED", genotype: "*1/*2" },
-  ];
+  const meds = Array.isArray(prescribedMeds) ? prescribedMeds : [];
 
   const isRed = decisionState?.trafficLightStatus === "RED" || (decisionState?.statusAssessment || "").includes("RED");
   const isOrange = decisionState?.trafficLightStatus === "ORANGE" || (decisionState?.statusAssessment || "").includes("ORANGE");
   const trafficLight = isRed ? "RED" : isOrange ? "ORANGE" : "GREEN";
 
-  const screeningRows = meds.map((m) => [
-    m.name || m.drugName,
-    m.gene || "No established actionable association",
-    m.status === "RED" || (m.assessment && m.assessment.includes("🔴"))
-      ? "Genetic assessment required [ACTIONABLE]"
-      : "Standard prescribing pathway [STANDARD]",
-    m.status === "RED" ? "Assay Completed" : "Standard Monitoring",
-  ]);
+  const screeningRows = meds.map((m) => {
+    const rec = m.recommendationKey || m.assessment || (m.status === "RED" ? "LACK OF EFFICACY Ø" : "STANDARD ★");
+    return [
+      m.name || m.drugName,
+      m.gene || "No established actionable association",
+      rec,
+      m.status === "RED" ? "Assay Completed" : "Standard Monitoring",
+    ];
+  });
 
   const isWarfarin = primaryDrugName.toLowerCase().includes("warfarin");
   const variantRows = isWarfarin

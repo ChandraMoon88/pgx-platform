@@ -35,18 +35,17 @@ def _parse_allowed_modules(raw_val: Optional[str], role: str) -> list[str]:
     if role == "admin":
         return ["all"]
     if not raw_val:
-        return ["gene_to_drug", "drug_to_gene"]
+        return ["demographics", "gene_to_drug", "drug_to_gene"]
     try:
         parsed = json.loads(raw_val)
         if isinstance(parsed, list):
-            if "gene_to_drug" not in parsed:
-                parsed.append("gene_to_drug")
-            if "drug_to_gene" not in parsed:
-                parsed.append("drug_to_gene")
+            for m in ["demographics", "gene_to_drug", "drug_to_gene"]:
+                if m not in parsed:
+                    parsed.append(m)
             return parsed
-        return ["gene_to_drug", "drug_to_gene"]
+        return ["demographics", "gene_to_drug", "drug_to_gene"]
     except Exception:
-        return ["gene_to_drug", "drug_to_gene"]
+        return ["demographics", "gene_to_drug", "drug_to_gene"]
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED)
 async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)):
@@ -87,7 +86,7 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
             detail="An account with this email address already exists. Please log in.",
         )
 
-    default_modules = ["gene_to_drug", "drug_to_gene"]
+    default_modules = ["demographics", "gene_to_drug", "drug_to_gene"]
     default_modules_json = json.dumps(default_modules)
 
     insert_res = await session.execute(
@@ -446,7 +445,7 @@ async def create_user(payload: UserCreateRequest, session: AsyncSession = Depend
             "email": email,
             "password_hash": hash_password(payload.password),
             "role": payload.role,
-            "allowed_modules": json.dumps(["all"] if payload.role == "admin" else ["gene_to_drug", "drug_to_gene"]),
+            "allowed_modules": json.dumps(["all"] if payload.role == "admin" else ["demographics", "gene_to_drug", "drug_to_gene"]),
             "analysis_limit": payload.analysis_limit,
         },
     )

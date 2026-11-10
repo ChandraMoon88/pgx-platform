@@ -58,7 +58,7 @@ export const ALL_PLATFORM_MODULES = [
     category: "Clinical Onboarding",
     description: "Clinical demographics intake, baseline vitals, specialization & indications",
     path: "/register",
-    defaultForNewUsers: false,
+    defaultForNewUsers: true,
   },
   {
     key: "census",
@@ -155,12 +155,12 @@ export default function UserAccessManagement() {
         const refreshed = data.users.find((u) => u.id === selectedUser.id);
         if (refreshed) {
           setSelectedUser(refreshed);
-          setWorkingPermissions(refreshed.allowed_modules || ["gene_to_drug", "drug_to_gene"]);
+          setWorkingPermissions(refreshed.allowed_modules || ["demographics", "gene_to_drug", "drug_to_gene"]);
         }
       } else if (data.users && data.users.length > 0) {
         const defaultUser = data.users.find((u) => u.role !== "admin") || data.users[0];
         setSelectedUser(defaultUser);
-        setWorkingPermissions(defaultUser.allowed_modules || ["gene_to_drug", "drug_to_gene"]);
+        setWorkingPermissions(defaultUser.allowed_modules || ["demographics", "gene_to_drug", "drug_to_gene"]);
       }
     } catch (err) {
       setError(err.message || "Could not retrieve users from database.");
@@ -195,7 +195,7 @@ export default function UserAccessManagement() {
   };
 
   const handleGrantStandardOnly = () => {
-    setWorkingPermissions(["gene_to_drug", "drug_to_gene"]);
+    setWorkingPermissions(["demographics", "gene_to_drug", "drug_to_gene"]);
   };
 
   const handleGrantAllModules = () => {
@@ -649,10 +649,10 @@ export default function UserAccessManagement() {
                       type="button"
                       className="uam-preset-btn"
                       onClick={handleGrantStandardOnly}
-                      title="Set to Default: Only Gene-to-Drug and Drug-to-Gene"
+                      title="Set to Default: Patient Demographics, Gene-to-Drug, and Drug-to-Gene"
                     >
                       <Lock size={13} />
-                      <span>Default Access Only (2)</span>
+                      <span>Default Access Only (3)</span>
                     </button>
                     <button
                       type="button"

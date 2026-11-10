@@ -49,7 +49,7 @@ import {
 } from "../data/drugToGenePresets";
 import { exportDrugToGeneWord } from "./ExportDrugToGeneWord";
 import { exportDrugToGenePDF } from "./ExportDrugToGenePDF";
-import { REPORT_DISCLAIMER } from "./reportContent";
+import { getRecommendationDetails, REPORT_DISCLAIMER } from "./reportContent";
 import "./DrugToGeneReport.css";
 import "../Pharmaco.css";
 
@@ -57,18 +57,24 @@ function screenDrugAgainstPGx(drugName) {
   const clean = (drugName || "").toLowerCase().trim();
   const match = KNOWN_DRUG_GENE_LOOKUP.find((item) => clean.includes(item.match));
   if (match) {
+    const recDetails = getRecommendationDetails(match.defaultRecommendationKey || "LACK OF EFFICACY Ø");
     return {
       name: drugName,
       gene: match.gene,
-      assessment: "🔴 Genetic assessment required",
+      assessment: recDetails.fullText,
+      recommendationKey: recDetails.fullText,
+      recDetails,
       status: "RED",
       lookupInfo: match,
     };
   }
+  const stdDetails = getRecommendationDetails("STANDARD");
   return {
     name: drugName,
     gene: "No established actionable association",
-    assessment: "🟢 Standard prescribing pathway",
+    assessment: stdDetails.fullText,
+    recommendationKey: stdDetails.fullText,
+    recDetails: stdDetails,
     status: "GREEN",
     lookupInfo: null,
   };
@@ -123,8 +129,15 @@ export default function DrugToGeneReport() {
     if (patientInfo?.name && patientInfo?.id) {
       return `${patientInfo.name} (MRN: ${patientInfo.id})`;
     }
-    return "Aarav Mehta (MRN: PGX-2026-001)";
-  }, [searchParams, patientInfo]);
+    if (patientInfo?.name) {
+      return patientInfo.name;
+    }
+    if (savedPatients && savedPatients.length > 0) {
+      const p = savedPatients[0];
+      return `${p.name || p.patientName} (MRN: ${p.id || p.mrn || p.patientId || "PGX-001"})`;
+    }
+    return "";
+  }, [searchParams, patientInfo, savedPatients]);
 
   const [patientId, setPatientId] = useState(initialPatientStr);
   const [centerName, setCenterName] = useState(defaultCenter);
@@ -143,28 +156,27 @@ export default function DrugToGeneReport() {
   });
 
   const patientDisplayName = useMemo(() => {
-    return patientId.split("(")[0].trim() || "Aarav Mehta";
-  }, [patientId]);
-  const [patientAge, setPatientAge] = useState("58 years");
-  const [patientGender, setPatientGender] = useState("Male");
-  const [patientDob, setPatientDob] = useState("1968-04-12");
+    return patientId ? patientId.split("(")[0].trim() : (patientInfo?.name || "");
+  }, [patientId, patientInfo]);
+  const [patientAge, setPatientAge] = useState(() => {
+    return patientInfo?.age ? (String(patientInfo.age).includes("year") ? String(patientInfo.age) : `${patientInfo.age} years`) : "";
+  });
+  const [patientGender, setPatientGender] = useState(() => {
+    return patientInfo?.gender || patientInfo?.sex || "";
+  });
+  const [patientDob, setPatientDob] = useState(() => {
+    return patientInfo?.dob || "";
+  });
 
   const [prescribedMeds, setPrescribedMeds] = useState(() => {
     const urlMed = searchParams.get("med");
     if (urlMed) {
-      return [
-        screenDrugAgainstPGx("Atorvastatin 40mg"),
-        screenDrugAgainstPGx("Metoprolol 50mg"),
-        screenDrugAgainstPGx("Aspirin 81mg"),
-        screenDrugAgainstPGx(urlMed),
-      ];
+      return [screenDrugAgainstPGx(urlMed)];
     }
-    return [
-      screenDrugAgainstPGx("Atorvastatin 40mg"),
-      screenDrugAgainstPGx("Metoprolol 50mg"),
-      screenDrugAgainstPGx("Aspirin 81mg"),
-      screenDrugAgainstPGx("Clopidogrel 75mg"),
-    ];
+    if (Array.isArray(patientInfo?.medications) && patientInfo.medications.length > 0) {
+      return patientInfo.medications.map((m) => screenDrugAgainstPGx(typeof m === "string" ? m : m.name || m.drugName));
+    }
+    return [];
   });
 
   const [attachedFileName, setAttachedFileName] = useState("");
@@ -174,13 +186,13 @@ export default function DrugToGeneReport() {
   const [selectedRegimenKey, setSelectedRegimenKey] = useState("clopidogrel");
 
   const redFlaggedMeds = useMemo(() => {
-    return prescribedMeds.filter((m) => m.status === "RED" || (m.assessment && m.assessment.includes("🔴")));
+    return prescribedMeds.filter((m) => m.status === "RED" || (m.assessment && !m.assessment.includes("STANDARD")));
   }, [prescribedMeds]);
 
-  const primaryRedDrug = redFlaggedMeds[0] || null;
+  const primaryRedDrug = redFlaggedMeds[0] || (prescribedMeds.length > 0 ? prescribedMeds[0] : null);
 
   const [primaryDrugName, setPrimaryDrugName] = useState(
-    primaryRedDrug?.lookupInfo?.drugName || "Clopidogrel"
+    primaryRedDrug?.lookupInfo?.drugName || primaryRedDrug?.name || "Clopidogrel"
   );
   const [associatedGene, setAssociatedGene] = useState(
     primaryRedDrug?.lookupInfo?.gene || "CYP2C19"
@@ -236,9 +248,9 @@ export default function DrugToGeneReport() {
     const pName = patient.patientName || patient.name || "";
     const pId = patient.patientId || patient.id || "";
     setPatientId(pId ? `${pName} (MRN: ${pId})` : pName);
-    setPatientAge(patient.age ? (String(patient.age).includes("year") ? String(patient.age) : `${patient.age} years`) : "58 years");
-    setPatientGender(patient.gender || patient.sex || "Male");
-    setPatientDob(patient.dob || "1968-04-12");
+    setPatientAge(patient.age ? (String(patient.age).includes("year") ? String(patient.age) : `${patient.age} years`) : "");
+    setPatientGender(patient.gender || patient.sex || "");
+    setPatientDob(patient.dob || "");
     if (patient.primaryDrug) {
       setPrimaryDrugName(patient.primaryDrug);
       setPrescribedMeds((prev) => {
@@ -248,6 +260,8 @@ export default function DrugToGeneReport() {
         }
         return prev;
       });
+    } else if (Array.isArray(patient.medications) && patient.medications.length > 0) {
+      setPrescribedMeds(patient.medications.map((m) => screenDrugAgainstPGx(typeof m === "string" ? m : m.name || m.drugName)));
     }
   };
 
@@ -1117,36 +1131,52 @@ export default function DrugToGeneReport() {
                     </div>
                   </div>
 
-                  {prescribedMeds.map((med, idx) => (
-                    <div key={idx} className="d2g-intake-med-row">
-                      <div className="d2g-intake-med-left">
-                        <Pill size={15} color={med.status === "RED" ? "#dc2626" : "#475569"} />
-                        <span style={{ fontWeight: 700, fontSize: "0.9rem", color: "#0f172a" }}>{med.name}</span>
-                        <span style={{ fontSize: "0.8rem", color: med.status === "RED" ? "#991b1b" : "#64748b", fontWeight: med.status === "RED" ? 700 : 400 }}>
-                          Associated Gene: {med.gene}
-                        </span>
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                        <span
-                          style={{
-                            fontSize: "0.82rem",
-                            fontWeight: 700,
-                            color: med.status === "RED" ? "#991b1b" : "#166534",
-                          }}
-                        >
-                          {med.assessment}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteDrug(idx)}
-                          style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer" }}
-                          title="Delete medication"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
+                  {prescribedMeds.length === 0 ? (
+                    <div style={{ padding: "16px", textAlign: "center", background: "#F8FAFC", border: "1.5px dashed #CBD5E1", borderRadius: "8px", color: "#64748B", fontSize: "0.85rem" }}>
+                      No prescribed medications added yet. Enter a medicine above or select a patient to screen pharmacogenomic interactions.
                     </div>
-                  ))}
+                  ) : (
+                    prescribedMeds.map((med, idx) => {
+                      const details = med.recDetails || getRecommendationDetails(med.assessment || med.recommendationKey);
+                      return (
+                        <div key={idx} className="d2g-intake-med-row">
+                          <div className="d2g-intake-med-left">
+                            <Pill size={15} color={med.status === "RED" ? "#dc2626" : "#475569"} />
+                            <span style={{ fontWeight: 700, fontSize: "0.9rem", color: "#0f172a" }}>{med.name}</span>
+                            <span style={{ fontSize: "0.8rem", color: med.status === "RED" ? "#991b1b" : "#64748b", fontWeight: med.status === "RED" ? 700 : 400 }}>
+                              Associated Gene: {med.gene}
+                            </span>
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                            <span
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "0.3rem",
+                                padding: "0.22rem 0.6rem",
+                                borderRadius: "6px",
+                                fontSize: "0.8rem",
+                                fontWeight: 800,
+                                background: details.bgColor,
+                                color: details.textColor,
+                                border: `1.5px solid ${details.borderColor}`,
+                              }}
+                            >
+                              {details.fullText}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDrug(idx)}
+                              style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer" }}
+                              title="Delete medication"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
 
                   <div style={{ marginTop: "12px", fontSize: "0.78rem", color: "#64748b", fontStyle: "italic" }}>
                     * Note: A drug without an established PGx association is not necessarily free of genetic influence; standard prescribing and clinical monitoring still apply.
@@ -2152,46 +2182,49 @@ export default function DrugToGeneReport() {
                   established pharmacogenomic drug–gene associations to identify medicines requiring
                   genetic assessment.
                 </p>
-                <table className="d2g-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", marginBottom: "24px", fontSize: "0.88rem" }}>
-                  <thead>
-                    <tr>
-                      <th style={{ width: "34%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Prescribed Medication</th>
-                      <th style={{ width: "36%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Associated Gene</th>
-                      <th style={{ width: "30%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>PGx Clinical Assessment</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {prescribedMeds.map((med, index) => {
-                      const isAssessRed = (med.assessment || "").includes("🔴") || med.status === "RED";
-                      const isAssessOrange = (med.assessment || "").includes("🟠") || med.status === "ORANGE";
-                      const badgeBg = isAssessRed ? "#FEE2E2" : isAssessOrange ? "#FFEDD5" : "#DCFCE7";
-                      const badgeColor = isAssessRed ? "#991B1B" : isAssessOrange ? "#9A3412" : "#166534";
-                      const badgeBorder = isAssessRed ? "#FECACA" : isAssessOrange ? "#FED7AA" : "#BBF7D0";
-
-                      return (
-                        <tr key={index}>
-                          <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>{med.name}</td>
-                          <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", color: "#334155", wordBreak: "break-word" }}>{med.gene}</td>
-                          <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>
-                            <span style={{
-                              display: "inline-block",
-                              background: badgeBg,
-                              color: badgeColor,
-                              border: `1px solid ${badgeBorder}`,
-                              padding: "4px 10px",
-                              borderRadius: "4px",
-                              fontWeight: 800,
-                              fontSize: "0.82rem",
-                              wordBreak: "break-word"
-                            }}>
-                              {med.assessment}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                {prescribedMeds.length === 0 ? (
+                  <div style={{ padding: "16px", textAlign: "center", background: "#F8FAFC", border: "1px dashed #CBD5E1", borderRadius: "6px", color: "#64748B", fontSize: "0.85rem", marginBottom: "24px" }}>
+                    No prescribed medications recorded for this clinical profile.
+                  </div>
+                ) : (
+                  <table className="d2g-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", marginBottom: "24px", fontSize: "0.88rem" }}>
+                    <thead>
+                      <tr>
+                        <th style={{ width: "34%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Prescribed Medication</th>
+                        <th style={{ width: "36%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Associated Gene</th>
+                        <th style={{ width: "30%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>PGx Clinical Assessment</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {prescribedMeds.map((med, index) => {
+                        const details = med.recDetails || getRecommendationDetails(med.assessment || med.recommendationKey);
+                        return (
+                          <tr key={index}>
+                            <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>{med.name}</td>
+                            <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", color: "#334155", wordBreak: "break-word" }}>{med.gene}</td>
+                            <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>
+                              <span style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "0.3rem",
+                                background: details.bgColor,
+                                color: details.textColor,
+                                border: `1.5px solid ${details.borderColor}`,
+                                padding: "4px 10px",
+                                borderRadius: "6px",
+                                fontWeight: 800,
+                                fontSize: "0.82rem",
+                                wordBreak: "break-word"
+                              }}>
+                                {details.fullText}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
 
                 <h2 className="d2g-sec-heading" style={{ fontSize: "1.38rem", fontWeight: 900, color: "#064E3B", margin: "28px 0 10px 0", letterSpacing: "-0.01em" }}>
                   3. GENETIC VARIANT &amp; STAR-ALLELE PROFILE
