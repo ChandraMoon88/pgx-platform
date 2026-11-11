@@ -181,20 +181,38 @@ export function derivePredictedActivity(phenotype) {
   const p = (phenotype || "").toLowerCase();
   if (p.includes("intermediate")) return "Reduced";
   if (p.includes("poor")) return "Markedly Reduced / Absent";
-  if (p.includes("normal") || p.includes("extensive")) return "Normal";
+  if (p.includes("normal") || p.includes("extensive") || !p) return "Normal";
   if (p.includes("rapid") && !p.includes("ultra")) return "Increased";
   if (p.includes("ultra")) return "Significantly Increased";
   if (p.includes("decreased")) return "Reduced Hepatic Uptake";
   if (p.includes("high risk") || p.includes("hypersensitivity") || p.includes("scar")) return "Severe Immune-Mediated Response";
   if (p.includes("non-expresser")) return "Reduced Systemic Clearance";
   if (p.includes("expresser")) return "Increased Systemic Clearance";
-  return "Reduced";
+  return "Normal";
 }
 
 export function deriveClinicalDecision(drugName, gene, genotype, phenotype) {
   const d = (drugName || "").toLowerCase();
   const p = (phenotype || "").toLowerCase();
   const g = (genotype || "").toLowerCase();
+  const geneStr = (gene || "").toLowerCase();
+
+  if (!d || geneStr.includes("no established") || (p.includes("normal") && !d.includes("clopidogrel") && !d.includes("warfarin") && !d.includes("simvastatin") && !d.includes("codeine") && !d.includes("fluorouracil") && !d.includes("5-fu") && !d.includes("capecitabine") && !d.includes("abacavir") && !d.includes("tamoxifen") && !d.includes("tacrolimus") && !d.includes("allopurinol") && !d.includes("carbamazepine"))) {
+    return {
+      trafficLightStatus: "GREEN",
+      statusAssessment: "🟢 PGx Assessment: GREEN – PROCEED AT STANDARD DOSE",
+      mechanismFinding:
+        "All prescribed medications follow standard therapeutic prescribing pathways. No actionable CPIC/DPWG Level A pharmacogenomic drug-gene interactions were detected for the prescribed medications.",
+      clinicalRecommendation:
+        "Proceed with standard dosing and routine clinical monitoring as indicated for each prescribed medication. No dosage reduction, alternative therapy, or specialized genetic monitoring is required.",
+      evidence: {
+        guidelineSource: "CPIC / DPWG / FDA",
+        guidelineVersion: "CPIC Standard Prescribing Guidelines (2026)",
+        evidenceLevel: "Level 1A",
+        algorithmVersion: "v2.4-CDS",
+      },
+    };
+  }
 
   if (d.includes("clopidogrel")) {
     if (p.includes("poor") || p.includes("intermediate") || g.includes("*2") || g.includes("*3")) {
@@ -479,12 +497,14 @@ export function deriveClinicalDecision(drugName, gene, genotype, phenotype) {
 
   return {
     trafficLightStatus: "GREEN",
-    statusAssessment: "🟢 PGx Assessment: GREEN – PROCEED",
-    mechanismFinding: "No actionable genetic variations detected for this prescribed medication under CPIC / DPWG guidelines.",
-    clinicalRecommendation: "Proceed with standard prescribing pathway according to clinical guidelines and patient renal/hepatic function.",
+    statusAssessment: "🟢 PGx Assessment: GREEN – PROCEED AT STANDARD DOSE",
+    mechanismFinding:
+      "All prescribed medications follow standard therapeutic prescribing pathways. No actionable CPIC/DPWG Level A pharmacogenomic drug-gene interactions were detected for the prescribed medications.",
+    clinicalRecommendation:
+      "Proceed with standard dosing and routine clinical monitoring as indicated for each prescribed medication. No dosage reduction, alternative therapy, or specialized genetic monitoring is required.",
     evidence: {
-      guidelineSource: "CPIC / PharmGKB / FDA Label",
-      guidelineVersion: "CPIC Guidelines (2026)",
+      guidelineSource: "CPIC / DPWG / FDA",
+      guidelineVersion: "CPIC Standard Prescribing Guidelines (2026)",
       evidenceLevel: "Level 1A",
       algorithmVersion: "v2.4-CDS",
     },

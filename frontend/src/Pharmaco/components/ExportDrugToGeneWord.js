@@ -387,10 +387,11 @@ function buildStatsCardsTable(reportData) {
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
       new TableRow({
+        cantSplit: true,
         children: [
-          cardCell(profile.drug || "Clopidogrel", "EVALUATED TARGET MEDICATION", "2563EB"),
-          cardCell(`${profile.gene || "CYP2C19"} ${profile.genotype || "*1/*2"}`, "IDENTIFIED DIPLOTYPE"),
-          cardCell(profile.phenotype || "Intermediate Metabolizer", "METABOLIZER PHENOTYPE"),
+          cardCell(profile.drug || "Prescription Intake", "EVALUATED TARGET MEDICATION", "2563EB"),
+          cardCell(`${profile.gene || "Standard"} ${profile.genotype || "*1/*1"}`, "IDENTIFIED DIPLOTYPE"),
+          cardCell(profile.phenotype || "Normal Metabolizer", "METABOLIZER PHENOTYPE"),
           cardCell(actionText, "CLINICAL RECOMMENDATION ACTION", actionColor, actionBg),
         ],
       }),
@@ -526,19 +527,20 @@ function buildPrescriptionScreeningTable(reportData) {
 function buildGeneticVariantTable(reportData) {
   const profile = reportData.profile || {};
   const items = [
-    ["Evaluated Medication", profile.drug || "Clopidogrel"],
-    ["Target Pharmacogene", profile.gene || "CYP2C19"],
-    ["Relevant Variant Marker", profile.variant || "rs4244285"],
-    ["Detected Star-Allele", profile.allele || "*2"],
-    ["Genotype / Diplotype", profile.genotype || "*1/*2"],
-    ["Metabolizer Phenotype", profile.phenotype || "Intermediate Metabolizer"],
-    ["Predicted Enzyme Activity", profile.activity || "Reduced"],
-    ["Testing Laboratory & Assay Method", `${profile.labName || "Vijaya Diagnostics"} (${profile.labMethod || "Targeted Genotyping Real-Time PCR"})`],
-    ["Sample Accession ID & Result Date", `${profile.sampleId || "DNA-2026-CYP-0881"} (Date: ${profile.resultDate || reportData.reportDate || "04 November 2026"})`],
+    ["Evaluated Medication", profile.drug || "Prescription Intake"],
+    ["Target Pharmacogene", profile.gene || "No established actionable association"],
+    ["Relevant Variant Marker", profile.variant || "None detected / Reference"],
+    ["Detected Star-Allele", profile.allele || "*1 (Wild Type)"],
+    ["Genotype / Diplotype", profile.genotype || "*1/*1 (Normal)"],
+    ["Metabolizer Phenotype", profile.phenotype || "Normal Metabolizer"],
+    ["Predicted Enzyme Activity", profile.activity || "Normal"],
+    ["Testing Laboratory & Assay Method", `${profile.labName || "Vijaya Diagnostics Molecular Laboratory"} (${profile.labMethod || "Targeted Genotyping Real-Time PCR"})`],
+    ["Sample Accession ID & Result Date", `${profile.sampleId || "DNA-2026-PGX-0101"} (Date: ${profile.resultDate || reportData.reportDate || "11 November 2026"})`],
   ];
 
   const rows = [
     new TableRow({
+      cantSplit: true,
       children: [
         createCell(
           new Paragraph({
@@ -552,6 +554,7 @@ function buildGeneticVariantTable(reportData) {
       ],
     }),
     new TableRow({
+      cantSplit: true,
       children: [
         createCell(new Paragraph({ children: [new TextRun({ text: "Clinical Genomic Parameter", bold: true, size: 18, font: FONT_FAMILY })] }), 35, { fill: "F1F5F9" }),
         createCell(new Paragraph({ children: [new TextRun({ text: "Laboratory Assessment Finding", bold: true, size: 18, font: FONT_FAMILY })] }), 65, { fill: "F1F5F9" }),
@@ -562,6 +565,7 @@ function buildGeneticVariantTable(reportData) {
   items.forEach(([param, finding]) => {
     rows.push(
       new TableRow({
+        cantSplit: true,
         children: [
           createCell(new Paragraph({ children: [new TextRun({ text: param, bold: true, size: 18, font: FONT_FAMILY })] }), 35),
           createCell(new Paragraph({ children: [new TextRun({ text: finding, size: 18, font: FONT_FAMILY })] }), 65),

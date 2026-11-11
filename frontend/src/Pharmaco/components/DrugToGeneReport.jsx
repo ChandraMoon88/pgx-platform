@@ -259,32 +259,44 @@ export default function DrugToGeneReport() {
     return prescribedMeds.filter((m) => m.status === "RED" || (m.assessment && !m.assessment.includes("STANDARD")));
   }, [prescribedMeds]);
 
-  const primaryRedDrug = redFlaggedMeds[0] || (prescribedMeds.length > 0 ? prescribedMeds[0] : null);
+  const actionableMed = useMemo(() => {
+    return prescribedMeds.find(
+      (m) => m.status === "RED" || (m.assessment && !m.assessment.includes("STANDARD"))
+    );
+  }, [prescribedMeds]);
 
-  const [primaryDrugName, setPrimaryDrugName] = useState(
-    primaryRedDrug?.lookupInfo?.drugName || primaryRedDrug?.name || "Clopidogrel"
-  );
-  const [associatedGene, setAssociatedGene] = useState(
-    primaryRedDrug?.lookupInfo?.gene || "CYP2C19"
-  );
-  const [relevantVariant, setRelevantVariant] = useState(
-    primaryRedDrug?.lookupInfo?.defaultVariant || "rs4244285"
-  );
-  const [detectedAllele, setDetectedAllele] = useState(
-    primaryRedDrug?.lookupInfo?.defaultAllele || "*2"
-  );
-  const [genotype, setGenotype] = useState(
-    primaryRedDrug?.lookupInfo?.defaultGenotype || "*1/*2"
-  );
-  const [metabolizerPhenotype, setMetabolizerPhenotype] = useState(
-    primaryRedDrug?.lookupInfo?.defaultPhenotype || "Intermediate Metabolizer"
-  );
+  const [primaryDrugName, setPrimaryDrugName] = useState(() => {
+    if (actionableMed?.lookupInfo?.drugName) return actionableMed.lookupInfo.drugName;
+    if (actionableMed?.name) return actionableMed.name;
+    if (prescribedMeds.length > 0) return prescribedMeds[0].name;
+    return "";
+  });
+  const [associatedGene, setAssociatedGene] = useState(() => {
+    if (actionableMed?.lookupInfo?.gene) return actionableMed.lookupInfo.gene;
+    return "No established actionable association";
+  });
+  const [relevantVariant, setRelevantVariant] = useState(() => {
+    if (actionableMed?.lookupInfo?.defaultVariant) return actionableMed.lookupInfo.defaultVariant;
+    return "None detected / Reference";
+  });
+  const [detectedAllele, setDetectedAllele] = useState(() => {
+    if (actionableMed?.lookupInfo?.defaultAllele) return actionableMed.lookupInfo.defaultAllele;
+    return "*1 (Wild Type)";
+  });
+  const [genotype, setGenotype] = useState(() => {
+    if (actionableMed?.lookupInfo?.defaultGenotype) return actionableMed.lookupInfo.defaultGenotype;
+    return "*1/*1 (Normal)";
+  });
+  const [metabolizerPhenotype, setMetabolizerPhenotype] = useState(() => {
+    if (actionableMed?.lookupInfo?.defaultPhenotype) return actionableMed.lookupInfo.defaultPhenotype;
+    return "Normal Metabolizer";
+  });
   const [overrideReason, setOverrideReason] = useState("");
   const [hasPhenotypeOverride, setHasPhenotypeOverride] = useState(false);
 
   const [labName, setLabName] = useState("Vijaya Diagnostics Molecular Laboratory");
   const [labMethod, setLabMethod] = useState("Targeted Genotyping (Real-Time PCR / TaqMan)");
-  const [sampleId, setSampleId] = useState("DNA-2026-CYP-0881");
+  const [sampleId, setSampleId] = useState("DNA-2026-PGX-0101");
   const [resultDate, setResultDate] = useState(() => {
     return new Date().toLocaleDateString("en-GB", {
       day: "2-digit",
@@ -292,6 +304,49 @@ export default function DrugToGeneReport() {
       year: "numeric",
     });
   });
+
+  useEffect(() => {
+    if (prescribedMeds.length === 0) {
+      setPrimaryDrugName("");
+      setAssociatedGene("No established actionable association");
+      setRelevantVariant("None detected / Reference");
+      setDetectedAllele("*1 (Wild Type)");
+      setGenotype("*1/*1 (Normal)");
+      setMetabolizerPhenotype("Normal Metabolizer");
+      setHasPhenotypeOverride(false);
+      return;
+    }
+
+    const actionable = prescribedMeds.find(
+      (m) => m.status === "RED" || (m.assessment && !m.assessment.includes("STANDARD"))
+    );
+
+    if (actionable && actionable.lookupInfo) {
+      setPrimaryDrugName(actionable.lookupInfo.drugName);
+      setAssociatedGene(actionable.lookupInfo.gene);
+      setRelevantVariant(actionable.lookupInfo.defaultVariant);
+      setDetectedAllele(actionable.lookupInfo.defaultAllele);
+      setGenotype(actionable.lookupInfo.defaultGenotype);
+      setMetabolizerPhenotype(actionable.lookupInfo.defaultPhenotype);
+      setHasPhenotypeOverride(false);
+    } else if (actionable) {
+      setPrimaryDrugName(actionable.name);
+      setAssociatedGene(actionable.gene || "Pharmacogenomic Target Gene");
+      setRelevantVariant("rs4244285");
+      setDetectedAllele("*2");
+      setGenotype("*1/*2");
+      setMetabolizerPhenotype("Intermediate Metabolizer");
+      setHasPhenotypeOverride(false);
+    } else {
+      setPrimaryDrugName(prescribedMeds[0].name);
+      setAssociatedGene("No established actionable association");
+      setRelevantVariant("None detected / Reference");
+      setDetectedAllele("*1 (Wild Type)");
+      setGenotype("*1/*1 (Normal)");
+      setMetabolizerPhenotype("Normal Metabolizer");
+      setHasPhenotypeOverride(false);
+    }
+  }, [prescribedMeds]);
 
   useEffect(() => {
     if (patientInfo && (patientInfo.patientName || patientInfo.name)) {
@@ -675,7 +730,7 @@ export default function DrugToGeneReport() {
       sampleId,
       resultDate,
     },
-    statusAssessment: decisionState?.statusAssessment || "🟢 PGx Assessment: GREEN – PROCEED",
+    statusAssessment: decisionState?.statusAssessment || "🟢 PGx Assessment: GREEN – PROCEED AT STANDARD DOSE",
     mechanismFinding: decisionState?.mechanismFinding || "",
     clinicalRecommendation: decisionState?.clinicalRecommendation || "",
   };
@@ -1456,14 +1511,20 @@ export default function DrugToGeneReport() {
               <div className="d2g-summary-pill-bar">
                 <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#64748b" }}>Actionable Flag:</span>
                 <span className="d2g-summary-pill">
-                  <strong>Drug:</strong> {primaryDrugName}
+                  <strong>Drug:</strong> {primaryDrugName || "Prescription Intake"}
                 </span>
                 <span className="d2g-summary-pill">
-                  <strong>Target Gene:</strong> {associatedGene}
+                  <strong>Target Gene:</strong> {associatedGene || "Standard Profile"}
                 </span>
-                <span className="d2g-summary-pill" style={{ color: "#dc2626", fontWeight: 700 }}>
-                  🔴 Genetic Assessment Required
-                </span>
+                {redFlaggedMeds.length > 0 ? (
+                  <span className="d2g-summary-pill" style={{ color: "#dc2626", fontWeight: 700 }}>
+                    🔴 Genetic Assessment Required
+                  </span>
+                ) : (
+                  <span className="d2g-summary-pill" style={{ color: "#16a34a", fontWeight: 700 }}>
+                    🟢 Standard Prescribing Pathway (No Actionable Variant Required)
+                  </span>
+                )}
               </div>
 
               <div className="d2g-card" style={{ borderLeft: "5px solid #2563eb" }}>
@@ -1471,7 +1532,7 @@ export default function DrugToGeneReport() {
                   <div>
                     <h3 className="d2g-card-title" style={{ margin: 0 }}>Star-Allele Genotype &amp; Phenotypic Characterization</h3>
                     <p className="d2g-card-subtitle" style={{ margin: "4px 0 0 0" }}>
-                      Enter or confirm molecular genotype findings for <strong>{primaryDrugName} ({associatedGene})</strong>.
+                      Enter or confirm molecular genotype findings for <strong>{primaryDrugName || "Prescription Intake"} ({associatedGene || "Standard Profile"})</strong>.
                     </p>
                   </div>
                 </div>
@@ -2205,7 +2266,7 @@ export default function DrugToGeneReport() {
                     <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
                       <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B", letterSpacing: "0.03em" }}>PRIMARY MEDICINE UNDER EVALUATION</div>
                       <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#2563EB", marginTop: "0.2rem" }}>
-                        {primaryDrugName} ({associatedGene})
+                        {primaryDrugName || "Prescription Intake"} ({associatedGene || "Standard Profile"})
                       </div>
                     </div>
                     <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
@@ -2238,7 +2299,7 @@ export default function DrugToGeneReport() {
                     minWidth: 0
                   }}>
                     <span style={{ fontSize: "1.35rem", fontWeight: 900, color: "#2563EB", wordBreak: "break-word", lineHeight: 1.3 }}>
-                      {primaryDrugName}
+                      {primaryDrugName || "Prescription Intake"}
                     </span>
                     <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.03em" }}>
                       Evaluated Target Medication
@@ -2256,7 +2317,7 @@ export default function DrugToGeneReport() {
                     minWidth: 0
                   }}>
                     <span style={{ fontSize: "1.35rem", fontWeight: 900, color: "#0F172A", wordBreak: "break-word", lineHeight: 1.3 }}>
-                      {associatedGene} {genotype}
+                      {associatedGene || "Standard"} {genotype || "*1/*1"}
                     </span>
                     <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.03em" }}>
                       Identified Diplotype
@@ -2274,7 +2335,7 @@ export default function DrugToGeneReport() {
                     minWidth: 0
                   }}>
                     <span style={{ fontSize: "1.35rem", fontWeight: 900, color: "#0F172A", wordBreak: "break-word", lineHeight: 1.3 }}>
-                      {metabolizerPhenotype}
+                      {metabolizerPhenotype || "Normal Metabolizer"}
                     </span>
                     <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.03em" }}>
                       Metabolizer Phenotype
@@ -2311,9 +2372,11 @@ export default function DrugToGeneReport() {
                   flexWrap: "wrap",
                   alignItems: "center",
                   gap: "0.75rem",
-                  marginBottom: "2rem"
+                  marginBottom: "2rem",
+                  width: "100%",
+                  boxSizing: "border-box"
                 }}>
-                  <span style={{ color: "#0F172A", fontWeight: 800, marginRight: "0.25rem" }}>RECOMMENDATION KEY:</span>
+                  <span style={{ color: "#0F172A", fontWeight: 800, marginRight: "0.25rem", whiteSpace: "nowrap" }}>RECOMMENDATION KEY:</span>
                   <span style={{
                     display: "inline-flex",
                     alignItems: "center",
@@ -2323,7 +2386,8 @@ export default function DrugToGeneReport() {
                     background: "#DCFCE7",
                     color: "#14532D",
                     border: "1.5px solid #16A34A",
-                    fontWeight: 800
+                    fontWeight: 800,
+                    whiteSpace: "nowrap"
                   }}>
                     STANDARD ★
                   </span>
@@ -2336,7 +2400,8 @@ export default function DrugToGeneReport() {
                     background: "#FEE2E2",
                     color: "#991B1B",
                     border: "1.5px solid #DC2626",
-                    fontWeight: 800
+                    fontWeight: 800,
+                    whiteSpace: "nowrap"
                   }}>
                     LACK OF EFFICACY Ø
                   </span>
@@ -2349,7 +2414,8 @@ export default function DrugToGeneReport() {
                     background: "#FEE2E2",
                     color: "#991B1B",
                     border: "1.5px solid #DC2626",
-                    fontWeight: 800
+                    fontWeight: 800,
+                    whiteSpace: "nowrap"
                   }}>
                     TOXICITY ⚠
                   </span>
@@ -2362,7 +2428,8 @@ export default function DrugToGeneReport() {
                     background: "#FFEDD5",
                     color: "#9A3412",
                     border: "1.5px solid #EA580C",
-                    fontWeight: 800
+                    fontWeight: 800,
+                    whiteSpace: "nowrap"
                   }}>
                     REDUCE ↓
                   </span>
@@ -2375,7 +2442,8 @@ export default function DrugToGeneReport() {
                     background: "#FFEDD5",
                     color: "#9A3412",
                     border: "1.5px solid #EA580C",
-                    fontWeight: 800
+                    fontWeight: 800,
+                    whiteSpace: "nowrap"
                   }}>
                     INCREASE ↑
                   </span>
@@ -2475,31 +2543,31 @@ export default function DrugToGeneReport() {
                   <tbody>
                     <tr>
                       <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Evaluated Medication</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{primaryDrugName}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{primaryDrugName || "Prescription Intake"}</td>
                     </tr>
                     <tr>
                       <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Target Pharmacogene</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, color: "#2f5496", wordBreak: "break-word" }}>{associatedGene}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, color: "#2f5496", wordBreak: "break-word" }}>{associatedGene || "No established actionable association"}</td>
                     </tr>
                     <tr>
                       <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Relevant Variant Marker</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>{relevantVariant}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>{relevantVariant || "None detected / Reference"}</td>
                     </tr>
                     <tr>
                       <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Detected Star-Allele</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{detectedAllele}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{detectedAllele || "*1 (Wild Type)"}</td>
                     </tr>
                     <tr>
                       <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Genotype / Diplotype</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, color: "#0F172A", wordBreak: "break-word" }}>{genotype}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, color: "#0F172A", wordBreak: "break-word" }}>{genotype || "*1/*1 (Normal)"}</td>
                     </tr>
                     <tr>
                       <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Metabolizer Phenotype</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{metabolizerPhenotype}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{metabolizerPhenotype || "Normal Metabolizer"}</td>
                     </tr>
                     <tr>
                       <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Predicted Enzyme Activity</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>{predictedActivity}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>{predictedActivity || "Normal"}</td>
                     </tr>
                     {labName && (
                       <tr>

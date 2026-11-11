@@ -410,15 +410,15 @@ export async function exportDrugToGenePDF(reportData) {
     body: [
       [
         {
-          content: `${profile.drug || "Clopidogrel"}\nEVALUATED TARGET MEDICATION`,
+          content: `${profile.drug || "Prescription Intake"}\nEVALUATED TARGET MEDICATION`,
           styles: { fontStyle: "bold", fontSize: 9.5, textColor: [37, 99, 235], fillColor: [248, 250, 252], cellPadding: 3.5, lineColor: [203, 213, 225], lineWidth: 0.2 }
         },
         {
-          content: `${profile.gene || "CYP2C19"} ${profile.genotype || "*1/*2"}\nIDENTIFIED DIPLOTYPE`,
+          content: `${profile.gene || "Standard"} ${profile.genotype || "*1/*1"}\nIDENTIFIED DIPLOTYPE`,
           styles: { fontStyle: "bold", fontSize: 9.5, textColor: [15, 23, 42], fillColor: [248, 250, 252], cellPadding: 3.5, lineColor: [203, 213, 225], lineWidth: 0.2 }
         },
         {
-          content: `${profile.phenotype || "Intermediate Metabolizer"}\nMETABOLIZER PHENOTYPE`,
+          content: `${profile.phenotype || "Normal Metabolizer"}\nMETABOLIZER PHENOTYPE`,
           styles: { fontStyle: "bold", fontSize: 9, textColor: [15, 23, 42], fillColor: [248, 250, 252], cellPadding: 3.5, lineColor: [203, 213, 225], lineWidth: 0.2 }
         },
         {
@@ -543,6 +543,11 @@ export async function exportDrugToGenePDF(reportData) {
 
   cursorY = doc.lastAutoTable.finalY + 8;
 
+  if (cursorY + 68 > pageHeight - 20) {
+    doc.addPage();
+    cursorY = 20;
+  }
+
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11.5);
   doc.setTextColor(6, 78, 59);
@@ -550,15 +555,15 @@ export async function exportDrugToGenePDF(reportData) {
   cursorY += 5;
 
   const variantBody = [
-    ["Evaluated Medication", profile.drug || "Clopidogrel"],
-    ["Target Pharmacogene", profile.gene || "CYP2C19"],
-    ["Relevant Variant Marker", profile.variant || "rs4244285"],
-    ["Detected Star-Allele", profile.allele || "*2"],
-    ["Genotype / Diplotype", profile.genotype || "*1/*2"],
-    ["Metabolizer Phenotype", profile.phenotype || "Intermediate Metabolizer"],
-    ["Predicted Enzyme Activity", profile.activity || "Reduced"],
-    ["Testing Laboratory & Assay Method", `${profile.labName || "Vijaya Diagnostics"} (${profile.labMethod || "Targeted Genotyping Real-Time PCR"})`],
-    ["Sample Accession ID & Result Date", `${profile.sampleId || "DNA-2026-CYP-0881"} (Date: ${profile.resultDate || reportDate})`],
+    ["Evaluated Medication", profile.drug || "Prescription Intake"],
+    ["Target Pharmacogene", profile.gene || "No established actionable association"],
+    ["Relevant Variant Marker", profile.variant || "None detected / Reference"],
+    ["Detected Star-Allele", profile.allele || "*1 (Wild Type)"],
+    ["Genotype / Diplotype", profile.genotype || "*1/*1 (Normal)"],
+    ["Metabolizer Phenotype", profile.phenotype || "Normal Metabolizer"],
+    ["Predicted Enzyme Activity", profile.activity || "Normal"],
+    ["Testing Laboratory & Assay Method", `${profile.labName || "Vijaya Diagnostics Molecular Laboratory"} (${profile.labMethod || "Targeted Genotyping Real-Time PCR"})`],
+    ["Sample Accession ID & Result Date", `${profile.sampleId || "DNA-2026-PGX-0101"} (Date: ${profile.resultDate || reportDate})`],
   ];
 
   autoTable(doc, {
@@ -592,6 +597,16 @@ export async function exportDrugToGenePDF(reportData) {
 
   cursorY = doc.lastAutoTable.finalY + 8;
 
+  const splitMech = doc.splitTextToSize(mechanismFinding, contentWidth);
+  const splitRec = doc.splitTextToSize(clinicalRecommendation, contentWidth - 12);
+  const recBoxHeight = splitRec.length * 3.8 + 10;
+  const section4TotalHeight = 6 + 9 + (splitMech.length * 3.8 + 4) + recBoxHeight;
+
+  if (cursorY + section4TotalHeight > pageHeight - 20) {
+    doc.addPage();
+    cursorY = 20;
+  }
+
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11.5);
   doc.setTextColor(6, 78, 59);
@@ -604,19 +619,19 @@ export async function exportDrugToGenePDF(reportData) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
   doc.setTextColor(...assessColor);
-  const cleanAction = isRed ? "RED – CONSIDER ALTERNATIVE" : isOrange ? "ORANGE – ADJUST DOSAGE" : "GREEN – PROCEED AS PLANNED";
+  const cleanAction = isRed
+    ? "RED – CONSIDER ALTERNATIVE"
+    : isOrange
+    ? "ORANGE – ADJUST DOSAGE"
+    : "GREEN – PROCEED AT STANDARD DOSE";
   doc.text(`PGx Assessment: ${cleanAction}`, margin + 7, cursorY + 4);
   cursorY += 9;
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(51, 65, 85);
-  const splitMech = doc.splitTextToSize(mechanismFinding, contentWidth);
   doc.text(splitMech, margin, cursorY);
   cursorY += splitMech.length * 3.8 + 4;
-
-  const splitRec = doc.splitTextToSize(clinicalRecommendation, contentWidth - 12);
-  const recBoxHeight = splitRec.length * 3.8 + 10;
 
   if (cursorY + recBoxHeight > pageHeight - 20) {
     doc.addPage();
@@ -642,7 +657,7 @@ export async function exportDrugToGenePDF(reportData) {
   cursorY += recBoxHeight + 6;
 
   if (signoffInfo) {
-    if (cursorY + 22 > pageHeight - 20) {
+    if (cursorY + 26 > pageHeight - 20) {
       doc.addPage();
       cursorY = 20;
     }
@@ -671,7 +686,7 @@ export async function exportDrugToGenePDF(reportData) {
   const splitNotice = doc.splitTextToSize(noticeBodyText, contentWidth - 12);
   const noticeHeight = splitNotice.length * 3.4 + 8;
 
-  if (cursorY + noticeHeight > pageHeight - 16) {
+  if (cursorY + noticeHeight > pageHeight - 18) {
     doc.addPage();
     cursorY = 20;
   }

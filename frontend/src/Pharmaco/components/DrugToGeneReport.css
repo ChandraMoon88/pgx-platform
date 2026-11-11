@@ -592,7 +592,24 @@
   .pgx-page-break {
     page-break-before: always !important;
     break-before: page !important;
-    display: none !important;
+    display: block !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    visibility: hidden !important;
+  }
+  .pgx-demographics-section,
+  .d2g-table,
+  .d2g-callout,
+  .d2g-signoff-certificate,
+  .d2g-card {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  .d2g-table tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 }
 
