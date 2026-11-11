@@ -14,7 +14,7 @@ import {
   ImageRun,
 } from "docx";
 import fileSaver from "file-saver";
-import { REPORT_DISCLAIMER } from "./reportContent";
+import { getRecommendationDetails, REPORT_DISCLAIMER } from "./reportContent";
 const saveAs = (fileSaver && fileSaver.saveAs) ? fileSaver.saveAs : fileSaver;
 
 const FONT_FAMILY = "Segoe UI";
@@ -399,6 +399,33 @@ function buildStatsCardsTable(reportData) {
 }
 
 function buildKeyBannerTable() {
+  const badgeCell = (text, bgColor, textColor, borderColor, widthPct) => {
+    const border = { style: BorderStyle.SINGLE, size: 6, color: borderColor };
+    return createCell(
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        children: [
+          new TextRun({
+            text,
+            bold: true,
+            size: 15,
+            color: textColor,
+            font: FONT_FAMILY,
+          }),
+        ],
+      }),
+      widthPct,
+      {
+        fill: bgColor,
+        borders: { top: border, bottom: border, left: border, right: border },
+        paddingTop: 60,
+        paddingBottom: 60,
+        paddingLeft: 40,
+        paddingRight: 40,
+      }
+    );
+  };
+
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
@@ -406,20 +433,25 @@ function buildKeyBannerTable() {
         children: [
           createCell(
             new Paragraph({
-              alignment: AlignmentType.CENTER,
+              alignment: AlignmentType.LEFT,
               children: [
                 new TextRun({
-                  text: "RECOMMENDATION KEY:   [STANDARD ★]   [LACK OF EFFICACY Ø]   [TOXICITY ⚠]   [REDUCE ↓]   [INCREASE ↑]",
+                  text: "RECOMMENDATION KEY:",
                   bold: true,
-                  size: 16,
+                  size: 15,
                   color: COLORS.textDark,
                   font: FONT_FAMILY,
                 }),
               ],
             }),
-            100,
-            { fill: COLORS.bgSubtle }
+            22,
+            { fill: "F8FAFC" }
           ),
+          badgeCell("STANDARD ★", "DCFCE7", "14532D", "16A34A", 15),
+          badgeCell("LACK OF EFFICACY Ø", "FEE2E2", "991B1B", "DC2626", 21),
+          badgeCell("TOXICITY ⚠", "FEE2E2", "991B1B", "DC2626", 14),
+          badgeCell("REDUCE ↓", "FFEDD5", "9A3412", "EA580C", 14),
+          badgeCell("INCREASE ↑", "FFEDD5", "9A3412", "EA580C", 14),
         ],
       }),
     ],
@@ -453,17 +485,33 @@ function buildPrescriptionScreeningTable(reportData) {
   ];
 
   meds.forEach((m) => {
-    const isAssessRed = (m.assessment || "").includes("🔴") || m.status === "RED";
-    const isAssessOrange = (m.assessment || "").includes("🟠") || m.status === "ORANGE";
-    const assessColor = isAssessRed ? COLORS.alertRed : isAssessOrange ? COLORS.alertOrange : COLORS.standardGreen;
-    const assessBg = isAssessRed ? COLORS.bgCallout : isAssessOrange ? COLORS.bgCalloutOrange : COLORS.bgCalloutGreen;
+    const details = getRecommendationDetails(m.assessment);
+    const borderDef = { style: BorderStyle.SINGLE, size: 6, color: details.borderColor.replace("#", "") };
 
     rows.push(
       new TableRow({
         children: [
           createCell(new Paragraph({ children: [new TextRun({ text: m.name, bold: true, size: 18, font: FONT_FAMILY })] }), 34),
           createCell(new Paragraph({ children: [new TextRun({ text: m.gene, size: 18, font: FONT_FAMILY })] }), 36),
-          createCell(new Paragraph({ children: [new TextRun({ text: m.assessment, bold: true, size: 18, color: assessColor, font: FONT_FAMILY })] }), 30, { fill: assessBg }),
+          createCell(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              children: [
+                new TextRun({
+                  text: details.fullText,
+                  bold: true,
+                  size: 16,
+                  color: details.textColor.replace("#", ""),
+                  font: FONT_FAMILY,
+                }),
+              ],
+            }),
+            30,
+            {
+              fill: details.bgColor.replace("#", ""),
+              borders: { top: borderDef, bottom: borderDef, left: borderDef, right: borderDef },
+            }
+          ),
         ],
       })
     );
@@ -547,10 +595,14 @@ function buildClinicalGuidanceCallout(reportData) {
     })
   );
 
+  const cleanAssessment = (reportData.statusAssessment || "PGx Assessment: GREEN – PROCEED")
+    .replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "")
+    .trim();
+
   paras.push(
     new Paragraph({
       children: [
-        new TextRun({ text: reportData.statusAssessment || "🟢 PGx Assessment: GREEN – PROCEED", bold: true, size: 22, color: calloutLineColor, font: FONT_FAMILY }),
+        new TextRun({ text: cleanAssessment, bold: true, size: 22, color: calloutLineColor, font: FONT_FAMILY }),
       ],
       spacing: { after: 60 },
     })

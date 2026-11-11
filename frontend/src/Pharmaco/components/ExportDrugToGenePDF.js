@@ -1,6 +1,139 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import { REPORT_DISCLAIMER } from "./reportContent";
+import { getRecommendationDetails, REPORT_DISCLAIMER } from "./reportContent";
+
+function generateRecommendationKeyCanvasDataUrl() {
+  if (typeof document === "undefined") return null;
+  try {
+    const canvas = document.createElement("canvas");
+    const scale = 3;
+    const canvasWidth = 860 * scale;
+    const canvasHeight = 44 * scale;
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = "#F8FAFC";
+    ctx.beginPath();
+    ctx.roundRect(1, 1, 858, 42, 6);
+    ctx.fill();
+    ctx.strokeStyle = "#CBD5E1";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "bold 12px system-ui, -apple-system, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.fillText("RECOMMENDATION KEY:", 14, 22);
+
+    const badges = [
+      { text: "STANDARD ★", bg: "#DCFCE7", border: "#16A34A", color: "#14532D", width: 112 },
+      { text: "LACK OF EFFICACY Ø", bg: "#FEE2E2", border: "#DC2626", color: "#991B1B", width: 168 },
+      { text: "TOXICITY ⚠", bg: "#FEE2E2", border: "#DC2626", color: "#991B1B", width: 110 },
+      { text: "REDUCE ↓", bg: "#FFEDD5", border: "#EA580C", color: "#9A3412", width: 98 },
+      { text: "INCREASE ↑", bg: "#FFEDD5", border: "#EA580C", color: "#9A3412", width: 104 }
+    ];
+
+    let currentX = 188;
+    badges.forEach((b) => {
+      ctx.fillStyle = b.bg;
+      ctx.beginPath();
+      ctx.roundRect(currentX, 8, b.width, 26, 5);
+      ctx.fill();
+      ctx.strokeStyle = b.border;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = b.color;
+      ctx.font = "bold 11px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(b.text, currentX + b.width / 2, 22);
+
+      currentX += b.width + 10;
+    });
+
+    return canvas.toDataURL("image/png");
+  } catch (err) {
+    return null;
+  }
+}
+
+const badgeCache = {};
+function getRecommendationBadgeDataUrl(rawVal) {
+  if (typeof document === "undefined") return null;
+  const val = String(rawVal || "").trim().toUpperCase();
+  let key = "STANDARD";
+  let label = "STANDARD ★";
+  let bg = "#DCFCE7";
+  let border = "#16A34A";
+  let color = "#14532D";
+  let width = 120;
+
+  if (val.includes("LACK") || val.includes("EFFICACY")) {
+    key = "LACK_OF_EFFICACY";
+    label = "LACK OF EFFICACY Ø";
+    bg = "#FEE2E2";
+    border = "#DC2626";
+    color = "#991B1B";
+    width = 168;
+  } else if (val.includes("TOXIC") || val.includes("SAFETY")) {
+    key = "TOXICITY";
+    label = "TOXICITY ⚠";
+    bg = "#FEE2E2";
+    border = "#DC2626";
+    color = "#991B1B";
+    width = 110;
+  } else if (val.includes("REDUC")) {
+    key = "REDUCE";
+    label = "REDUCE ↓";
+    bg = "#FFEDD5";
+    border = "#EA580C";
+    color = "#9A3412";
+    width = 98;
+  } else if (val.includes("INCREAS")) {
+    key = "INCREASE";
+    label = "INCREASE ↑";
+    bg = "#FFEDD5";
+    border = "#EA580C";
+    color = "#9A3412";
+    width = 104;
+  }
+
+  if (badgeCache[key]) return badgeCache[key];
+
+  try {
+    const canvas = document.createElement("canvas");
+    const scale = 3;
+    canvas.width = width * scale;
+    canvas.height = 28 * scale;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.scale(scale, scale);
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.roundRect(1, 1, width - 2, 26, 5);
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.font = "bold 11px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, width / 2, 14);
+
+    const url = canvas.toDataURL("image/png");
+    badgeCache[key] = { url, width, height: 28 };
+    return badgeCache[key];
+  } catch (err) {
+    return null;
+  }
+}
 
 async function loadImageDataUrl(path) {
   try {
@@ -312,28 +445,10 @@ export async function exportDrugToGenePDF(reportData) {
 
   const cardsBottomY = doc.lastAutoTable.finalY + 6;
 
-  autoTable(doc, {
-    startY: cardsBottomY,
-    margin: { left: margin, right: margin },
-    theme: "plain",
-    body: [
-      [
-        {
-          content: "RECOMMENDATION KEY:   [STANDARD ★]   [LACK OF EFFICACY Ø]   [TOXICITY ⚠]   [REDUCE ↓]   [INCREASE ↑]",
-          styles: {
-            fontStyle: "bold",
-            fontSize: 8,
-            textColor: [15, 23, 42],
-            fillColor: [248, 250, 252],
-            cellPadding: 3,
-            lineColor: [203, 213, 225],
-            lineWidth: 0.2,
-            halign: "center"
-          }
-        }
-      ]
-    ]
-  });
+  const keyBannerDataUrl = generateRecommendationKeyCanvasDataUrl();
+  if (keyBannerDataUrl) {
+    doc.addImage(keyBannerDataUrl, "PNG", margin, cardsBottomY, contentWidth, 12);
+  }
 
   doc.addPage();
 
@@ -388,14 +503,14 @@ export async function exportDrugToGenePDF(reportData) {
       textColor: [15, 23, 42],
       fontStyle: "bold",
       fontSize: 9,
-      cellPadding: 2.2,
+      cellPadding: 2.8,
       lineColor: [203, 213, 225],
       lineWidth: 0.15,
     },
     bodyStyles: {
       textColor: [30, 41, 59],
       fontSize: 8.5,
-      cellPadding: 2.2,
+      cellPadding: 3.2,
       lineColor: [203, 213, 225],
       lineWidth: 0.15,
       overflow: "linebreak",
@@ -403,18 +518,25 @@ export async function exportDrugToGenePDF(reportData) {
     columnStyles: {
       0: { cellWidth: 62, fontStyle: "bold" },
       1: { cellWidth: 62 },
-      2: { cellWidth: 62, fontStyle: "bold" },
+      2: { cellWidth: 62, halign: "center" },
+    },
+    didDrawCell: (data) => {
+      if (data.section === "body" && data.column.index === 2) {
+        const rawVal = String(data.cell.raw || "");
+        const badge = getRecommendationBadgeDataUrl(rawVal);
+        if (badge) {
+          const ratio = badge.width / badge.height;
+          const bH = 6.8;
+          const bW = Math.min(bH * ratio, data.cell.width - 4);
+          const bX = data.cell.x + (data.cell.width - bW) / 2;
+          const bY = data.cell.y + (data.cell.height - bH) / 2;
+          doc.addImage(badge.url, "PNG", bX, bY, bW, bH);
+        }
+      }
     },
     didParseCell: (data) => {
       if (data.section === "body" && data.column.index === 2) {
-        const text = String(data.cell.raw || "");
-        if (text.includes("🔴")) {
-          data.cell.styles.textColor = [153, 27, 27];
-        } else if (text.includes("🟠")) {
-          data.cell.styles.textColor = [154, 52, 18];
-        } else if (text.includes("🟢")) {
-          data.cell.styles.textColor = [22, 101, 52];
-        }
+        data.cell.text = [];
       }
     },
   });
@@ -477,11 +599,14 @@ export async function exportDrugToGenePDF(reportData) {
   cursorY += 5;
 
   const assessColor = isRed ? [153, 27, 27] : isOrange ? [154, 52, 18] : [22, 101, 52];
+  doc.setFillColor(...assessColor);
+  doc.circle(margin + 2.5, cursorY + 3.2, 2.0, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
   doc.setTextColor(...assessColor);
-  doc.text(statusAssessment, margin, cursorY);
-  cursorY += 5;
+  const cleanAction = isRed ? "RED – CONSIDER ALTERNATIVE" : isOrange ? "ORANGE – ADJUST DOSAGE" : "GREEN – PROCEED AS PLANNED";
+  doc.text(`PGx Assessment: ${cleanAction}`, margin + 7, cursorY + 4);
+  cursorY += 9;
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
