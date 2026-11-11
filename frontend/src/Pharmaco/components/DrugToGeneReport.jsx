@@ -230,12 +230,7 @@ export default function DrugToGeneReport() {
           const key = item.drugName.toLowerCase();
           if (!seen.has(key)) {
             seen.add(key);
-            combined.push({
-              name: item.drugName,
-              gene: item.gene,
-              isActionable: true,
-              lookupInfo: item,
-            });
+            combined.push(item.drugName);
           }
         });
 
@@ -243,13 +238,7 @@ export default function DrugToGeneReport() {
           const key = drugName.toLowerCase();
           if (!seen.has(key)) {
             seen.add(key);
-            const knownMatch = KNOWN_DRUG_GENE_LOOKUP.find((item) => key.includes(item.match));
-            combined.push({
-              name: drugName,
-              gene: knownMatch ? knownMatch.gene : null,
-              isActionable: Boolean(knownMatch),
-              lookupInfo: knownMatch || null,
-            });
+            combined.push(drugName);
           }
         });
 
@@ -1351,8 +1340,6 @@ export default function DrugToGeneReport() {
                         {drugSuggestions.map((item, idx) => {
                           const isHighlighted = idx === highlightedDrugIndex;
                           const itemName = typeof item === "string" ? item : item.name;
-                          const itemGene = typeof item === "object" ? item.gene : null;
-                          const isActionable = typeof item === "object" ? item.isActionable : false;
                           return (
                             <div
                               key={idx}
@@ -1362,38 +1349,17 @@ export default function DrugToGeneReport() {
                                 cursor: "pointer",
                                 display: "flex",
                                 alignItems: "center",
-                                justifyContent: "space-between",
+                                gap: "10px",
                                 backgroundColor: isHighlighted ? "#f0fdf4" : "transparent",
                                 borderBottom: idx < drugSuggestions.length - 1 ? "1px solid #f1f5f9" : "none",
                               }}
                               onMouseEnter={() => setHighlightedDrugIndex(idx)}
                               onClick={() => handleAddDrug(itemName)}
                             >
-                              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                                <Pill size={16} color={isActionable ? "#dc2626" : "#64748b"} />
-                                <span style={{ fontWeight: 600, fontSize: "0.9rem", color: "#0f172a" }}>
-                                  {itemName}
-                                </span>
-                              </div>
-                              {isActionable && itemGene ? (
-                                <span
-                                  style={{
-                                    fontSize: "0.74rem",
-                                    fontWeight: 700,
-                                    color: "#991b1b",
-                                    background: "#fee2e2",
-                                    border: "1px solid #fecaca",
-                                    padding: "2px 8px",
-                                    borderRadius: "12px",
-                                  }}
-                                >
-                                  ★ Actionable: {itemGene}
-                                </span>
-                              ) : (
-                                <span style={{ fontSize: "0.74rem", color: "#64748b", fontWeight: 500 }}>
-                                  Standard Prescribing
-                                </span>
-                              )}
+                              <Pill size={16} color="#64748b" />
+                              <span style={{ fontWeight: 600, fontSize: "0.9rem", color: "#0f172a" }}>
+                                {itemName}
+                              </span>
                             </div>
                           );
                         })}
