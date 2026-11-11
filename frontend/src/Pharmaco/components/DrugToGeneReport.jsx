@@ -32,6 +32,8 @@ import {
   Edit2,
   FileDown,
   PlusCircle,
+  X,
+  Loader2,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { usePatient } from "../../context/PatientContext";
@@ -183,7 +185,86 @@ export default function DrugToGeneReport() {
   const [isScanning, setIsScanning] = useState(false);
   const [scanMessage, setScanMessage] = useState("");
   const [newDrugInput, setNewDrugInput] = useState("");
+  const [drugSuggestions, setDrugSuggestions] = useState([]);
+  const [isSearchingDrugs, setIsSearchingDrugs] = useState(false);
+  const [showDrugDropdown, setShowDrugDropdown] = useState(false);
+  const [highlightedDrugIndex, setHighlightedDrugIndex] = useState(-1);
+  const drugSearchContainerRef = useRef(null);
   const [selectedRegimenKey, setSelectedRegimenKey] = useState("clopidogrel");
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (drugSearchContainerRef.current && !drugSearchContainerRef.current.contains(e.target)) {
+        setShowDrugDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const trimmed = (newDrugInput || "").trim();
+    if (trimmed.length < 2) {
+      setDrugSuggestions([]);
+      setShowDrugDropdown(false);
+      setIsSearchingDrugs(false);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setIsSearchingDrugs(true);
+      try {
+        const res = await apiFetch(`/api/autocomplete?q=${encodeURIComponent(trimmed)}`);
+        const dbResults = res.ok ? await res.json() : [];
+        const rawDbList = Array.isArray(dbResults) ? dbResults : [];
+
+        const lowerTrimmed = trimmed.toLowerCase();
+        const matchedPresets = KNOWN_DRUG_GENE_LOOKUP.filter(
+          (item) => item.drugName.toLowerCase().includes(lowerTrimmed) || item.match.includes(lowerTrimmed)
+        );
+
+        const combined = [];
+        const seen = new Set();
+
+        matchedPresets.forEach((item) => {
+          const key = item.drugName.toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+            combined.push({
+              name: item.drugName,
+              gene: item.gene,
+              isActionable: true,
+              lookupInfo: item,
+            });
+          }
+        });
+
+        rawDbList.forEach((drugName) => {
+          const key = drugName.toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+            const knownMatch = KNOWN_DRUG_GENE_LOOKUP.find((item) => key.includes(item.match));
+            combined.push({
+              name: drugName,
+              gene: knownMatch ? knownMatch.gene : null,
+              isActionable: Boolean(knownMatch),
+              lookupInfo: knownMatch || null,
+            });
+          }
+        });
+
+        setDrugSuggestions(combined.slice(0, 15));
+        setShowDrugDropdown(combined.length > 0);
+        setHighlightedDrugIndex(-1);
+      } catch (err) {
+        console.error("Drug search error:", err);
+      } finally {
+        setIsSearchingDrugs(false);
+      }
+    }, 180);
+
+    return () => clearTimeout(timer);
+  }, [newDrugInput]);
 
   const redFlaggedMeds = useMemo(() => {
     return prescribedMeds.filter((m) => m.status === "RED" || (m.assessment && !m.assessment.includes("STANDARD")));
@@ -389,11 +470,23 @@ export default function DrugToGeneReport() {
     }
   };
 
-  const handleAddDrug = () => {
-    if (!newDrugInput.trim()) return;
-    const screened = screenDrugAgainstPGx(newDrugInput.trim());
-    setPrescribedMeds((prev) => [...prev, screened]);
+  const handleAddDrug = (chosenDrugName) => {
+    const raw = typeof chosenDrugName === "string" ? chosenDrugName : newDrugInput;
+    const targetName = (raw || "").trim();
+    if (!targetName) return;
+
+    const screened = screenDrugAgainstPGx(targetName);
+    setPrescribedMeds((prev) => {
+      if (prev.some((m) => m.name.toLowerCase() === screened.name.toLowerCase())) {
+        return prev;
+      }
+      return [...prev, screened];
+    });
+
     setNewDrugInput("");
+    setDrugSuggestions([]);
+    setShowDrugDropdown(false);
+    setHighlightedDrugIndex(-1);
 
     if (screened.status === "RED" && screened.lookupInfo) {
       setPrimaryDrugName(screened.lookupInfo.drugName);
@@ -402,6 +495,31 @@ export default function DrugToGeneReport() {
       setDetectedAllele(screened.lookupInfo.defaultAllele);
       setGenotype(screened.lookupInfo.defaultGenotype);
       setMetabolizerPhenotype(screened.lookupInfo.defaultPhenotype);
+    }
+  };
+
+  const handleDrugInputKeyDown = (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!showDrugDropdown && drugSuggestions.length > 0) {
+        setShowDrugDropdown(true);
+        setHighlightedDrugIndex(0);
+        return;
+      }
+      setHighlightedDrugIndex((prev) => Math.min(prev + 1, drugSuggestions.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlightedDrugIndex((prev) => Math.max(prev - 1, -1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (showDrugDropdown && highlightedDrugIndex >= 0 && drugSuggestions[highlightedDrugIndex]) {
+        const item = drugSuggestions[highlightedDrugIndex];
+        handleAddDrug(typeof item === "string" ? item : item.name);
+      } else {
+        handleAddDrug();
+      }
+    } else if (e.key === "Escape") {
+      setShowDrugDropdown(false);
     }
   };
 
@@ -1102,33 +1220,185 @@ export default function DrugToGeneReport() {
                 </div>
 
                 <div className="d2g-intake-meds-box">
-                  <div className="d2g-intake-meds-head">
-                    <span className="d2g-intake-meds-title">
-                      Extracted Medications &amp; Drug–Gene Screening ({prescribedMeds.length} medicines)
-                    </span>
-                    <div style={{ display: "flex", gap: "6px" }}>
-                      <input
-                        type="text"
-                        placeholder="Type medicine name..."
-                        value={newDrugInput}
-                        onChange={(e) => setNewDrugInput(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && handleAddDrug()}
-                        style={{
-                          padding: "5px 10px",
-                          fontSize: "0.82rem",
-                          border: "1px solid #cbd5e1",
-                          borderRadius: "6px",
-                        }}
-                      />
+                  <div className="d2g-intake-meds-head" style={{ marginBottom: "14px" }}>
+                    <div>
+                      <span className="d2g-intake-meds-title">
+                        Extracted Medications &amp; Drug–Gene Screening
+                      </span>
+                      <span style={{ marginLeft: "8px", fontSize: "0.82rem", color: "#64748b", fontWeight: 600 }}>
+                        ({prescribedMeds.length} medicine{prescribedMeds.length === 1 ? "" : "s"} screened)
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="d2g-drug-search-container" ref={drugSearchContainerRef} style={{ position: "relative", marginBottom: "18px" }}>
+                    <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                      <div style={{ position: "relative", flex: 1, display: "flex", alignItems: "center" }}>
+                        <Search
+                          size={18}
+                          style={{
+                            position: "absolute",
+                            left: "14px",
+                            color: "#64748b",
+                            pointerEvents: "none",
+                          }}
+                        />
+                        <input
+                          type="text"
+                          placeholder="Type medicine name to search database (e.g. Paracetamol, Clopidogrel, Warfarin)..."
+                          value={newDrugInput}
+                          onChange={(e) => setNewDrugInput(e.target.value)}
+                          onFocus={() => {
+                            if (drugSuggestions.length > 0) setShowDrugDropdown(true);
+                          }}
+                          onKeyDown={handleDrugInputKeyDown}
+                          className="d2g-drug-large-input"
+                          style={{
+                            width: "100%",
+                            height: "46px",
+                            padding: "0 42px 0 42px",
+                            fontSize: "0.95rem",
+                            fontWeight: 500,
+                            color: "#0f172a",
+                            backgroundColor: "#ffffff",
+                            border: "1.5px solid #cbd5e1",
+                            borderRadius: "8px",
+                            outline: "none",
+                            boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05)",
+                            boxSizing: "border-box",
+                          }}
+                        />
+                        {isSearchingDrugs && (
+                          <Loader2
+                            size={18}
+                            style={{
+                              position: "absolute",
+                              right: newDrugInput ? "36px" : "14px",
+                              color: "#059669",
+                              animation: "d2g-spin 1s linear infinite",
+                              pointerEvents: "none",
+                            }}
+                          />
+                        )}
+                        {newDrugInput && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewDrugInput("");
+                              setDrugSuggestions([]);
+                              setShowDrugDropdown(false);
+                            }}
+                            style={{
+                              position: "absolute",
+                              right: "12px",
+                              background: "transparent",
+                              border: "none",
+                              color: "#94a3b8",
+                              cursor: "pointer",
+                              padding: "4px",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                            title="Clear search input"
+                          >
+                            <X size={16} />
+                          </button>
+                        )}
+                      </div>
                       <button
                         type="button"
-                        className="d2g-btn d2g-btn-secondary"
-                        style={{ padding: "5px 12px", fontSize: "0.8rem" }}
-                        onClick={handleAddDrug}
+                        className="d2g-btn d2g-btn-primary"
+                        style={{
+                          height: "46px",
+                          padding: "0 22px",
+                          fontSize: "0.92rem",
+                          fontWeight: 700,
+                          borderRadius: "8px",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "8px",
+                          whiteSpace: "nowrap",
+                          backgroundColor: "#059669",
+                          color: "#ffffff",
+                          border: "none",
+                          cursor: "pointer",
+                          boxShadow: "0 2px 4px rgba(5, 150, 105, 0.25)",
+                        }}
+                        onClick={() => handleAddDrug()}
                       >
-                        <Plus size={13} /> Add
+                        <Plus size={18} /> Add Medication
                       </button>
                     </div>
+
+                    {showDrugDropdown && drugSuggestions.length > 0 && (
+                      <div
+                        className="d2g-drug-suggestions-dropdown"
+                        style={{
+                          position: "absolute",
+                          top: "calc(100% + 4px)",
+                          left: 0,
+                          right: 0,
+                          backgroundColor: "#ffffff",
+                          borderRadius: "8px",
+                          border: "1px solid #cbd5e1",
+                          boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.08)",
+                          zIndex: 100,
+                          maxHeight: "280px",
+                          overflowY: "auto",
+                        }}
+                      >
+                        {drugSuggestions.map((item, idx) => {
+                          const isHighlighted = idx === highlightedDrugIndex;
+                          const itemName = typeof item === "string" ? item : item.name;
+                          const itemGene = typeof item === "object" ? item.gene : null;
+                          const isActionable = typeof item === "object" ? item.isActionable : false;
+                          return (
+                            <div
+                              key={idx}
+                              className={`d2g-drug-suggestion-item ${isHighlighted ? "highlighted" : ""}`}
+                              style={{
+                                padding: "10px 14px",
+                                cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                backgroundColor: isHighlighted ? "#f0fdf4" : "transparent",
+                                borderBottom: idx < drugSuggestions.length - 1 ? "1px solid #f1f5f9" : "none",
+                              }}
+                              onMouseEnter={() => setHighlightedDrugIndex(idx)}
+                              onClick={() => handleAddDrug(itemName)}
+                            >
+                              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                                <Pill size={16} color={isActionable ? "#dc2626" : "#64748b"} />
+                                <span style={{ fontWeight: 600, fontSize: "0.9rem", color: "#0f172a" }}>
+                                  {itemName}
+                                </span>
+                              </div>
+                              {isActionable && itemGene ? (
+                                <span
+                                  style={{
+                                    fontSize: "0.74rem",
+                                    fontWeight: 700,
+                                    color: "#991b1b",
+                                    background: "#fee2e2",
+                                    border: "1px solid #fecaca",
+                                    padding: "2px 8px",
+                                    borderRadius: "12px",
+                                  }}
+                                >
+                                  ★ Actionable: {itemGene}
+                                </span>
+                              ) : (
+                                <span style={{ fontSize: "0.74rem", color: "#64748b", fontWeight: 500 }}>
+                                  Standard Prescribing
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   {prescribedMeds.length === 0 ? (
