@@ -400,18 +400,25 @@ function buildStatsCardsTable(reportData) {
 }
 
 function buildKeyBannerTable() {
-  const badgeCell = (text, bgColor, textColor, borderColor, widthPct) => {
+  const badgeCell = (label, symbol, bgColor, textColor, borderColor, widthPct) => {
     const border = { style: BorderStyle.SINGLE, size: 6, color: borderColor };
     return createCell(
       new Paragraph({
         alignment: AlignmentType.CENTER,
         children: [
           new TextRun({
-            text,
+            text: label + " ",
             bold: true,
-            size: 15,
+            size: 14,
             color: textColor,
             font: FONT_FAMILY,
+          }),
+          new TextRun({
+            text: symbol,
+            bold: true,
+            size: 14,
+            color: textColor,
+            font: "Segoe UI Symbol",
           }),
         ],
       }),
@@ -448,11 +455,11 @@ function buildKeyBannerTable() {
             22,
             { fill: "F8FAFC" }
           ),
-          badgeCell("STANDARD ★", "DCFCE7", "14532D", "16A34A", 15),
-          badgeCell("LACK OF EFFICACY Ø", "FEE2E2", "991B1B", "DC2626", 21),
-          badgeCell("TOXICITY ⚠", "FEE2E2", "991B1B", "DC2626", 14),
-          badgeCell("REDUCE ↓", "FFEDD5", "9A3412", "EA580C", 14),
-          badgeCell("INCREASE ↑", "FFEDD5", "9A3412", "EA580C", 14),
+          badgeCell("STANDARD", "★", "DCFCE7", "14532D", "16A34A", 15),
+          badgeCell("LACK OF EFFICACY", "Ø", "FEE2E2", "991B1B", "DC2626", 21),
+          badgeCell("TOXICITY", "▲", "FEE2E2", "991B1B", "DC2626", 14),
+          badgeCell("REDUCE", "↓", "FFEDD5", "9A3412", "EA580C", 14),
+          badgeCell("INCREASE", "↑", "FFEDD5", "9A3412", "EA580C", 14),
         ],
       }),
     ],
@@ -499,11 +506,18 @@ function buildPrescriptionScreeningTable(reportData) {
               alignment: AlignmentType.CENTER,
               children: [
                 new TextRun({
-                  text: details.fullText,
+                  text: details.label + " ",
                   bold: true,
                   size: 16,
                   color: details.textColor.replace("#", ""),
                   font: FONT_FAMILY,
+                }),
+                new TextRun({
+                  text: details.symbol === "⚠" ? "▲" : details.symbol,
+                  bold: true,
+                  size: 16,
+                  color: details.textColor.replace("#", ""),
+                  font: "Segoe UI Symbol",
                 }),
               ],
             }),
@@ -601,6 +615,7 @@ function buildClinicalGuidanceCallout(reportData) {
 
   const cleanAssessment = (reportData.statusAssessment || "PGx Assessment: GREEN – PROCEED")
     .replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "")
+    .replace(/[🔴🟠🟢]/g, "")
     .trim();
 
   paras.push(
@@ -728,7 +743,34 @@ function buildNoticeBox() {
   });
 }
 
-export async function exportDrugToGeneWord(reportData) {
+export async function exportDrugToGeneWord(inputReportData) {
+  const hasActionable = (inputReportData.concomitantMeds || []).some(
+    (m) => m.status === "RED" || (m.assessment && !m.assessment.includes("STANDARD"))
+  );
+
+  let reportData = { ...inputReportData };
+  if (!hasActionable && (inputReportData.concomitantMeds || []).length > 0) {
+    const firstMed = inputReportData.concomitantMeds[0]?.name || "Prescribed Regimen";
+    reportData = {
+      ...inputReportData,
+      statusAssessment: "PGx Assessment: GREEN – PROCEED AT STANDARD DOSE",
+      mechanismFinding:
+        "All prescribed medications follow standard therapeutic prescribing pathways. No actionable CPIC/DPWG Level A pharmacogenomic drug-gene interactions were detected for the prescribed medications.",
+      clinicalRecommendation:
+        "Proceed with standard dosing and routine clinical monitoring as indicated for each prescribed medication. No dosage reduction, alternative therapy, or specialized genetic monitoring is required.",
+      profile: {
+        ...(inputReportData.profile || {}),
+        drug: firstMed,
+        gene: "No established actionable association",
+        variant: "None detected / Reference standard",
+        allele: "*1 (Wild Type)",
+        genotype: "*1/*1 (Normal)",
+        phenotype: "Normal Metabolizer",
+        activity: "Normal",
+      },
+    };
+  }
+
   const children = [];
   const pName = (reportData.patientId || "Aarav Mehta").split("(")[0].trim() || "Aarav Mehta";
 

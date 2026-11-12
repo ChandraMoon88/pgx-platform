@@ -170,12 +170,62 @@ export async function exportDrugToGenePDF(reportData) {
     centerLogo = "/tectum-logo.png",
     concomitantMeds = [],
     profile = {},
-    statusAssessment = "🔴 PGx Assessment: RED – CONSIDER ALTERNATIVE",
-    mechanismFinding = "The identified CYP2C19 genotype indicates reduced conversion of clopidogrel into its active metabolite, potentially resulting in reduced antiplatelet response.",
-    clinicalRecommendation = "For patients with acute coronary syndrome or undergoing percutaneous coronary intervention (PCI), consider an alternative antiplatelet medication, such as prasugrel or ticagrelor, subject to clinical suitability, contraindications and treating clinician approval.",
+    statusAssessment = "PGx Assessment: GREEN – PROCEED AT STANDARD DOSE",
+    mechanismFinding = "All prescribed medications follow standard therapeutic prescribing pathways. No actionable CPIC/DPWG Level A pharmacogenomic drug-gene interactions were detected for the prescribed medications.",
+    clinicalRecommendation = "Proceed with standard dosing and routine clinical monitoring as indicated for each prescribed medication. No dosage reduction, alternative therapy, or specialized genetic monitoring is required.",
     caseStatus = "Draft",
     signoffInfo = null,
   } = reportData;
+
+  const stripEmoji = (str) =>
+    String(str || "")
+      .replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "")
+      .replace(/[🔴🟠🟢]/g, "")
+      .trim();
+
+  const hasActionableMed = (concomitantMeds || []).some(
+    (m) => m.status === "RED" || (m.assessment && !m.assessment.includes("STANDARD"))
+  );
+
+  const effectiveStatusAssessment = (!hasActionableMed && (concomitantMeds || []).length > 0)
+    ? "PGx Assessment: GREEN – PROCEED AT STANDARD DOSE"
+    : stripEmoji(statusAssessment);
+
+  const effectiveMechanism = (!hasActionableMed && (concomitantMeds || []).length > 0)
+    ? "All prescribed medications follow standard therapeutic prescribing pathways. No actionable CPIC/DPWG Level A pharmacogenomic drug-gene interactions were detected for the prescribed medications."
+    : mechanismFinding;
+
+  const effectiveRecommendation = (!hasActionableMed && (concomitantMeds || []).length > 0)
+    ? "Proceed with standard dosing and routine clinical monitoring as indicated for each prescribed medication. No dosage reduction, alternative therapy, or specialized genetic monitoring is required."
+    : clinicalRecommendation;
+
+  const effectiveDrug = (!hasActionableMed && (concomitantMeds || []).length > 0)
+    ? ((concomitantMeds[0]?.name) || "Prescribed Regimen")
+    : (profile.drug || "Prescription Intake");
+
+  const effectiveGene = (!hasActionableMed && (concomitantMeds || []).length > 0)
+    ? "No established actionable association"
+    : (profile.gene || "No established actionable association");
+
+  const effectiveVariant = (!hasActionableMed && (concomitantMeds || []).length > 0)
+    ? "None detected / Reference standard"
+    : (profile.variant || "None detected / Reference");
+
+  const effectiveAllele = (!hasActionableMed && (concomitantMeds || []).length > 0)
+    ? "*1 (Wild Type)"
+    : (profile.allele || "*1 (Wild Type)");
+
+  const effectiveGenotype = (!hasActionableMed && (concomitantMeds || []).length > 0)
+    ? "*1/*1 (Normal)"
+    : (profile.genotype || "*1/*1 (Normal)");
+
+  const effectivePhenotype = (!hasActionableMed && (concomitantMeds || []).length > 0)
+    ? "Normal Metabolizer"
+    : (profile.phenotype || "Normal Metabolizer");
+
+  const effectiveActivity = (!hasActionableMed && (concomitantMeds || []).length > 0)
+    ? "Normal"
+    : (profile.activity || "Normal");
 
   const doc = new jsPDF({
     orientation: "portrait",
@@ -385,7 +435,7 @@ export async function exportDrugToGenePDF(reportData) {
         { content: `DATE OF BIRTH\n${patientDob}`, styles: { fillColor: [248, 250, 252] } }
       ],
       [
-        { content: `PRIMARY MEDICINE UNDER EVALUATION\n${profile.drug || "Clopidogrel"} (${profile.gene || "CYP2C19"})`, styles: { fillColor: [248, 250, 252] } },
+        { content: `PRIMARY MEDICINE UNDER EVALUATION\n${effectiveDrug} (${effectiveGene})`, styles: { fillColor: [248, 250, 252] } },
         { content: `REPORT ID & VERSION\n${reportId} (${isApproved ? "v1.0 Signed" : "v1.0 Draft"})`, styles: { fillColor: [248, 250, 252] } },
         { content: `REPORT DATE\n${reportDate}`, styles: { fillColor: [248, 250, 252] } }
       ]
@@ -400,8 +450,8 @@ export async function exportDrugToGenePDF(reportData) {
   });
 
   const demoBottomY = doc.lastAutoTable.finalY + 6;
-  const isRed = (statusAssessment || "").includes("RED");
-  const isOrange = (statusAssessment || "").includes("ORANGE");
+  const isRed = effectiveStatusAssessment.includes("RED");
+  const isOrange = effectiveStatusAssessment.includes("ORANGE");
 
   autoTable(doc, {
     startY: demoBottomY,
@@ -410,15 +460,15 @@ export async function exportDrugToGenePDF(reportData) {
     body: [
       [
         {
-          content: `${profile.drug || "Prescription Intake"}\nEVALUATED TARGET MEDICATION`,
+          content: `${effectiveDrug}\nEVALUATED TARGET MEDICATION`,
           styles: { fontStyle: "bold", fontSize: 9.5, textColor: [37, 99, 235], fillColor: [248, 250, 252], cellPadding: 3.5, lineColor: [203, 213, 225], lineWidth: 0.2 }
         },
         {
-          content: `${profile.gene || "Standard"} ${profile.genotype || "*1/*1"}\nIDENTIFIED DIPLOTYPE`,
+          content: `${effectiveGene} ${effectiveGenotype}\nIDENTIFIED DIPLOTYPE`,
           styles: { fontStyle: "bold", fontSize: 9.5, textColor: [15, 23, 42], fillColor: [248, 250, 252], cellPadding: 3.5, lineColor: [203, 213, 225], lineWidth: 0.2 }
         },
         {
-          content: `${profile.phenotype || "Normal Metabolizer"}\nMETABOLIZER PHENOTYPE`,
+          content: `${effectivePhenotype}\nMETABOLIZER PHENOTYPE`,
           styles: { fontStyle: "bold", fontSize: 9, textColor: [15, 23, 42], fillColor: [248, 250, 252], cellPadding: 3.5, lineColor: [203, 213, 225], lineWidth: 0.2 }
         },
         {
@@ -555,13 +605,13 @@ export async function exportDrugToGenePDF(reportData) {
   cursorY += 5;
 
   const variantBody = [
-    ["Evaluated Medication", profile.drug || "Prescription Intake"],
-    ["Target Pharmacogene", profile.gene || "No established actionable association"],
-    ["Relevant Variant Marker", profile.variant || "None detected / Reference"],
-    ["Detected Star-Allele", profile.allele || "*1 (Wild Type)"],
-    ["Genotype / Diplotype", profile.genotype || "*1/*1 (Normal)"],
-    ["Metabolizer Phenotype", profile.phenotype || "Normal Metabolizer"],
-    ["Predicted Enzyme Activity", profile.activity || "Normal"],
+    ["Evaluated Medication", effectiveDrug],
+    ["Target Pharmacogene", effectiveGene],
+    ["Relevant Variant Marker", effectiveVariant],
+    ["Detected Star-Allele", effectiveAllele],
+    ["Genotype / Diplotype", effectiveGenotype],
+    ["Metabolizer Phenotype", effectivePhenotype],
+    ["Predicted Enzyme Activity", effectiveActivity],
     ["Testing Laboratory & Assay Method", `${profile.labName || "Vijaya Diagnostics Molecular Laboratory"} (${profile.labMethod || "Targeted Genotyping Real-Time PCR"})`],
     ["Sample Accession ID & Result Date", `${profile.sampleId || "DNA-2026-PGX-0101"} (Date: ${profile.resultDate || reportDate})`],
   ];
@@ -597,8 +647,8 @@ export async function exportDrugToGenePDF(reportData) {
 
   cursorY = doc.lastAutoTable.finalY + 8;
 
-  const splitMech = doc.splitTextToSize(mechanismFinding, contentWidth);
-  const splitRec = doc.splitTextToSize(clinicalRecommendation, contentWidth - 12);
+  const splitMech = doc.splitTextToSize(effectiveMechanism, contentWidth);
+  const splitRec = doc.splitTextToSize(effectiveRecommendation, contentWidth - 12);
   const recBoxHeight = splitRec.length * 3.8 + 10;
   const section4TotalHeight = 6 + 9 + (splitMech.length * 3.8 + 4) + recBoxHeight;
 

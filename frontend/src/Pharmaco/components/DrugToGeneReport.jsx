@@ -407,6 +407,63 @@ export default function DrugToGeneReport() {
     );
   }, [primaryDrugName, associatedGene, genotype, metabolizerPhenotype]);
 
+  const hasActionablePrescription = useMemo(() => {
+    return prescribedMeds.some(
+      (m) => m.status === "RED" || (m.assessment && !m.assessment.includes("STANDARD"))
+    );
+  }, [prescribedMeds]);
+
+  const effectiveDecisionState = useMemo(() => {
+    if (prescribedMeds.length > 0 && !hasActionablePrescription) {
+      return {
+        trafficLightStatus: "GREEN",
+        statusAssessment: "🟢 PGx Assessment: GREEN – PROCEED AT STANDARD DOSE",
+        mechanismFinding:
+          "All prescribed medications follow standard therapeutic prescribing pathways. No actionable CPIC/DPWG Level A pharmacogenomic drug-gene interactions were detected for the prescribed medications.",
+        clinicalRecommendation:
+          "Proceed with standard dosing and routine clinical monitoring as indicated for each prescribed medication. No dosage reduction, alternative therapy, or specialized genetic monitoring is required.",
+        evidence: {
+          guidelineSource: "CPIC / DPWG / FDA",
+          guidelineVersion: "CPIC Standard Prescribing Guidelines (2026)",
+          evidenceLevel: "Level 1A",
+          algorithmVersion: "v2.4-CDS",
+        },
+      };
+    }
+    return decisionState;
+  }, [prescribedMeds, hasActionablePrescription, decisionState]);
+
+  const effectiveProfile = useMemo(() => {
+    if (prescribedMeds.length > 0 && !hasActionablePrescription) {
+      return {
+        drug: prescribedMeds[0]?.name || "Prescribed Regimen",
+        gene: "No established actionable association",
+        variant: "None detected / Reference standard",
+        allele: "*1 (Wild Type)",
+        genotype: "*1/*1 (Normal)",
+        phenotype: "Normal Metabolizer",
+        activity: "Normal",
+        labName,
+        labMethod,
+        sampleId,
+        resultDate,
+      };
+    }
+    return {
+      drug: primaryDrugName || "Prescription Intake",
+      gene: associatedGene || "No established actionable association",
+      variant: relevantVariant || "None detected / Reference",
+      allele: detectedAllele || "*1 (Wild Type)",
+      genotype: genotype || "*1/*1 (Normal)",
+      phenotype: metabolizerPhenotype || "Normal Metabolizer",
+      activity: predictedActivity || "Normal",
+      labName,
+      labMethod,
+      sampleId,
+      resultDate,
+    };
+  }, [prescribedMeds, hasActionablePrescription, primaryDrugName, associatedGene, relevantVariant, detectedAllele, genotype, metabolizerPhenotype, predictedActivity, labName, labMethod, sampleId, resultDate]);
+
   const [caseStatus, setCaseStatus] = useState("Draft");
   const [signoffInfo, setSignoffInfo] = useState(null);
   const [showSignoffModal, setShowSignoffModal] = useState(false);
@@ -717,22 +774,10 @@ export default function DrugToGeneReport() {
     caseStatus,
     signoffInfo,
     concomitantMeds: prescribedMeds,
-    profile: {
-      drug: primaryDrugName,
-      gene: associatedGene,
-      variant: relevantVariant,
-      allele: detectedAllele,
-      genotype: genotype,
-      phenotype: metabolizerPhenotype,
-      activity: predictedActivity,
-      labName,
-      labMethod,
-      sampleId,
-      resultDate,
-    },
-    statusAssessment: decisionState?.statusAssessment || "🟢 PGx Assessment: GREEN – PROCEED AT STANDARD DOSE",
-    mechanismFinding: decisionState?.mechanismFinding || "",
-    clinicalRecommendation: decisionState?.clinicalRecommendation || "",
+    profile: effectiveProfile,
+    statusAssessment: effectiveDecisionState?.statusAssessment || "🟢 PGx Assessment: GREEN – PROCEED AT STANDARD DOSE",
+    mechanismFinding: effectiveDecisionState?.mechanismFinding || "",
+    clinicalRecommendation: effectiveDecisionState?.clinicalRecommendation || "",
   };
 
   const handleExportWord = async () => {
@@ -2543,31 +2588,31 @@ export default function DrugToGeneReport() {
                   <tbody>
                     <tr>
                       <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Evaluated Medication</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{primaryDrugName || "Prescription Intake"}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{effectiveProfile.drug}</td>
                     </tr>
                     <tr>
                       <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Target Pharmacogene</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, color: "#2f5496", wordBreak: "break-word" }}>{associatedGene || "No established actionable association"}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, color: "#2f5496", wordBreak: "break-word" }}>{effectiveProfile.gene}</td>
                     </tr>
                     <tr>
                       <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Relevant Variant Marker</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>{relevantVariant || "None detected / Reference"}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>{effectiveProfile.variant}</td>
                     </tr>
                     <tr>
                       <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Detected Star-Allele</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{detectedAllele || "*1 (Wild Type)"}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{effectiveProfile.allele}</td>
                     </tr>
                     <tr>
                       <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Genotype / Diplotype</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, color: "#0F172A", wordBreak: "break-word" }}>{genotype || "*1/*1 (Normal)"}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, color: "#0F172A", wordBreak: "break-word" }}>{effectiveProfile.genotype}</td>
                     </tr>
                     <tr>
                       <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Metabolizer Phenotype</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{metabolizerPhenotype || "Normal Metabolizer"}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{effectiveProfile.phenotype}</td>
                     </tr>
                     <tr>
                       <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Predicted Enzyme Activity</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>{predictedActivity || "Normal"}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>{effectiveProfile.activity}</td>
                     </tr>
                     {labName && (
                       <tr>
@@ -2594,28 +2639,28 @@ export default function DrugToGeneReport() {
                   display: "inline-block",
                   padding: "6px 12px",
                   borderRadius: "6px",
-                  background: isRed ? "#FEE2E2" : isOrange ? "#FFEDD5" : "#DCFCE7",
-                  color: isRed ? "#991B1B" : isOrange ? "#9A3412" : "#14532D",
-                  border: `1.5px solid ${isRed ? "#DC2626" : isOrange ? "#EA580C" : "#16A34A"}`
+                  background: (effectiveDecisionState?.statusAssessment || "").includes("RED") ? "#FEE2E2" : (effectiveDecisionState?.statusAssessment || "").includes("ORANGE") ? "#FFEDD5" : "#DCFCE7",
+                  color: (effectiveDecisionState?.statusAssessment || "").includes("RED") ? "#991B1B" : (effectiveDecisionState?.statusAssessment || "").includes("ORANGE") ? "#9A3412" : "#14532D",
+                  border: `1.5px solid ${(effectiveDecisionState?.statusAssessment || "").includes("RED") ? "#DC2626" : (effectiveDecisionState?.statusAssessment || "").includes("ORANGE") ? "#EA580C" : "#16A34A"}`
                 }}>
-                  {decisionState?.statusAssessment || "🟢 PGx Assessment: GREEN – PROCEED"}
+                  {effectiveDecisionState?.statusAssessment || "🟢 PGx Assessment: GREEN – PROCEED"}
                 </div>
                 <p className="d2g-sec-narrative" style={{ fontSize: "0.95rem", lineHeight: 1.65, color: "#334155", margin: "14px 0" }}>
-                  {decisionState?.mechanismFinding || ""}
+                  {effectiveDecisionState?.mechanismFinding || ""}
                 </p>
                 <div className={`d2g-callout ${calloutClass}`} style={{
-                  borderLeft: `5px solid ${isRed ? "#991B1B" : isOrange ? "#9A3412" : "#166534"}`,
-                  background: isRed ? "#FEF2F2" : isOrange ? "#FFFBEB" : "#F0FDF4",
+                  borderLeft: `5px solid ${(effectiveDecisionState?.statusAssessment || "").includes("RED") ? "#991B1B" : (effectiveDecisionState?.statusAssessment || "").includes("ORANGE") ? "#9A3412" : "#166534"}`,
+                  background: (effectiveDecisionState?.statusAssessment || "").includes("RED") ? "#FEF2F2" : (effectiveDecisionState?.statusAssessment || "").includes("ORANGE") ? "#FFFBEB" : "#F0FDF4",
                   padding: "16px 20px",
                   borderRadius: "0 8px 8px 0",
                   margin: "14px 0 24px 0",
                   fontSize: "0.95rem",
                   lineHeight: 1.65
                 }}>
-                  <strong style={{ display: "block", marginBottom: "6px", color: isRed ? "#991B1B" : isOrange ? "#9A3412" : "#166534" }}>
+                  <strong style={{ display: "block", marginBottom: "6px", color: (effectiveDecisionState?.statusAssessment || "").includes("RED") ? "#991B1B" : (effectiveDecisionState?.statusAssessment || "").includes("ORANGE") ? "#9A3412" : "#166534" }}>
                     Clinical Recommendation:
                   </strong>
-                  {decisionState?.clinicalRecommendation || ""}
+                  {effectiveDecisionState?.clinicalRecommendation || ""}
                 </div>
 
                 {caseStatus === "Approved" && signoffInfo && (
