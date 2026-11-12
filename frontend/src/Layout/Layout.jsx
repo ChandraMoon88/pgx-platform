@@ -6,7 +6,6 @@ import {
   Award,
   BookOpen,
   Camera,
-  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -313,35 +312,30 @@ export default function Layout() {
               path: "/admin/users",
               label: "User Access Control",
               icon: ShieldCheck,
-              badge: "Admin",
               moduleKey: "admin",
             },
             {
               path: "/admin/uploads",
               label: "Data Imports",
               icon: Database,
-              badge: "Admin",
               moduleKey: "admin",
             },
             {
               path: "/admin/audit",
               label: "Clinical Audit Trail",
               icon: History,
-              badge: "Admin",
               moduleKey: "admin",
             },
             {
               path: "/admin/settings",
               label: "Platform Settings",
               icon: SettingsIcon,
-              badge: "Admin",
               moduleKey: "admin",
             },
             {
               path: "/admin/kba",
               label: "Knowledge Base Admin",
               icon: Sliders,
-              badge: "Admin",
               moduleKey: "admin",
             },
           ],
@@ -513,30 +507,8 @@ export default function Layout() {
               {!collapsed && (
                 <div
                   className="nav-group-header"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    paddingRight: "6px"
-                  }}
                 >
                   <span>{groupObj.i18nKey ? t(groupObj.i18nKey, groupObj.group) : groupObj.group}</span>
-                  {groupObj.group === "CLINICAL DECISION & REPORTING" && pendingSignoffCount > 0 && (
-                    <span
-                      style={{
-                        background: "#059669",
-                        color: "#ffffff",
-                        fontSize: "10.5px",
-                        fontWeight: 800,
-                        padding: "2px 7px",
-                        borderRadius: "10px",
-                        lineHeight: 1
-                      }}
-                      title={`${pendingSignoffCount} cases waiting for sign-off`}
-                    >
-                      {pendingSignoffCount}
-                    </span>
-                  )}
                 </div>
               )}
               {collapsed && <div className="nav-group-divider" />}
@@ -558,23 +530,6 @@ export default function Layout() {
                       <div className="nav-label-wrap">
                         <div className="nav-title-row">
                           <span className="nav-label">{item.label}</span>
-                          {item.badge && <span className="nav-badge">{item.badge}</span>}
-                          {item.path === "/clinical-cds" && pendingSignoffCount > 0 && isAllowed && (
-                            <span className="nav-badge" style={{ background: "#059669", color: "#ffffff", marginLeft: "auto" }}>
-                              {pendingSignoffCount}
-                            </span>
-                          )}
-                          {!isAllowed ? (
-                            <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center" }} title="Authorization Required">
-                              <Lock size={12} color="#94A3B8" />
-                            </span>
-                          ) : (
-                            groupObj.group === "DRUG DISCOVERY" && (
-                              <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center" }} title="Complete">
-                                <CheckCircle2 size={13} color="#059669" />
-                              </span>
-                            )
-                          )}
                         </div>
                       </div>
                     )}
