@@ -1,19 +1,9 @@
 import React from "react";
 import {
-  FileText,
   Save,
   Trash2,
-  ArrowRight,
-  CheckCircle,
-  Clock,
-  Sparkles,
-  Layers,
-  Dna,
-  ShieldAlert,
-  Activity,
-  Award
+  ArrowRight
 } from "lucide-react";
-import { DOSSIER_PRESETS } from "../data/translationalData";
 
 const MODALITY_OPTIONS = [
   "Small molecule",
@@ -35,15 +25,6 @@ const STAGE_OPTIONS = [
   "Marketed"
 ];
 
-const MODULE_STATUS_ITEMS = [
-  { id: "target", no: "01", title: "Target & pathway", icon: Layers },
-  { id: "ddi", no: "02", title: "Drug–drug interaction", icon: FileText },
-  { id: "dgi", no: "03", title: "Drug–gene interaction", icon: Dna },
-  { id: "pkpd", no: "04", title: "PK / PD", icon: Activity },
-  { id: "safety", no: "05", title: "Safety & toxicity", icon: ShieldAlert },
-  { id: "report", no: "06", title: "Integrated research report", icon: Award }
-];
-
 export default function PageDossier({
   dossier,
   results = {},
@@ -58,10 +39,6 @@ export default function PageDossier({
     onChangeDossier({ ...current, [key]: val });
   };
 
-  const handleApplyPreset = (preset) => {
-    onChangeDossier(preset.values);
-  };
-
   return (
     <div className="tr-dossier-layout">
       <div className="tr-dossier-main">
@@ -70,25 +47,6 @@ export default function PageDossier({
         <p className="tr-page-lede">
           The anchor record for your programme. What you capture here seeds the target, DDI, DGI, PK/PD and safety analyses.
         </p>
-
-        <div className="tr-presets-bar">
-          <span className="tr-presets-label">
-            <Sparkles size={14} color="#059669" />
-            <span>Load reference preset:</span>
-          </span>
-          <div className="tr-presets-buttons">
-            {DOSSIER_PRESETS.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                className={`tr-preset-btn ${current.name === p.values.name ? "active" : ""}`}
-                onClick={() => handleApplyPreset(p)}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        </div>
 
         <div className="tr-card tr-form-card">
           <div className="tr-card-header">
@@ -232,10 +190,10 @@ export default function PageDossier({
               className="tr-btn-secondary"
               onClick={() => {
                 onSaveDossier();
-                onNavigateStep("ddi");
+                onNavigateStep("target");
               }}
             >
-              <span>Save &amp; open DDI</span>
+              <span>Save &amp; open Target &amp; Pathway</span>
               <ArrowRight size={15} />
             </button>
 
@@ -250,80 +208,6 @@ export default function PageDossier({
           </div>
         </div>
       </div>
-
-      <aside className="tr-dossier-sidebar">
-        <div className="tr-card tr-status-card">
-          <div className="tr-card-header">
-            <h4>Analysis Status</h4>
-            <span className="tr-status-count">
-              {Object.keys(results).length} of 6 ready
-            </span>
-          </div>
-          <div className="tr-status-list">
-            {MODULE_STATUS_ITEMS.map((item) => {
-              const res = results[item.id];
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.id}
-                  className={`tr-status-item ${res ? "completed" : "pending"}`}
-                  onClick={() => onNavigateStep(item.id)}
-                >
-                  <div className="tr-status-item-left">
-                    <span className="tr-status-num">{item.no}</span>
-                    <Icon size={14} className="tr-status-icon" />
-                    <span className="tr-status-name">{item.title}</span>
-                  </div>
-                  <div className="tr-status-item-right">
-                    {res ? (
-                      <span className="tr-status-done-badge">
-                        <CheckCircle size={12} />
-                        <span>Ready</span>
-                      </span>
-                    ) : (
-                      <span className="tr-status-pending-badge">
-                        <Clock size={12} />
-                        <span>Pending</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="tr-card tr-connect-card">
-          <div className="tr-card-header">
-            <h4>How This Platform Connects</h4>
-          </div>
-          <div className="tr-connect-body">
-            <p>
-              TECTUM integrates disease biology, in vitro metabolism, clinical pharmacogenomics, and toxicity into a coherent research dossier:
-            </p>
-            <ul className="tr-connect-list">
-              <li>
-                <strong>Target (01):</strong> Indication ontology &amp; competitive landscape.
-              </li>
-              <li>
-                <strong>DDI (02):</strong> Cytochrome liability &amp; pairwise co-medication exposure shifts.
-              </li>
-              <li>
-                <strong>DGI (03):</strong> CPIC/DPWG guideline matching &amp; allele frequencies.
-              </li>
-              <li>
-                <strong>PK/PD (04):</strong> 1-compartment oral absorption and accumulation modeling.
-              </li>
-              <li>
-                <strong>Safety (05):</strong> Multi-organ risk meters &amp; adverse signal profiling.
-              </li>
-              <li>
-                <strong>Report (06):</strong> 3×3 risk register, evidence map &amp; next steps.
-              </li>
-            </ul>
-          </div>
-        </div>
-      </aside>
     </div>
   );
 }

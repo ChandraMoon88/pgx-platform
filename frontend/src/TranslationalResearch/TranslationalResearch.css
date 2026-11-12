@@ -145,97 +145,16 @@
   display: flex;
   flex: 1;
   min-height: calc(100vh - 65px);
-}
-
-.tr-suite-rail {
-  width: 250px;
-  min-width: 250px;
-  background: #ffffff;
-  border-right: 1px solid #e2e8f0;
-  padding: 18px 12px;
-  position: sticky;
-  top: 65px;
-  height: calc(100vh - 65px);
-  overflow-y: auto;
-}
-
-.tr-rail-nav {
-  display: flex;
-  flex-direction: column;
-}
-
-.tr-rail-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   width: 100%;
-  padding: 9px 12px;
-  border-radius: 7px;
-  font-size: 0.86rem;
-  font-weight: 500;
-  color: #334155;
-  background: transparent;
-  border: 1px solid transparent;
-  cursor: pointer;
-  margin-bottom: 4px;
-  text-align: left;
-  transition: all 0.15s ease;
-}
-
-.tr-rail-item:hover {
-  background: #f1f5f9;
-  color: #0f172a;
-}
-
-.tr-rail-item.active {
-  background: #ecfdf5;
-  color: #065f46;
-  font-weight: 600;
-  border-color: #a7f3d0;
-}
-
-.tr-rail-item-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.tr-rail-no {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #059669;
-  min-width: 20px;
-}
-
-.tr-rail-name {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tr-rail-check.ready {
-  color: #059669;
-}
-
-.tr-rail-check.pending {
-  color: #cbd5e1;
-}
-
-.tr-rail-heading {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #94a3b8;
-  margin: 16px 10px 8px;
-  text-transform: uppercase;
 }
 
 .tr-suite-content-pane {
   flex: 1;
   min-width: 0;
   padding: 32px 40px;
-  max-width: 1300px;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
 }
 
 .tr-page-kicker {
@@ -263,60 +182,8 @@
 }
 
 .tr-dossier-layout {
-  display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 28px;
-}
-
-.tr-presets-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 8px 14px;
-  margin-bottom: 20px;
-}
-
-.tr-presets-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #334155;
-}
-
-.tr-presets-buttons {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.tr-preset-btn {
-  font-size: 0.78rem;
-  font-weight: 500;
-  padding: 4px 10px;
-  border-radius: 5px;
-  background: #ffffff;
-  color: #334155;
-  border: 1px solid #cbd5e1;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.tr-preset-btn:hover {
-  background: #f8fafc;
-  border-color: #059669;
-  color: #059669;
-}
-
-.tr-preset-btn.active {
-  background: #059669;
-  color: #ffffff;
-  border-color: #059669;
+  display: block;
+  width: 100%;
 }
 
 .tr-card {
@@ -493,101 +360,6 @@
 .tr-btn-outline:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.tr-status-card {
-  padding: 18px 20px;
-}
-
-.tr-status-count {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #059669;
-  background: #ecfdf5;
-  padding: 2px 8px;
-  border-radius: 9999px;
-}
-
-.tr-status-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.tr-status-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: #f8fafc;
-  border: 1px solid #f1f5f9;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.tr-status-item:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-}
-
-.tr-status-item-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.tr-status-num {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #059669;
-}
-
-.tr-status-name {
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: #1e293b;
-}
-
-.tr-status-done-badge {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #059669;
-}
-
-.tr-status-pending-badge {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.72rem;
-  color: #94a3b8;
-}
-
-.tr-connect-card {
-  padding: 18px 20px;
-}
-
-.tr-connect-body p {
-  font-size: 0.82rem;
-  color: #475569;
-  line-height: 1.5;
-  margin: 0 0 10px;
-}
-
-.tr-connect-list {
-  margin: 0;
-  padding-left: 16px;
-  font-size: 0.78rem;
-  color: #475569;
-  line-height: 1.6;
-}
-
-.tr-connect-list li {
-  margin-bottom: 4px;
 }
 
 .tr-runlog-box {

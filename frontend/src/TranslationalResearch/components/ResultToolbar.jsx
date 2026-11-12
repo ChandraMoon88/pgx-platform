@@ -1,5 +1,5 @@
 import React from "react";
-import { Download, Trash2, Cpu, Clock, CheckCircle } from "lucide-react";
+import { Download, Trash2, CheckCircle } from "lucide-react";
 
 export default function ResultToolbar({
   result,
@@ -15,14 +15,6 @@ export default function ResultToolbar({
         <span className="tr-result-meta-badge">
           <CheckCircle size={13} color="#059669" />
           <strong>{title}</strong>
-        </span>
-        <span className="tr-result-meta-item">
-          <Cpu size={13} color="#64748b" />
-          <span>{result.model || "gemini-1.5-pro"}</span>
-        </span>
-        <span className="tr-result-meta-item">
-          <Clock size={13} color="#64748b" />
-          <span>{result.ms || 1840} ms</span>
         </span>
       </div>
       <div className="tr-result-actions">
@@ -52,3 +44,4 @@ export default function ResultToolbar({
     </div>
   );
 }
+

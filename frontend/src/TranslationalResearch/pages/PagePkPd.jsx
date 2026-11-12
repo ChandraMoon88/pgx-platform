@@ -13,8 +13,8 @@ export default function PagePkPd({
   onDiscardResult
 }) {
   const meta = MODULES_METADATA.pkpd;
-  const [compound, setCompound] = useState(() => dossier?.name || "Clopidogrel");
-  const [regimen, setRegimen] = useState("75 mg oral once daily (loading dose 300 mg)");
+  const [compound, setCompound] = useState(() => dossier?.name || "");
+  const [regimen, setRegimen] = useState("");
   const [question, setQuestion] = useState("");
   const [isRunning, setIsRunning] = useState(false);
 
@@ -101,7 +101,7 @@ export default function PagePkPd({
         </div>
       </div>
 
-      <RunLogProgress steps={meta.steps} isRunning={isRunning} model="gemini-1.5-pro" />
+      <RunLogProgress steps={meta.steps} isRunning={isRunning} />
 
       {data && !isRunning && (
         <div className="tr-results-container">

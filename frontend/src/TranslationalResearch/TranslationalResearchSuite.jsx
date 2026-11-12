@@ -1,24 +1,14 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  FileText,
-  Layers,
-  Dna,
-  Activity,
-  ShieldAlert,
-  Award,
-  BookOpen,
   Save,
   RotateCcw,
   CheckCircle2,
   ChevronRight,
-  ChevronLeft,
-  CheckCircle,
-  Clock
+  ChevronLeft
 } from "lucide-react";
 import {
   DEFAULT_DOSSIER,
-  BASELINE_SAMPLES,
   MODULES_METADATA
 } from "./data/translationalData";
 import PageDossier from "./pages/PageDossier";
@@ -34,14 +24,14 @@ import "./TranslationalResearch.css";
 const STORAGE_KEY = "pgx_translational_suite_state_v2";
 
 const SIDEBAR_ITEMS = [
-  { id: "dossier", no: "00", title: "Compound dossier", icon: FileText, group: "main" },
-  { id: "target", no: "01", title: "Target & pathway", icon: Layers, group: "analyses" },
-  { id: "ddi", no: "02", title: "Drug–drug interaction", icon: FileText, group: "analyses" },
-  { id: "dgi", no: "03", title: "Drug–gene interaction", icon: Dna, group: "analyses" },
-  { id: "pkpd", no: "04", title: "PK / PD", icon: Activity, group: "analyses" },
-  { id: "safety", no: "05", title: "Safety & toxicity", icon: ShieldAlert, group: "analyses" },
-  { id: "report", no: "06", title: "Research report", icon: Award, group: "synthesis" },
-  { id: "primer", no: "R", title: "DDI vs DGI primer", icon: BookOpen, group: "synthesis" }
+  { id: "dossier", title: "Compound dossier" },
+  { id: "target", title: "Target & pathway" },
+  { id: "ddi", title: "Drug–drug interaction" },
+  { id: "dgi", title: "Drug–gene interaction" },
+  { id: "pkpd", title: "PK / PD" },
+  { id: "safety", title: "Safety & toxicity" },
+  { id: "report", title: "Research report" },
+  { id: "primer", title: "DDI vs DGI primer" }
 ];
 
 export default function TranslationalResearchSuite() {
@@ -49,7 +39,8 @@ export default function TranslationalResearchSuite() {
   const navigate = useNavigate();
 
   const queryParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
-  const activeStep = queryParams.get("page") || "dossier";
+  const rawStep = queryParams.get("page") || "dossier";
+  const activeStep = rawStep === "target_pathway" ? "target" : rawStep;
 
   const [dossier, setDossier] = useState(() => {
     try {
@@ -66,16 +57,7 @@ export default function TranslationalResearchSuite() {
       if (saved) return JSON.parse(saved);
     } catch {
     }
-    const init = {};
-    Object.keys(BASELINE_SAMPLES).forEach((k) => {
-      init[k] = {
-        data: BASELINE_SAMPLES[k],
-        model: "gemini-1.5-pro",
-        ms: 1820,
-        at: new Date().toISOString()
-      };
-    });
-    return init;
+    return {};
   });
 
   const [toastMessage, setToastMessage] = useState("");
@@ -123,24 +105,15 @@ export default function TranslationalResearchSuite() {
     showToast(`Programme ${dossier.name || "Dossier"} state saved.`);
   };
 
-  const handleResetToDefault = () => {
-    if (window.confirm("Reset all translational modules to baseline data?")) {
+  const handleClearAll = () => {
+    if (window.confirm("Clear all programme dossier data and analysis results?")) {
       saveDossierToStorage(DEFAULT_DOSSIER);
-      const init = {};
-      Object.keys(BASELINE_SAMPLES).forEach((k) => {
-        init[k] = {
-          data: BASELINE_SAMPLES[k],
-          model: "gemini-1.5-pro",
-          ms: 1820,
-          at: new Date().toISOString()
-        };
-      });
-      setResults(init);
+      setResults({});
       try {
-        localStorage.setItem(`${STORAGE_KEY}_results`, JSON.stringify(init));
+        localStorage.setItem(`${STORAGE_KEY}_results`, JSON.stringify({}));
       } catch {
       }
-      showToast("Reset to preloaded baseline research data.");
+      showToast("Cleared programme dossier and analysis results.");
     }
   };
 
@@ -158,9 +131,9 @@ export default function TranslationalResearchSuite() {
           <div className="tr-compound-title-group">
             <span className="tr-topbar-label">Drug Discovery &amp; Translational Research</span>
             <div className="tr-topbar-compound-name">
-              <strong>{dossier.name || "Clopidogrel"}</strong>
+              <strong>{dossier.name || "Untitled Compound"}</strong>
               {dossier.code && <span className="tr-topbar-code">({dossier.code})</span>}
-              <span className="tr-topbar-stage">{dossier.stage || "Marketed"}</span>
+              <span className="tr-topbar-stage">{dossier.stage || "Discovery"}</span>
               <span className="tr-topbar-modality">{dossier.modality || "Small molecule"}</span>
             </div>
           </div>
@@ -170,11 +143,11 @@ export default function TranslationalResearchSuite() {
           <button
             type="button"
             className="tr-topbar-btn outline"
-            onClick={handleResetToDefault}
-            title="Reset to default reference compound"
+            onClick={handleClearAll}
+            title="Clear programme dossier and all analysis results"
           >
             <RotateCcw size={14} />
-            <span>Reset Demo</span>
+            <span>Clear Programme</span>
           </button>
 
           <button
@@ -197,76 +170,6 @@ export default function TranslationalResearchSuite() {
       )}
 
       <div className="tr-suite-body">
-        <aside className="tr-suite-rail">
-          <div className="tr-rail-nav">
-            <button
-              type="button"
-              className={`tr-rail-item ${activeStep === "dossier" ? "active" : ""}`}
-              onClick={() => navigateToStep("dossier")}
-            >
-              <div className="tr-rail-item-left">
-                <span className="tr-rail-no">00</span>
-                <span className="tr-rail-name">Compound dossier</span>
-              </div>
-              <div className="tr-rail-item-right">
-                <CheckCircle size={15} className="tr-rail-check ready" />
-              </div>
-            </button>
-
-            <div className="tr-rail-heading">ANALYSES</div>
-
-            {SIDEBAR_ITEMS.filter((item) => item.group === "analyses").map((item) => {
-              const isDone = Boolean(results[item.id]);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`tr-rail-item ${activeStep === item.id ? "active" : ""}`}
-                  onClick={() => navigateToStep(item.id)}
-                >
-                  <div className="tr-rail-item-left">
-                    <span className="tr-rail-no">{item.no}</span>
-                    <span className="tr-rail-name">{item.title}</span>
-                  </div>
-                  <div className="tr-rail-item-right">
-                    {isDone ? (
-                      <CheckCircle size={15} className="tr-rail-check ready" />
-                    ) : (
-                      <Clock size={15} className="tr-rail-check pending" />
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-
-            <div className="tr-rail-heading">SYNTHESIS &amp; REFERENCE</div>
-
-            {SIDEBAR_ITEMS.filter((item) => item.group === "synthesis").map((item) => {
-              const isDone = item.id === "primer" || Boolean(results[item.id]);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`tr-rail-item ${activeStep === item.id ? "active" : ""}`}
-                  onClick={() => navigateToStep(item.id)}
-                >
-                  <div className="tr-rail-item-left">
-                    <span className="tr-rail-no">{item.no}</span>
-                    <span className="tr-rail-name">{item.title}</span>
-                  </div>
-                  <div className="tr-rail-item-right">
-                    {isDone ? (
-                      <CheckCircle size={15} className="tr-rail-check ready" />
-                    ) : (
-                      <Clock size={15} className="tr-rail-check pending" />
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
-
         <main className="tr-suite-content-pane">
           {activeStep === "dossier" && (
             <PageDossier

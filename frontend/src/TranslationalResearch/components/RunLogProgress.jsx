@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Terminal, Check, Loader2 } from "lucide-react";
 
-export default function RunLogProgress({ steps = [], isRunning = false, model = "gemini-1.5-pro" }) {
+export default function RunLogProgress({ steps = [], isRunning = false }) {
   const [elapsed, setElapsed] = useState(0);
   const [activeStepIdx, setActiveStepIdx] = useState(0);
 
@@ -19,7 +19,7 @@ export default function RunLogProgress({ steps = [], isRunning = false, model = 
 
     const stepInterval = setInterval(() => {
       setActiveStepIdx((prev) => (prev < steps.length - 1 ? prev + 1 : prev));
-    }, 1800);
+    }, 240);
 
     return () => {
       clearInterval(interval);
@@ -42,7 +42,7 @@ export default function RunLogProgress({ steps = [], isRunning = false, model = 
       </div>
       <div className="tr-runlog-body">
         <div className="tr-runlog-line tr-cmd">
-          <span className="tr-runlog-prompt">$</span> tectum analyse --engine {model}
+          <span className="tr-runlog-prompt">$</span> tectum clinical analysis pipeline active
         </div>
         {steps.map((st, i) => {
           if (i < activeStepIdx) {
@@ -74,3 +74,4 @@ export default function RunLogProgress({ steps = [], isRunning = false, model = 
     </div>
   );
 }
+

@@ -1,49 +1,14 @@
-export const DOSSIER_PRESETS = [
-  {
-    label: 'Clopidogrel',
-    values: {
-      name: 'Clopidogrel',
-      code: '',
-      modality: 'Small molecule',
-      drugClass: 'Thienopyridine P2Y12 inhibitor (prodrug)',
-      indication: 'Acute coronary syndrome; secondary prevention after PCI',
-      mechanism: 'Irreversible P2Y12 ADP-receptor antagonist via active thiol metabolite',
-      stage: 'Marketed',
-      metabolism: '~85% hydrolysed by CES1 to inactive acid; ~15% bioactivated in two CYP steps (CYP2C19, 3A4, 2B6, 1A2, 2C9)',
-      notes: 'Reference case for DGI (CYP2C19 LoF) and DDI (PPIs).'
-    }
-  },
-  {
-    label: 'Warfarin',
-    values: {
-      name: 'Warfarin',
-      code: '',
-      modality: 'Small molecule',
-      drugClass: 'Coumarin vitamin K antagonist',
-      indication: 'Venous thromboembolism; stroke prevention in atrial fibrillation',
-      mechanism: 'Inhibits VKORC1, reducing vitamin K–dependent clotting factor synthesis',
-      stage: 'Marketed',
-      metabolism: 'S-warfarin via CYP2C9; R-warfarin via CYP3A4, 1A2',
-      notes: 'Narrow therapeutic index anticoagulant.'
-    }
-  },
-  {
-    label: 'TCT-2291 (investigational)',
-    values: {
-      name: 'TCT-2291',
-      code: 'TCT-2291',
-      modality: 'Small molecule',
-      drugClass: 'Selective CDK4/6 inhibitor',
-      indication: 'HR+/HER2− advanced breast cancer',
-      mechanism: 'ATP-competitive CDK4/6 inhibition → G1 arrest',
-      stage: 'Phase 1',
-      metabolism: 'In vitro HLM: CYP3A4 major substrate (fm ~0.8); time-dependent CYP3A4 inhibition signal at 10 µM; P-gp substrate in Caco-2',
-      notes: 'Planned combination with aromatase inhibitors and fulvestrant. Need DDI strategy before Phase 2.'
-    }
-  }
-];
-
-export const DEFAULT_DOSSIER = DOSSIER_PRESETS[0].values;
+export const DEFAULT_DOSSIER = {
+  name: "",
+  code: "",
+  modality: "Small molecule",
+  stage: "Discovery",
+  drugClass: "",
+  indication: "",
+  mechanism: "",
+  metabolism: "",
+  notes: ""
+};
 
 export const MODULES_METADATA = {
   dossier: {

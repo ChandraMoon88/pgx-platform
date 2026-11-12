@@ -21,8 +21,8 @@ export default function PageSafetyTox({
   onDiscardResult
 }) {
   const meta = MODULES_METADATA.safety;
-  const [compound, setCompound] = useState(() => dossier?.name || "Clopidogrel");
-  const [concern, setConcern] = useState("Bleeding risk in elderly patients; potential hepatotoxicity");
+  const [compound, setCompound] = useState(() => dossier?.name || "");
+  const [concern, setConcern] = useState("");
   const [isRunning, setIsRunning] = useState(false);
 
   useEffect(() => {
@@ -94,7 +94,7 @@ export default function PageSafetyTox({
         </div>
       </div>
 
-      <RunLogProgress steps={meta.steps} isRunning={isRunning} model="gemini-1.5-pro" />
+      <RunLogProgress steps={meta.steps} isRunning={isRunning} />
 
       {data && !isRunning && (
         <div className="tr-results-container">

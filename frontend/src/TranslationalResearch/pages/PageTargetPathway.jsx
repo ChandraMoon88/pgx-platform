@@ -20,7 +20,7 @@ export default function PageTargetPathway({
   onDiscardResult
 }) {
   const meta = MODULES_METADATA.target;
-  const [disease, setDisease] = useState(() => dossier?.indication || "Acute coronary syndrome");
+  const [disease, setDisease] = useState(() => dossier?.indication || "");
   const [target, setTarget] = useState("");
   const [focus, setFocus] = useState("general landscape");
   const [isRunning, setIsRunning] = useState(false);
@@ -110,7 +110,7 @@ export default function PageTargetPathway({
         </div>
       </div>
 
-      <RunLogProgress steps={meta.steps} isRunning={isRunning} model="gemini-1.5-pro" />
+      <RunLogProgress steps={meta.steps} isRunning={isRunning} />
 
       {data && !isRunning && (
         <div className="tr-results-container">

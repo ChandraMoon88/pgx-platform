@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Play, Sparkles, AlertTriangle, ShieldCheck } from "lucide-react";
+import { Play, AlertTriangle, ShieldCheck } from "lucide-react";
 import RunLogProgress from "../components/RunLogProgress";
 import ResultToolbar from "../components/ResultToolbar";
 import { MODULES_METADATA } from "../data/translationalData";
@@ -40,10 +40,8 @@ export default function PageDdi({
   onDiscardResult
 }) {
   const meta = MODULES_METADATA.ddi;
-  const [subject, setSubject] = useState(() => dossier?.name || "Clopidogrel");
-  const [comeds, setComeds] = useState(
-    "omeprazole, pantoprazole, esomeprazole, atorvastatin, rosuvastatin, repaglinide, fluconazole, rifampicin"
-  );
+  const [subject, setSubject] = useState(() => dossier?.name || "");
+  const [comeds, setComeds] = useState("");
   const [question, setQuestion] = useState("");
   const [isRunning, setIsRunning] = useState(false);
 
@@ -52,11 +50,6 @@ export default function PageDdi({
       setSubject(dossier.name);
     }
   }, [dossier?.name]);
-
-  const handleApplyPreset = (p) => {
-    setSubject(p.values.subject);
-    setComeds(p.values.comeds);
-  };
 
   const handleRunAnalysis = async () => {
     setIsRunning(true);
@@ -72,25 +65,6 @@ export default function PageDdi({
       <div className="tr-page-kicker">{meta.kicker}</div>
       <h1 className="tr-page-title">{meta.title}</h1>
       <p className="tr-page-lede">{meta.lede}</p>
-
-      <div className="tr-presets-bar">
-        <span className="tr-presets-label">
-          <Sparkles size={14} color="#059669" />
-          <span>Presets:</span>
-        </span>
-        <div className="tr-presets-buttons">
-          {(meta.presets || []).map((p) => (
-            <button
-              key={p.label}
-              type="button"
-              className="tr-preset-btn"
-              onClick={() => handleApplyPreset(p)}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      </div>
 
       <div className="tr-card tr-form-card">
         <div className="tr-card-header">
@@ -153,7 +127,7 @@ export default function PageDdi({
         </div>
       </div>
 
-      <RunLogProgress steps={meta.steps} isRunning={isRunning} model="gemini-1.5-pro" />
+      <RunLogProgress steps={meta.steps} isRunning={isRunning} />
 
       {data && !isRunning && (
         <div className="tr-results-container">

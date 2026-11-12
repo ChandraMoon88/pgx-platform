@@ -121,8 +121,8 @@ export default function PageResearchReport({
             <div className="tr-doc-meta-row">
               <span><strong>Subject:</strong> {dossier?.name || "Compound"} ({dossier?.code || "TCT-REF"})</span>
               <span><strong>Stage:</strong> {dossier?.stage || "Preclinical / Phase 1"}</span>
-              <span><strong>Indication:</strong> {dossier?.indication || "Acute coronary syndrome"}</span>
-              <span><strong>Engine:</strong> Gemini 1.5 Pro</span>
+              <span><strong>Indication:</strong> {dossier?.indication || "Proposed Indication"}</span>
+              <span><strong>Engine:</strong> Tectum Translational Intelligence</span>
               <span><strong>Date:</strong> {new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</span>
             </div>
           </header>
@@ -322,6 +322,28 @@ export default function PageResearchReport({
               </table>
             </div>
           </section>
+        </div>
+      )}
+
+      {!data && (
+        <div className="tr-card" style={{ padding: "40px 30px", textAlign: "center" }}>
+          <Award size={36} color="#059669" style={{ margin: "0 auto 12px" }} />
+          <h3 style={{ fontSize: "1.15rem", fontWeight: 700, color: "#0f172a", marginBottom: "8px" }}>
+            Integrated Research Report Not Yet Generated
+          </h3>
+          <p style={{ fontSize: "0.88rem", color: "#64748b", maxWidth: "560px", margin: "0 auto 20px" }}>
+            The research report consolidates target biology, drug interactions, pharmacogenomics, PK/PD simulations, and toxicology risks into a cohesive executive dossier. Click below to synthesize the programme report.
+          </p>
+          <button
+            type="button"
+            className="tr-btn-primary"
+            disabled={isGenerating}
+            onClick={handleGenerateReport}
+            style={{ margin: "0 auto" }}
+          >
+            <RefreshCw size={15} className={isGenerating ? "animate-spin" : ""} />
+            <span>{isGenerating ? "Synthesizing Dossier..." : "Synthesize Research Report"}</span>
+          </button>
         </div>
       )}
     </div>
