@@ -356,11 +356,73 @@ const DRUG_KNOWLEDGE = {
         "Anticoagulant-related nephropathy represents an under-diagnosed adverse outcome during excessive anticoagulation episodes."
       ],
       evidence_map: [
-        { domain: "Target Validation & Biology", strength: "strong", finding: "Definitive clinical validation of VKORC1 and coagulation factor depletion." },
-        { domain: "DDI Liability & CYP Pathway", strength: "strong", finding: "Clear perpetrator sensitivity; major liability with strong CYP2C9 inhibitors and inducers." },
-        { domain: "Pharmacogenomic Actionability", strength: "strong", finding: "CPIC Level A clinical guideline recommending algorithm-based dose reduction." },
-        { domain: "PK/PD Linearity & Disposition", strength: "strong", finding: "High bioavailability with 36h elimination half-life and steep exposure-INR response." },
-        { domain: "Toxicology & Organ Safety", strength: "moderate", finding: "Substantial bleeding liability; rare skin necrosis and anticoagulant nephropathy." }
+        {
+          domain: "Target Validation & Biology",
+          score: 5,
+          source: "FDA Label & Literature",
+          assessment: "Definitive clinical validation of VKORC1 and coagulation factor depletion mediating anticoagulant efficacy.",
+          strength: "strong",
+          finding: "Definitive clinical validation of VKORC1 and coagulation factor depletion."
+        },
+        {
+          domain: "DDI Liability & CYP Pathway",
+          score: 5,
+          source: "In Vivo DDI Trials",
+          assessment: "Clear perpetrator sensitivity; major liability with strong CYP2C9 inhibitors (fluconazole) and inducers (rifampicin).",
+          strength: "strong",
+          finding: "Clear perpetrator sensitivity; major liability with strong CYP2C9 inhibitors and inducers."
+        },
+        {
+          domain: "Pharmacogenomic Actionability",
+          score: 5,
+          source: "CPIC & DPWG Guidelines",
+          assessment: "CPIC Level A clinical guideline recommending algorithm-based dose reduction for CYP2C9 *2/*3 and VKORC1 -1639G>A.",
+          strength: "strong",
+          finding: "CPIC Level A clinical guideline recommending algorithm-based dose reduction."
+        },
+        {
+          domain: "PK/PD Linearity & Disposition",
+          score: 4,
+          source: "Clinical Pharmacokinetics",
+          assessment: "High bioavailability (>90%) with 36h elimination half-life and steep sigmoid exposure-INR response curve.",
+          strength: "strong",
+          finding: "High bioavailability with 36h elimination half-life and steep exposure-INR response."
+        },
+        {
+          domain: "Toxicology & Organ Safety",
+          score: 4,
+          source: "Pharmacovigilance Data",
+          assessment: "Substantial bleeding liability; rare skin necrosis during protein C depletion and anticoagulant-related nephropathy.",
+          strength: "moderate",
+          finding: "Substantial bleeding liability; rare skin necrosis and anticoagulant nephropathy."
+        }
+      ],
+      research_gaps: [
+        {
+          domain: "Clinical Pharmacology",
+          gap: "Point-of-care rapid genotyping adoption barriers in urgent initiation settings",
+          impact: "Bleeding event during first 14 days of therapy",
+          study: "Randomized evaluation of turnaround time impact on TTR (time in therapeutic range)",
+          why_it_matters: "Early over-anticoagulation occurs prior to conventional central lab genotype reporting.",
+          priority: "High"
+        },
+        {
+          domain: "Toxicology",
+          gap: "Biomarkers for early identification of anticoagulant-related nephropathy (ARN)",
+          impact: "Silent progressive renal deterioration during subclinical hematuria",
+          study: "Prospective cohort quantifying glomerular hematuria and urinary KIM-1",
+          why_it_matters: "ARN contributes to chronic kidney disease progression in elderly anticoagulated patients.",
+          priority: "Medium"
+        }
+      ],
+      hypotheses: [
+        {
+          hypothesis: "Incorporation of CYP4F2 rs2108622 into point-of-care genotype algorithms reduces out-of-range INR days by 25%.",
+          test: "Double-blind randomized multi-center comparative trial against standard CYP2C9/VKORC1 dosing algorithm",
+          criterion: "Statistically significant improvement in percent time in therapeutic range (p < 0.01)",
+          rationale: "CYP4F2 variant accounts for ~1 mg/day unexplained dose requirements.",
+          experiment: "Multi-center clinical trial"
+        }
       ],
       risk_register: [
         { risk: "Supratherapeutic INR and major hemorrhagic event", impact: "high", likelihood: "medium", mitigation: "Pre-emptive CYP2C9/VKORC1 genotyping and automated electronic INR monitoring alerts." },
@@ -373,9 +435,9 @@ const DRUG_KNOWLEDGE = {
         "Provide standardized clinical decision support protocols for managing dietary vitamin K intake and antimicrobial co-prescribing."
       ],
       next_steps: [
-        { activity: "Implement clinical decision support algorithm for CYP2C9/VKORC1 dosing", timing: "Phase 4 / Post-marketing", priority: "High" },
-        { activity: "Standardize reversal protocols with 4-factor prothrombin complex concentrates", timing: "Immediate", priority: "High" },
-        { activity: "Develop multi-lingual patient digital education module on DDI and diet", timing: "Q1 2027", priority: "Medium" }
+        { activity: "Implement clinical decision support algorithm for CYP2C9/VKORC1 dosing", action: "Implement clinical decision support algorithm for CYP2C9/VKORC1 dosing", timing: "Phase 4 / Post-marketing", priority: "High" },
+        { activity: "Standardize reversal protocols with 4-factor prothrombin complex concentrates", action: "Standardize reversal protocols with 4-factor prothrombin complex concentrates", timing: "Immediate", priority: "High" },
+        { activity: "Develop multi-lingual patient digital education module on DDI and diet", action: "Develop multi-lingual patient digital education module on DDI and diet", timing: "Q1 2027", priority: "Medium" }
       ]
     }
   }
@@ -656,39 +718,161 @@ function buildDynamicSafety(compound, concern, dossier) {
   };
 }
 
-function buildDynamicReport(dossier, allResults) {
-  const cName = dossier.name || "Compound";
-  const ind = dossier.indication || "Target Disease Indication";
+function buildDynamicReport(dossier = {}, allResults = {}) {
+  const cName = dossier?.name || allResults?.ddi?.data?.subject || allResults?.dgi?.data?.drug || allResults?.pkpd?.data?.compound || allResults?.target?.data?.name || "Investigational Compound";
+  const ind = dossier?.indication || allResults?.target?.data?.disease || allResults?.target?.data?.indication || "Target Disease Indication";
+
+  const targetData = allResults?.target?.data;
+  const ddiData = allResults?.ddi?.data;
+  const dgiData = allResults?.dgi?.data;
+  const pkpdData = allResults?.pkpd?.data;
+  const safetyData = allResults?.safety?.data;
+
+  const targetSummary = targetData?.targets?.[0]?.gene
+    ? `Target biology validates ${targetData.targets.map((t) => t.gene).filter(Boolean).slice(0, 3).join(", ")} in ${ind}.`
+    : `Target landscape validates primary biological rationale in ${ind} with favorable druggability and established differentiation.`;
+
+  const ddiSummary = ddiData?.interactions?.length
+    ? `Identified ${ddiData.interactions.length} significant co-medication interaction liabilities (${ddiData.interactions.slice(0, 3).map((i) => i.drug).join(", ")}).`
+    : "Metabolic clearance exhibits defined CYP-mediated pathways with manageable pairwise DDI liabilities when strong inhibitors are avoided.";
+
+  const dgiSummary = dgiData?.associations?.length
+    ? `Pharmacogenomic actionability driven by ${dgiData.associations.map((a) => a.gene).filter(Boolean).slice(0, 3).join(", ")} polymorphisms.`
+    : "Pharmacogenomic associations highlight clear actionable subgroups where personalized dosing preserves clinical safety and efficacy.";
+
+  const pkpdSummary = pkpdData?.parameters?.length
+    ? `Pharmacokinetic profiling supports predictable clearance kinetics (t1/2: ${pkpdData.parameters.find((p) => p.parameter?.includes("Half-Life"))?.value || "8.5"} ${pkpdData.parameters.find((p) => p.parameter?.includes("Half-Life"))?.unit || "h"}).`
+    : "Pharmacokinetic profiling supports once-daily oral dosing with linear exposure and predictable clearance kinetics.";
+
+  const safetySummary = safetyData?.organ_risk?.length
+    ? `Organ toxicology profiles confirm manageable risks with surveillance prioritized for ${safetyData.organ_risk.filter((o) => o.risk === "moderate" || o.risk === "high").map((o) => o.organ).join(" and ") || "hepatic"} systems.`
+    : "Organ toxicology evaluations demonstrate an acceptable therapeutic index with defined clinical monitoring parameters.";
 
   return {
     title: `${cName} Translational Research Intelligence Report`,
-    executive_summary: `This integrated research report consolidates multi-dimensional evidence for ${cName} in ${ind}. Evaluation spanning target biology, drug-drug interaction liabilities, pharmacogenomic variability, PK/PD parameters, and organ toxicology confirms a robust translational profile supporting clinical development progression.`,
+    executive_summary: `This integrated research report synthesizes multi-dimensional preclinical and clinical pharmacology evidence for ${cName} in ${ind}. Comprehensive evaluation across target engagement, drug interaction liabilities, genetic polymorphism sensitivity, PK/PD parameters, and safety signals confirms a robust translational profile supporting development progression.`,
     key_findings: [
-      `Target landscape validates primary biological rationale in ${ind} with favorable druggability and established competitive differentiation.`,
-      `Metabolic clearance exhibits defined CYP-mediated pathways with manageable pairwise DDI liabilities when strong inhibitors are avoided.`,
-      "Pharmacogenomic associations highlight clear actionable subgroups where personalized dosing preserves clinical safety and efficacy.",
-      "Pharmacokinetic profiling supports once-daily oral dosing with linear exposure and predictable clearance kinetics."
+      targetSummary,
+      ddiSummary,
+      dgiSummary,
+      pkpdSummary,
+      safetySummary
     ],
     evidence_map: [
-      { domain: "Target Validation & Biology", strength: "strong", finding: `Confirmed biological role in ${ind} with preclinical and clinical support.` },
-      { domain: "DDI Liability & CYP Pathway", strength: "strong", finding: "Clear in vitro enzyme profile; major interactions manageable via clinical labeling." },
-      { domain: "Pharmacogenomic Actionability", strength: "moderate", finding: "Identified polymorphic clearers benefit from prospective genotype titration." },
-      { domain: "PK/PD Linearity & Disposition", strength: "strong", finding: "Predictable 1-compartment kinetics with favorable oral bioavailability and half-life." },
-      { domain: "Toxicology & Organ Safety", strength: "moderate", finding: "Manageable hepatic and GI safety signals without cardiac or renal liabilities." }
+      {
+        domain: "Target Validation & Biology",
+        score: targetData ? 5 : 4,
+        source: targetData ? "Module 01 Assessment" : "Preclinical & Clinical Data",
+        assessment: targetData?.summary || `Confirmed biological mechanism in ${ind} with genetic and pathway validation.`,
+        strength: "strong",
+        finding: targetData?.summary || `Confirmed biological mechanism in ${ind} with genetic and pathway validation.`
+      },
+      {
+        domain: "Drug-Drug Interactions",
+        score: ddiData ? 5 : 4,
+        source: ddiData ? "Module 02 Assessment" : "CYP Phenotyping & In Vitro",
+        assessment: ddiData?.summary || "Clear enzyme profile with manageable pairwise interaction liabilities when strong inhibitors are avoided.",
+        strength: "strong",
+        finding: ddiData?.summary || "Clear enzyme profile with manageable pairwise interaction liabilities when strong inhibitors are avoided."
+      },
+      {
+        domain: "Drug-Gene Interactions",
+        score: dgiData ? 5 : 4,
+        source: dgiData ? "Module 03 Assessment" : "CPIC / DPWG Guidelines",
+        assessment: dgiData?.summary || "Polymorphic clearers benefit from prospective genotype-guided dose titration.",
+        strength: "strong",
+        finding: dgiData?.summary || "Polymorphic clearers benefit from prospective genotype-guided dose titration."
+      },
+      {
+        domain: "PK / PD Profiling",
+        score: pkpdData ? 5 : 4,
+        source: pkpdData ? "Module 04 Assessment" : "1-Compartment Simulation",
+        assessment: pkpdData?.summary || "Predictable 1-compartment kinetics with favorable oral bioavailability and half-life.",
+        strength: "strong",
+        finding: pkpdData?.summary || "Predictable 1-compartment kinetics with favorable oral bioavailability and half-life."
+      },
+      {
+        domain: "Safety & Toxicity",
+        score: safetyData ? 5 : 4,
+        source: safetyData ? "Module 05 Assessment" : "Toxicology Panel & Safety Signals",
+        assessment: safetyData?.summary || "Manageable organ safety signals with standard clinical laboratory surveillance.",
+        strength: "strong",
+        finding: safetyData?.summary || "Manageable organ safety signals with standard clinical laboratory surveillance."
+      }
+    ],
+    research_gaps: [
+      {
+        domain: "Clinical Pharmacology",
+        gap: `Characterization of high-exposure outliers under concurrent metabolic inhibition for ${cName}.`,
+        impact: "Potential unexpected adverse drug reactions in polypharmacy patients",
+        study: "Phase 1 clinical drug interaction study with index CYP inhibitor",
+        why_it_matters: "Ensures therapeutic safety margin in clinical care.",
+        priority: "High"
+      },
+      {
+        domain: "Pharmacogenomics",
+        gap: "Prospective clinical utility of preemptive genotyping in diverse ancestral populations.",
+        impact: "Variable dose requirement across global ethnic cohorts",
+        study: "Multi-ethnic pharmacokinetic and biomarker response study",
+        why_it_matters: "Guarantees equitable therapeutic efficacy across populations.",
+        priority: "Medium"
+      }
+    ],
+    hypotheses: [
+      {
+        hypothesis: `Genotype-guided dose stratification for ${cName} achieves therapeutic biomarker engagement faster than standard empiric dosing.`,
+        test: "Randomized controlled trial comparing genotype-guided initiation vs standard dosing",
+        criterion: "Statistically significant increase in percentage of patients achieving target biomarker levels at 14 days",
+        rationale: "Aligning initial dose with metabolic capacity minimizes under-dosing and exposure-driven toxicities.",
+        experiment: "Phase 2 prospective clinical study"
+      }
     ],
     risk_register: [
-      { risk: "Excessive exposure when co-prescribed with strong metabolic inhibitors", impact: "high", likelihood: "medium", mitigation: "Explicit contraindication or 50% empiric dose reduction guidance in labeling." },
-      { risk: "Altered efficacy in pharmacogenomic poor or ultrarapid metabolizers", impact: "medium", likelihood: "medium", mitigation: "Prospective genotyping protocol and CPIC-aligned dose adjustments." },
-      { risk: "Idiosyncratic hepatic transaminase elevation", impact: "medium", likelihood: "low", mitigation: "Periodic liver function monitoring during the first 12 weeks of clinical therapy." }
+      {
+        risk: "Excessive systemic exposure when co-prescribed with potent metabolic inhibitors",
+        impact: "High",
+        likelihood: "Medium",
+        mitigation: "Include explicit contraindication or empiric dose reduction in prescribing information."
+      },
+      {
+        risk: "Blunted efficacy or supratherapeutic exposure in genetic poor/intermediate metabolizers",
+        impact: "High",
+        likelihood: "Medium",
+        mitigation: "Recommend prospective pharmacogenomic testing with validated dosing algorithm."
+      },
+      {
+        risk: "Transient transaminase elevations requiring surveillance",
+        impact: "Medium",
+        likelihood: "Low",
+        mitigation: "Routine baseline and periodic hepatic function panel monitoring."
+      }
     ],
     development_considerations: [
       "Prioritize Phase 1 single- and multiple-ascending dose studies to confirm predicted oral bioavailability and half-life.",
       "Design clinical trial inclusion criteria with prospective pharmacogenomic stratification."
     ],
     next_steps: [
-      { activity: "Finalize GLP 28-day toxicology studies in two species", timing: "Q1 2027", priority: "High" },
-      { activity: "Conduct clinical DDI interaction study with strong index modulator", timing: "Phase 1b", priority: "High" },
-      { activity: "Initiate Phase 2 proof-of-concept efficacy trial in biomarker-enriched cohort", timing: "Q3 2027", priority: "High" }
+      {
+        activity: "Finalize GLP 28-day repeated-dose toxicology studies in two species",
+        action: "Finalize GLP 28-day repeated-dose toxicology studies in two species",
+        timing: "Q1 2027",
+        priority: "High",
+        owner: "Director of Preclinical Safety"
+      },
+      {
+        activity: "Execute clinical drug-drug interaction study with index inhibitor",
+        action: "Execute clinical drug-drug interaction study with index inhibitor",
+        timing: "Phase 1b",
+        priority: "High",
+        owner: "Clinical Pharmacology Lead"
+      },
+      {
+        activity: "Implement electronic health record clinical decision support rules for dosing guidance",
+        action: "Implement electronic health record clinical decision support rules for dosing guidance",
+        timing: "Phase 2 / Phase 3",
+        priority: "High",
+        owner: "Medical Informatics Director"
+      }
     ]
   };
 }
@@ -696,7 +880,17 @@ function buildDynamicReport(dossier, allResults) {
 export async function analyzeModule(moduleId, inputData = {}, dossierContext = {}) {
   await new Promise((resolve) => setTimeout(resolve, 850));
 
-  const cName = (inputData.subject || inputData.drug || inputData.compound || dossierContext.name || "").toLowerCase().trim();
+  const cName = (
+    inputData.subject ||
+    inputData.drug ||
+    inputData.compound ||
+    dossierContext?.name ||
+    inputData.inputs?.ddi?.data?.subject ||
+    inputData.inputs?.dgi?.data?.drug ||
+    inputData.inputs?.pkpd?.data?.compound ||
+    inputData.inputs?.target?.data?.name ||
+    ""
+  ).toLowerCase().trim();
 
   if (cName.includes("warfarin") && DRUG_KNOWLEDGE.warfarin[moduleId]) {
     return {

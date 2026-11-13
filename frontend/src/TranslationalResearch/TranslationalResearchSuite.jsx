@@ -18,7 +18,7 @@ import PageDgi from "./pages/PageDgi";
 import PagePkPd from "./pages/PagePkPd";
 import PageSafetyTox from "./pages/PageSafetyTox";
 import PageResearchReport from "./pages/PageResearchReport";
-import PagePrimer from "./pages/PagePrimer";
+import { analyzeModule } from "./services/translationalApi";
 import "./TranslationalResearch.css";
 
 const STORAGE_KEY = "pgx_translational_suite_state_v2";
@@ -30,8 +30,7 @@ const SIDEBAR_ITEMS = [
   { id: "dgi", title: "Drug–gene interaction" },
   { id: "pkpd", title: "PK / PD" },
   { id: "safety", title: "Safety & toxicity" },
-  { id: "report", title: "Research report" },
-  { id: "primer", title: "DDI vs DGI primer" }
+  { id: "report", title: "Research report" }
 ];
 
 export default function TranslationalResearchSuite() {
@@ -59,6 +58,29 @@ export default function TranslationalResearchSuite() {
     }
     return {};
   });
+
+  useEffect(() => {
+    if (
+      results.target &&
+      results.ddi &&
+      results.dgi &&
+      results.pkpd &&
+      results.safety &&
+      !results.report
+    ) {
+      analyzeModule("report", { dossier, inputs: results }, dossier).then((repRes) => {
+        setResults((prev) => {
+          if (prev.report) return prev;
+          const updated = { ...prev, report: repRes };
+          try {
+            localStorage.setItem(`${STORAGE_KEY}_results`, JSON.stringify(updated));
+          } catch {
+          }
+          return updated;
+        });
+      });
+    }
+  }, [results, dossier]);
 
   const [toastMessage, setToastMessage] = useState("");
 
@@ -248,10 +270,6 @@ export default function TranslationalResearchSuite() {
               allResults={results}
               onSaveResult={handleSaveResult}
             />
-          )}
-
-          {activeStep === "primer" && (
-            <PagePrimer onNavigateStep={navigateToStep} />
           )}
 
           <div className="tr-bottom-step-nav no-print">

@@ -137,13 +137,6 @@ export const MODULES_METADATA = {
     kicker: 'Synthesis',
     title: 'AI-assisted research intelligence report',
     lede: 'An integrated synthesis across target biology, DDI, DGI, PK/PD and safety — mapping evidence strength, research gaps, testable hypotheses and development risk.'
-  },
-  primer: {
-    id: 'primer',
-    no: 'R',
-    kicker: 'Reference',
-    title: 'DDI and DGI in drug development',
-    lede: 'Two complementary lenses on variability in drug exposure and response: what other medicines do to a drug, and what a patient’s genome does to it.'
   }
 };
 
@@ -884,38 +877,59 @@ export const BASELINE_SAMPLES = {
     "evidence_map": [
       {
         "domain": "Target & pathway",
+        "score": 5,
+        "source": "FDA Label & Literature",
+        "assessment": "The active thiol metabolite covalently binds to cysteine residues (Cys17, Cys27) of the platelet P2Y12 receptor, irreversibly blocking ADP-mediated Gi protein signaling and adenylyl cyclase inhibition.",
         "strength": "strong",
         "finding": "The active thiol metabolite covalently binds to cysteine residues (Cys17, Cys27) of the platelet P2Y12 receptor, irreversibly blocking ADP-mediated Gi protein signaling and adenylyl cyclase inhibition. (FDA label, literature)."
       },
       {
         "domain": "Drug-drug interactions",
+        "score": 5,
+        "source": "FDA Label & CPIC Guideline",
+        "assessment": "Co-administration with CYP2C19 inhibitors like omeprazole reduces active metabolite exposure by approximately 40-45% and decreases inhibition of platelet aggregation.",
         "strength": "strong",
         "finding": "Co-administration with CYP2C19 inhibitors like omeprazole reduces active metabolite exposure by approximately 40-45% and decreases inhibition of platelet aggregation. (FDA label, CPIC guideline)."
       },
       {
         "domain": "Drug-gene interactions",
+        "score": 5,
+        "source": "CPIC Guideline & Clinical Trial Data",
+        "assessment": "CYP2C19 intermediate (*1/*2, *1/*3) and poor metabolizers (*2/*2, *2/*3, *3/*3) exhibit diminished active metabolite exposure and higher rates of post-percutaneous coronary intervention ischemic events.",
         "strength": "strong",
         "finding": "CYP2C19 intermediate (*1/*2, *1/*3) and poor metabolizers (*2/*2, *2/*3, *3/*3) exhibit diminished active metabolite exposure and higher rates of post-percutaneous coronary intervention ischemic events. (CPIC guideline, clinical trial data)."
       },
       {
         "domain": "PK/PD",
+        "score": 4,
+        "source": "Clinical PK/PD Studies",
+        "assessment": "Parent clopidogrel and active metabolite display short elimination half-lives (~0.5-1 h), but irreversible P2Y12 binding extends antiplatelet pharmacodynamics across the lifecycle of the platelet (~7-10 days).",
         "strength": "strong",
         "finding": "Parent clopidogrel and active metabolite display short elimination half-lives (~0.5-1 h), but irreversible P2Y12 binding extends antiplatelet pharmacodynamics across the lifecycle of the platelet (~7-10 days). (Clinical PK/PD studies)."
       },
       {
         "domain": "Safety & toxicity",
+        "score": 4,
+        "source": "FDA Label & Pharmacovigilance",
+        "assessment": "Major adverse effects include gastrointestinal and intracranial bleeding, while rare immune-mediated toxicities such as thrombotic thrombocytopenic purpura (TTP) are reported post-marketing.",
         "strength": "strong",
         "finding": "Major adverse effects include gastrointestinal and intracranial bleeding, while rare immune-mediated toxicities such as thrombotic thrombocytopenic purpura (TTP) are reported post-marketing. (FDA label, pharmacovigilance databases)."
       }
     ],
     "research_gaps": [
       {
+        "domain": "Pharmacogenomics",
         "gap": "Incomplete quantification of CES1 loss-of-function variants (e.g., rs71647871) on active metabolite yield when combined with CYP2C19 variants.",
+        "impact": "Substantial unexplained PK variability",
+        "study": "Combined CES1/CYP2C19 genotype PK-PD prospective trial",
         "why_it_matters": "A significant portion of inter-individual PK variability remains unexplained by CYP2C19 genotyping alone; shifting esterase shunting could compensate for weak CYP activity.",
         "priority": "medium"
       },
       {
+        "domain": "Clinical Safety",
         "gap": "Prospective validation of CYP2C19 *17 gain-of-function allele bleeding risks in long-term dual antiplatelet therapy.",
+        "impact": "Excessive active metabolite exposure and bleeding risk",
+        "study": "Long-term DAPT observational registry stratified by *17",
         "why_it_matters": "Ultra-rapid metabolizers may experience excessive active metabolite exposure and bleeding risk without superior anti-ischemic benefit.",
         "priority": "medium"
       }
@@ -923,6 +937,8 @@ export const BASELINE_SAMPLES = {
     "hypotheses": [
       {
         "hypothesis": "Co-inhibition of CES1 will shunt clopidogrel metabolism toward the CYP bioactivation pathway, elevating active metabolite exposure in CYP2C19 extensive/intermediate metabolizers.",
+        "test": "Phase 1 clinical PK study evaluating active metabolite AUC with and without selective CES1 inhibition",
+        "criterion": "Statistically significant (>30%) increase in active metabolite AUC0-24h",
         "rationale": "Because 85% of parent drug is cleared via CES1 hydrolysis, suppressing this pathway increases the substrate pool available for CYP-mediated oxidation.",
         "experiment": "Conduct in vitro human hepatocyte metabolism studies with selective CES1 inhibitors followed by a Phase 1 clinical PK study evaluating active metabolite AUC with and without CES1 inhibition."
       }
@@ -947,14 +963,18 @@ export const BASELINE_SAMPLES = {
     ],
     "next_steps": [
       {
+        "activity": "Update clinical decision support rules within electronic health record systems to flag CYP2C19 drug-gene and drug-drug interaction risks for clopidogrel.",
         "action": "Update clinical decision support rules within electronic health record systems to flag CYP2C19 drug-gene and drug-drug interaction risks for clopidogrel.",
         "owner": "Director of Clinical Pharmacology",
-        "timing": "Q2 2025"
+        "timing": "Q2 2025",
+        "priority": "High"
       },
       {
+        "activity": "Execute a pooled pharmacogenomic analysis evaluating the composite impact of CES1 and CYP2C19 alleles on active metabolite exposure and clinical outcomes.",
         "action": "Execute a pooled pharmacogenomic analysis evaluating the composite impact of CES1 and CYP2C19 alleles on active metabolite exposure and clinical outcomes.",
         "owner": "Lead Pharmacogenomic Scientist",
-        "timing": "Q3 2025"
+        "timing": "Q3 2025",
+        "priority": "High"
       }
     ]
   }

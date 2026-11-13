@@ -4,7 +4,6 @@ import {
   Activity,
   AlertTriangle,
   Award,
-  BookOpen,
   Camera,
   ChevronDown,
   ChevronLeft,
@@ -154,12 +153,6 @@ const CLINICAL_NAV_GROUPS = [
         path: "/translational-research?page=report",
         label: "Research Report",
         icon: Award,
-        moduleKey: "translational_research",
-      },
-      {
-        path: "/translational-research?page=primer",
-        label: "DDI vs DGI Primer",
-        icon: BookOpen,
         moduleKey: "translational_research",
       },
     ],
@@ -388,7 +381,6 @@ export default function Layout() {
       if (q.includes("page=pkpd")) return "PK / PD";
       if (q.includes("page=safety")) return "Safety & Toxicity";
       if (q.includes("page=report")) return "Research Report";
-      if (q.includes("page=primer")) return "DDI vs DGI Primer";
       return "Compound Dossier";
     }
     if (p === "/drug-to-gene-report") return "Drug-to-Gene PGx CDS Report Generator";
