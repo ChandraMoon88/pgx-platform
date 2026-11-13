@@ -54,30 +54,32 @@ export default function PatientRegistration() {
     if (field === "name") {
       if (!value || !value.trim()) {
         err = "Full Name is required.";
-      } else if (!/^[A-Za-z\s]+$/.test(value.trim())) {
-        err = "Full Name must contain only alphabets and spaces (no numbers or special characters).";
+      } else if (/\d/.test(value)) {
+        err = "Patient Name must contain only alphabets (no numbers allowed).";
+      } else if (!/^[A-Za-z\s.'-]+$/.test(value.trim())) {
+        err = "Full Name must contain only alphabets, spaces, dots, or hyphens.";
       }
     } else if (field === "patientId") {
       if (!value || !value.trim()) {
         err = "Patient ID / MRN is required.";
-      } else if (!/^[A-Za-z0-9\-_\s]+$/.test(value.trim())) {
-        err = "Patient ID must contain only alphanumeric characters, dashes, and underscores.";
+      } else if (!/^[A-Za-z0-9\-_\s#./]+$/.test(value.trim())) {
+        err = "Patient ID must contain only alphanumeric characters, dashes, and slashes.";
       }
     } else if (field === "age") {
       if (!value || !String(value).trim()) {
         err = "Age is required.";
       } else if (!/^\d+$/.test(String(value).trim())) {
         err = "Age must contain only numbers (no letters or symbols).";
-      } else if (Number(value) < 1 || Number(value) > 120) {
-        err = "Age must be a valid number between 1 and 120.";
+      } else if (Number(value) < 1 || Number(value) > 125) {
+        err = "Age must be a valid number between 1 and 125.";
       }
     } else if (field === "height") {
-      if (value && (!/^\d+(\.\d+)?$/.test(String(value).trim()) || Number(value) <= 0)) {
-        err = "Height must be a positive number in cm.";
+      if (value && (!/^\d+(\.\d+)?$/.test(String(value).trim()) || Number(value) <= 0 || Number(value) > 300)) {
+        err = "Height must be a positive number in cm (e.g. 172).";
       }
     } else if (field === "weight") {
-      if (value && (!/^\d+(\.\d+)?$/.test(String(value).trim()) || Number(value) <= 0)) {
-        err = "Weight must be a positive number in kg.";
+      if (value && (!/^\d+(\.\d+)?$/.test(String(value).trim()) || Number(value) <= 0 || Number(value) > 500)) {
+        err = "Weight must be a positive number in kg (e.g. 68).";
       }
     } else if (field === "dob") {
       if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -171,8 +173,16 @@ export default function PatientRegistration() {
                   value={name}
                   style={formErrors.name ? { borderColor: "#dc2626", backgroundColor: "#fff5f5" } : {}}
                   onChange={(e) => {
-                    setName(e.target.value);
-                    validateField("name", e.target.value);
+                    const val = e.target.value;
+                    if (/\d/.test(val)) {
+                      alert("Patient Name must contain only alphabets. Numeric digits are not allowed.");
+                      const cleaned = val.replace(/\d/g, "");
+                      setName(cleaned);
+                      validateField("name", cleaned);
+                    } else {
+                      setName(val);
+                      validateField("name", val);
+                    }
                   }}
                   onBlur={(e) => validateField("name", e.target.value)}
                   placeholder="e.g. Aarav Mehta"
@@ -194,8 +204,16 @@ export default function PatientRegistration() {
                   value={patientId}
                   style={formErrors.patientId ? { borderColor: "#dc2626", backgroundColor: "#fff5f5" } : {}}
                   onChange={(e) => {
-                    setPatientId(e.target.value);
-                    validateField("patientId", e.target.value);
+                    const val = e.target.value;
+                    if (/[^A-Za-z0-9\-_\s#./]/.test(val)) {
+                      alert("Patient ID / MRN must contain only letters, numbers, and hyphens or slashes.");
+                      const cleaned = val.replace(/[^A-Za-z0-9\-_\s#./]/g, "");
+                      setPatientId(cleaned);
+                      validateField("patientId", cleaned);
+                    } else {
+                      setPatientId(val);
+                      validateField("patientId", val);
+                    }
                   }}
                   onBlur={(e) => validateField("patientId", e.target.value)}
                   placeholder="e.g. PGX-2026-001"
@@ -215,12 +233,20 @@ export default function PatientRegistration() {
                   className="reg-input"
                   required
                   min="1"
-                  max="120"
+                  max="125"
                   value={age}
                   style={formErrors.age ? { borderColor: "#dc2626", backgroundColor: "#fff5f5" } : {}}
                   onChange={(e) => {
-                    setAge(e.target.value);
-                    validateField("age", e.target.value);
+                    const val = e.target.value;
+                    if (/\D/.test(val)) {
+                      alert("Age must contain only numbers. Alphabets or symbols are not allowed.");
+                      const cleaned = val.replace(/\D/g, "");
+                      setAge(cleaned);
+                      validateField("age", cleaned);
+                    } else {
+                      setAge(val);
+                      validateField("age", val);
+                    }
                   }}
                   onBlur={(e) => validateField("age", e.target.value)}
                   placeholder="e.g. 58"
@@ -286,8 +312,16 @@ export default function PatientRegistration() {
                   placeholder="e.g. 172"
                   style={formErrors.height ? { borderColor: "#dc2626", backgroundColor: "#fff5f5" } : {}}
                   onChange={(e) => {
-                    setHeight(e.target.value);
-                    validateField("height", e.target.value);
+                    const val = e.target.value;
+                    if (/[^\d.]/.test(val)) {
+                      alert("Height must contain only numbers. Alphabets and symbols are not allowed.");
+                      const cleaned = val.replace(/[^\d.]/g, "");
+                      setHeight(cleaned);
+                      validateField("height", cleaned);
+                    } else {
+                      setHeight(val);
+                      validateField("height", val);
+                    }
                   }}
                   onBlur={(e) => validateField("height", e.target.value)}
                 />
@@ -308,8 +342,16 @@ export default function PatientRegistration() {
                   placeholder="e.g. 68"
                   style={formErrors.weight ? { borderColor: "#dc2626", backgroundColor: "#fff5f5" } : {}}
                   onChange={(e) => {
-                    setWeight(e.target.value);
-                    validateField("weight", e.target.value);
+                    const val = e.target.value;
+                    if (/[^\d.]/.test(val)) {
+                      alert("Weight must contain only numbers. Alphabets and symbols are not allowed.");
+                      const cleaned = val.replace(/[^\d.]/g, "");
+                      setWeight(cleaned);
+                      validateField("weight", cleaned);
+                    } else {
+                      setWeight(val);
+                      validateField("weight", val);
+                    }
                   }}
                   onBlur={(e) => validateField("weight", e.target.value)}
                 />

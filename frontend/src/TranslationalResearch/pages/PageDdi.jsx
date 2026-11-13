@@ -52,6 +52,14 @@ export default function PageDdi({
   }, [dossier?.name]);
 
   const handleRunAnalysis = async () => {
+    if (!subject.trim()) {
+      alert("Investigational compound is a mandatory field (e.g. Clopidogrel).");
+      return;
+    }
+    if (!comeds.trim()) {
+      alert("Co-medications list is a mandatory field (e.g. omeprazole, pantoprazole).");
+      return;
+    }
     setIsRunning(true);
     const res = await analyzeModule("ddi", { subject, comeds, question }, dossier);
     onSaveResult("ddi", res);

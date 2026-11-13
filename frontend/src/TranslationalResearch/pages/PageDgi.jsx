@@ -42,6 +42,14 @@ export default function PageDgi({
   }, [dossier?.name]);
 
   const handleRunAnalysis = async () => {
+    if (!drug.trim()) {
+      alert("Investigational drug name is a mandatory field (e.g. Clopidogrel).");
+      return;
+    }
+    if (!genes.trim()) {
+      alert("Candidate pharmacogenes is a mandatory field (e.g. CYP2C19).");
+      return;
+    }
     setIsRunning(true);
     const res = await analyzeModule("dgi", { drug, genes, population }, dossier);
     onSaveResult("dgi", res);

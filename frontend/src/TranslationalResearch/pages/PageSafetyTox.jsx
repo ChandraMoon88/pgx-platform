@@ -32,6 +32,10 @@ export default function PageSafetyTox({
   }, [dossier?.name]);
 
   const handleRunAnalysis = async () => {
+    if (!compound.trim()) {
+      alert("Compound name is a mandatory field (e.g. Clopidogrel).");
+      return;
+    }
     setIsRunning(true);
     const res = await analyzeModule("safety", { compound, concern }, dossier);
     onSaveResult("safety", res);

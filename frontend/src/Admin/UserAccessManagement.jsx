@@ -579,7 +579,20 @@ export default function UserAccessManagement() {
                       <h2>Create User</h2>
                       {["name", "email", "password"].map((field) => (
                         <label key={field}>{field[0].toUpperCase() + field.slice(1)}
-                          <input required type={field === "password" ? "password" : field} value={newUser[field]} onChange={(e) => setNewUser((prev) => ({ ...prev, [field]: e.target.value }))} />
+                          <input
+                            required
+                            type={field === "password" ? "password" : field}
+                            value={newUser[field]}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (field === "name" && /\d/.test(val)) {
+                                alert("User Name must contain only alphabets. Numeric digits are not allowed.");
+                                setNewUser((prev) => ({ ...prev, name: val.replace(/\d/g, "") }));
+                              } else {
+                                setNewUser((prev) => ({ ...prev, [field]: val }));
+                              }
+                            }}
+                          />
                         </label>
                       ))}
                       <label>Role<select value={newUser.role} onChange={(e) => setNewUser((prev) => ({ ...prev, role: e.target.value }))}><option value="user">User</option><option value="admin">Admin</option></select></label>

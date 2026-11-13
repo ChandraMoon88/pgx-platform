@@ -677,6 +677,10 @@ export default function DrugToGeneReport() {
       alert("Please provide both Prescriber Name and Medical Registration / License Number.");
       return;
     }
+    if (/\d/.test(signoffDoctorName)) {
+      alert("Prescriber Name must contain only alphabets and spaces. Numeric digits are not allowed.");
+      return;
+    }
 
     const signoffData = {
       approverName: signoffDoctorName,
@@ -1191,8 +1195,16 @@ export default function DrugToGeneReport() {
                     <input
                       type="text"
                       value={patientAge}
-                      onChange={(e) => setPatientAge(e.target.value)}
-                      placeholder="e.g. 58 years"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (/\D/.test(val.replace(/\s*(years|yr|y)?$/i, ""))) {
+                          alert("Patient Age must contain only numbers. Alphabets and symbols are not allowed.");
+                          setPatientAge(val.replace(/[^\d]/g, ""));
+                        } else {
+                          setPatientAge(val);
+                        }
+                      }}
+                      placeholder="e.g. 58"
                     />
                   </div>
 
@@ -1232,7 +1244,15 @@ export default function DrugToGeneReport() {
                     <input
                       type="text"
                       value={clinicianName}
-                      onChange={(e) => setClinicianName(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (/\d/.test(val)) {
+                          alert("Reporting Clinician name must contain only alphabets and spaces. Numeric digits are not allowed.");
+                          setClinicianName(val.replace(/\d/g, ""));
+                        } else {
+                          setClinicianName(val);
+                        }
+                      }}
                       placeholder="e.g. Dr. Harsha Vardhan"
                     />
                   </div>
@@ -1515,7 +1535,7 @@ export default function DrugToGeneReport() {
                   )}
 
                   <div style={{ marginTop: "12px", fontSize: "0.78rem", color: "#64748b", fontStyle: "italic" }}>
-                    * Note: A drug without an established PGx association is not necessarily free of genetic influence; standard prescribing and clinical monitoring still apply.
+                    Clinical Note: A drug without an established PGx association is not necessarily free of genetic influence; standard prescribing and clinical monitoring still apply.
                   </div>
                 </div>
               </div>
@@ -2729,7 +2749,15 @@ export default function DrugToGeneReport() {
                 <input
                   type="text"
                   value={signoffDoctorName}
-                  onChange={(e) => setSignoffDoctorName(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (/\d/.test(val)) {
+                      alert("Clinician / Prescriber Name must contain only alphabets and spaces. Numeric digits are not allowed.");
+                      setSignoffDoctorName(val.replace(/\d/g, ""));
+                    } else {
+                      setSignoffDoctorName(val);
+                    }
+                  }}
                   placeholder="e.g. Dr. Harsha Vardhan"
                 />
               </div>

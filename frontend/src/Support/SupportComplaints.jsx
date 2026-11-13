@@ -77,8 +77,12 @@ export default function SupportComplaints() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!subject.trim() || !message.trim()) {
-      alert("Please provide both a subject and a detailed message.");
+    if (!subject.trim() || subject.trim().length < 3) {
+      alert("Subject must be at least 3 characters long.");
+      return;
+    }
+    if (!message.trim() || message.trim().length < 5) {
+      alert("Please provide a detailed inquiry message (at least 5 characters).");
       return;
     }
 

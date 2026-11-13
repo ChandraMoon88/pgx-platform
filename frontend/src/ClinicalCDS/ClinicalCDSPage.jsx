@@ -1395,9 +1395,16 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                   type="text"
                   className="cds-input"
                   value={activeCase.patient?.name || ""}
-                  onChange={(e) =>
-                    updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, name: e.target.value } }))
-                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (/\d/.test(val)) {
+                      alert("Patient Name must contain only alphabets. Numeric digits are not allowed.");
+                      const cleaned = val.replace(/\d/g, "");
+                      updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, name: cleaned } }));
+                    } else {
+                      updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, name: val } }));
+                    }
+                  }}
                 />
               </div>
 
@@ -1407,9 +1414,16 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                   type="text"
                   className="cds-input"
                   value={activeCase.patient?.mrn || ""}
-                  onChange={(e) =>
-                    updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, mrn: e.target.value } }))
-                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (/[^A-Za-z0-9\-_\s#./]/.test(val)) {
+                      alert("MRN must contain only letters, numbers, and hyphens/slashes.");
+                      const cleaned = val.replace(/[^A-Za-z0-9\-_\s#./]/g, "");
+                      updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, mrn: cleaned } }));
+                    } else {
+                      updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, mrn: val } }));
+                    }
+                  }}
                 />
               </div>
 
@@ -1448,9 +1462,16 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                   type="number"
                   className="cds-input"
                   value={activeCase.patient?.weight || 72}
-                  onChange={(e) =>
-                    updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, weight: Number(e.target.value) } }))
-                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (/[^\d.]/.test(val)) {
+                      alert("Weight must contain only numbers. Alphabets and symbols are not allowed.");
+                      const cleaned = val.replace(/[^\d.]/g, "");
+                      updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, weight: cleaned ? Number(cleaned) : "" } }));
+                    } else {
+                      updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, weight: val ? Number(val) : "" } }));
+                    }
+                  }}
                 />
               </div>
 
@@ -1460,9 +1481,16 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                   type="number"
                   className="cds-input"
                   value={activeCase.patient?.height || 168}
-                  onChange={(e) =>
-                    updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, height: Number(e.target.value) } }))
-                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (/[^\d.]/.test(val)) {
+                      alert("Height must contain only numbers. Alphabets and symbols are not allowed.");
+                      const cleaned = val.replace(/[^\d.]/g, "");
+                      updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, height: cleaned ? Number(cleaned) : "" } }));
+                    } else {
+                      updateActiveCase((prev) => ({ ...prev, patient: { ...prev.patient, height: val ? Number(val) : "" } }));
+                    }
+                  }}
                 />
               </div>
 
@@ -2699,7 +2727,15 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
                 <input
                   type="text"
                   value={signRole}
-                  onChange={(e) => setSignRole(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (/\d/.test(val)) {
+                      alert("Professional Role must contain only alphabets and spaces. Numeric digits are not allowed.");
+                      setSignRole(val.replace(/\d/g, ""));
+                    } else {
+                      setSignRole(val);
+                    }
+                  }}
                   style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
                 />
               </div>

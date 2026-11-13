@@ -25,6 +25,10 @@ export default function PagePkPd({
   }, [dossier?.name]);
 
   const handleRunAnalysis = async () => {
+    if (!compound.trim()) {
+      alert("Compound name is a mandatory field (e.g. Clopidogrel).");
+      return;
+    }
     setIsRunning(true);
     const res = await analyzeModule("pkpd", { compound, regimen, question }, dossier);
     onSaveResult("pkpd", res);

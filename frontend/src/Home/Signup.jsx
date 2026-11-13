@@ -180,8 +180,16 @@ export default function Signup() {
                 placeholder="Jordan Patel"
                 value={name}
                 onChange={(e) => {
-                  setName(e.target.value);
-                  validateField("name", e.target.value);
+                  const val = e.target.value;
+                  if (/\d/.test(val)) {
+                    alert("Full Name must contain only alphabets and spaces. Numbers are not allowed.");
+                    const cleaned = val.replace(/\d/g, "");
+                    setName(cleaned);
+                    validateField("name", cleaned);
+                  } else {
+                    setName(val);
+                    validateField("name", val);
+                  }
                 }}
                 onBlur={(e) => validateField("name", e.target.value)}
                 required
@@ -230,8 +238,16 @@ export default function Signup() {
                 placeholder="9876543210"
                 value={mobile}
                 onChange={(e) => {
-                  setMobile(e.target.value);
-                  validateField("mobile", e.target.value);
+                  const val = e.target.value;
+                  if (/\D/.test(val)) {
+                    alert("Mobile number must contain only numbers. Alphabets and symbols are not allowed.");
+                    const cleaned = val.replace(/\D/g, "");
+                    setMobile(cleaned);
+                    validateField("mobile", cleaned);
+                  } else {
+                    setMobile(val);
+                    validateField("mobile", val);
+                  }
                 }}
                 onBlur={(e) => validateField("mobile", e.target.value)}
                 required

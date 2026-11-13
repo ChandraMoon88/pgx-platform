@@ -32,6 +32,10 @@ export default function PageTargetPathway({
   }, [dossier?.indication]);
 
   const handleRunAnalysis = async () => {
+    if (!disease.trim()) {
+      alert("Disease / therapeutic area is a mandatory field. Please enter an indication (e.g. Acute coronary syndrome).");
+      return;
+    }
     setIsRunning(true);
     const res = await analyzeModule("target", { disease, target, focus }, dossier);
     onSaveResult("target", res);

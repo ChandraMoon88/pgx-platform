@@ -119,6 +119,10 @@ export default function TranslationalResearchSuite() {
   };
 
   const handleManualSave = () => {
+    if (!dossier.name || !dossier.name.trim()) {
+      alert("Compound name is a mandatory field for saving the programme dossier.");
+      return;
+    }
     saveDossierToStorage(dossier);
     try {
       localStorage.setItem(`${STORAGE_KEY}_results`, JSON.stringify(results));

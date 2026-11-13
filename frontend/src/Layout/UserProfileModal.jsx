@@ -72,6 +72,17 @@ export default function UserProfileModal({ isOpen, onClose }) {
     e.preventDefault();
     if (!formData.name.trim()) {
       setErrorMsg("Full Name is required.");
+      alert("Full Name is required.");
+      return;
+    }
+    if (/\d/.test(formData.name)) {
+      setErrorMsg("Full Name must contain only alphabets and spaces. Numbers are not allowed.");
+      alert("Full Name must contain only alphabets and spaces. Numbers are not allowed.");
+      return;
+    }
+    if (formData.mobile && !/^\d{10}$/.test(formData.mobile.trim())) {
+      setErrorMsg("Mobile number must contain exactly 10 digits.");
+      alert("Mobile number must contain exactly 10 digits.");
       return;
     }
 
@@ -384,7 +395,15 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   <input
                     type="text"
                     value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (/\d/.test(val)) {
+                        alert("Full Name must contain only alphabets and spaces. Numbers are not allowed.");
+                        setFormData({ ...formData, name: val.replace(/\d/g, "") });
+                      } else {
+                        setFormData({ ...formData, name: val });
+                      }
+                    }}
                     placeholder="e.g. Dr. Harsha Vardhan"
                     style={{
                       width: "100%",
@@ -467,7 +486,15 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   <input
                     type="text"
                     value={formData.mobile}
-                    onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (/\D/.test(val)) {
+                        alert("Mobile number must contain only numbers. Alphabets and symbols are not allowed.");
+                        setFormData({ ...formData, mobile: val.replace(/\D/g, "") });
+                      } else {
+                        setFormData({ ...formData, mobile: val });
+                      }
+                    }}
                     placeholder="e.g. 9876543210"
                     style={{
                       width: "100%",
