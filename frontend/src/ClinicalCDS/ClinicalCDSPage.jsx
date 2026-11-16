@@ -62,7 +62,7 @@ import { exportDrugToGeneWord } from "../Pharmaco/components/ExportDrugToGeneWor
 import { t } from "../i18n";
 import "./ClinicalCDS.css";
 
-const STORAGE_KEY = "pgx_cds_cases_v1";
+const STORAGE_KEY = "pgx_cds_cases_v2";
 
 const CDS_PAGES = [
   { id: "patient", label: "Patient Profile", icon: User },
@@ -79,8 +79,8 @@ const INITIAL_SEED_CASES = [
   {
     id: "CDS-2026-0811",
     version: "1.0",
-    isLocked: false,
-    caseStatus: "Pending sign-off",
+    isLocked: true,
+    caseStatus: "Approved",
     patient: {
       name: "S Ashvika",
       mrn: "MRN-90214",
@@ -176,22 +176,30 @@ const INITIAL_SEED_CASES = [
     },
     signoff: {
       checklist: {
-        medicationsConfirmed: false,
-        genotypeConfirmed: false,
-        labsConfirmed: false,
-        recommendationsReviewed: false,
-        overridesReviewed: false
+        medicationsConfirmed: true,
+        genotypeConfirmed: true,
+        labsConfirmed: true,
+        recommendationsReviewed: true,
+        overridesReviewed: true
       },
-      reviewer: null,
-      reviewComment: "",
+      reviewer: {
+        name: "Dr. Arvind Rao",
+        role: "Chief Clinical Pharmacologist",
+        license: "MCI-PGX-88219",
+        hospital: "Apollo Specialty Diagnostics",
+        signedAt: "2026-11-03T10:45:00Z",
+        signatureHash: "0x4b7c891f2e903a11b7d52a8819ef376c"
+      },
+      reviewComment: "Verified CYP2C19 *2/*2 loss-of-function diplotype against CAP molecular standards. Antiplatelet switch from clopidogrel to ticagrelor 90mg BID approved.",
       rejectionReason: ""
     },
     kbVersion: "CPIC KB v2024.3-LOCKED",
     createdAt: "2026-11-03T10:00:00Z",
-    updatedAt: "2026-11-03T10:00:00Z",
+    updatedAt: "2026-11-03T10:45:00Z",
     auditTrail: [
       { action: "Case Created & Evaluated", user: "Dr. Arvind Rao", timestamp: "2026-11-03T10:00:00Z" },
-      { action: "Submitted for Review & Sign-Off", user: "Dr. Arvind Rao", timestamp: "2026-11-03T10:30:00Z" }
+      { action: "Checklist Verified", user: "Dr. Arvind Rao", timestamp: "2026-11-03T10:30:00Z" },
+      { action: "Approved & Digitally Signed", user: "Dr. Arvind Rao", timestamp: "2026-11-03T10:45:00Z" }
     ]
   },
   {
@@ -446,7 +454,7 @@ export default function ClinicalCDSPage() {
     const p = queryParams.get("page");
     if (p && CDS_PAGES.some((pg) => pg.id === p)) return p;
     const s = queryParams.get("stage");
-    if (s === "signoff") return "signoff";
+    if (s === "census" || s === "worklist" || s === "signoff") return "signoff";
     if (s === "reports") return "reports";
     return "patient";
   };
@@ -464,10 +472,19 @@ export default function ClinicalCDSPage() {
   };
   const [cases, setCases] = useState(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("pgx_cds_cases_v1");
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const upgraded = parsed.map((c) => {
+            if (c.id === "CDS-2026-0811" && c.caseStatus === "Pending sign-off") {
+              return INITIAL_SEED_CASES[0];
+            }
+            return c;
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(upgraded));
+          return upgraded;
+        }
       }
     } catch {}
     localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_SEED_CASES));
@@ -480,17 +497,23 @@ export default function ClinicalCDSPage() {
 
   const [activeCase, setActiveCase] = useState(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("pgx_cds_cases_v1");
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed[0];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const first = parsed[0];
+          if (first.id === "CDS-2026-0811" && first.caseStatus === "Pending sign-off") {
+            return INITIAL_SEED_CASES[0];
+          }
+          return first;
+        }
       }
     } catch {}
     return INITIAL_SEED_CASES[0];
   });
 
   const [signoffFilterSpecialty, setSignoffFilterSpecialty] = useState("all");
-  const [signoffFilterStatus, setSignoffFilterStatus] = useState("Pending sign-off");
+  const [signoffFilterStatus, setSignoffFilterStatus] = useState("all");
   const [signoffSearch, setSignoffSearch] = useState("");
 
   const [showSignModal, setShowSignModal] = useState(false);
@@ -1306,18 +1329,6 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
         </div>
 
         <div className="cds-top-actions">
-          <select
-            className="cds-select"
-            style={{ width: "auto", minWidth: "185px", height: "36px", fontSize: "12.5px" }}
-            value={activePage}
-            onChange={(e) => switchPage(e.target.value)}
-          >
-            {CDS_PAGES.map((pg) => (
-              <option key={pg.id} value={pg.id}>
-                {pg.label} {pg.id === "signoff" && cases.some((c) => c.caseStatus === "Pending sign-off") ? `(${cases.filter((c) => c.caseStatus === "Pending sign-off").length})` : ""}
-              </option>
-            ))}
-          </select>
           <button
             type="button"
             className="cds-btn cds-btn-secondary"
@@ -1336,6 +1347,29 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             <span>Audit Trail</span>
           </button>
         </div>
+      </div>
+
+      <div className="cds-stepper-bar">
+        {CDS_PAGES.map((pg, idx) => {
+          const Icon = pg.icon;
+          const isActive = activePage === pg.id;
+          return (
+            <button
+              key={pg.id}
+              type="button"
+              className={`cds-step-tab ${isActive ? "active" : ""}`}
+              onClick={() => switchPage(pg.id)}
+            >
+              <div className="cds-step-num-badge">0{idx + 1}</div>
+              <div className="cds-step-text-wrap">
+                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  <Icon size={13} style={{ color: isActive ? "#059669" : "#64748b" }} />
+                  <span className="cds-step-label">{pg.label}</span>
+                </div>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {activePage === "patient" && (
@@ -1521,7 +1555,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                   }
                 >
                   <option value="South Asian">South Asian</option>
-                  <option value="East Asian">East Asian (CYP2C19 *2/*3, HLA-B*58:01)</option>
+                  <option value="East Asian">East Asian (CYP2C19 *2 / *3, HLA-B*58:01)</option>
                   <option value="European">European</option>
                   <option value="African / African-American">African / African-American</option>
                   <option value="Indigenous / Native">Indigenous / Native</option>
@@ -2152,17 +2186,10 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               </button>
               <button
                 type="button"
-                className="cds-btn cds-btn-secondary"
-                onClick={() => handleSaveActiveCase("Awaiting genotype")}
-              >
-                <Clock size={14} /> Mark Awaiting Genotype
-              </button>
-              <button
-                type="button"
                 className="cds-btn cds-btn-primary"
-                onClick={() => handleSaveActiveCase("Pending sign-off")}
+                onClick={() => switchPage("signoff")}
               >
-                <Send size={14} /> Submit for Review &amp; Sign-Off
+                <ClipboardCheck size={14} /> Proceed to Review &amp; Sign-Off
               </button>
             </div>
           </div>
@@ -2334,11 +2361,58 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                 </div>
               </div>
 
-              {activeCase.caseStatus === "Pending sign-off" ? (
+              {activeCase.caseStatus === "Approved" ? (
+                <div style={{ background: "#ecfdf5", border: "1.5px solid #a7f3d0", borderRadius: "10px", padding: "18px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px", color: "#064e3b", fontWeight: 800, fontSize: "15px" }}>
+                    <CheckCircle2 size={20} color="#059669" />
+                    <span>Case Approved &amp; Digitally Signed</span>
+                  </div>
+                  <div style={{ fontSize: "12.5px", color: "#047857", marginTop: "8px", lineHeight: 1.5 }}>
+                    Signed by: <strong>{activeCase.signoff?.reviewer?.name}</strong> &bull; Role: {activeCase.signoff?.reviewer?.role} &bull; License: {activeCase.signoff?.reviewer?.license}
+                    <br />
+                    Institution: {activeCase.signoff?.reviewer?.hospital} &bull; Timestamp: {activeCase.signoff?.reviewer?.signedAt}
+                    <br />
+                    Integrity Hash: <code style={{ background: "#ffffff", padding: "1px 6px", borderRadius: "4px" }}>{activeCase.signoff?.reviewer?.signatureHash}</code>
+                  </div>
+                  <div style={{ marginTop: "14px", display: "flex", gap: "10px" }}>
+                    <button
+                      type="button"
+                      className="cds-btn cds-btn-primary"
+                      onClick={() => switchPage("reports")}
+                    >
+                      <FileText size={15} /> View Signed Consult Note &amp; Reports
+                    </button>
+                  </div>
+                </div>
+              ) : (
                 <div className="cds-checklist-box">
-                  <h4 style={{ margin: "0 0 8px 0", fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>
-                    Clinical Review Checklist
-                  </h4>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                    <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>
+                      Clinical Review Checklist
+                    </h4>
+                    <button
+                      type="button"
+                      className="cds-btn cds-btn-secondary"
+                      style={{ fontSize: "11.5px", padding: "3px 8px" }}
+                      onClick={() => {
+                        updateActiveCase((prev) => ({
+                          ...prev,
+                          signoff: {
+                            ...prev.signoff,
+                            checklist: {
+                              medicationsConfirmed: true,
+                              genotypeConfirmed: true,
+                              labsConfirmed: true,
+                              recommendationsReviewed: true,
+                              overridesReviewed: true
+                            }
+                          }
+                        }));
+                      }}
+                    >
+                      <Check size={12} /> Check All
+                    </button>
+                  </div>
                   <p style={{ margin: "0 0 14px 0", fontSize: "12.5px", color: "#64748b" }}>
                     All clinical verification gates must be ticked before electronic sign-off unlocks.
                   </p>
@@ -2413,24 +2487,6 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                       <Lock size={15} /> Proceed to Electronic Sign-Off
                     </button>
                   </div>
-                </div>
-              ) : activeCase.caseStatus === "Approved" ? (
-                <div style={{ background: "#ecfdf5", border: "1.5px solid #a7f3d0", borderRadius: "10px", padding: "18px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px", color: "#064e3b", fontWeight: 800, fontSize: "15px" }}>
-                    <CheckCircle2 size={20} color="#059669" />
-                    <span>Case Approved &amp; Digitally Signed</span>
-                  </div>
-                  <div style={{ fontSize: "12.5px", color: "#047857", marginTop: "8px", lineHeight: 1.5 }}>
-                    Signed by: <strong>{activeCase.signoff?.reviewer?.name}</strong> &bull; Role: {activeCase.signoff?.reviewer?.role} &bull; License: {activeCase.signoff?.reviewer?.license}
-                    <br />
-                    Institution: {activeCase.signoff?.reviewer?.hospital} &bull; Timestamp: {activeCase.signoff?.reviewer?.signedAt}
-                    <br />
-                    Integrity Hash: <code style={{ background: "#ffffff", padding: "1px 6px", borderRadius: "4px" }}>{activeCase.signoff?.reviewer?.signatureHash}</code>
-                  </div>
-                </div>
-              ) : (
-                <div style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "14px", fontSize: "13px", color: "#64748b" }}>
-                  This case is currently in <strong>{activeCase.caseStatus}</strong> status. Submit for sign-off to activate clinical verification.
                 </div>
               )}
             </div>

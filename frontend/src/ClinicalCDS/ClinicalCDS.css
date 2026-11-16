@@ -447,6 +447,86 @@
   z-index: 10;
 }
 
+.cds-stepper-bar {
+  display: flex;
+  align-items: stretch;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--cds-radius-lg);
+  margin-bottom: 20px;
+  overflow-x: auto;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.cds-step-tab {
+  flex: 1;
+  min-width: 145px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-right: 1px solid #f1f5f9;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+  font-family: inherit;
+}
+
+.cds-step-tab:last-child {
+  border-right: none;
+}
+
+.cds-step-tab:hover {
+  background: #f8fafc;
+}
+
+.cds-step-tab.active {
+  background: #f0fdf4;
+  border-bottom-color: #059669;
+}
+
+.cds-step-num-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cds-step-tab.active .cds-step-num-badge {
+  background: #059669;
+  color: #ffffff;
+}
+
+.cds-step-text-wrap {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cds-step-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cds-step-tab.active .cds-step-label {
+  color: #064e3b;
+  font-weight: 700;
+}
+
 .cds-page-footer-nav {
   display: flex;
   align-items: center;

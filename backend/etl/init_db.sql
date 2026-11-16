@@ -1,10 +1,4 @@
--- Unified schema for the pharma intelligence platform.
--- Run automatically by etl/init_db.py -- you normally don't need to run this by hand.
 
--- pg_trgm powers fuzzy/typo-tolerant search (replaces the old in-Python
--- rapidfuzz matching, which didn't scale, and the hand-built `suggestions`/
--- `autocomplete` tables, which were updated separately from the data and
--- could drift out of sync).
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 CREATE TABLE IF NOT EXISTS products (
@@ -34,8 +28,6 @@ CREATE INDEX IF NOT EXISTS idx_products_category ON products (category);
 CREATE INDEX IF NOT EXISTS idx_products_original_id ON products (original_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_products_row_hash ON products (row_hash);
 
--- Trigram indexes power ILIKE '%term%' and the `%`/similarity() fuzzy
--- matching used in app/services/drug_lookup_service.py
 CREATE INDEX IF NOT EXISTS idx_products_name_trgm ON products USING GIN (name gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS idx_products_brand_trgm ON products USING GIN (brand gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS idx_products_generic_trgm ON products USING GIN (generic_name gin_trgm_ops);

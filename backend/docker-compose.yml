@@ -18,7 +18,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password        # change this in production
+      POSTGRES_PASSWORD: password
       POSTGRES_DB: pgx_platform
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -30,13 +30,11 @@ services:
       timeout: 5s
       retries: 10
 
-  # ---- FastAPI app --------------------------------------
   api:
     build: .
     restart: unless-stopped
     env_file: .env
     environment:
-      # Override DB URLs to point at the compose service name
       DATABASE_URL: postgresql+asyncpg://postgres:password@db:5432/pgx_platform
       DATABASE_URL_SYNC: postgresql://postgres:password@db:5432/pgx_platform
     ports:
@@ -45,8 +43,6 @@ services:
       db:
         condition: service_healthy
 
-  # ---- Seed / Migrate job (one-shot container) ---------
-  # Run with: docker compose run --rm seed
   seed:
     build: .
     env_file: .env
