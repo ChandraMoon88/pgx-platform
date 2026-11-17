@@ -17,9 +17,8 @@ export function AuthProvider({ children }) {
         if (!parsed.allowed_modules.includes("demographics")) {
           parsed.allowed_modules.push("demographics");
         }
-        const hasLegacyDefaults = (parsed.allowed_modules.includes("clinical_cds") || parsed.allowed_modules.includes("translational_research")) && !parsed.explicitly_granted_by_admin;
-        if (hasLegacyDefaults) {
-          parsed.allowed_modules = ["demographics", "gene_to_drug", "drug_to_gene"];
+        if (!parsed.allowed_modules.includes("translational_research")) {
+          parsed.allowed_modules.push("translational_research");
         }
       }
       return parsed;
@@ -213,7 +212,9 @@ export function AuthProvider({ children }) {
       moduleKey === "demographics" ||
       moduleKey === "gene_to_drug" ||
       moduleKey === "drug_to_gene" ||
-      moduleKey === "support"
+      moduleKey === "support" ||
+      moduleKey === "translational_research" ||
+      moduleKey === "drug_discovery"
     ) {
       return true;
     }

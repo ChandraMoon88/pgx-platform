@@ -118,11 +118,11 @@ export const ALL_PLATFORM_MODULES = [
   },
   {
     key: "translational_research",
-    label: "Translational Pharmacology Suite",
+    label: "Drug Discovery & Translational Research",
     category: "Drug Discovery & Translation",
     description: "Candidate dossier, target validation, in vitro ADME, DDI/DGI, PK/PD, safety & research report",
     path: "/translational-research",
-    defaultForNewUsers: false,
+    defaultForNewUsers: true,
   },
 ];
 

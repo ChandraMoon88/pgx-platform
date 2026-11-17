@@ -9,7 +9,8 @@ import {
   ChevronRight,
   CheckCircle2,
   RefreshCw,
-  MessageSquareText
+  MessageSquareText,
+  Award
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { usePatient } from "../context/PatientContext";
@@ -230,6 +231,46 @@ export default function UserResultsDashboard() {
             {Math.max(0, analysisLimit - analysisCount)} reports remaining in current plan
           </div>
         </div>
+
+        <div style={{
+          background: "#FFFFFF",
+          borderRadius: "10px",
+          border: "1px solid #E2E8F0",
+          padding: "1.35rem 1.65rem",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.04)"
+        }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.5rem" }}>
+            <span style={{ fontSize: "0.85rem", fontWeight: 800, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              Drug Discovery Suite
+            </span>
+            <div style={{ width: "40px", height: "40px", borderRadius: "8px", background: "#F0FDFA", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Award size={20} color="#0D9488" />
+            </div>
+          </div>
+          <div style={{ fontSize: "1.1rem", fontWeight: 900, color: "#0F172A", marginTop: "0.25rem", lineHeight: 1.3 }}>
+            Translational Research &amp; Synthesis
+          </div>
+          <div style={{ fontSize: "0.85rem", color: "#64748B", marginTop: "0.4rem" }}>
+            Dossiers, targets, interactions, PK/PD &amp; research report
+          </div>
+          <div style={{ marginTop: "0.75rem" }}>
+            <Link
+              to="/translational-research"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.35rem",
+                fontSize: "0.82rem",
+                fontWeight: 800,
+                color: "#0D9488",
+                textDecoration: "none"
+              }}
+            >
+              <span>Explore Drug Discovery</span>
+              <ChevronRight size={14} />
+            </Link>
+          </div>
+        </div>
       </div>
 
       <div style={{
@@ -378,6 +419,24 @@ export default function UserResultsDashboard() {
                 >
                   <FileText size={16} />
                   <span>Launch Clinical Decision Support</span>
+                </Link>
+                <Link
+                  to="/translational-research"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.4rem",
+                    background: "#0D9488",
+                    color: "#FFFFFF",
+                    padding: "0.65rem 1.25rem",
+                    borderRadius: "6px",
+                    fontWeight: 800,
+                    fontSize: "0.88rem",
+                    textDecoration: "none"
+                  }}
+                >
+                  <Award size={16} />
+                  <span>Launch Drug Discovery Suite</span>
                 </Link>
                 {!(isAdmin || hasAccess("demographics")) && (
                   <Link
