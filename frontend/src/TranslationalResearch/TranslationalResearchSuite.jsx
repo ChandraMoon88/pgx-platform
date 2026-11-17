@@ -21,7 +21,7 @@ import PageResearchReport from "./pages/PageResearchReport";
 import { analyzeModule } from "./services/translationalApi";
 import "./TranslationalResearch.css";
 
-const STORAGE_KEY = "pgx_translational_suite_state_v2";
+const STORAGE_KEY = "pgx_translational_suite_state_v3";
 
 const SIDEBAR_ITEMS = [
   { id: "dossier", title: "Compound dossier" },
@@ -52,35 +52,21 @@ export default function TranslationalResearchSuite() {
 
   const [results, setResults] = useState(() => {
     try {
-      const saved = localStorage.getItem(`${STORAGE_KEY}_results`);
-      if (saved) return JSON.parse(saved);
+      const saved = localStorage.getItem(`${STORAGE_KEY}_results`) || localStorage.getItem("pgx_translational_suite_state_v2_results");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const hasInputs = Boolean(
+          parsed.target || parsed.ddi || parsed.dgi || parsed.pkpd || parsed.safety
+        );
+        if (!hasInputs && parsed.report) {
+          delete parsed.report;
+        }
+        return parsed;
+      }
     } catch {
     }
     return {};
   });
-
-  useEffect(() => {
-    if (
-      results.target &&
-      results.ddi &&
-      results.dgi &&
-      results.pkpd &&
-      results.safety &&
-      !results.report
-    ) {
-      analyzeModule("report", { dossier, inputs: results }, dossier).then((repRes) => {
-        setResults((prev) => {
-          if (prev.report) return prev;
-          const updated = { ...prev, report: repRes };
-          try {
-            localStorage.setItem(`${STORAGE_KEY}_results`, JSON.stringify(updated));
-          } catch {
-          }
-          return updated;
-        });
-      });
-    }
-  }, [results, dossier]);
 
   const [toastMessage, setToastMessage] = useState("");
 

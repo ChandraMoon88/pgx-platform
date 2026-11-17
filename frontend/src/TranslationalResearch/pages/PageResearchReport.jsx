@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Download,
   Printer,
@@ -41,17 +41,24 @@ export default function PageResearchReport({
   const data = result?.data;
 
   const handleGenerateReport = async () => {
+    const hasInputs = Boolean(
+      (dossier?.name && dossier.name.trim()) ||
+      (dossier?.indication && dossier.indication.trim()) ||
+      allResults?.target ||
+      allResults?.ddi ||
+      allResults?.dgi ||
+      allResults?.pkpd ||
+      allResults?.safety
+    );
+    if (!hasInputs) {
+      alert("No inputs provided. Please enter compound details in the Compound Dossier or run an analysis before generating the research report.");
+      return;
+    }
     setIsGenerating(true);
     const res = await analyzeModule("report", { dossier, inputs: allResults }, dossier);
     onSaveResult("report", res);
     setIsGenerating(false);
   };
-
-  useEffect(() => {
-    if (!data && !isGenerating) {
-      handleGenerateReport();
-    }
-  }, [data]);
 
   const handleCopyMarkdown = () => {
     if (!data) return;
@@ -79,39 +86,43 @@ export default function PageResearchReport({
           <h1 className="tr-page-title">{meta.title}</h1>
         </div>
         <div className="tr-report-toolbar-right">
-          <button
-            type="button"
-            className="tr-toolbar-btn"
-            onClick={handleCopyMarkdown}
-          >
-            <Copy size={14} />
-            <span>{copied ? "Copied!" : "Copy Markdown"}</span>
-          </button>
-          <button
-            type="button"
-            className="tr-toolbar-btn"
-            onClick={() => window.print()}
-          >
-            <Printer size={14} />
-            <span>Print Report</span>
-          </button>
-          <button
-            type="button"
-            className="tr-toolbar-btn"
-            onClick={handleExportJson}
-          >
-            <Download size={14} />
-            <span>Export JSON</span>
-          </button>
-          <button
-            type="button"
-            className="tr-btn-primary"
-            disabled={isGenerating}
-            onClick={handleGenerateReport}
-          >
-            <RefreshCw size={14} className={isGenerating ? "animate-spin" : ""} />
-            <span>{isGenerating ? "Synthesizing Dossier..." : "Refresh Synthesis"}</span>
-          </button>
+          {data && (
+            <>
+              <button
+                type="button"
+                className="tr-toolbar-btn"
+                onClick={handleCopyMarkdown}
+              >
+                <Copy size={14} />
+                <span>{copied ? "Copied!" : "Copy Markdown"}</span>
+              </button>
+              <button
+                type="button"
+                className="tr-toolbar-btn"
+                onClick={() => window.print()}
+              >
+                <Printer size={14} />
+                <span>Print Report</span>
+              </button>
+              <button
+                type="button"
+                className="tr-toolbar-btn"
+                onClick={handleExportJson}
+              >
+                <Download size={14} />
+                <span>Export JSON</span>
+              </button>
+              <button
+                type="button"
+                className="tr-btn-primary"
+                disabled={isGenerating}
+                onClick={handleGenerateReport}
+              >
+                <RefreshCw size={14} className={isGenerating ? "animate-spin" : ""} />
+                <span>{isGenerating ? "Synthesizing Dossier..." : "Refresh Synthesis"}</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
