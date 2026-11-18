@@ -16,6 +16,7 @@ from app.schemas import (
     SignupRequest,
     UserCreateRequest,
     UserPermissionUpdate,
+    SystemDefaultModulesUpdate,
     UserQuotaUpdate,
     UserRoleUpdate,
     UserStatusUpdate,
@@ -31,21 +32,37 @@ admin_router = APIRouter(
 logger = logging.getLogger(__name__)
 REPORT_LIMIT = 5
 
+_SYSTEM_SETTINGS = {
+    "organization_name": "PharmaSafe Hospital & Precision Genomics Network",
+    "director_name": "Dr. Sarah Jenkins, MD, PhD, FACMG",
+    "accreditation": "ISO 15189 / CAP Accredited Genomics Core",
+    "organization_type": "Hospital Network & Clinical Genomics Core",
+    "guideline_source": "CPIC (Primary) & DPWG (Consensus)",
+    "phenotype_terms": "Standard CPIC Metabolizer Classification",
+    "units": "SI (Standard International)",
+    "date_format": "YYYY-MM-DD (ISO 8601)",
+    "time_zone": "UTC / Local Clinical Workstation",
+    "session_timeout_mins": 30,
+    "mfa_enforced": False,
+    "retention_years": 7,
+    "test_mode": False,
+    "ehr_fhir_endpoint": "https://fhir.pharmasafe-network.org/r4",
+    "default_modules": ["demographics", "gene_to_drug", "support"],
+}
+
 def _parse_allowed_modules(raw_val: Optional[str], role: str) -> list[str]:
     if role == "admin":
         return ["all"]
+    defaults = _SYSTEM_SETTINGS.get("default_modules", ["demographics", "gene_to_drug", "support"])
     if not raw_val:
-        return ["demographics", "gene_to_drug", "drug_to_gene", "translational_research"]
+        return list(defaults)
     try:
         parsed = json.loads(raw_val)
         if isinstance(parsed, list):
-            for m in ["demographics", "gene_to_drug", "drug_to_gene", "translational_research"]:
-                if m not in parsed:
-                    parsed.append(m)
             return parsed
-        return ["demographics", "gene_to_drug", "drug_to_gene"]
+        return list(defaults)
     except Exception:
-        return ["demographics", "gene_to_drug", "drug_to_gene"]
+        return list(defaults)
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED)
 async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)):
@@ -86,7 +103,7 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
             detail="An account with this email address already exists. Please log in.",
         )
 
-    default_modules = ["demographics", "gene_to_drug", "drug_to_gene", "translational_research"]
+    default_modules = list(_SYSTEM_SETTINGS.get("default_modules", ["demographics", "gene_to_drug", "support"]))
     default_modules_json = json.dumps(default_modules)
 
     insert_res = await session.execute(
@@ -445,7 +462,7 @@ async def create_user(payload: UserCreateRequest, session: AsyncSession = Depend
             "email": email,
             "password_hash": hash_password(payload.password),
             "role": payload.role,
-            "allowed_modules": json.dumps(["all"] if payload.role == "admin" else ["demographics", "gene_to_drug", "drug_to_gene", "translational_research"]),
+            "allowed_modules": json.dumps(["all"] if payload.role == "admin" else list(_SYSTEM_SETTINGS.get("default_modules", ["demographics", "gene_to_drug", "support"]))),
             "analysis_limit": payload.analysis_limit,
         },
     )
@@ -544,22 +561,6 @@ async def admin_health(session: AsyncSession = Depends(get_db)):
         **metrics,
     }
 
-_SYSTEM_SETTINGS = {
-    "organization_name": "PharmaSafe Hospital & Precision Genomics Network",
-    "director_name": "Dr. Sarah Jenkins, MD, PhD, FACMG",
-    "accreditation": "ISO 15189 / CAP Accredited Genomics Core",
-    "organization_type": "Hospital Network & Clinical Genomics Core",
-    "guideline_source": "CPIC (Primary) & DPWG (Consensus)",
-    "phenotype_terms": "Standard CPIC Metabolizer Classification",
-    "units": "SI (Standard International)",
-    "date_format": "YYYY-MM-DD (ISO 8601)",
-    "time_zone": "UTC / Local Clinical Workstation",
-    "session_timeout_mins": 30,
-    "mfa_enforced": False,
-    "retention_years": 7,
-    "test_mode": False,
-    "ehr_fhir_endpoint": "https://fhir.pharmasafe-network.org/r4",
-}
 
 _KBA_RELEASES = [
     {
@@ -596,6 +597,38 @@ async def get_platform_settings(_: dict = Depends(require_admin)):
 async def update_platform_settings(payload: dict, _: dict = Depends(require_admin)):
     _SYSTEM_SETTINGS.update(payload)
     return {"success": True, "settings": _SYSTEM_SETTINGS, "message": "Platform settings updated successfully."}
+
+@admin_router.get("/system/default-modules")
+async def get_system_default_modules(_: dict = Depends(require_admin)):
+    return {
+        "success": True,
+        "default_modules": list(_SYSTEM_SETTINGS.get("default_modules", ["demographics", "gene_to_drug", "support"])),
+    }
+
+@admin_router.post("/system/default-modules")
+async def update_system_default_modules(
+    payload: SystemDefaultModulesUpdate,
+    session: AsyncSession = Depends(get_db),
+    _: dict = Depends(require_admin),
+):
+    _SYSTEM_SETTINGS["default_modules"] = list(payload.default_modules)
+    modules_json = json.dumps(payload.default_modules)
+    updated_count = 0
+    if payload.apply_to_existing_users:
+        res = await session.execute(
+            text("UPDATE users SET allowed_modules = :mod WHERE role != 'admin'"),
+            {"mod": modules_json},
+        )
+        await session.commit()
+        updated_count = res.rowcount if hasattr(res, "rowcount") else 0
+    return {
+        "success": True,
+        "default_modules": payload.default_modules,
+        "updated_count": updated_count,
+        "message": f"Default modules successfully updated for all {updated_count} users."
+        if payload.apply_to_existing_users
+        else "System default modules updated for future registrations.",
+    }
 
 @admin_router.get("/kba/releases")
 async def list_kba_releases(_: dict = Depends(require_admin)):

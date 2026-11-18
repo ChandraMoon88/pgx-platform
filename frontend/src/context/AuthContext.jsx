@@ -12,16 +12,7 @@ export function AuthProvider({ children }) {
     try {
       const raw = localStorage.getItem(AUTH_KEY);
       if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.role !== "admin" && Array.isArray(parsed.allowed_modules)) {
-        if (!parsed.allowed_modules.includes("demographics")) {
-          parsed.allowed_modules.push("demographics");
-        }
-        if (!parsed.allowed_modules.includes("translational_research")) {
-          parsed.allowed_modules.push("translational_research");
-        }
-      }
-      return parsed;
+      return JSON.parse(raw);
     } catch {
       return null;
     }
@@ -105,7 +96,7 @@ export function AuthProvider({ children }) {
         clinical_center: (clinical_center || "").trim() || data.user.clinical_center || "",
         clinical_center_logo: clinical_center_logo || data.user.clinical_center_logo || "",
         role: data.user.role || "user",
-        allowed_modules: data.user.allowed_modules || ["demographics", "gene_to_drug", "drug_to_gene"],
+        allowed_modules: data.user.allowed_modules || ["demographics", "gene_to_drug", "support"],
       };
 
       const nextToken = data.access_token || data.token || "";
@@ -123,7 +114,7 @@ export function AuthProvider({ children }) {
           clinical_center: (clinical_center || "").trim(),
           clinical_center_logo: clinical_center_logo || "",
           role: "user",
-          allowed_modules: ["demographics", "gene_to_drug", "drug_to_gene"],
+          allowed_modules: ["demographics", "gene_to_drug", "support"],
           is_offline: true,
         };
         setUser(offlineUser);
@@ -189,7 +180,7 @@ export function AuthProvider({ children }) {
           name: isAdminCred ? "Clinical Director (Administrator)" : (normalized.split("@")[0].replace(".", " ") || "Clinician"),
           email: normalized,
           role: isAdminCred ? "admin" : "user",
-          allowed_modules: isAdminCred ? ["all"] : ["demographics", "gene_to_drug", "drug_to_gene"],
+          allowed_modules: isAdminCred ? ["all"] : ["demographics", "gene_to_drug", "support"],
           is_offline: true,
         };
         setUser(fallbackUser);
@@ -211,10 +202,7 @@ export function AuthProvider({ children }) {
       moduleKey === "dashboard" ||
       moduleKey === "demographics" ||
       moduleKey === "gene_to_drug" ||
-      moduleKey === "drug_to_gene" ||
-      moduleKey === "support" ||
-      moduleKey === "translational_research" ||
-      moduleKey === "drug_discovery"
+      moduleKey === "support"
     ) {
       return true;
     }
@@ -241,6 +229,31 @@ export function AuthProvider({ children }) {
         ...prev,
         allowed_modules: allowedModules,
         explicitly_granted_by_admin: true,
+      }));
+    }
+
+    return data;
+  };
+
+  const updateSystemDefaultModules = async (defaultModules, applyToExistingUsers = true) => {
+    const res = await fetch(`${BASE_URL}/api/admin/system/default-modules`, {
+      method: "POST",
+      headers: authHeaders(token, { "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        default_modules: defaultModules,
+        apply_to_existing_users: applyToExistingUsers,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || "Failed to update default system modules.");
+    }
+
+    if (applyToExistingUsers && user && user.role !== "admin") {
+      setUser((prev) => ({
+        ...prev,
+        allowed_modules: defaultModules,
       }));
     }
 
@@ -329,6 +342,7 @@ export function AuthProvider({ children }) {
           return updatedUser;
         },
         updateUserPermissions,
+        updateSystemDefaultModules,
         updateAnalysisCount,
         refreshQuota,
         loginAsAdmin,

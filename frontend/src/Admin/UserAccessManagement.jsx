@@ -20,8 +20,9 @@ import {
   Calendar,
   Layers,
   ArrowRight,
-  UserCheck
-  ,Plus
+  UserCheck,
+  Plus,
+  Globe,
 } from "lucide-react";
 import { apiFetch } from "../api";
 import { useAuth } from "../context/AuthContext";
@@ -29,19 +30,19 @@ import "./UserAccessManagement.css";
 
 export const ALL_PLATFORM_MODULES = [
   {
-    key: "prescription",
-    label: "Prescription Screening (OCR)",
-    category: "Medication Safety",
-    description: "Scan & parse prescription camera captures, dosage & safety verification",
-    path: "/workspace?tab=meds",
-    defaultForNewUsers: false,
+    key: "dashboard",
+    label: "Clinical Dashboard",
+    category: "Dashboard",
+    description: "Clinician overview, recent cases, quick metrics & activity feed",
+    path: "/dashboard",
+    defaultForNewUsers: true,
   },
   {
-    key: "drug_to_gene",
-    label: "Drug-to-Gene Monographs",
-    category: "Pharmacogenomics",
-    description: "62,918 CPIC/DPWG drug-gene clinical guidelines, indications & levels",
-    path: "/pgx-monographs",
+    key: "demographics",
+    label: "Patient Demographics & Intake",
+    category: "Clinical Onboarding",
+    description: "Clinical demographics intake, baseline vitals, specialization & indications",
+    path: "/register",
     defaultForNewUsers: true,
   },
   {
@@ -53,12 +54,20 @@ export const ALL_PLATFORM_MODULES = [
     defaultForNewUsers: true,
   },
   {
-    key: "demographics",
-    label: "Patient Demographics & Intake",
-    category: "Clinical Onboarding",
-    description: "Clinical demographics intake, baseline vitals, specialization & indications",
-    path: "/register",
+    key: "support",
+    label: "Compliance & Complaints Desk",
+    category: "Governance",
+    description: "Clinical compliance desk, regulatory reporting, complaints & audit communications",
+    path: "/support",
     defaultForNewUsers: true,
+  },
+  {
+    key: "drug_to_gene",
+    label: "Drug-to-Gene Monographs",
+    category: "Pharmacogenomics",
+    description: "62,918 CPIC/DPWG drug-gene clinical guidelines, indications & levels",
+    path: "/drug-to-gene-report",
+    defaultForNewUsers: false,
   },
   {
     key: "census",
@@ -93,6 +102,14 @@ export const ALL_PLATFORM_MODULES = [
     defaultForNewUsers: false,
   },
   {
+    key: "prescription",
+    label: "Prescription Screening (OCR)",
+    category: "Medication Safety",
+    description: "Scan & parse prescription camera captures, dosage & safety verification",
+    path: "/workspace?tab=meds",
+    defaultForNewUsers: false,
+  },
+  {
     key: "ddi",
     label: "Multi-Drug Interactions (DDI)",
     category: "Medication Safety",
@@ -122,7 +139,7 @@ export const ALL_PLATFORM_MODULES = [
     category: "Drug Discovery & Translation",
     description: "Candidate dossier, target validation, in vitro ADME, DDI/DGI, PK/PD, safety & research report",
     path: "/translational-research",
-    defaultForNewUsers: true,
+    defaultForNewUsers: false,
   },
 ];
 
@@ -140,6 +157,27 @@ export default function UserAccessManagement() {
   const [saveSuccessMsg, setSaveSuccessMsg] = useState("");
   const [showCreateUser, setShowCreateUser] = useState(false);
   const [newUser, setNewUser] = useState({ name: "", email: "", password: "", role: "user", analysis_limit: 5 });
+  const [systemDefaults, setSystemDefaults] = useState([
+    "dashboard",
+    "demographics",
+    "gene_to_drug",
+    "support",
+  ]);
+  const [savingDefaults, setSavingDefaults] = useState(false);
+  const [defaultsSuccessMsg, setDefaultsSuccessMsg] = useState("");
+
+  const fetchSystemDefaults = async () => {
+    try {
+      const res = await apiFetch("/api/admin/system/default-modules", {}, token);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.default_modules) && data.default_modules.length > 0) {
+          setSystemDefaults(data.default_modules);
+        }
+      }
+    } catch {
+    }
+  };
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -155,12 +193,12 @@ export default function UserAccessManagement() {
         const refreshed = data.users.find((u) => u.id === selectedUser.id);
         if (refreshed) {
           setSelectedUser(refreshed);
-          setWorkingPermissions(refreshed.allowed_modules || ["demographics", "gene_to_drug", "drug_to_gene"]);
+          setWorkingPermissions(refreshed.allowed_modules || ["dashboard", "demographics", "gene_to_drug", "support"]);
         }
       } else if (data.users && data.users.length > 0) {
         const defaultUser = data.users.find((u) => u.role !== "admin") || data.users[0];
         setSelectedUser(defaultUser);
-        setWorkingPermissions(defaultUser.allowed_modules || ["demographics", "gene_to_drug", "drug_to_gene"]);
+        setWorkingPermissions(defaultUser.allowed_modules || ["dashboard", "demographics", "gene_to_drug", "support"]);
       }
     } catch (err) {
       setError(err.message || "Could not retrieve users from database.");
@@ -172,6 +210,7 @@ export default function UserAccessManagement() {
   useEffect(() => {
     if (!token) return;
     fetchUsers();
+    fetchSystemDefaults();
   }, [token]);
 
   const handleSelectUser = (u) => {
@@ -194,8 +233,74 @@ export default function UserAccessManagement() {
     });
   };
 
+  const handleToggleSystemDefault = (key) => {
+    setSystemDefaults((prev) => {
+      if (prev.includes(key)) {
+        if (prev.length === 1) return prev;
+        return prev.filter((k) => k !== key);
+      } else {
+        return [...prev, key];
+      }
+    });
+  };
+
+  const handleSaveSystemDefaultsOnly = async () => {
+    setSavingDefaults(true);
+    setDefaultsSuccessMsg("");
+    setError("");
+    try {
+      const res = await apiFetch("/api/admin/system/default-modules", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          default_modules: systemDefaults,
+          apply_to_existing_users: false,
+        }),
+      }, token);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Failed to update system defaults.");
+      setDefaultsSuccessMsg("System default modules saved for future registrations.");
+      setTimeout(() => setDefaultsSuccessMsg(""), 4000);
+    } catch (err) {
+      setError(err.message || "Failed to save system defaults.");
+    } finally {
+      setSavingDefaults(false);
+    }
+  };
+
+  const handleApplyDefaultsToAllUsers = async () => {
+    if (!window.confirm(`Apply these ${systemDefaults.length} default sections to ALL users at once? All non-admin user accounts will be updated to receive these default sections.`)) {
+      return;
+    }
+    setSavingDefaults(true);
+    setDefaultsSuccessMsg("");
+    setError("");
+    try {
+      const res = await apiFetch("/api/admin/system/default-modules", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          default_modules: systemDefaults,
+          apply_to_existing_users: true,
+        }),
+      }, token);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Failed to update default sections across users.");
+      setDefaultsSuccessMsg(data.message || "Default sections successfully updated for all users once.");
+      setTimeout(() => setDefaultsSuccessMsg(""), 5000);
+      await fetchUsers();
+      if (selectedUser && selectedUser.role !== "admin") {
+        setWorkingPermissions([...systemDefaults]);
+      }
+    } catch (err) {
+      setError(err.message || "Failed to apply defaults to all users.");
+    } finally {
+      setSavingDefaults(false);
+    }
+  };
+
   const handleGrantStandardOnly = () => {
-    setWorkingPermissions(["demographics", "gene_to_drug", "drug_to_gene"]);
+    setWorkingPermissions([...systemDefaults]);
   };
 
   const handleGrantAllModules = () => {
@@ -340,8 +445,8 @@ export default function UserAccessManagement() {
             <h1 className="uam-title">User Role & Module Access Rights</h1>
             <p className="uam-subtitle">
               Manage clinical user authorization. Newly registered users are strictly restricted to
-              <strong> Prescription Screening</strong> and <strong>Drug-to-Gene Monographs</strong> by default.
-              Grant additional clinical modules below with real-time PostgreSQL persistence.
+              <strong> Clinical Dashboard</strong>, <strong>Patient Demographics</strong>, <strong>Gene-to-Drug Analyzer</strong>, and <strong>Compliance Desk</strong> by default.
+              Grant additional clinical modules below or update default sections for all users at once.
             </p>
           </div>
         </div>
@@ -354,6 +459,133 @@ export default function UserAccessManagement() {
             <RefreshCw size={15} className={loading ? "spin" : ""} />
             <span>Refresh Users</span>
           </button>
+        </div>
+      </div>
+
+      <div className="uam-defaults-card" style={{
+        background: "#ffffff",
+        border: "1px solid #cbd5e1",
+        borderRadius: "12px",
+        padding: "20px 24px",
+        boxShadow: "0 1px 3px rgba(0,0,0,0.04)"
+      }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px", flexWrap: "wrap", marginBottom: "16px" }}>
+          <div>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "#ecfdf5", color: "#047857", fontSize: "11px", fontWeight: 700, padding: "3px 8px", borderRadius: "4px", textTransform: "uppercase", marginBottom: "6px", border: "1px solid #a7f3d0" }}>
+              <Globe size={12} />
+              <span>Platform-Wide Default Modules Configuration</span>
+            </div>
+            <h2 style={{ fontSize: "18px", fontWeight: 700, color: "#0f172a", margin: "0 0 6px" }}>
+              User Side Default Sections & Global Rollout
+            </h2>
+            <p style={{ fontSize: "13px", color: "#475569", margin: 0, maxWidth: "800px", lineHeight: "1.5" }}>
+              Sections granted to any user upon registration or login. By default: <strong>Dashboard</strong>, <strong>Patient Demographics</strong>, <strong>Gene-to-Drug</strong>, and <strong>Compliance & Complaints</strong>. Select default sections below and click <strong>"Apply Default Sections to All Users Once"</strong> to update all user accounts simultaneously.
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={handleSaveSystemDefaultsOnly}
+              disabled={savingDefaults}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                background: "#f8fafc",
+                color: "#334155",
+                border: "1px solid #cbd5e1",
+                padding: "8px 14px",
+                borderRadius: "6px",
+                fontSize: "12.5px",
+                fontWeight: 600,
+                cursor: "pointer"
+              }}
+            >
+              <Save size={14} />
+              <span>Save Defaults Only</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleApplyDefaultsToAllUsers}
+              disabled={savingDefaults}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                background: "#059669",
+                color: "#ffffff",
+                border: "none",
+                padding: "8px 16px",
+                borderRadius: "6px",
+                fontSize: "12.5px",
+                fontWeight: 700,
+                cursor: "pointer",
+                boxShadow: "0 1px 2px rgba(5,150,105,0.2)"
+              }}
+            >
+              <Globe size={14} />
+              <span>{savingDefaults ? "Applying to All Users..." : "Apply Default Sections to All Users Once"}</span>
+            </button>
+          </div>
+        </div>
+
+        {defaultsSuccessMsg && (
+          <div style={{
+            background: "#ecfdf5",
+            border: "1px solid #a7f3d0",
+            color: "#065f46",
+            padding: "8px 14px",
+            borderRadius: "6px",
+            fontSize: "13px",
+            fontWeight: 600,
+            marginBottom: "14px",
+            display: "flex",
+            alignItems: "center",
+            gap: "8px"
+          }}>
+            <CheckCircle2 size={16} />
+            <span>{defaultsSuccessMsg}</span>
+          </div>
+        )}
+
+        <div style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+          gap: "10px",
+          background: "#f8fafc",
+          padding: "12px",
+          borderRadius: "8px",
+          border: "1px solid #e2e8f0"
+        }}>
+          {ALL_PLATFORM_MODULES.map((mod) => {
+            const isDef = systemDefaults.includes(mod.key);
+            return (
+              <label
+                key={mod.key}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  background: isDef ? "#ffffff" : "transparent",
+                  border: isDef ? "1.5px solid #059669" : "1px solid #cbd5e1",
+                  borderRadius: "6px",
+                  padding: "8px 10px",
+                  cursor: "pointer",
+                  fontSize: "12.5px",
+                  fontWeight: isDef ? 600 : 400,
+                  color: isDef ? "#0f172a" : "#64748b"
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={isDef}
+                  onChange={() => handleToggleSystemDefault(mod.key)}
+                  style={{ accentColor: "#059669" }}
+                />
+                <span>{mod.label}</span>
+              </label>
+            );
+          })}
         </div>
       </div>
 
@@ -662,10 +894,10 @@ export default function UserAccessManagement() {
                       type="button"
                       className="uam-preset-btn"
                       onClick={handleGrantStandardOnly}
-                      title="Set to Default: Patient Demographics, Gene-to-Drug, and Drug-to-Gene"
+                      title="Reset this user to platform system defaults"
                     >
                       <Lock size={13} />
-                      <span>Default Access Only (3)</span>
+                      <span>Reset to System Defaults ({systemDefaults.length})</span>
                     </button>
                     <button
                       type="button"

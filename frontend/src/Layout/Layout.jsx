@@ -350,7 +350,16 @@ export default function Layout() {
     },
   ];
 
-  const allNavGroups = [...accessibleGroups, ...supportGroup, ...adminGroup];
+  const filteredSupportGroup = isAdmin
+    ? supportGroup
+    : supportGroup
+        .map((g) => ({
+          ...g,
+          items: g.items.filter((item) => hasAccess(item.moduleKey)),
+        }))
+        .filter((g) => g.items.length > 0);
+
+  const allNavGroups = [...accessibleGroups, ...filteredSupportGroup, ...adminGroup];
 
   const getBreadcrumbTitle = () => {
     const p = location.pathname;

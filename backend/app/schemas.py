@@ -356,6 +356,11 @@ class UserPermissionUpdate(BaseModel):
     allowed_modules: list[str] = Field(...)
 
 
+class SystemDefaultModulesUpdate(BaseModel):
+    default_modules: list[str] = Field(...)
+    apply_to_existing_users: bool = Field(default=False)
+
+
 class UserQuotaUpdate(BaseModel):
     analysis_limit: int = Field(..., ge=0, le=10000)
 
