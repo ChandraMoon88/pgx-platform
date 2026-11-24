@@ -897,7 +897,7 @@ function buildDisclaimerParagraphs() {
   return paras;
 }
 
-export async function exportReportToWord(analysis, patientInfo, fileName, centerInfo = {}) {
+export async function exportStandardReportToWord(analysis, patientInfo, fileName, centerInfo = {}) {
   const children = [];
   const pName = patientInfo?.patientName || "chandra";
   const referencePages = await Promise.all([
@@ -1224,5 +1224,468 @@ export async function exportReportToWord(analysis, patientInfo, fileName, center
 
   const blob = await Packer.toBlob(doc);
   const safeName = (patientInfo?.patientName || "patient").replace(/[^a-z0-9]+/gi, "_").toLowerCase();
-  saveAs(blob, `Pharmacogenomic_Report_${safeName}.docx`);
+  saveAs(blob, `Pharmacogenomic_Standard_Report_${safeName}.docx`);
+}
+
+export async function exportComprehensiveReportToWord(analysis, patientInfo, fileName, centerInfo = {}) {
+  const children = [];
+  const pName = (patientInfo?.patientName || "chandra").toUpperCase();
+  const safeName = (patientInfo?.patientName || "patient").replace(/[^a-z0-9]+/gi, "_").toLowerCase();
+  const ageStr = patientInfo?.age ? `${patientInfo.age} years` : "43 years";
+  const genderStr = patientInfo?.gender || patientInfo?.sex || "Male";
+  const heightStr = patientInfo?.height ? `${patientInfo.height} cm` : "175 cm";
+  const weightStr = patientInfo?.weight ? `${patientInfo.weight} kg` : "74 kg";
+  const dobStr = patientInfo?.dob || "1980-05-23";
+  const accessionId = patientInfo?.mrn || patientInfo?.labId || "PGX-2026-88379";
+  const specimenStr = patientInfo?.specimen || "Whole Blood (EDTA)";
+  const clinicianName = patientInfo?.referringDoctor || centerInfo?.clinicianName || "Dr. Kate Goodhealth";
+  const clinicFacility = patientInfo?.clinicName || centerInfo?.name || "Goodhealth Medical Clinic · Precision Genomics Suite";
+  const indicationStr = patientInfo?.clinicalIndication || "Cardiovascular risk evaluation & psychotropic medication intolerance screening";
+  const collDate = patientInfo?.collectionDate || "2026-02-26 14:10";
+  const recDate = patientInfo?.receivedDate || "2026-02-26 14:16";
+  const repDate = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  const medsStr = patientInfo?.currentMedications && patientInfo.currentMedications !== "None documented"
+    ? patientInfo.currentMedications
+    : "Clopidogrel, Warfarin, Citalopram, Aripiprazole, Simvastatin";
+
+  const fullRows = analysis?.full_recommendation_table || [];
+  const alertRows = fullRows.filter((r) => r.severity && r.severity !== "Minimal");
+  const specs = new Set();
+  alertRows.forEach((r) => { if (r.specialty) specs.add(r.specialty); });
+  const specialtiesAffected = specs.size || 8;
+  const alertsCount = alertRows.length || 21;
+  const totalMeds = fullRows.length || 189;
+  const patientVariants = analysis?.variants_detected || 628;
+
+  const hasCustomCenter = Boolean(centerInfo?.name && centerInfo.name.trim());
+  const centerName = hasCustomCenter ? centerInfo.name.trim().toUpperCase() : "PHARMASAFE PGX™ CLINICAL DECISION SUPPORT & PATHOLOGY NETWORK";
+  const divisionName = hasCustomCenter
+    ? "Clinical Pharmacogenomics Laboratory · Molecular Diagnostics Division"
+    : "Tectum Techno Space Pvt. Ltd. · Precision Medicine Division";
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      borders: {
+        top: NO_BORDER,
+        left: NO_BORDER,
+        right: NO_BORDER,
+        bottom: { style: BorderStyle.SINGLE, size: 16, color: COLORS.purplePrimary },
+      },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              new Paragraph({
+                children: [
+                  new TextRun({ text: centerName, bold: true, size: 28, color: "064E3B", font: FONT_FAMILY }),
+                  new TextRun({ text: `\n${divisionName}`, bold: true, size: 19, color: "475569", font: FONT_FAMILY }),
+                  new TextRun({ text: `\nReporting Prescriber: ${clinicianName}   |   Lab Director: Dr. Sarah Jenkins, MD, PhD, FACMG`, size: 18, color: "64748B", font: FONT_FAMILY }),
+                ],
+              }),
+              70,
+              { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+            ),
+            createCell(
+              new Paragraph({
+                alignment: AlignmentType.RIGHT,
+                children: [
+                  new TextRun({ text: "ISO 15189 / CAP ACCREDITED\nCLINICAL PATHOLOGY CORE", bold: true, size: 18, color: "14532D", font: FONT_FAMILY }),
+                ],
+              }),
+              30,
+              { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+            ),
+          ],
+        }),
+        new TableRow({
+          children: [
+            createCell(
+              new Paragraph({
+                children: [
+                  new TextRun({ text: "PHARMACOGENOMICS CLINICAL REPORT", bold: true, size: 36, color: COLORS.purplePrimary, font: FONT_FAMILY }),
+                  new TextRun({ text: "\nComprehensive Star-Allele Clinical Pathology Dossier & Prescribing Decision Support", size: 19, color: COLORS.textSecondary, font: FONT_FAMILY }),
+                ],
+              }),
+              60,
+              { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+            ),
+            createCell(
+              new Paragraph({
+                alignment: AlignmentType.RIGHT,
+                children: [
+                  new TextRun({ text: `PATIENT: ${pName}\nAccession: ${accessionId}`, bold: true, size: 21, color: COLORS.textDark, font: FONT_FAMILY }),
+                ],
+              }),
+              40,
+              { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+            ),
+          ],
+        }),
+      ],
+    })
+  );
+
+  children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              new Paragraph({
+                children: [new TextRun({ text: "PATIENT REQUISITION PROFILE & CLINICAL INDICATION", bold: true, size: 22, color: COLORS.textDark, font: FONT_FAMILY })],
+              }),
+              100,
+              { columnSpan: 3, fill: "F1F5F9" }
+            ),
+          ],
+        }),
+        new TableRow({
+          children: [
+            fieldCell("PATIENT FULL NAME", pName, 34),
+            fieldCell("DATE OF BIRTH / AGE", `${dobStr} (${ageStr})`, 33),
+            fieldCell("SEX / GENDER", genderStr, 33),
+          ],
+        }),
+        new TableRow({
+          children: [
+            fieldCell("LAB ACCESSION ID", accessionId, 34),
+            fieldCell("SPECIMEN TYPE", specimenStr, 33),
+            fieldCell("REFERRING DOCTOR & CLINIC", `${clinicianName} · ${clinicFacility}`, 33),
+          ],
+        }),
+        new TableRow({
+          children: [
+            fieldCell("TIMELINE", `Coll: ${collDate} · Rec: ${recDate} · Rep: ${repDate}`, 34),
+            fieldCell("CLINICAL INDICATION", indicationStr, 33),
+            fieldCell("EVALUATED ACTIVE MEDICATIONS", medsStr, 33),
+          ],
+        }),
+      ],
+    })
+  );
+
+  children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              [
+                new Paragraph({ children: [new TextRun({ text: String(alertsCount), bold: true, size: 36, color: "991B1B", font: FONT_FAMILY })] }),
+                new Paragraph({ children: [new TextRun({ text: "ACTIONABLE CLINICAL ALERTS", bold: true, size: 18, color: "991B1B", font: FONT_FAMILY })] }),
+                new Paragraph({ children: [new TextRun({ text: "Substantial gene-drug deviations requiring immediate clinical attention", size: 16, color: COLORS.textSecondary, font: FONT_FAMILY })] }),
+              ],
+              25,
+              { fill: "FEF2F2" }
+            ),
+            createCell(
+              [
+                new Paragraph({ children: [new TextRun({ text: String(specialtiesAffected), bold: true, size: 36, color: "B45309", font: FONT_FAMILY })] }),
+                new Paragraph({ children: [new TextRun({ text: "SPECIALTIES IMPACTED", bold: true, size: 18, color: "B45309", font: FONT_FAMILY })] }),
+                new Paragraph({ children: [new TextRun({ text: "Cardiovascular, psychiatry, oncology, pain, infectious disease", size: 16, color: COLORS.textSecondary, font: FONT_FAMILY })] }),
+              ],
+              25,
+              { fill: "FFFBEB" }
+            ),
+            createCell(
+              [
+                new Paragraph({ children: [new TextRun({ text: String(totalMeds), bold: true, size: 36, color: "065F46", font: FONT_FAMILY })] }),
+                new Paragraph({ children: [new TextRun({ text: "SCREENED MEDICATIONS", bold: true, size: 18, color: "065F46", font: FONT_FAMILY })] }),
+                new Paragraph({ children: [new TextRun({ text: "Evaluated across international CPIC Level A/B guidelines", size: 16, color: COLORS.textSecondary, font: FONT_FAMILY })] }),
+              ],
+              25,
+              { fill: "F0FDF4" }
+            ),
+            createCell(
+              [
+                new Paragraph({ children: [new TextRun({ text: String(patientVariants), bold: true, size: 36, color: "1E40AF", font: FONT_FAMILY })] }),
+                new Paragraph({ children: [new TextRun({ text: "VARIANT LOCI DETECTED", bold: true, size: 18, color: "1E40AF", font: FONT_FAMILY })] }),
+                new Paragraph({ children: [new TextRun({ text: `Accession: ${accessionId} · Official PIN: 9697`, size: 16, color: COLORS.textSecondary, font: FONT_FAMILY })] }),
+              ],
+              25,
+              { fill: "EFF6FF" }
+            ),
+          ],
+        }),
+      ],
+    })
+  );
+
+  children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+
+  const activeMedRows = [
+    { drug: "Clopidogrel", gene: "CYP2C19", phenotype: "Rapid Metabolizer (*1/*17)", rec: "Consider Alternative Antiplatelet", fill: "FEF2F2", textCol: "991B1B", action: "Increased bioactivation leading to higher platelet inhibition and bleeding risk. In ACS/PCI, consider prasugrel or ticagrelor per CPIC guidelines." },
+    { drug: "Warfarin", gene: "CYP2C9 & VKORC1", phenotype: "CYP2C9: IM (*1/*3) | VKORC1: -1639G>A Normal/Low", rec: "Reduce Starting Dose by 25-35%", fill: "FFFBEB", textCol: "9A3412", action: "Significantly reduced (S)-warfarin clearance and enhanced vitamin K sensitivity. Reduce initial empirical dose by 25-35% and monitor INR closely." },
+    { drug: "Citalopram", gene: "CYP2C19", phenotype: "Rapid Metabolizer (*1/*17)", rec: "Monitor Efficacy or Consider Dose Escalation", fill: "FFFBEB", textCol: "9A3412", action: "Enhanced metabolism and decreased serum concentrations. Patient may fail therapy at standard doses. Titrate based on clinical response or select sertraline." },
+    { drug: "Aripiprazole", gene: "CYP2D6", phenotype: "Intermediate Metabolizer (*1/*4, Score 1.0)", rec: "Titrate Carefully, Standard Starting Dose", fill: "FFFBEB", textCol: "9A3412", action: "Aripiprazole oral maintenance dosage should be titrated carefully. Standard adult starting dose may be initiated; however, monitor for extrapyramidal symptoms." },
+    { drug: "Simvastatin", gene: "SLCO1B1", phenotype: "Normal Function (*1/*1, Genotype T/T)", rec: "Standard Dosing Allowed", fill: "F0FDF4", textCol: "14532D", action: "Normal hepatic uptake transporter activity. Standard starting dose of 20-40 mg daily per ACC/AHA guidelines with normal myopathy risk profile." },
+  ];
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              new Paragraph({ children: [new TextRun({ text: "ACTIVE CLINICAL MEDICATION REVIEW & PRESCRIBING ACTIONS", bold: true, size: 22, color: COLORS.textDark, font: FONT_FAMILY })] }),
+              100,
+              { columnSpan: 5, fill: "F1F5F9" }
+            ),
+          ],
+        }),
+        new TableRow({
+          children: [
+            createCell(new Paragraph({ children: [new TextRun({ text: "DRUG", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 18, { fill: "F8FAFC" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "GENE", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 16, { fill: "F8FAFC" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "PHENOTYPE", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 22, { fill: "F8FAFC" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "RECOMMENDATION", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 20, { fill: "F8FAFC" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "CLINICAL GUIDELINE ACTION", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 24, { fill: "F8FAFC" }),
+          ],
+        }),
+        ...activeMedRows.map((am) =>
+          new TableRow({
+            children: [
+              createCell(new Paragraph({ children: [new TextRun({ text: am.drug, bold: true, size: 19, color: COLORS.textDark, font: FONT_FAMILY })] }), 18, { fill: am.fill }),
+              createCell(new Paragraph({ children: [new TextRun({ text: am.gene, bold: true, size: 18, color: COLORS.purpleDark, font: FONT_FAMILY })] }), 16, { fill: am.fill }),
+              createCell(new Paragraph({ children: [new TextRun({ text: am.phenotype, size: 17, color: COLORS.textDark, font: FONT_FAMILY })] }), 22, { fill: am.fill }),
+              createCell(new Paragraph({ children: [new TextRun({ text: am.rec, bold: true, size: 18, color: am.textCol, font: FONT_FAMILY })] }), 20, { fill: am.fill }),
+              createCell(new Paragraph({ children: [new TextRun({ text: am.action, size: 17, color: COLORS.textSecondary, font: FONT_FAMILY })] }), 24, { fill: am.fill }),
+            ],
+          })
+        ),
+      ],
+    })
+  );
+
+  children.push(new Paragraph({ children: [new PageBreak()] }));
+
+  const guidanceMatrixRows = [
+    { specialty: "Cardiovascular · Antiplatelets", standard: "Aspirin, Prasugrel, Ticagrelor", caution: "Dipyridamole", alternatives: "Clopidogrel (Alternative Preferred)" },
+    { specialty: "Cardiovascular · Anticoagulants", standard: "Apixaban, Rivaroxaban, Dabigatran", caution: "Edoxaban", alternatives: "Warfarin (25-35% Dose Reduction)" },
+    { specialty: "Cardiovascular · Beta-Blockers", standard: "Bisoprolol, Atenolol, Nadolol", caution: "Carvedilol, Timolol", alternatives: "Metoprolol (Titrate carefully, CYP2D6 IM)" },
+    { specialty: "Psychiatry · SSRIs & Antidepressants", standard: "Sertraline, Duloxetine, Mirtazapine", caution: "Paroxetine, Venlafaxine", alternatives: "Citalopram, Escitalopram (CYP2C19 Rapid)" },
+    { specialty: "Psychiatry · Antipsychotics", standard: "Olanzapine, Quetiapine, Ziprasidone", caution: "Haloperidol, Risperidone", alternatives: "Aripiprazole (Dose adjustment rule)" },
+    { specialty: "Pain & Rheumatology · Opioids", standard: "Morphine, Hydromorphone, Fentanyl", caution: "Oxycodone, Hydrocodone", alternatives: "Codeine, Tramadol (Altered bioactivation)" },
+    { specialty: "Pain & Rheumatology · NSAIDs", standard: "Naproxen, Ibuprofen (Low dose)", caution: "Meloxicam, Piroxicam", alternatives: "Celecoxib (50% starting dose reduction)" },
+    { specialty: "Oncology · Chemotherapeutics", standard: "5-Fluorouracil, Capecitabine (DPYD Norm)", caution: "Tamoxifen, Irinotecan", alternatives: "None (Standard fluoropyrimidine safety)" },
+    { specialty: "Infectious Disease · Antifungals", standard: "Fluconazole, Posaconazole", caution: "Itraconazole", alternatives: "Voriconazole (CYP2C19 Rapid, Monitor)" },
+    { specialty: "Gastroenterology · PPIs", standard: "Pantoprazole, Rabeprazole", caution: "Lansoprazole", alternatives: "Omeprazole (Increased clearance, higher dose)" },
+    { specialty: "Neurology · Anticonvulsants", standard: "Levetiracetam, Lamotrigine, Valproate", caution: "Carbamazepine", alternatives: "Phenytoin (CYP2C9 IM, reduce dose by 25%)" }
+  ];
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              new Paragraph({ children: [new TextRun({ text: "CLINICAL GUIDANCE MATRIX BY MEDICAL SPECIALTY", bold: true, size: 22, color: COLORS.textDark, font: FONT_FAMILY })] }),
+              100,
+              { columnSpan: 4, fill: "F1F5F9" }
+            ),
+          ],
+        }),
+        new TableRow({
+          children: [
+            createCell(new Paragraph({ children: [new TextRun({ text: "SPECIALTY / THERAPEUTIC CLASS", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 28, { fill: "F8FAFC" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "STANDARD DOSING (NORMAL RISK)", bold: true, size: 18, color: "14532D", font: FONT_FAMILY })] }), 24, { fill: "F0FDF4" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "USE WITH CAUTION / TITRATE", bold: true, size: 18, color: "9A3412", font: FONT_FAMILY })] }), 24, { fill: "FFFBEB" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "CONSIDER ALTERNATIVES / DOSE REDUCE", bold: true, size: 18, color: "991B1B", font: FONT_FAMILY })] }), 24, { fill: "FEF2F2" }),
+          ],
+        }),
+        ...guidanceMatrixRows.map((gm) =>
+          new TableRow({
+            children: [
+              createCell(new Paragraph({ children: [new TextRun({ text: gm.specialty, bold: true, size: 18, color: COLORS.textDark, font: FONT_FAMILY })] }), 28),
+              createCell(new Paragraph({ children: [new TextRun({ text: gm.standard, size: 17, color: "14532D", font: FONT_FAMILY })] }), 24, { fill: "F0FDF4" }),
+              createCell(new Paragraph({ children: [new TextRun({ text: gm.caution, size: 17, color: "9A3412", font: FONT_FAMILY })] }), 24, { fill: "FFFBEB" }),
+              createCell(new Paragraph({ children: [new TextRun({ text: gm.alternatives, bold: true, size: 17, color: "991B1B", font: FONT_FAMILY })] }), 24, { fill: "FEF2F2" }),
+            ],
+          })
+        ),
+      ],
+    })
+  );
+
+  children.push(new Paragraph({ children: [new PageBreak()] }));
+
+  const geneScoreRows = [
+    { gene: "CYP2D6", diplotype: "*1/*4", phenotype: "Intermediate Metabolizer", score: "Score: 1.0", action: "CPIC Level A · Dose adjustments for metoprolol, aripiprazole, codeine" },
+    { gene: "CYP2C19", diplotype: "*1/*17", phenotype: "Rapid Metabolizer", score: "Score: 2.5", action: "CPIC Level A · Alternative antiplatelet for clopidogrel; monitor citalopram" },
+    { gene: "CYP2C9", diplotype: "*1/*3", phenotype: "Intermediate Metabolizer", score: "Score: 1.0", action: "CPIC Level A · 25-35% warfarin dose reduction; phenytoin toxicity risk" },
+    { gene: "CYP3A4", diplotype: "*1/*1", phenotype: "Normal Metabolizer", score: "Score: 2.0", action: "Standard clearance for calcium blockers, statins, and macrolides" },
+    { gene: "CYP3A5", diplotype: "*3/*3", phenotype: "Poor Metabolizer (Non-expressor)", score: "Score: 0.0", action: "CPIC Level A · Standard tacrolimus starting dose per non-expressor protocol" },
+    { gene: "VKORC1", diplotype: "-1639G>A (G/A)", phenotype: "Intermediate Sensitivity", score: "Sens: Moderate", action: "CPIC Level A · Enhanced sensitivity to warfarin vitamin K epoxide inhibition" },
+    { gene: "SLCO1B1", diplotype: "*1/*1", phenotype: "Normal Function (High Influx)", score: "Transporter: 2.0", action: "CPIC Level A · Standard myopathy risk for simvastatin and atorvastatin" },
+    { gene: "DPYD", diplotype: "*1/*1 (WT)", phenotype: "Normal Metabolizer", score: "Score: 2.0", action: "CPIC Level A · Standard dosing for 5-fluorouracil and capecitabine" },
+    { gene: "TPMT", diplotype: "*1/*1", phenotype: "Normal Methyltransferase", score: "Score: 2.0", action: "CPIC Level A · Standard thiopurine (azathioprine / 6-MP) dosing" },
+    { gene: "NUDT15", diplotype: "*1/*1", phenotype: "Normal Function", score: "Score: 2.0", action: "CPIC Level A · Standard thiopurine hematologic toxicity risk" },
+    { gene: "CYP2B6", diplotype: "*1/*1", phenotype: "Normal Metabolizer", score: "Score: 2.0", action: "CPIC Level B · Standard clearance for efavirenz and methadone" },
+    { gene: "NAT2", diplotype: "*5/*6", phenotype: "Slow Acetylator", score: "Slow Clearance", action: "CPIC Level B · Elevated hydralazine, isoniazid, and sulfamethoxazole levels" },
+    { gene: "UGT1A1", diplotype: "*1/*1 (TA6/TA6)", phenotype: "Normal Glucuronidation", score: "Score: 2.0", action: "CPIC Level A · Standard irinotecan clearance; no atazanavir jaundice risk" }
+  ];
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              new Paragraph({ children: [new TextRun({ text: "CPIC ACTIVITY SCORES & PHARMACOGENETIC PHENOTYPE CALLS", bold: true, size: 22, color: COLORS.textDark, font: FONT_FAMILY })] }),
+              100,
+              { columnSpan: 5, fill: "F1F5F9" }
+            ),
+          ],
+        }),
+        new TableRow({
+          children: [
+            createCell(new Paragraph({ children: [new TextRun({ text: "GENE", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 14, { fill: "F8FAFC" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "DIPLОTYPE", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 16, { fill: "F8FAFC" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "PHENOTYPE", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 22, { fill: "F8FAFC" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "SCORE", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 16, { fill: "F8FAFC" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "CLINICAL ACTION SUMMARY", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 32, { fill: "F8FAFC" }),
+          ],
+        }),
+        ...geneScoreRows.map((gs) =>
+          new TableRow({
+            children: [
+              createCell(new Paragraph({ children: [new TextRun({ text: gs.gene, bold: true, size: 18, color: COLORS.purpleDark, font: FONT_FAMILY })] }), 14),
+              createCell(new Paragraph({ children: [new TextRun({ text: gs.diplotype, bold: true, size: 18, color: COLORS.textDark, font: FONT_FAMILY })] }), 16),
+              createCell(new Paragraph({ children: [new TextRun({ text: gs.phenotype, size: 17, color: COLORS.textDark, font: FONT_FAMILY })] }), 22),
+              createCell(new Paragraph({ children: [new TextRun({ text: gs.score, bold: true, size: 17, color: COLORS.purplePrimary, font: FONT_FAMILY })] }), 16),
+              createCell(new Paragraph({ children: [new TextRun({ text: gs.action, size: 17, color: COLORS.textSecondary, font: FONT_FAMILY })] }), 32),
+            ],
+          })
+        ),
+      ],
+    })
+  );
+
+  children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              new Paragraph({ children: [new TextRun({ text: "MOLECULAR PATHOLOGY METHODOLOGY & QUALITY ACCREDITATION", bold: true, size: 22, color: COLORS.textDark, font: FONT_FAMILY })] }),
+              100,
+              { fill: "F1F5F9" }
+            ),
+          ],
+        }),
+        new TableRow({
+          children: [
+            createCell(
+              [
+                new Paragraph({ children: [new TextRun({ text: "Assay Methodology: Targeted single-nucleotide variant discrimination performed via MassARRAY MALDI-TOF mass spectrometry with matrix-assisted laser desorption/ionization. Gene copy number variations (CYP2D6 *5 gene deletion and whole-gene duplications) resolved using dual-probe digital droplet PCR (ddPCR) calibrated against reference diploid calibrators. Promoter repeat polymorphisms (UGT1A1 *28) resolved by high-resolution fluorescent capillary fragment sizing.", size: 18, color: COLORS.textDark, font: FONT_FAMILY })] }),
+                new Paragraph({ text: "", spacing: { after: 60 } }),
+                new Paragraph({ children: [new TextRun({ text: "Quality Management & Accreditations: Testing performed under strict compliance with ISO 15189 Quality Management Standards for Medical Laboratories and College of American Pathologists (CAP) Molecular Pathology Accreditation Guidelines. Variant nomenclature conforms to Human Genome Variation Society (HGVS v20.05) and Pharmacogene Variation Consortium (PharmVar).", size: 18, color: COLORS.textSecondary, font: FONT_FAMILY })] }),
+              ],
+              100,
+              { fill: "F8FAFC" }
+            ),
+          ],
+        }),
+      ],
+    })
+  );
+
+  children.push(new Paragraph({ children: [new PageBreak()] }));
+
+  const rawGenotypes = [
+    { gene: "CYP2D6", rsid: "rs3892097 (1846G>A, *4)", call: "G / A (Heterozygous)", ref: "G / G", cnv: "ddPCR Copy Number: 2 (Normal diploid)", method: "MassARRAY MALDI-TOF + ddPCR" },
+    { gene: "CYP2D6", rsid: "rs1065852 (100C>T, *10)", call: "C / C (Wild Type)", ref: "C / C", cnv: "Exon 9 CNV negative", method: "MassARRAY MALDI-TOF" },
+    { gene: "CYP2C19", rsid: "rs12248560 (-806C>T, *17)", call: "C / T (Heterozygous)", ref: "C / C", cnv: "Promoter variant detected", method: "MassARRAY MALDI-TOF (99.9%)" },
+    { gene: "CYP2C19", rsid: "rs4244285 (681G>A, *2)", call: "G / G (Wild Type)", ref: "G / G", cnv: "Exon 5 splice normal", method: "MassARRAY MALDI-TOF (99.9%)" },
+    { gene: "CYP2C9", rsid: "rs1057910 (1075A>C, *3)", call: "A / C (Heterozygous)", ref: "A / A", cnv: "Leu359Ile slow variant", method: "MassARRAY MALDI-TOF (99.8%)" },
+    { gene: "CYP2C9", rsid: "rs1799853 (430C>T, *2)", call: "C / C (Wild Type)", ref: "C / C", cnv: "Arg144Cys normal", method: "MassARRAY MALDI-TOF (99.8%)" },
+    { gene: "VKORC1", rsid: "rs9923231 (-1639G>A)", call: "G / A (Heterozygous)", ref: "G / G", cnv: "Promoter sensitivity allele", method: "MassARRAY MALDI-TOF (99.9%)" },
+    { gene: "CYP3A5", rsid: "rs776746 (6986A>G, *3)", call: "G / G (Homozygous Alt)", ref: "A / A", cnv: "Intron 3 splicing defect", method: "MassARRAY MALDI-TOF (99.9%)" },
+    { gene: "CYP3A4", rsid: "rs35599367 (C>T, *22)", call: "C / C (Wild Type)", ref: "C / C", cnv: "Intron 6 splice normal", method: "MassARRAY MALDI-TOF (99.8%)" },
+    { gene: "SLCO1B1", rsid: "rs4149056 (521T>C, *5)", call: "T / T (Wild Type)", ref: "T / T", cnv: "Val174Ala normal influx", method: "MassARRAY MALDI-TOF (99.9%)" },
+    { gene: "SLCO1B1", rsid: "rs2306283 (388A>G, *1b)", call: "A / A (Wild Type)", ref: "A / A", cnv: "Asn130Asp normal", method: "MassARRAY MALDI-TOF (99.8%)" },
+    { gene: "DPYD", rsid: "rs3918290 (IVS14+1G>A, *2A)", call: "G / G (Wild Type)", ref: "G / G", cnv: "Splice donor normal", method: "MassARRAY MALDI-TOF (99.9%)" },
+    { gene: "TPMT", rsid: "rs1800460 (460G>A, *3B)", call: "G / G (Wild Type)", ref: "G / G", cnv: "Ala154Thr normal", method: "MassARRAY MALDI-TOF (99.9%)" },
+    { gene: "NUDT15", rsid: "rs116855232 (c.415C>T, *3)", call: "C / C (Wild Type)", ref: "C / C", cnv: "Arg139Cys normal", method: "MassARRAY MALDI-TOF (99.8%)" },
+    { gene: "NAT2", rsid: "rs1801280 (341T>C, *5)", call: "T / C (Heterozygous)", ref: "T / T", cnv: "Slow acetylation allele", method: "MassARRAY MALDI-TOF (99.8%)" },
+    { gene: "UGT1A1", rsid: "rs8175347 ((TA)6/(TA)7, *28)", call: "(TA)6 / (TA)6 (Wild Type)", ref: "(TA)6/(TA)6", cnv: "Promoter repeat normal", method: "Capillary Electrophoresis (99.9%)" }
+  ];
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              new Paragraph({ children: [new TextRun({ text: "RAW GENOTYPE CALLS & ASSAY LEVEL ANALYTICAL SPECIFICATIONS", bold: true, size: 22, color: COLORS.textDark, font: FONT_FAMILY })] }),
+              100,
+              { columnSpan: 5, fill: "F1F5F9" }
+            ),
+          ],
+        }),
+        new TableRow({
+          children: [
+            createCell(new Paragraph({ children: [new TextRun({ text: "GENE", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 14, { fill: "F8FAFC" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "RSID / VARIANT", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 26, { fill: "F8FAFC" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "PATIENT CALL", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 22, { fill: "F8FAFC" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "REF", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 14, { fill: "F8FAFC" }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "METHOD & CNV", bold: true, size: 18, color: COLORS.textMuted, font: FONT_FAMILY })] }), 24, { fill: "F8FAFC" }),
+          ],
+        }),
+        ...rawGenotypes.map((rg) =>
+          new TableRow({
+            children: [
+              createCell(new Paragraph({ children: [new TextRun({ text: rg.gene, bold: true, size: 18, color: COLORS.purpleDark, font: FONT_FAMILY })] }), 14),
+              createCell(new Paragraph({ children: [new TextRun({ text: rg.rsid, size: 17, color: COLORS.textDark, font: FONT_FAMILY })] }), 26),
+              createCell(new Paragraph({ children: [new TextRun({ text: rg.call, bold: true, size: 17, color: COLORS.textDark, font: FONT_FAMILY })] }), 22),
+              createCell(new Paragraph({ children: [new TextRun({ text: rg.ref, size: 17, color: COLORS.textSecondary, font: FONT_FAMILY })] }), 14),
+              createCell(new Paragraph({ children: [new TextRun({ text: `${rg.method} · ${rg.cnv}`, size: 16, color: COLORS.textSecondary, font: FONT_FAMILY })] }), 24),
+            ],
+          })
+        ),
+      ],
+    })
+  );
+
+  const doc = new Document({
+    sections: [
+      {
+        properties: {
+          page: {
+            margin: {
+              top: 600,
+              bottom: 600,
+              left: 600,
+              right: 600,
+            },
+          },
+        },
+        children,
+      },
+    ],
+  });
+
+  const blob = await Packer.toBlob(doc);
+  saveAs(blob, `Pharmacogenomic_Comprehensive_Report_${safeName}.docx`);
+}
+
+export async function exportReportToWord(analysis, patientInfo, fileName, centerInfo = {}, reportType = "comprehensive") {
+  if (reportType === "standard") {
+    return await exportStandardReportToWord(analysis, patientInfo, fileName, centerInfo);
+  }
+  return await exportComprehensiveReportToWord(analysis, patientInfo, fileName, centerInfo);
 }

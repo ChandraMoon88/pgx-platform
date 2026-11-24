@@ -30,7 +30,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useMedications } from "../../context/MedicationContext";
 import { useToast } from "../../context/ToastContext";
 import RecommendationTable from "./RecommendationTable";
-import { exportReportToWord } from "./ExportWord";
+import { exportReportToWord, exportStandardReportToWord, exportComprehensiveReportToWord } from "./ExportWord";
 import { exportReportToPDF, exportComprehensiveReportToPDF, exportStandardReportToPDF } from "./ExportPDF";
 import { SPECIALTIES_ORDER, PHARMACOGENES_PANEL_TABLE } from "./pgxPanelData";
 import { formatRecommendation, getRecommendationDetails, REPORT_DISCLAIMER } from "./reportContent";
@@ -176,6 +176,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
   const chartReady = chronic.length > 0 || current.length > 0;
   const [reportFormat, setReportFormat] = useState("comprehensive");
   const [showExportMenu, setShowExportMenu] = useState(false);
+  const [showWordExportMenu, setShowWordExportMenu] = useState(false);
 
   const targetedMedications = [
     {
@@ -375,18 +376,101 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           <button className="pgx-ghost-btn" onClick={onReset} type="button">
             <RotateCcw size={14} /> Analyze another file
           </button>
-          <button
-            className="pgx-outline-btn"
-            onClick={() => exportReportToWord(analysis, patientInfo, fileName, centerInfo)}
-            type="button"
-            style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: 600 }}
-          >
-            <FileDown size={16} /> Export Word (.docx)
-          </button>
+          <div style={{ position: "relative", display: "inline-block" }}>
+            <button
+              className="pgx-outline-btn"
+              onClick={() => {
+                setShowWordExportMenu(!showWordExportMenu);
+                setShowExportMenu(false);
+              }}
+              type="button"
+              style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: 600 }}
+            >
+              <FileDown size={16} /> Export Word (.docx) <ChevronDown size={14} />
+            </button>
+            {showWordExportMenu && (
+              <div style={{
+                position: "absolute",
+                top: "100%",
+                right: 0,
+                marginTop: "4px",
+                background: "#FFFFFF",
+                border: "1.5px solid #CBD5E1",
+                borderRadius: "8px",
+                boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05)",
+                width: "290px",
+                zIndex: 9999,
+                overflow: "hidden"
+              }}>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setShowWordExportMenu(false);
+                    try {
+                      await exportStandardReportToWord(analysis, patientInfo, fileName, centerInfo);
+                    } catch (error) {
+                      toast.error(error.message || "Unable to export standard Word document.");
+                    }
+                  }}
+                  style={{
+                    width: "100%",
+                    padding: "0.75rem 1rem",
+                    textAlign: "left",
+                    background: reportFormat === "standard" ? "#F5F3FF" : "#FFFFFF",
+                    border: "none",
+                    borderBottom: "1px solid #F1F5F9",
+                    cursor: "pointer",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "2px"
+                  }}
+                >
+                  <span style={{ fontWeight: 800, fontSize: "0.86rem", color: "#0F172A" }}>
+                    Standard Report
+                  </span>
+                  <span style={{ fontSize: "0.74rem", color: "#64748B" }}>
+                    Dual cover pages, demographics, and clinical specialty tables
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setShowWordExportMenu(false);
+                    try {
+                      await exportComprehensiveReportToWord(analysis, patientInfo, fileName, centerInfo);
+                    } catch (error) {
+                      toast.error(error.message || "Unable to export comprehensive Word document.");
+                    }
+                  }}
+                  style={{
+                    width: "100%",
+                    padding: "0.75rem 1rem",
+                    textAlign: "left",
+                    background: reportFormat === "comprehensive" ? "#F5F3FF" : "#FFFFFF",
+                    border: "none",
+                    cursor: "pointer",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "2px"
+                  }}
+                >
+                  <span style={{ fontWeight: 800, fontSize: "0.86rem", color: "#5638B7" }}>
+                    Comprehensive Report
+                  </span>
+                  <span style={{ fontSize: "0.74rem", color: "#64748B" }}>
+                    Hospital requisition, CPIC scores, visual spectrum gauges
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
           <div style={{ position: "relative", display: "inline-block" }}>
             <button
               className="pgx-primary-btn"
-              onClick={() => setShowExportMenu(!showExportMenu)}
+              onClick={() => {
+                setShowExportMenu(!showExportMenu);
+                setShowWordExportMenu(false);
+              }}
               type="button"
               style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontWeight: 600, background: "#5638B7", color: "#FFFFFF" }}
             >
