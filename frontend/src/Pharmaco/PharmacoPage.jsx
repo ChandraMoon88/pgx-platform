@@ -8,7 +8,7 @@ import { usePatient } from "../context/PatientContext";
 import { useAuth } from "../context/AuthContext";
 import ReportDashboard from "./components/ReportDashboard";
 
-const ACCEPTED_EXTENSIONS = [".txt", ".csv", ".tsv"];
+const ACCEPTED_EXTENSIONS = [".txt", ".csv", ".tsv", ".xlsx", ".vcf", ".fastq", ".fq"];
 
 function isAcceptedFile(file) {
   const name = (file?.name || "").toLowerCase();
@@ -77,7 +77,7 @@ function PharmacoPage() {
     if (!isAcceptedFile(file)) {
       setStatus("error");
       setErrorMessage(
-        `"${file.name}" doesn't look like a supported genotype export. Upload a .txt or .csv file.`
+        `"${file.name}" doesn't look like a supported genotype export. Upload a .csv, .xlsx, .vcf, .fastq, .txt, or .tsv file.`
       );
       return;
     }
@@ -307,7 +307,7 @@ function PharmacoPage() {
 
           <h1>Upload genomic data</h1>
           <p>
-            Add a 23andMe-style text export or a numeric/allele CSV. Pharmacogenomics-relevant variants are evaluated for medication response and safety.
+            Add a 23andMe-style text export, VCF variant calls, FASTQ reads, or numeric/allele CSV/XLSX. Pharmacogenomics-relevant variants are evaluated for medication response and safety.
           </p>
         </div>
 
@@ -389,7 +389,7 @@ function PharmacoPage() {
             <input
               ref={inputRef}
               type="file"
-              accept=".txt,.csv,.tsv"
+              accept=".txt,.csv,.tsv,.xlsx,.vcf,.fastq,.fq"
               disabled={isQuotaExceeded}
               hidden
               onChange={handleFileInput}
@@ -411,7 +411,7 @@ function PharmacoPage() {
               <>
                 <UploadCloud size={40} />
                 <p className="pgx-dropzone-title">Drop your genotype file here</p>
-                <p className="pgx-dropzone-sub">or click to browse — .txt, .csv, .tsv</p>
+                <p className="pgx-dropzone-sub">or click to browse — .csv, .xlsx, .vcf, .fastq, .txt, .tsv</p>
               </>
             )}
           </div>

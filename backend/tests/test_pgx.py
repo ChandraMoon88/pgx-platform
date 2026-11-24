@@ -504,6 +504,33 @@ def test_full_recommendation_table_sorted_by_specialty_then_class_then_medicine(
     assert keys == sorted(keys)
 
 
+@pytest.mark.unit
+def test_detects_and_parses_format_4_vcf():
+    vcf_text = (
+        "##fileformat=VCFv4.2\n"
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tSAMPLE\n"
+        "10\t94781859\trs4244285\tG\tA\t.\tPASS\t.\tGT\t1/1\n"
+    )
+    assert detect_format(vcf_text) == 4
+    res = parse_genome_file(vcf_text.encode("utf-8"), "patient.vcf")
+    assert res.format_id == 4
+    var = next(v for v in res.matched_variants if v.rsid == "rs4244285")
+    assert var.genotype == "AA"
+
+
+@pytest.mark.unit
+def test_detects_and_parses_format_5_fastq():
+    fastq_text = (
+        "@SEQ_ID_1\n"
+        "NNNCGGNNN\n"
+        "+\n"
+        "IIIIIIIII\n"
+    )
+    assert detect_format(fastq_text) == 5
+    res = parse_genome_file(fastq_text.encode("utf-8"), "sample.fastq")
+    assert res.format_id == 5
+
+
 
 @pytest.mark.integration
 async def test_analyze_endpoint_returns_full_report(async_client: AsyncClient):

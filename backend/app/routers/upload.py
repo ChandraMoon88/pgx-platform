@@ -27,7 +27,7 @@ from app.services import (
 router = APIRouter(prefix="/api/upload", tags=["upload"])
 logger = logging.getLogger(__name__)
 
-ALLOWED_EXTENSIONS = {"csv", "xlsx", "xls", "json", "txt", "tsv", "pdf", "docx", "doc"}
+ALLOWED_EXTENSIONS = {"csv", "xlsx", "xls", "json", "txt", "tsv", "pdf", "docx", "doc", "vcf", "fastq", "fq"}
 MAX_FILE_SIZE = 100 * 1024 * 1024
 
 

@@ -310,3 +310,56 @@ def reparse_from_temp(temp_path: str) -> list[dict[str, Any]]:
 
     rows, _, _ = parser(raw_bytes, temp_path)
     return rows[:MAX_ROWS]
+
+
+def _parse_vcf(raw_bytes: bytes, _temp_path: str):
+    text = _decode(raw_bytes)
+    rows = []
+    headers = ["#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO", "FORMAT"]
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("##"):
+            continue
+        if line.startswith("#CHROM"):
+            parts = line.split("\t")
+            if len(parts) > 9:
+                headers = parts[:9] + [parts[9]]
+            elif len(parts) >= 8:
+                headers = parts[:min(len(parts), 9)]
+            continue
+        parts = line.split("\t")
+        if len(parts) >= 5:
+            row_dict = {}
+            for idx, h in enumerate(headers):
+                if idx < len(parts):
+                    row_dict[h] = parts[idx]
+            rows.append(row_dict)
+            if len(rows) >= 500:
+                break
+    return rows, headers, len(rows)
+
+
+def _parse_fastq(raw_bytes: bytes, _temp_path: str):
+    text = _decode(raw_bytes)
+    lines = text.splitlines()
+    rows = []
+    headers = ["read_id", "sequence_preview", "length_bp", "quality_score_preview"]
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        if line.startswith("@") and i + 3 < len(lines):
+            read_id = line[1:].split()[0]
+            seq = lines[i + 1].strip()
+            qual = lines[i + 3].strip()
+            rows.append({
+                "read_id": read_id,
+                "sequence_preview": seq[:60] + ("..." if len(seq) > 60 else ""),
+                "length_bp": str(len(seq)),
+                "quality_score_preview": qual[:60] + ("..." if len(qual) > 60 else ""),
+            })
+            if len(rows) >= 500:
+                break
+            i += 4
+        else:
+            i += 1
+    return rows, headers, len(rows)

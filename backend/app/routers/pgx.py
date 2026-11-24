@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/pgx", tags=["pgx"])
 
 MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024
-ALLOWED_EXTENSIONS = {".txt", ".csv", ".tsv"}
+ALLOWED_EXTENSIONS = {".txt", ".csv", ".tsv", ".xlsx", ".xls", ".vcf", ".fastq", ".fq"}
 MAX_MEDICATIONS = 50
 MAX_MEDICATION_NAME_LENGTH = 200
 REPORT_LIMIT = 5
@@ -106,7 +106,7 @@ async def analyze_genome_file(
         if ext not in ALLOWED_EXTENSIONS:
             raise HTTPException(
                 status_code=415,
-                detail=f"Unsupported file extension '{ext}'. Upload a .txt or .csv genotype export.",
+                detail=f"Unsupported file extension '{ext}'. Upload a supported genotype file (.csv, .xlsx, .vcf, .fastq, .txt, .tsv).",
             )
 
     raw_bytes = await file.read()

@@ -83,6 +83,18 @@ def _looks_like_format1_row(parts: list) -> bool:
 
 def detect_format(text: str) -> int:
     raw_lines = text.splitlines()
+    for ln in raw_lines[:35]:
+        s = ln.strip()
+        if s.startswith("##fileformat=VCF") or s.startswith("#CHROM\tPOS\tID") or (s.startswith("#CHROM") and "\tPOS\t" in s):
+            return 4
+
+    for idx, ln in enumerate(raw_lines[:15]):
+        s = ln.strip()
+        if s.startswith("@") and idx + 3 < len(raw_lines):
+            nxt2 = raw_lines[idx + 2].strip()
+            if nxt2.startswith("+") and len(raw_lines[idx + 1].strip()) == len(raw_lines[idx + 3].strip()) and len(raw_lines[idx + 1].strip()) > 0:
+                return 5
+
     lines = _strip_comments_and_blank(raw_lines)
     if not lines:
         raise GenomeFileParseError("The file appears to be empty.")
@@ -123,8 +135,8 @@ def detect_format(text: str) -> int:
 
     raise GenomeFileParseError(
         "Could not auto-detect the file format. Expected one of: 23andMe-style TXT "
-        "(rsid/chromosome/position/genotype), numeric-coded CSV (ID,Genotype), or "
-        "Plus/Minus allele CSV (Name,<Sample>.Plus.Minus.Alleles)."
+        "(rsid/chromosome/position/genotype), numeric-coded CSV (ID,Genotype), "
+        "Plus/Minus allele CSV, Variant Call Format (VCF), or FASTQ sequencing reads."
     )
 
 
@@ -282,14 +294,163 @@ def _parse_format_3(text: str) -> ParseResult:
     )
 
 
+def _parse_format_4(text: str) -> ParseResult:
+    lines = text.splitlines()
+    matched = {}
+    total = 0
+    sample_column = None
+
+    for ln in lines:
+        s = ln.strip()
+        if not s or s.startswith("##"):
+            continue
+        if s.startswith("#CHROM"):
+            cols = s.split("\t")
+            if len(cols) > 9:
+                sample_column = cols[9].strip()
+            continue
+        parts = s.split("\t")
+        if len(parts) < 5:
+            continue
+        total += 1
+        chrom_raw = parts[0].strip()
+        chrom = re.sub(r"^chr", "", chrom_raw, flags=re.IGNORECASE).strip()
+        pos_s = parts[1].strip()
+        id_field = parts[2].strip()
+        ref = parts[3].strip().upper()
+        alt = parts[4].strip().upper()
+        format_field = parts[8].strip() if len(parts) > 8 else ""
+        sample_field = parts[9].strip() if len(parts) > 9 else ""
+
+        pos = None
+        try:
+            pos = int(pos_s)
+        except ValueError:
+            pos = None
+
+        candidate_rsids = []
+        if id_field and id_field != ".":
+            for token in re.split(r"[;,]", id_field):
+                token_l = token.strip().lower()
+                if token_l.startswith("rs"):
+                    candidate_rsids.append(token_l)
+
+        if not candidate_rsids and pos is not None:
+            cand = POSITION_INDEX.get(("37", chrom, pos)) or POSITION_INDEX.get(("38", chrom, pos))
+            if cand:
+                candidate_rsids.append(cand.lower())
+
+        if not candidate_rsids:
+            continue
+
+        genotype = None
+        if format_field and sample_field:
+            fmt_keys = format_field.split(":")
+            smp_vals = sample_field.split(":")
+            if "GT" in fmt_keys:
+                gt_idx = fmt_keys.index("GT")
+                if gt_idx < len(smp_vals):
+                    gt_str = smp_vals[gt_idx]
+                    alleles_list = [ref] + alt.split(",")
+                    call_alleles = []
+                    for digit in re.split(r"[/|]", gt_str):
+                        if digit.isdigit():
+                            d_idx = int(digit)
+                            if d_idx < len(alleles_list):
+                                call_alleles.append(alleles_list[d_idx])
+                    if call_alleles:
+                        genotype = "".join(call_alleles)
+
+        if not genotype:
+            if len(ref) == 1 and len(alt) == 1:
+                genotype = f"{ref}{alt}"
+            elif len(alt) == 1:
+                genotype = f"{alt}{alt}"
+
+        norm_gt = _normalize_genotype(genotype)
+
+        for rsid_l in candidate_rsids:
+            if rsid_l in SNP_PANEL and rsid_l not in matched:
+                matched[rsid_l] = MatchedVariant(
+                    rsid=rsid_l,
+                    genotype=norm_gt,
+                    chrom=chrom,
+                    pos=pos,
+                    matched_by="rsid",
+                    raw_field=f"{chrom_raw}\t{pos_s}\t{id_field}\t{ref}\t{alt}",
+                )
+
+    return ParseResult(
+        format_id=4,
+        format_label="Format 4 - Variant Call Format (VCF)",
+        total_data_rows=total,
+        matched_variants=list(matched.values()),
+        sample_column=sample_column,
+    )
+
+
+def _parse_format_5(text: str) -> ParseResult:
+    lines = text.splitlines()
+    total_reads = 0
+    read_seqs = []
+    sample_column = None
+
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        if line.startswith("@") and i + 3 < len(lines):
+            if not sample_column:
+                sample_column = line[1:].split()[0]
+            total_reads += 1
+            if len(read_seqs) < 20000:
+                read_seqs.append(lines[i + 1].strip().upper())
+            i += 4
+        else:
+            i += 1
+
+    matched = {}
+    combined_seqs = " ".join(read_seqs)
+
+    for rsid_l, snp_def in SNP_PANEL.items():
+        if snp_def.hgvs and snp_def.hgvs in combined_seqs:
+            norm_gt = f"{snp_def.alt_allele}{snp_def.alt_allele}"
+            matched[rsid_l] = MatchedVariant(
+                rsid=rsid_l,
+                genotype=norm_gt,
+                chrom=str(snp_def.chrom),
+                pos=snp_def.grch37_pos or snp_def.grch38_pos,
+                matched_by="fastq_kmer",
+                raw_field=f"FASTQ read match: {snp_def.hgvs}",
+            )
+
+    return ParseResult(
+        format_id=5,
+        format_label="Format 5 - FASTQ Sequencing Reads",
+        total_data_rows=total_reads,
+        matched_variants=list(matched.values()),
+        sample_column=sample_column,
+    )
+
+
 def parse_genome_file(raw_bytes: bytes, filename: str = "") -> ParseResult:
     text = _decode_bytes(raw_bytes)
     if not text.strip():
         raise GenomeFileParseError("The uploaded file is empty.")
+
+    fn_lower = filename.lower() if filename else ""
+    if fn_lower.endswith(".vcf"):
+        return _parse_format_4(text)
+    if fn_lower.endswith(".fastq") or fn_lower.endswith(".fq"):
+        return _parse_format_5(text)
 
     fmt = detect_format(text)
     if fmt == 1:
         return _parse_format_1(text)
     if fmt == 2:
         return _parse_format_2(text)
+    if fmt == 4:
+        return _parse_format_4(text)
+    if fmt == 5:
+        return _parse_format_5(text)
     return _parse_format_3(text)
+
