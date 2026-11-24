@@ -411,36 +411,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
                   onClick={async () => {
                     setShowExportMenu(false);
                     try {
-                      await exportComprehensiveReportToPDF(analysis, patientInfo, centerInfo);
-                    } catch (error) {
-                      toast.error(error.message || "Unable to export comprehensive PDF.");
-                    }
-                  }}
-                  style={{
-                    width: "100%",
-                    padding: "0.75rem 1rem",
-                    textAlign: "left",
-                    background: reportFormat === "comprehensive" ? "#F5F3FF" : "#FFFFFF",
-                    border: "none",
-                    borderBottom: "1px solid #F1F5F9",
-                    cursor: "pointer",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "2px"
-                  }}
-                >
-                  <span style={{ fontWeight: 800, fontSize: "0.86rem", color: "#5638B7" }}>
-                    🧬 Comprehensive Dossier (v2)
-                  </span>
-                  <span style={{ fontSize: "0.74rem", color: "#64748B" }}>
-                    Hospital requisition, CPIC scores, visual spectrum gauges
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setShowExportMenu(false);
-                    try {
                       await exportStandardReportToPDF(analysis, patientInfo, centerInfo);
                     } catch (error) {
                       toast.error(error.message || "Unable to export standard PDF.");
@@ -452,6 +422,7 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
                     textAlign: "left",
                     background: reportFormat === "standard" ? "#F5F3FF" : "#FFFFFF",
                     border: "none",
+                    borderBottom: "1px solid #F1F5F9",
                     cursor: "pointer",
                     display: "flex",
                     flexDirection: "column",
@@ -459,10 +430,39 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
                   }}
                 >
                   <span style={{ fontWeight: 800, fontSize: "0.86rem", color: "#0F172A" }}>
-                    📄 Standard Reference Report (v1)
+                    Standard Report
                   </span>
                   <span style={{ fontSize: "0.74rem", color: "#64748B" }}>
                     Dual cover pages, demographics, and clinical specialty tables
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setShowExportMenu(false);
+                    try {
+                      await exportComprehensiveReportToPDF(analysis, patientInfo, centerInfo);
+                    } catch (error) {
+                      toast.error(error.message || "Unable to export comprehensive PDF.");
+                    }
+                  }}
+                  style={{
+                    width: "100%",
+                    padding: "0.75rem 1rem",
+                    textAlign: "left",
+                    background: reportFormat === "comprehensive" ? "#F5F3FF" : "#FFFFFF",
+                    border: "none",
+                    cursor: "pointer",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "2px"
+                  }}
+                >
+                  <span style={{ fontWeight: 800, fontSize: "0.86rem", color: "#5638B7" }}>
+                    Comprehensive Report
+                  </span>
+                  <span style={{ fontSize: "0.74rem", color: "#64748B" }}>
+                    Hospital requisition, CPIC scores, visual spectrum gauges
                   </span>
                 </button>
               </div>
@@ -471,7 +471,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
         </div>
       </header>
 
-      
       <div style={{
         display: "flex",
         alignItems: "center",
@@ -490,24 +489,6 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           </span>
           <button
             type="button"
-            onClick={() => setReportFormat("comprehensive")}
-            style={{
-              padding: "0.45rem 1.1rem",
-              borderRadius: "6px",
-              fontSize: "0.85rem",
-              fontWeight: 800,
-              cursor: "pointer",
-              border: reportFormat === "comprehensive" ? "1.5px solid #5638B7" : "1px solid #CBD5E1",
-              background: reportFormat === "comprehensive" ? "#5638B7" : "#FFFFFF",
-              color: reportFormat === "comprehensive" ? "#FFFFFF" : "#334155",
-              boxShadow: reportFormat === "comprehensive" ? "0 2px 4px rgba(86,56,183,0.25)" : "none",
-              transition: "all 0.15s ease-in-out"
-            }}
-          >
-            🧬 Comprehensive Pathology Dossier (Present v2)
-          </button>
-          <button
-            type="button"
             onClick={() => setReportFormat("standard")}
             style={{
               padding: "0.45rem 1.1rem",
@@ -522,13 +503,31 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
               transition: "all 0.15s ease-in-out"
             }}
           >
-            📄 Standard Reference Report (Last Version v1)
+            Standard Report
+          </button>
+          <button
+            type="button"
+            onClick={() => setReportFormat("comprehensive")}
+            style={{
+              padding: "0.45rem 1.1rem",
+              borderRadius: "6px",
+              fontSize: "0.85rem",
+              fontWeight: 800,
+              cursor: "pointer",
+              border: reportFormat === "comprehensive" ? "1.5px solid #5638B7" : "1px solid #CBD5E1",
+              background: reportFormat === "comprehensive" ? "#5638B7" : "#FFFFFF",
+              color: reportFormat === "comprehensive" ? "#FFFFFF" : "#334155",
+              boxShadow: reportFormat === "comprehensive" ? "0 2px 4px rgba(86,56,183,0.25)" : "none",
+              transition: "all 0.15s ease-in-out"
+            }}
+          >
+            Comprehensive Report
           </button>
         </div>
         <div style={{ fontSize: "0.78rem", color: "#64748B", fontWeight: 700 }}>
-          {reportFormat === "comprehensive"
-            ? "Comprehensive View: Clinical Requisition · CPIC Activity Scores · Visual Spectrum Gauges · Genotype Appendix"
-            : "Standard View: Baseline Demographics Profile · Prescribing Guidance · Non-Standard Summary · Partner Profile"}
+          {reportFormat === "standard"
+            ? "Standard Report: Baseline Demographics Profile · Prescribing Guidance · Non-Standard Summary · Partner Profile"
+            : "Comprehensive Report: Clinical Requisition · CPIC Activity Scores · Visual Spectrum Gauges · Genotype Appendix"}
         </div>
       </div>
 
