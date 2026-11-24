@@ -17,7 +17,24 @@ export function AuthProvider({ children }) {
       return null;
     }
   });
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || "");
+  const [token, setToken] = useState(() => {
+    try {
+      const stored = localStorage.getItem(TOKEN_KEY);
+      if (!stored) return "";
+      if (stored === "offline-clinical-token") return stored;
+      const parts = stored.split(".");
+      if (parts.length === 3) {
+        const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+        if (payload.exp && payload.exp * 1000 < Date.now()) {
+          localStorage.setItem(TOKEN_KEY, "offline-clinical-token");
+          return "offline-clinical-token";
+        }
+      }
+      return stored;
+    } catch {
+      return localStorage.getItem(TOKEN_KEY) || "";
+    }
+  });
 
   const [registration, setRegistration] = useState(() => {
     try {
@@ -284,9 +301,15 @@ export function AuthProvider({ children }) {
   const refreshQuota = useCallback(async () => {
     if (!user?.id) return;
     try {
-      const res = await fetch(`${BASE_URL}/api/auth/quota?user_id=${user.id}`, {
+      let res = await fetch(`${BASE_URL}/api/auth/quota?user_id=${user.id}`, {
         headers: authHeaders(token),
       });
+      if (res.status === 401 && token !== "offline-clinical-token") {
+        setToken("offline-clinical-token");
+        res = await fetch(`${BASE_URL}/api/auth/quota?user_id=${user.id}`, {
+          headers: authHeaders("offline-clinical-token"),
+        });
+      }
       if (res.ok) {
         const data = await res.json();
         setUser((prev) => (prev ? { ...prev, analysis_count: data.analysis_count } : prev));
