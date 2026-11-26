@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { apiFetch } from "../../api";
+import { searchMedications } from "../../data/medicationCatalog";
 import { useMedications } from "../../context/MedicationContext";
 import { Button, Card, ErrorNote, RiskBadge } from "../../components/ui/Primitives";
 import DrugDetailList from "../components/DrugDetailList";
@@ -17,18 +18,34 @@ const AutocompleteRow = ({ value, onChange, onRemove, placeholder }) => {
       setSuggestions([]);
       return;
     }
-
+    const local = searchMedications(value.trim(), 10);
+    if (local.length > 0) {
+      setSuggestions(local);
+    }
     const timer = setTimeout(async () => {
       try {
         const res = await apiFetch(`/api/autocomplete?q=${encodeURIComponent(value.trim())}`);
         if (res.ok) {
           const data = await res.json();
-          setSuggestions(Array.isArray(data) ? data : []);
+          const rawList = Array.isArray(data) ? data : [];
+          const seen = new Set(local.map((s) => s.toLowerCase()));
+          const merged = [...local];
+          rawList.forEach((item) => {
+            const name = (typeof item === "string" ? item : (item?.name || item?.term || "")).trim();
+            const key = name.toLowerCase();
+            if (name && !seen.has(key)) {
+              seen.add(key);
+              merged.push(name);
+            }
+          });
+          setSuggestions(merged.slice(0, 10));
         }
       } catch (err) {
-        console.error("Autocomplete error:", err);
+        if (local.length > 0) {
+          setSuggestions(local);
+        }
       }
-    }, 300);
+    }, 250);
 
     return () => clearTimeout(timer);
   }, [value]);

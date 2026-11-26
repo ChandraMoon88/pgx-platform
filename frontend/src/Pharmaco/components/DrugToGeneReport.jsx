@@ -49,6 +49,7 @@ import {
   loadCdsCases,
   saveCdsCases,
 } from "../data/drugToGenePresets";
+import { searchMedications } from "../../data/medicationCatalog";
 import { exportDrugToGeneWord } from "./ExportDrugToGeneWord";
 import { exportDrugToGenePDF } from "./ExportDrugToGenePDF";
 import { getRecommendationDetails, REPORT_DISCLAIMER } from "./reportContent";
@@ -58,7 +59,7 @@ import "../Pharmaco.css";
 function screenDrugAgainstPGx(drugName) {
   const clean = (drugName || "").toLowerCase().trim();
   const match = KNOWN_DRUG_GENE_LOOKUP.find((item) => clean.includes(item.match));
-  if (match) {
+  if (match && !match.isStandard) {
     const recDetails = getRecommendationDetails(match.defaultRecommendationKey || "LACK OF EFFICACY Ø");
     return {
       name: drugName,
@@ -73,12 +74,12 @@ function screenDrugAgainstPGx(drugName) {
   const stdDetails = getRecommendationDetails("STANDARD");
   return {
     name: drugName,
-    gene: "No established actionable association",
+    gene: match?.gene || "No established actionable association",
     assessment: stdDetails.fullText,
     recommendationKey: stdDetails.fullText,
     recDetails: stdDetails,
     status: "GREEN",
-    lookupInfo: null,
+    lookupInfo: match || null,
   };
 }
 
@@ -211,48 +212,78 @@ export default function DrugToGeneReport() {
       return;
     }
 
+    const localMatches = searchMedications(trimmed, 15);
+    const lowerTrimmed = trimmed.toLowerCase();
+    const matchedPresets = KNOWN_DRUG_GENE_LOOKUP.filter(
+      (item) => item.drugName.toLowerCase().includes(lowerTrimmed) || item.match.includes(lowerTrimmed)
+    );
+
+    const initialCombined = [];
+    const initialSeen = new Set();
+
+    matchedPresets.forEach((item) => {
+      const key = item.drugName.toLowerCase();
+      if (!initialSeen.has(key)) {
+        initialSeen.add(key);
+        initialCombined.push(item.drugName);
+      }
+    });
+
+    localMatches.forEach((item) => {
+      const key = item.toLowerCase();
+      if (!initialSeen.has(key)) {
+        initialSeen.add(key);
+        initialCombined.push(item);
+      }
+    });
+
+    setDrugSuggestions(initialCombined.slice(0, 15));
+    setShowDrugDropdown(initialCombined.length > 0);
+    setHighlightedDrugIndex(-1);
+
+    let isCurrent = true;
+    setIsSearchingDrugs(true);
+
     const timer = setTimeout(async () => {
-      setIsSearchingDrugs(true);
       try {
         const res = await apiFetch(`/api/autocomplete?q=${encodeURIComponent(trimmed)}`);
+        if (!isCurrent) return;
         const dbResults = res.ok ? await res.json() : [];
         const rawDbList = Array.isArray(dbResults) ? dbResults : [];
 
-        const lowerTrimmed = trimmed.toLowerCase();
-        const matchedPresets = KNOWN_DRUG_GENE_LOOKUP.filter(
-          (item) => item.drugName.toLowerCase().includes(lowerTrimmed) || item.match.includes(lowerTrimmed)
-        );
+        const merged = [...initialCombined];
+        const mergedSeen = new Set(initialSeen);
 
-        const combined = [];
-        const seen = new Set();
-
-        matchedPresets.forEach((item) => {
-          const key = item.drugName.toLowerCase();
-          if (!seen.has(key)) {
-            seen.add(key);
-            combined.push(item.drugName);
+        rawDbList.forEach((drugItem) => {
+          const rawName = typeof drugItem === "string" ? drugItem : (drugItem?.name || drugItem?.term || "");
+          const cleanName = rawName.trim();
+          const key = cleanName.toLowerCase();
+          if (cleanName && !mergedSeen.has(key)) {
+            mergedSeen.add(key);
+            merged.push(cleanName);
           }
         });
 
-        rawDbList.forEach((drugName) => {
-          const key = drugName.toLowerCase();
-          if (!seen.has(key)) {
-            seen.add(key);
-            combined.push(drugName);
-          }
-        });
-
-        setDrugSuggestions(combined.slice(0, 15));
-        setShowDrugDropdown(combined.length > 0);
-        setHighlightedDrugIndex(-1);
+        if (isCurrent) {
+          setDrugSuggestions(merged.slice(0, 15));
+          setShowDrugDropdown(merged.length > 0);
+        }
       } catch (err) {
-        console.error("Drug search error:", err);
+        if (isCurrent && initialCombined.length > 0) {
+          setDrugSuggestions(initialCombined.slice(0, 15));
+          setShowDrugDropdown(true);
+        }
       } finally {
-        setIsSearchingDrugs(false);
+        if (isCurrent) {
+          setIsSearchingDrugs(false);
+        }
       }
     }, 180);
 
-    return () => clearTimeout(timer);
+    return () => {
+      isCurrent = false;
+      clearTimeout(timer);
+    };
   }, [newDrugInput]);
 
   const redFlaggedMeds = useMemo(() => {
@@ -1358,7 +1389,18 @@ export default function DrugToGeneReport() {
                           value={newDrugInput}
                           onChange={(e) => setNewDrugInput(e.target.value)}
                           onFocus={() => {
-                            if (drugSuggestions.length > 0) setShowDrugDropdown(true);
+                            const trimmed = (newDrugInput || "").trim();
+                            if (trimmed.length >= 2) {
+                              if (drugSuggestions.length > 0) {
+                                setShowDrugDropdown(true);
+                              } else {
+                                const local = searchMedications(trimmed, 15);
+                                if (local.length > 0) {
+                                  setDrugSuggestions(local);
+                                  setShowDrugDropdown(true);
+                                }
+                              }
+                            }
                           }}
                           onKeyDown={handleDrugInputKeyDown}
                           className="d2g-drug-large-input"

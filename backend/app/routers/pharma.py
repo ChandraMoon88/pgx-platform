@@ -65,6 +65,38 @@ async def _collect_drug_details_and_pgx(
     return drug_details, pgx_data
 
 
+def search_fallback_medications(query: str, limit: int = 20) -> list[str]:
+    q = query.strip().lower()
+    if not q:
+        return []
+    from app.services.prescription_ocr_service import COMMON_DRUG_DATABASE, BRAND_TO_GENERIC, ABBREVIATIONS
+    candidates = list(COMMON_DRUG_DATABASE)
+    for b, g in BRAND_TO_GENERIC.items():
+        candidates.append(g)
+        candidates.append(b.title())
+    for a, full in ABBREVIATIONS.items():
+        if a == q:
+            candidates.insert(0, full)
+    exact_prefix = []
+    boundary = []
+    substr = []
+    seen = set()
+    for term in candidates:
+        t_low = term.lower()
+        if t_low in seen:
+            continue
+        if t_low == q or t_low.startswith(q):
+            seen.add(t_low)
+            exact_prefix.append(term)
+        elif f" {q}" in t_low or f"({q}" in t_low or f"+{q}" in t_low:
+            seen.add(t_low)
+            boundary.append(term)
+        elif q in t_low:
+            seen.add(t_low)
+            substr.append(term)
+    return (exact_prefix + boundary + substr)[:limit]
+
+
 @router.get("/autocomplete")
 async def autocomplete(q: str = Query("", min_length=0), session: AsyncSession = Depends(get_db)):
     query = q.strip()
@@ -74,7 +106,26 @@ async def autocomplete(q: str = Query("", min_length=0), session: AsyncSession =
     cached = await cache.get(key)
     if cached is not None:
         return cached
-    result = await svc.autocomplete_terms(session, query)
+    try:
+        db_results = await svc.autocomplete_terms(session, query)
+    except Exception:
+        db_results = []
+    fallback_results = search_fallback_medications(query, limit=20)
+    seen = set()
+    combined = []
+    for term in (db_results or []):
+        t_str = str(term).strip()
+        t_low = t_str.lower()
+        if t_str and t_low not in seen:
+            seen.add(t_low)
+            combined.append(t_str)
+    for term in fallback_results:
+        t_str = str(term).strip()
+        t_low = t_str.lower()
+        if t_str and t_low not in seen:
+            seen.add(t_low)
+            combined.append(t_str)
+    result = combined[:20]
     await cache.set(key, result, ttl=settings.CACHE_TTL_SEARCH)
     return result
 

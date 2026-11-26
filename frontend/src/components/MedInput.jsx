@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../api";
+import { searchMedications } from "../data/medicationCatalog";
 import { Chip } from "./ui/Primitives";
 import "./MedInput.css";
 
@@ -32,16 +33,35 @@ export default function MedInput({
   useEffect(() => {
     if (!enableAutocomplete) return;
     const trimmed = query.trim();
-    if (trimmed.length < 2) return; 
+    if (trimmed.length < 2) return;
+    const local = searchMedications(trimmed, 8);
+    if (local.length > 0) {
+      setSuggestions(local);
+      setOpen(true);
+      setHighlighted(-1);
+    }
     const timer = setTimeout(async () => {
       try {
         const res = await apiFetch(`/api/autocomplete?q=${encodeURIComponent(trimmed)}`);
         const data = await res.json();
-        setSuggestions(Array.isArray(data) ? data.slice(0, 8) : []);
-        setOpen(true);
-        setHighlighted(-1);
+        const rawList = Array.isArray(data) ? data : [];
+        const seen = new Set(local.map((s) => s.toLowerCase()));
+        const merged = [...local];
+        rawList.forEach((item) => {
+          const name = (typeof item === "string" ? item : (item?.name || item?.term || "")).trim();
+          const key = name.toLowerCase();
+          if (name && !seen.has(key)) {
+            seen.add(key);
+            merged.push(name);
+          }
+        });
+        setSuggestions(merged.slice(0, 8));
+        setOpen(merged.length > 0);
       } catch {
-        setSuggestions([]);
+        if (local.length > 0) {
+          setSuggestions(local);
+          setOpen(true);
+        }
       }
     }, 250);
     return () => clearTimeout(timer);
