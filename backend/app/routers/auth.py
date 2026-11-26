@@ -47,19 +47,23 @@ _SYSTEM_SETTINGS = {
     "retention_years": 7,
     "test_mode": False,
     "ehr_fhir_endpoint": "https://fhir.pharmasafe-network.org/r4",
-    "default_modules": ["demographics", "gene_to_drug", "support"],
+    "default_modules": ["demographics", "gene_to_drug", "drug_to_gene", "support"],
 }
 
 def _parse_allowed_modules(raw_val: Optional[str], role: str) -> list[str]:
     if role == "admin":
         return ["all"]
-    defaults = _SYSTEM_SETTINGS.get("default_modules", ["demographics", "gene_to_drug", "support"])
+    defaults = _SYSTEM_SETTINGS.get("default_modules", ["demographics", "gene_to_drug", "drug_to_gene", "support"])
     if not raw_val:
         return list(defaults)
     try:
         parsed = json.loads(raw_val)
         if isinstance(parsed, list):
-            return parsed
+            res = list(parsed)
+            for d in defaults:
+                if d not in res:
+                    res.append(d)
+            return res
         return list(defaults)
     except Exception:
         return list(defaults)
@@ -103,7 +107,7 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
             detail="An account with this email address already exists. Please log in.",
         )
 
-    default_modules = list(_SYSTEM_SETTINGS.get("default_modules", ["demographics", "gene_to_drug", "support"]))
+    default_modules = list(_SYSTEM_SETTINGS.get("default_modules", ["demographics", "gene_to_drug", "drug_to_gene", "support"]))
     default_modules_json = json.dumps(default_modules)
 
     insert_res = await session.execute(
@@ -462,7 +466,7 @@ async def create_user(payload: UserCreateRequest, session: AsyncSession = Depend
             "email": email,
             "password_hash": hash_password(payload.password),
             "role": payload.role,
-            "allowed_modules": json.dumps(["all"] if payload.role == "admin" else list(_SYSTEM_SETTINGS.get("default_modules", ["demographics", "gene_to_drug", "support"]))),
+            "allowed_modules": json.dumps(["all"] if payload.role == "admin" else list(_SYSTEM_SETTINGS.get("default_modules", ["demographics", "gene_to_drug", "drug_to_gene", "support"]))),
             "analysis_limit": payload.analysis_limit,
         },
     )
@@ -602,7 +606,7 @@ async def update_platform_settings(payload: dict, _: dict = Depends(require_admi
 async def get_system_default_modules(_: dict = Depends(require_admin)):
     return {
         "success": True,
-        "default_modules": list(_SYSTEM_SETTINGS.get("default_modules", ["demographics", "gene_to_drug", "support"])),
+        "default_modules": list(_SYSTEM_SETTINGS.get("default_modules", ["demographics", "gene_to_drug", "drug_to_gene", "support"])),
     }
 
 @admin_router.post("/system/default-modules")

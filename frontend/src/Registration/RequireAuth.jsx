@@ -45,7 +45,7 @@ export default function RequireAuth({ children, moduleKey, adminOnly = false }) 
         </div>
         <h2 style={{ fontSize: 22, fontWeight: 700, color: "#0f172a", margin: "0 0 8px" }}>Module Authorization Required</h2>
         <p style={{ fontSize: 14, color: "#475569", lineHeight: 1.6, margin: "0 0 16px" }}>
-          Your clinician account is currently authorized for standard <strong>Patient Demographics, Gene-to-Drug Analyzer, Clinical Dashboard, and Support Desk</strong>.
+          Your clinician account is currently authorized for standard <strong>Patient Demographics, Gene-to-Drug Analyzer, Drug-to-Gene CDS Report, Clinical Dashboard, and Support Desk</strong>.
           Access to this clinical module requires explicit administrative rights granted by an institutional administrator.
         </p>
 
@@ -53,7 +53,7 @@ export default function RequireAuth({ children, moduleKey, adminOnly = false }) 
           <div style={{ fontWeight: 600, color: "#0f172a", marginBottom: 4 }}>Account Details:</div>
           <div>Clinician: <strong>{user?.name || user?.email}</strong></div>
           <div>Role: <strong>{user?.role || "user"}</strong></div>
-          <div>Authorized Modules: <strong>{(user?.allowed_modules || ["demographics", "gene_to_drug", "support"]).join(", ")}</strong></div>
+          <div>Authorized Modules: <strong>{(user?.allowed_modules || ["demographics", "gene_to_drug", "drug_to_gene", "support"]).join(", ")}</strong></div>
         </div>
 
         <div style={{ display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>

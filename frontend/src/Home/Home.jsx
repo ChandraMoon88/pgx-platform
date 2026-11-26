@@ -231,7 +231,7 @@ export default function Home() {
                 )}
                 {hasAccess("drug_to_gene") && (
                   <button
-                    onClick={() => navigate("/pgx-monographs")}
+                    onClick={() => navigate("/drug-to-gene-report")}
                     style={{
                       background: "#ffffff",
                       color: "#059669",
@@ -243,7 +243,7 @@ export default function Home() {
                       cursor: "pointer",
                     }}
                   >
-                    View Drug Monographs →
+                    Drug-to-Gene CDS Report →
                   </button>
                 )}
               </div>

@@ -63,11 +63,11 @@ export const ALL_PLATFORM_MODULES = [
   },
   {
     key: "drug_to_gene",
-    label: "Drug-to-Gene Monographs",
+    label: "Drug-to-Gene CDS Report",
     category: "Pharmacogenomics",
     description: "62,918 CPIC/DPWG drug-gene clinical guidelines, indications & levels",
     path: "/drug-to-gene-report",
-    defaultForNewUsers: false,
+    defaultForNewUsers: true,
   },
   {
     key: "census",
