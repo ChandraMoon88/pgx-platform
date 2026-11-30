@@ -30,8 +30,10 @@ import { useAuth } from "../../context/AuthContext";
 import { useMedications } from "../../context/MedicationContext";
 import { useToast } from "../../context/ToastContext";
 import RecommendationTable from "./RecommendationTable";
-import { exportReportToWord, exportStandardReportToWord, exportComprehensiveReportToWord } from "./ExportWord";
-import { exportReportToPDF, exportComprehensiveReportToPDF, exportStandardReportToPDF } from "./ExportPDF";
+import TranslationalReportView from "./TranslationalReportView";
+import { REPORT_FORMAT_OPTIONS, buildTranslationalReportModel } from "./translationalReportData";
+import { exportReportToWord } from "./ExportWord";
+import { exportReportToPDF } from "./ExportPDF";
 import { SPECIALTIES_ORDER, PHARMACOGENES_PANEL_TABLE } from "./pgxPanelData";
 import { formatRecommendation, getRecommendationDetails, REPORT_DISCLAIMER } from "./reportContent";
 
@@ -177,6 +179,52 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
   const [reportFormat, setReportFormat] = useState("comprehensive");
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showWordExportMenu, setShowWordExportMenu] = useState(false);
+
+  const activeChartMeds = useMemo(() => [...chronic, ...current], [chronic, current]);
+
+  const translationalModel =
+    reportFormat === "translational"
+      ? buildTranslationalReportModel(
+          analysis,
+          patientInfo,
+          {
+            name: centerName,
+            logo: centerLogo,
+            clinicianName,
+            hasCustomCenter
+          },
+          activeChartMeds
+        )
+      : null;
+
+  const activeReportMeta = useMemo(
+    () => REPORT_FORMAT_OPTIONS.find((opt) => opt.id === reportFormat) || REPORT_FORMAT_OPTIONS[1],
+    [reportFormat]
+  );
+
+  const openBrandingModal = () => {
+    setInputCenterName(customCenterName);
+    setInputCenterLogo(customCenterLogo);
+    setShowBrandingModal(true);
+  };
+
+  const handleExportWordFormat = async (formatId) => {
+    setShowWordExportMenu(false);
+    try {
+      await exportReportToWord(analysis, patientInfo, fileName, centerInfo, formatId, activeChartMeds);
+    } catch (error) {
+      toast.error(error?.message || "Unable to export Word document.");
+    }
+  };
+
+  const handleExportPdfFormat = async (formatId) => {
+    setShowExportMenu(false);
+    try {
+      await exportReportToPDF(analysis, patientInfo, centerInfo, formatId, activeChartMeds);
+    } catch (error) {
+      toast.error(error?.message || "Unable to export PDF document.");
+    }
+  };
 
   const targetedMedications = [
     {
@@ -402,65 +450,32 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
                 zIndex: 9999,
                 overflow: "hidden"
               }}>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setShowWordExportMenu(false);
-                    try {
-                      await exportStandardReportToWord(analysis, patientInfo, fileName, centerInfo);
-                    } catch (error) {
-                      toast.error(error.message || "Unable to export standard Word document.");
-                    }
-                  }}
-                  style={{
-                    width: "100%",
-                    padding: "0.75rem 1rem",
-                    textAlign: "left",
-                    background: reportFormat === "standard" ? "#F5F3FF" : "#FFFFFF",
-                    border: "none",
-                    borderBottom: "1px solid #F1F5F9",
-                    cursor: "pointer",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "2px"
-                  }}
-                >
-                  <span style={{ fontWeight: 800, fontSize: "0.86rem", color: "#0F172A" }}>
-                    Standard Report
-                  </span>
-                  <span style={{ fontSize: "0.74rem", color: "#64748B" }}>
-                    Dual cover pages, demographics, and clinical specialty tables
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setShowWordExportMenu(false);
-                    try {
-                      await exportComprehensiveReportToWord(analysis, patientInfo, fileName, centerInfo);
-                    } catch (error) {
-                      toast.error(error.message || "Unable to export comprehensive Word document.");
-                    }
-                  }}
-                  style={{
-                    width: "100%",
-                    padding: "0.75rem 1rem",
-                    textAlign: "left",
-                    background: reportFormat === "comprehensive" ? "#F5F3FF" : "#FFFFFF",
-                    border: "none",
-                    cursor: "pointer",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "2px"
-                  }}
-                >
-                  <span style={{ fontWeight: 800, fontSize: "0.86rem", color: "#5638B7" }}>
-                    Comprehensive Report
-                  </span>
-                  <span style={{ fontSize: "0.74rem", color: "#64748B" }}>
-                    Hospital requisition, CPIC scores, visual spectrum gauges
-                  </span>
-                </button>
+                {REPORT_FORMAT_OPTIONS.map((option, idx) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => handleExportWordFormat(option.id)}
+                    style={{
+                      width: "100%",
+                      padding: "0.75rem 1rem",
+                      textAlign: "left",
+                      background: reportFormat === option.id ? "#F5F3FF" : "#FFFFFF",
+                      border: "none",
+                      borderBottom: idx < REPORT_FORMAT_OPTIONS.length - 1 ? "1px solid #F1F5F9" : "none",
+                      cursor: "pointer",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "2px"
+                    }}
+                  >
+                    <span style={{ fontWeight: 800, fontSize: "0.86rem", color: option.id === "standard" ? "#0F172A" : "#5638B7" }}>
+                      {option.label}
+                    </span>
+                    <span style={{ fontSize: "0.74rem", color: "#64748B" }}>
+                      {option.shortDesc}
+                    </span>
+                  </button>
+                ))}
               </div>
             )}
           </div>
@@ -490,65 +505,32 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
                 zIndex: 9999,
                 overflow: "hidden"
               }}>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setShowExportMenu(false);
-                    try {
-                      await exportStandardReportToPDF(analysis, patientInfo, centerInfo);
-                    } catch (error) {
-                      toast.error(error.message || "Unable to export standard PDF.");
-                    }
-                  }}
-                  style={{
-                    width: "100%",
-                    padding: "0.75rem 1rem",
-                    textAlign: "left",
-                    background: reportFormat === "standard" ? "#F5F3FF" : "#FFFFFF",
-                    border: "none",
-                    borderBottom: "1px solid #F1F5F9",
-                    cursor: "pointer",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "2px"
-                  }}
-                >
-                  <span style={{ fontWeight: 800, fontSize: "0.86rem", color: "#0F172A" }}>
-                    Standard Report
-                  </span>
-                  <span style={{ fontSize: "0.74rem", color: "#64748B" }}>
-                    Dual cover pages, demographics, and clinical specialty tables
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setShowExportMenu(false);
-                    try {
-                      await exportComprehensiveReportToPDF(analysis, patientInfo, centerInfo);
-                    } catch (error) {
-                      toast.error(error.message || "Unable to export comprehensive PDF.");
-                    }
-                  }}
-                  style={{
-                    width: "100%",
-                    padding: "0.75rem 1rem",
-                    textAlign: "left",
-                    background: reportFormat === "comprehensive" ? "#F5F3FF" : "#FFFFFF",
-                    border: "none",
-                    cursor: "pointer",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "2px"
-                  }}
-                >
-                  <span style={{ fontWeight: 800, fontSize: "0.86rem", color: "#5638B7" }}>
-                    Comprehensive Report
-                  </span>
-                  <span style={{ fontSize: "0.74rem", color: "#64748B" }}>
-                    Hospital requisition, CPIC scores, visual spectrum gauges
-                  </span>
-                </button>
+                {REPORT_FORMAT_OPTIONS.map((option, idx) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => handleExportPdfFormat(option.id)}
+                    style={{
+                      width: "100%",
+                      padding: "0.75rem 1rem",
+                      textAlign: "left",
+                      background: reportFormat === option.id ? "#F5F3FF" : "#FFFFFF",
+                      border: "none",
+                      borderBottom: idx < REPORT_FORMAT_OPTIONS.length - 1 ? "1px solid #F1F5F9" : "none",
+                      cursor: "pointer",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "2px"
+                    }}
+                  >
+                    <span style={{ fontWeight: 800, fontSize: "0.86rem", color: option.id === "standard" ? "#0F172A" : "#5638B7" }}>
+                      {option.label}
+                    </span>
+                    <span style={{ fontSize: "0.74rem", color: "#64748B" }}>
+                      {option.shortDesc}
+                    </span>
+                  </button>
+                ))}
               </div>
             )}
           </div>
@@ -571,51 +553,40 @@ function ReportDashboard({ analysis, patientInfo, fileName, onReset }) {
           <span style={{ fontSize: "0.8rem", fontWeight: 900, color: "#475569", textTransform: "uppercase", letterSpacing: "0.04em" }}>
             Select Report Format:
           </span>
-          <button
-            type="button"
-            onClick={() => setReportFormat("standard")}
-            style={{
-              padding: "0.45rem 1.1rem",
-              borderRadius: "6px",
-              fontSize: "0.85rem",
-              fontWeight: 800,
-              cursor: "pointer",
-              border: reportFormat === "standard" ? "1.5px solid #5638B7" : "1px solid #CBD5E1",
-              background: reportFormat === "standard" ? "#5638B7" : "#FFFFFF",
-              color: reportFormat === "standard" ? "#FFFFFF" : "#334155",
-              boxShadow: reportFormat === "standard" ? "0 2px 4px rgba(86,56,183,0.25)" : "none",
-              transition: "all 0.15s ease-in-out"
-            }}
-          >
-            Standard Report
-          </button>
-          <button
-            type="button"
-            onClick={() => setReportFormat("comprehensive")}
-            style={{
-              padding: "0.45rem 1.1rem",
-              borderRadius: "6px",
-              fontSize: "0.85rem",
-              fontWeight: 800,
-              cursor: "pointer",
-              border: reportFormat === "comprehensive" ? "1.5px solid #5638B7" : "1px solid #CBD5E1",
-              background: reportFormat === "comprehensive" ? "#5638B7" : "#FFFFFF",
-              color: reportFormat === "comprehensive" ? "#FFFFFF" : "#334155",
-              boxShadow: reportFormat === "comprehensive" ? "0 2px 4px rgba(86,56,183,0.25)" : "none",
-              transition: "all 0.15s ease-in-out"
-            }}
-          >
-            Comprehensive Report
-          </button>
+          {REPORT_FORMAT_OPTIONS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => setReportFormat(option.id)}
+              style={{
+                padding: "0.45rem 1.1rem",
+                borderRadius: "6px",
+                fontSize: "0.85rem",
+                fontWeight: 800,
+                cursor: "pointer",
+                border: reportFormat === option.id ? "1.5px solid #5638B7" : "1px solid #CBD5E1",
+                background: reportFormat === option.id ? "#5638B7" : "#FFFFFF",
+                color: reportFormat === option.id ? "#FFFFFF" : "#334155",
+                boxShadow: reportFormat === option.id ? "0 2px 4px rgba(86,56,183,0.25)" : "none",
+                transition: "all 0.15s ease-in-out"
+              }}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
         <div style={{ fontSize: "0.78rem", color: "#64748B", fontWeight: 700 }}>
-          {reportFormat === "standard"
-            ? "Standard Report: Baseline Demographics Profile · Prescribing Guidance · Non-Standard Summary · Partner Profile"
-            : "Comprehensive Report: Clinical Requisition · CPIC Activity Scores · Visual Spectrum Gauges · Genotype Appendix"}
+          {activeReportMeta.summaryLine}
         </div>
       </div>
 
-      {reportFormat === "comprehensive" ? (
+      {reportFormat === "translational" ? (
+        <TranslationalReportView
+          model={translationalModel}
+          centerInfo={centerInfo}
+          onOpenBrandingModal={openBrandingModal}
+        />
+      ) : reportFormat === "comprehensive" ? (
         <div className="pgx-report-body" style={{ background: "#fff", borderRadius: "12px", border: "1px solid #E2E8F0", padding: "2.5rem 3rem" }}>
         <div style={{
           display: "flex",

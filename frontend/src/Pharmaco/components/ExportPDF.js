@@ -2,6 +2,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { SPECIALTIES_ORDER, PHARMACOGENES_PANEL_TABLE } from "./pgxPanelData";
 import { formatRecommendation, REPORT_DISCLAIMER } from "./reportContent";
+import { buildTranslationalReportModel } from "./translationalReportData";
 
 async function loadImageDataUrl(path) {
   try {
@@ -298,9 +299,12 @@ function drawMetabolicScaleGauge(doc, startY, gene, diplotype, phenotype, score,
 
 
 
-export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}, reportType = "comprehensive") {
+export async function exportReportToPDF(analysis, patientInfo, centerInfo = {}, reportType = "comprehensive", activeChartMeds = []) {
   if (reportType === "standard") {
     return await exportStandardReportToPDF(analysis, patientInfo, centerInfo);
+  }
+  if (reportType === "translational") {
+    return await exportTranslationalReportToPDF(analysis, patientInfo, centerInfo, activeChartMeds);
   }
   return await exportComprehensiveReportToPDF(analysis, patientInfo, centerInfo);
 }
@@ -1724,4 +1728,643 @@ export async function exportStandardReportToPDF(analysis, patientInfo, centerInf
   }
 
   doc.save(`Pharmacogenomic_Standard_Report_${pName}.pdf`);
+}
+
+function asciiCleanForPDF(val) {
+  return String(val || "")
+    .replace(/\u2192/g, "->")
+    .replace(/\u26A0/g, "[!]")
+    .replace(/\u2605/g, "[*]")
+    .replace(/\u00D8/g, "[X]")
+    .replace(/\u2193/g, "[v]")
+    .replace(/\u2191/g, "[^]")
+    .replace(/\u21C4/g, "<->")
+    .replace(/\u2022/g, "*")
+    .replace(/\u00B7/g, "-")
+    .replace(/\u2122/g, "(TM)")
+    .replace(/\u00AE/g, "(R)")
+    .replace(/\u03BC|\u00B5/g, "u")
+    .replace(/\u2264/g, "<=")
+    .replace(/\u2265/g, ">=")
+    .replace(/\u2260/g, "!=")
+    .replace(/[\u201C\u201D]/g, "\"")
+    .replace(/[\u2018\u2019]/g, "'");
+}
+
+function symbolBadgeForPDF(symbol) {
+  switch (symbol) {
+    case "TOXICITY":
+      return { text: "TOXICITY [!]", fill: [254, 226, 226], col: [153, 27, 27] };
+    case "INEFFICACY":
+      return { text: "INEFFICACY [X]", fill: [254, 226, 226], col: [127, 29, 29] };
+    case "REDUCE":
+      return { text: "REDUCE [v]", fill: [255, 237, 213], col: [154, 52, 18] };
+    case "INCREASE":
+      return { text: "INCREASE [^]", fill: [254, 243, 199], col: [146, 64, 14] };
+    case "REFLEX":
+      return { text: "REFLEX [?]", fill: [241, 245, 249], col: [51, 65, 85] };
+    default:
+      return { text: "STANDARD [*]", fill: [220, 252, 231], col: [20, 83, 45] };
+  }
+}
+
+export async function exportTranslationalReportToPDF(analysis, patientInfo, centerInfo = {}, activeChartMeds = []) {
+  const model = buildTranslationalReportModel(analysis, patientInfo, centerInfo, activeChartMeds);
+  const {
+    patientMeta,
+    metrics,
+    mrs,
+    activeRxBanner,
+    priorityDirectives,
+    phenoconversionAlerts,
+    pediatricNotice,
+    molecularGenes,
+    testedTargets,
+    untestedTargets,
+    actionGuideRows,
+    specialties,
+    methodology,
+    references,
+    glossary,
+  } = model;
+
+  const doc = new jsPDF("p", "mm", "a4");
+  const pageWidth = 210;
+  const pageHeight = 297;
+  const margin = 12;
+  const contentWidth = pageWidth - margin * 2;
+
+  const hasCustomCenter = Boolean(centerInfo?.name && centerInfo.name.trim());
+  const centerName = hasCustomCenter
+    ? asciiCleanForPDF(centerInfo.name.trim().toUpperCase())
+    : "PHARMASAFE PGX(TM) PRECISION CONSULTATION LAB";
+  const divisionName = hasCustomCenter
+    ? "Translational Pharmacogenomics Division - Clinical Decision Support"
+    : "Tectum Techno Space Pvt. Ltd. - Translational Genomics & Biomarker Core";
+  const centerLogo = centerInfo?.logo || "/tectum-logo.png";
+  const clinicianName = asciiCleanForPDF(centerInfo?.clinicianName || patientMeta.physician || "Attending Clinician");
+  const pName = asciiCleanForPDF(patientMeta.patientName || "Patient");
+
+  const ensureSpace = (neededMm, currentY) => {
+    if (currentY + neededMm > pageHeight - 18) {
+      doc.addPage();
+      return 16;
+    }
+    return currentY;
+  };
+
+  const drawSectionBar = (title, startY) => {
+    const y = ensureSpace(22, startY);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12.5);
+    doc.setTextColor(86, 56, 183);
+    doc.text(asciiCleanForPDF(title), margin, y);
+    doc.setDrawColor(86, 56, 183);
+    doc.setLineWidth(0.55);
+    doc.line(margin, y + 2.2, pageWidth - margin, y + 2.2);
+    return y + 6;
+  };
+
+  let headerY = 12;
+  const logoDataUrl = await (
+    centerLogo.startsWith("data:") ? Promise.resolve(centerLogo) : loadImageDataUrl(centerLogo)
+  ).catch(() => null);
+  if (logoDataUrl) {
+    doc.addImage(logoDataUrl, "PNG", margin, headerY - 1, 13, 13);
+  }
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12.5);
+  doc.setTextColor(6, 78, 59);
+  doc.text(centerName, margin + 16, headerY + 3.2);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.0);
+  doc.setTextColor(71, 85, 105);
+  doc.text(divisionName, margin + 16, headerY + 7.5);
+  doc.setFont("helvetica", "normal");
+  doc.text(`Ordering / Reporting Clinician: ${clinicianName}   |   Report ID: ${asciiCleanForPDF(patientMeta.reportId)}`, margin + 16, headerY + 11.5);
+
+  doc.setFillColor(240, 253, 244);
+  doc.setDrawColor(22, 163, 74);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(pageWidth - margin - 52, headerY - 1, 52, 10.5, 2, 2, "FD");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(6.8);
+  doc.setTextColor(20, 83, 45);
+  doc.text("ISO 15189 / CAP / CLIA", pageWidth - margin - 26, headerY + 5.6, { align: "center" });
+
+  doc.setDrawColor(6, 78, 59);
+  doc.setLineWidth(0.6);
+  doc.line(margin, headerY + 14.5, pageWidth - margin, headerY + 14.5);
+
+  const titleY = headerY + 21.5;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(15.5);
+  doc.setTextColor(86, 56, 183);
+  doc.text("PRECISION PHARMACOGENOMIC CONSULTATION REPORT", margin, titleY);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.2);
+  doc.setTextColor(100, 116, 139);
+  doc.text(
+    `TRANSLATIONAL PHARMACOGENOMICS (PGx) CLINICAL DECISION SUPPORT - CPIC / DPWG / FDA   |   Date: ${asciiCleanForPDF(patientMeta.reportDate)}`,
+    margin,
+    titleY + 4.8
+  );
+
+  doc.setDrawColor(86, 56, 183);
+  doc.setLineWidth(0.75);
+  doc.line(margin, titleY + 7.5, pageWidth - margin, titleY + 7.5);
+
+  autoTable(doc, {
+    startY: titleY + 10,
+    theme: "plain",
+    head: [[{
+      content: "CLINICAL REQUISITION, ORGAN CLEARANCE & PATIENT PROFILE",
+      colSpan: 3,
+      styles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold", fontSize: 9.2, cellPadding: 2.2 },
+    }]],
+    body: [
+      [
+        { content: `PATIENT NAME\n${pName.toUpperCase()}`, styles: { fontStyle: "bold", textColor: [15, 23, 42] } },
+        { content: `MRN / ACCESSION ID\n${asciiCleanForPDF(patientMeta.mrn)}`, styles: { fontStyle: "bold", textColor: [86, 56, 183] } },
+        { content: `AGE / SEX\n${asciiCleanForPDF(patientMeta.ageSex)}` },
+      ],
+      [
+        { content: `ORDERING PHYSICIAN\n${clinicianName}` },
+        { content: `SPECIMEN & FILE\n${asciiCleanForPDF(patientMeta.specimen)} (${patientMeta.variantsDetected} calls)` },
+        { content: `ANCESTRY / CONTEXT\n${asciiCleanForPDF(patientMeta.ancestry)}` },
+      ],
+      [
+        { content: `ORGAN CLEARANCE & MODULATORS\n${asciiCleanForPDF(patientMeta.organModulators)}`, colSpan: 2, styles: { textColor: [6, 78, 59], fillColor: [240, 253, 244] } },
+        { content: `ACTIVE RX MEDICATIONS\n${asciiCleanForPDF(patientMeta.activeRxText)}`, styles: { fontStyle: "bold", textColor: [15, 23, 42], fillColor: [248, 250, 252] } },
+      ],
+    ],
+    styles: { fontSize: 7.8, cellPadding: 2.2, lineColor: [203, 213, 225], lineWidth: 0.15, fillColor: [255, 255, 255] },
+    columnStyles: {
+      0: { cellWidth: contentWidth * 0.34 },
+      1: { cellWidth: contentWidth * 0.33 },
+      2: { cellWidth: contentWidth * 0.33 },
+    },
+    margin: { left: margin, right: margin },
+  });
+
+  const qrBoxY = doc.lastAutoTable.finalY + 3;
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(203, 213, 225);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(margin, qrBoxY, contentWidth, 18, 2, 2, "FD");
+  const qrDataUrl = getReportQRCodeDataUrl();
+  if (qrDataUrl) {
+    try {
+      doc.addImage(qrDataUrl, "PNG", margin + 3, qrBoxY + 2, 14, 14);
+    } catch {
+      drawVectorQRCode(doc, margin + 3, qrBoxY + 2, 14);
+    }
+  } else {
+    drawVectorQRCode(doc, margin + 3, qrBoxY + 2, 14);
+  }
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.2);
+  doc.setTextColor(86, 56, 183);
+  doc.text("DIGITAL VERIFICATION & LIFETIME EHR RE-ANNOTATION PORTAL", margin + 21, qrBoxY + 5.5);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.2);
+  doc.setTextColor(51, 65, 85);
+  doc.text(`Accession PIN: 9697  |  Report ID: ${asciiCleanForPDF(patientMeta.reportId)}  |  URL: test.geneaccount.com/verify`, margin + 21, qrBoxY + 10.5);
+  doc.text("SIGNAL PGx LIFETIME UTILITY: Germline DNA remains constant across your lifetime. Retain permanently in EHR.", margin + 21, qrBoxY + 14.8);
+
+  let curY = drawSectionBar(
+    `1. Executive Action Metrics & 5-Tier Decision Distribution (${metrics.totalEvaluated} Medications Evaluated)`,
+    qrBoxY + 22
+  );
+
+  autoTable(doc, {
+    startY: curY,
+    theme: "plain",
+    body: [[
+      { content: `${metrics.toxicityCount}\nToxicity [!]`, styles: { halign: "center", fontStyle: "bold", textColor: [153, 27, 27], fillColor: [254, 226, 226] } },
+      { content: `${metrics.inefficacyCount}\nInefficacy [X]`, styles: { halign: "center", fontStyle: "bold", textColor: [127, 29, 29], fillColor: [255, 228, 230] } },
+      { content: `${metrics.reducedCount}\nReduced Dose [v]`, styles: { halign: "center", fontStyle: "bold", textColor: [154, 52, 18], fillColor: [255, 237, 213] } },
+      { content: `${metrics.increasedCount}\nIncreased Dose [^]`, styles: { halign: "center", fontStyle: "bold", textColor: [146, 64, 14], fillColor: [254, 243, 199] } },
+      { content: `${metrics.standardCount}\nStandard [*]`, styles: { halign: "center", fontStyle: "bold", textColor: [20, 83, 45], fillColor: [220, 252, 231] } },
+    ]],
+    styles: { fontSize: 8.6, cellPadding: 2.8, lineColor: [203, 213, 225], lineWidth: 0.2 },
+    columnStyles: {
+      0: { cellWidth: contentWidth * 0.2 },
+      1: { cellWidth: contentWidth * 0.2 },
+      2: { cellWidth: contentWidth * 0.2 },
+      3: { cellWidth: contentWidth * 0.2 },
+      4: { cellWidth: contentWidth * 0.2 },
+    },
+    margin: { left: margin, right: margin },
+  });
+
+  const barY = doc.lastAutoTable.finalY + 2;
+  const totalDist = Math.max(1, metrics.toxicityCount + metrics.inefficacyCount + metrics.reducedCount + metrics.increasedCount + metrics.standardCount);
+  const segs = [
+    { count: metrics.toxicityCount, col: [220, 38, 38] },
+    { count: metrics.inefficacyCount, col: [185, 28, 28] },
+    { count: metrics.reducedCount, col: [234, 88, 12] },
+    { count: metrics.increasedCount, col: [217, 119, 6] },
+    { count: metrics.standardCount, col: [22, 163, 74] },
+  ];
+  let barX = margin;
+  segs.forEach((sg) => {
+    const w = (sg.count / totalDist) * contentWidth;
+    if (w > 0) {
+      doc.setFillColor(sg.col[0], sg.col[1], sg.col[2]);
+      doc.rect(barX, barY, w, 3.2, "F");
+      barX += w;
+    }
+  });
+
+  autoTable(doc, {
+    startY: barY + 5,
+    theme: "plain",
+    body: [[
+      {
+        content: `MEDICATION RISK SCORE (MRS): ${mrs.score} / 100 (${mrs.riskLevel})\nGenomic Collisions (+${mrs.genomicCollisionPts}) | Phenoconversion (+${mrs.phenoconversionPts}) | High-Alert Burden (+${mrs.antithromboticPts})`,
+        styles: {
+          fontStyle: "bold",
+          fontSize: 7.8,
+          textColor: mrs.score >= 60 ? [153, 27, 27] : mrs.score >= 25 ? [154, 52, 18] : [20, 83, 45],
+          fillColor: mrs.score >= 60 ? [254, 242, 242] : mrs.score >= 25 ? [255, 247, 237] : [240, 253, 244],
+        },
+      },
+    ]],
+    styles: { cellPadding: 2.5, lineColor: [203, 213, 225], lineWidth: 0.2 },
+    margin: { left: margin, right: margin },
+  });
+
+  curY = drawSectionBar("2. Priority Clinical Directives & Active Prescription Alerts", doc.lastAutoTable.finalY + 5);
+
+  autoTable(doc, {
+    startY: curY,
+    theme: "plain",
+    body: [[{
+      content: asciiCleanForPDF(activeRxBanner.text),
+      styles: {
+        fontStyle: "bold",
+        fontSize: 8.2,
+        textColor: activeRxBanner.hasConflicts ? [153, 27, 27] : [20, 83, 45],
+        fillColor: activeRxBanner.hasConflicts ? [254, 226, 226] : [240, 253, 244],
+        cellPadding: 2.8,
+      },
+    }]],
+    styles: { lineColor: activeRxBanner.hasConflicts ? [220, 38, 38] : [134, 239, 172], lineWidth: 0.3 },
+    margin: { left: margin, right: margin },
+  });
+
+  if (pediatricNotice) {
+    autoTable(doc, {
+      startY: doc.lastAutoTable.finalY + 2.5,
+      theme: "plain",
+      body: [[{
+        content: `PEDIATRIC NOTICE: ${asciiCleanForPDF(pediatricNotice)}`,
+        styles: { fontSize: 7.6, textColor: [146, 64, 14], fillColor: [254, 243, 199], cellPadding: 2.4 },
+      }]],
+      styles: { lineColor: [245, 158, 11], lineWidth: 0.25 },
+      margin: { left: margin, right: margin },
+    });
+  }
+
+  curY = drawSectionBar("3. Patient Molecular Genotype & Phenotype Translation (PK/PD Classification)", doc.lastAutoTable.finalY + 5);
+
+  autoTable(doc, {
+    startY: curY,
+    head: [["Gene & Mechanism", "Diplotype Call", "Predicted Phenotypic Status", "CPIC Tier", "Clinical Action Level"]],
+    body: molecularGenes.map((g) => [
+      `${g.gene} ${g.mechanism}`,
+      asciiCleanForPDF(g.diplotype),
+      asciiCleanForPDF(g.phenotype),
+      g.tier,
+      g.actionLevel,
+    ]),
+    headStyles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8.0 },
+    styles: { fontSize: 7.6, cellPadding: 2.0, lineColor: [226, 232, 240], lineWidth: 0.15 },
+    columnStyles: {
+      0: { cellWidth: 34, fontStyle: "bold", textColor: [15, 23, 42] },
+      1: { cellWidth: 28, fontStyle: "bold" },
+      2: { cellWidth: 64 },
+      3: { cellWidth: 24 },
+      4: { cellWidth: 36, fontStyle: "bold" },
+    },
+    didParseCell: (data) => {
+      if (data.section === "body") {
+        if (data.row.index % 2 === 1) data.cell.styles.fillColor = [248, 250, 252];
+        if (data.column.index === 4) {
+          const val = String(data.cell.raw || "");
+          if (val.includes("High")) data.cell.styles.textColor = [153, 27, 27];
+          else if (val.includes("Moderate")) data.cell.styles.textColor = [154, 52, 18];
+          else data.cell.styles.textColor = [20, 83, 45];
+        }
+      }
+    },
+    margin: { left: margin, right: margin },
+  });
+
+  const testedText = testedTargets.length > 0
+    ? testedTargets.map((t) => `* ${t.gene}: ${t.alleles} -> ${t.status}`).join("\n")
+    : "No panel SNP variant calls identified in uploaded file.";
+  const untestedText = untestedTargets.map((u) => `* ${u.gene}: ${u.alleles} (${u.risk})`).join("\n");
+
+  autoTable(doc, {
+    startY: doc.lastAutoTable.finalY + 3,
+    head: [[
+      { content: "GENOMIC PANEL TRANSPARENCY: INTERROGATED TARGETS vs. HIGH-IMPACT UNTESTED GENES", colSpan: 2, styles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8.0 } },
+    ]],
+    body: [
+      [
+        { content: `TESTED GENES & ALLELES INTERROGATED [IN PANEL]:\n${asciiCleanForPDF(testedText)}`, styles: { fillColor: [240, 253, 244], textColor: [20, 83, 45] } },
+        { content: `HIGH-IMPACT GENES NOT TESTED / UNCALLED:\n${asciiCleanForPDF(untestedText)}`, styles: { fillColor: [254, 242, 242], textColor: [153, 27, 27] } },
+      ],
+      [{
+        content: "CLINICAL ADVISORY: Absence of variant calls in non-tested genes does NOT imply wild-type/normal function. Reflex targeted PGx is mandatory prior to fluoropyrimidines, thiopurines, irinotecan, abacavir, or carbamazepine.",
+        colSpan: 2,
+        styles: { fillColor: [254, 252, 232], textColor: [133, 77, 14], fontStyle: "bold", fontSize: 7.2 },
+      }],
+    ],
+    styles: { fontSize: 7.0, cellPadding: 2.2, lineColor: [203, 213, 225], lineWidth: 0.2 },
+    columnStyles: {
+      0: { cellWidth: contentWidth * 0.5 },
+      1: { cellWidth: contentWidth * 0.5 },
+    },
+    margin: { left: margin, right: margin },
+  });
+
+  if (priorityDirectives.length > 0 || phenoconversionAlerts.length > 0) {
+    doc.addPage();
+    let p2Y = drawSectionBar(
+      activeRxBanner.hasConflicts
+        ? `IMMEDIATE CLINICAL ACTION PLAN - ${priorityDirectives.length} ACTIVE PRESCRIPTION CONFLICTS`
+        : `IMMEDIATE CLINICAL ACTION PLAN - GENOTYPE-DRIVEN PRIORITY DIRECTIVES`,
+      16
+    );
+
+    priorityDirectives.forEach((card) => {
+      const badge = symbolBadgeForPDF(card.symbol);
+      p2Y = ensureSpace(44, p2Y);
+      autoTable(doc, {
+        startY: p2Y,
+        theme: "plain",
+        head: [[
+          { content: `PRIORITY ${card.priorityNumber}   ${asciiCleanForPDF(card.drugLabel)}`, styles: { fillColor: badge.fill, textColor: badge.col, fontStyle: "bold", fontSize: 8.5 } },
+          { content: asciiCleanForPDF(card.geneCallLabel), styles: { halign: "right", fillColor: badge.fill, textColor: [86, 56, 183], fontStyle: "bold", fontSize: 7.6 } },
+        ]],
+        body: [
+          [
+            {
+              content: `ACTION: ${asciiCleanForPDF(card.action)}\nKey monitoring: ${asciiCleanForPDF(card.keyMonitoring)}\nRationale: ${asciiCleanForPDF(card.rationale)}`,
+              styles: { fontSize: 7.4, textColor: [15, 23, 42], fillColor: [255, 255, 255] },
+            },
+            {
+              content: `Recommended Alternative / Approach:\n${card.alternatives.map((a) => `* ${asciiCleanForPDF(a)}`).join("\n")}`,
+              styles: { fontSize: 7.3, textColor: [30, 41, 59], fillColor: [248, 250, 252] },
+            },
+          ],
+          [{
+            content: `Patient message: ${asciiCleanForPDF(card.patientMessage)}`,
+            colSpan: 2,
+            styles: { fontSize: 7.3, textColor: [6, 95, 70], fillColor: [236, 253, 245] },
+          }],
+          [{
+            content: `DDI / Phenoconversion note: ${asciiCleanForPDF(card.ddiNote)}`,
+            colSpan: 2,
+            styles: { fontSize: 7.2, fontStyle: "italic", textColor: [146, 64, 14], fillColor: [254, 243, 199] },
+          }],
+        ],
+        styles: { cellPadding: 2.0, lineColor: [203, 213, 225], lineWidth: 0.2 },
+        columnStyles: {
+          0: { cellWidth: contentWidth * 0.56 },
+          1: { cellWidth: contentWidth * 0.44 },
+        },
+        margin: { left: margin, right: margin },
+      });
+      p2Y = doc.lastAutoTable.finalY + 3.2;
+    });
+
+    if (phenoconversionAlerts.length > 0) {
+      p2Y = ensureSpace(24, p2Y);
+      autoTable(doc, {
+        startY: p2Y,
+        theme: "plain",
+        head: [[{ content: "CONCOMITANT PHENOCONVERSION / DDI ALERTS", styles: { fillColor: [255, 237, 213], textColor: [154, 52, 18], fontStyle: "bold", fontSize: 8.2 } }]],
+        body: [[{ content: phenoconversionAlerts.map((a) => `* ${asciiCleanForPDF(a.note)}`).join("\n"), styles: { fontSize: 7.5, textColor: [124, 45, 18], fillColor: [255, 251, 235] } }]],
+        styles: { cellPadding: 2.4, lineColor: [251, 146, 60], lineWidth: 0.25 },
+        margin: { left: margin, right: margin },
+      });
+      p2Y = doc.lastAutoTable.finalY + 3;
+    }
+
+    if (priorityDirectives.length > 0) {
+      p2Y = ensureSpace(22, p2Y);
+      autoTable(doc, {
+        startY: p2Y,
+        theme: "plain",
+        head: [[{ content: "CLINICAL TRANSITION PATHWAY", styles: { fillColor: [245, 243, 255], textColor: [86, 56, 183], fontStyle: "bold", fontSize: 8.2 } }]],
+        body: [[{ content: priorityDirectives.slice(0, 3).map((d) => `* ${asciiCleanForPDF(d.transitionStep)}`).join("\n"), styles: { fontSize: 7.5, textColor: [30, 27, 75], fillColor: [248, 250, 252] } }]],
+        styles: { cellPadding: 2.4, lineColor: [196, 181, 253], lineWidth: 0.25 },
+        margin: { left: margin, right: margin },
+      });
+    }
+  }
+
+  doc.addPage();
+  const s4Y = drawSectionBar("4. Clinical Decision Support Summary Across Actionability Categories (Patient & Care-Team Action Guide)", 16);
+
+  autoTable(doc, {
+    startY: s4Y,
+    showHead: "everyPage",
+    head: [["Medication & What It Treats", "What Your DNA Shows (Plain English)", "Action for You & Your Doctor", "Safety Category"]],
+    body: actionGuideRows.map((row) => [
+      `${asciiCleanForPDF(row.drug)}\nUse: ${asciiCleanForPDF(row.use)}\n${asciiCleanForPDF(row.geneStatus)}\n${asciiCleanForPDF(row.tag)}`,
+      `${asciiCleanForPDF(row.plainTitle)}\n${asciiCleanForPDF(row.plainDesc)}`,
+      `${asciiCleanForPDF(row.action)}\nSafer Option: ${asciiCleanForPDF(row.saferOption)}`,
+      `${asciiCleanForPDF(row.strength)}\n${asciiCleanForPDF(row.categoryCode)}\nEvidence: ${asciiCleanForPDF(row.evidence)}`,
+    ]),
+    headStyles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 8.0 },
+    styles: { fontSize: 7.2, cellPadding: 2.2, lineColor: [226, 232, 240], lineWidth: 0.15 },
+    columnStyles: {
+      0: { cellWidth: 44, fontStyle: "bold", textColor: [15, 23, 42] },
+      1: { cellWidth: 58, textColor: [51, 65, 85] },
+      2: { cellWidth: 52, textColor: [15, 23, 42] },
+      3: { cellWidth: 32, fontStyle: "bold" },
+    },
+    didParseCell: (data) => {
+      if (data.section === "body") {
+        if (data.row.index % 2 === 1) data.cell.styles.fillColor = [248, 250, 252];
+        if (data.column.index === 3) {
+          const tone = actionGuideRows[data.row.index]?.categoryTone;
+          if (tone === "avoid") {
+            data.cell.styles.textColor = [153, 27, 27];
+            data.cell.styles.fillColor = [254, 226, 226];
+          } else if (tone === "reduce") {
+            data.cell.styles.textColor = [154, 52, 18];
+            data.cell.styles.fillColor = [255, 237, 213];
+          } else if (tone === "increase") {
+            data.cell.styles.textColor = [146, 64, 14];
+            data.cell.styles.fillColor = [254, 243, 199];
+          } else if (tone === "reflex") {
+            data.cell.styles.textColor = [71, 85, 105];
+            data.cell.styles.fillColor = [241, 245, 249];
+          } else {
+            data.cell.styles.textColor = [20, 83, 45];
+            data.cell.styles.fillColor = [220, 252, 231];
+          }
+        }
+      }
+    },
+    margin: { left: margin, right: margin },
+  });
+
+  doc.addPage();
+  let appY = drawSectionBar(`5. Appendix A: Comprehensive Medication Directory (${metrics.totalEvaluated} Medications Across ${specialties.length} Specialties)`, 16);
+
+  autoTable(doc, {
+    startY: appY,
+    theme: "plain",
+    body: [[{
+      content: "THERAPEUTIC DECISION SYMBOLS:   [*] STANDARD (Normal response)   |   [^] INCREASED DOSE   |   [v] REDUCED DOSE   |   [X] INEFFECTIVE   |   [!] TOXICITY   |   [?] REFLEX TEST",
+      styles: { fontStyle: "bold", fontSize: 7.4, textColor: [15, 23, 42], fillColor: [248, 250, 252], cellPadding: 2.2 },
+    }]],
+    styles: { lineColor: [203, 213, 225], lineWidth: 0.2 },
+    margin: { left: margin, right: margin },
+  });
+
+  specialties.forEach((spec, sIdx) => {
+    const startY = sIdx === 0 ? doc.lastAutoTable.finalY + 3 : doc.lastAutoTable.finalY + 5;
+    const safeStartY = ensureSpace(30, startY);
+    autoTable(doc, {
+      startY: safeStartY,
+      showHead: "everyPage",
+      head: [
+        [{
+          content: `Clinical Specialty: ${spec.name} (${spec.items.length} Medications Screened)`,
+          colSpan: 4,
+          styles: { fillColor: [86, 56, 183], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 9.0 },
+        }],
+        ["Medication & Biomarker", "Drug Class & Decision Symbol", "Dose Directive", "Actionability & Alternative"],
+      ],
+      body: spec.items.map((item) => {
+        const badge = symbolBadgeForPDF(item.symbol);
+        return [
+          `${asciiCleanForPDF(item.drug)}\n${asciiCleanForPDF(item.geneLine)}\n${asciiCleanForPDF(item.subLine)}`,
+          `${badge.text} ${asciiCleanForPDF(item.strength)}\nClass: ${asciiCleanForPDF(item.drugClass)}\n${asciiCleanForPDF(item.evidenceNote)}`,
+          asciiCleanForPDF(item.dose),
+          asciiCleanForPDF(item.alt),
+        ];
+      }),
+      headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold", fontSize: 7.5 },
+      styles: { fontSize: 7.0, cellPadding: 1.9, lineColor: [226, 232, 240], lineWidth: 0.15 },
+      columnStyles: {
+        0: { cellWidth: 42, fontStyle: "bold", textColor: [15, 23, 42] },
+        1: { cellWidth: 46, fontStyle: "bold" },
+        2: { cellWidth: 54, textColor: [30, 41, 59] },
+        3: { cellWidth: 44, textColor: [71, 85, 105] },
+      },
+      didParseCell: (data) => {
+        if (data.section === "body") {
+          if (data.row.index % 2 === 1) data.cell.styles.fillColor = [248, 250, 252];
+          if (data.column.index === 1) {
+            const badge = symbolBadgeForPDF(spec.items[data.row.index]?.symbol);
+            data.cell.styles.fillColor = badge.fill;
+            data.cell.styles.textColor = badge.col;
+          }
+        }
+      },
+      margin: { left: margin, right: margin },
+    });
+  });
+
+  doc.addPage();
+  let endY = drawSectionBar("6. Clinical Test Methodology, Limitations & Regulatory Scope", 16);
+
+  autoTable(doc, {
+    startY: endY,
+    theme: "plain",
+    body: [
+      [{ content: asciiCleanForPDF(methodology.intro), styles: { fontSize: 8.0, textColor: [30, 41, 59], fillColor: [255, 255, 255] } }],
+      [{
+        content: `REGULATORY & CLINICAL LIMITATIONS:\n${methodology.limitations.map((l) => `* ${l.title}: ${l.text}`).map(asciiCleanForPDF).join("\n")}`,
+        styles: { fontSize: 7.5, textColor: [51, 65, 85], fillColor: [248, 250, 252] },
+      }],
+      [{
+        content: methodology.cpicLevels.map((lvl) => `${lvl.level}: ${lvl.desc}`).map(asciiCleanForPDF).join("\n"),
+        styles: { fontSize: 7.5, fontStyle: "bold", textColor: [30, 27, 75], fillColor: [245, 243, 255] },
+      }],
+    ],
+    styles: { cellPadding: 2.6, lineColor: [203, 213, 225], lineWidth: 0.2 },
+    margin: { left: margin, right: margin },
+  });
+
+  endY = drawSectionBar("7. Key Peer-Reviewed References & Guidelines", doc.lastAutoTable.finalY + 5);
+
+  autoTable(doc, {
+    startY: endY,
+    theme: "plain",
+    body: references.map((r) => [{ content: `${r.id} ${asciiCleanForPDF(r.citation)}`, styles: { fontSize: 7.4, textColor: [51, 65, 85] } }]),
+    styles: { cellPadding: 1.8, lineColor: [226, 232, 240], lineWidth: 0.1 },
+    margin: { left: margin, right: margin },
+  });
+
+  endY = drawSectionBar("8. Terminology & Classification Glossary", doc.lastAutoTable.finalY + 5);
+
+  autoTable(doc, {
+    startY: endY,
+    theme: "plain",
+    body: glossary.map((g) => [{ content: `* ${asciiCleanForPDF(g.term)}: ${asciiCleanForPDF(g.definition)}`, styles: { fontSize: 7.4, textColor: [51, 65, 85], fillColor: [248, 250, 252] } }]),
+    styles: { cellPadding: 2.2, lineColor: [203, 213, 225], lineWidth: 0.15 },
+    margin: { left: margin, right: margin },
+  });
+
+  const signY = ensureSpace(28, doc.lastAutoTable.finalY + 5);
+  autoTable(doc, {
+    startY: signY,
+    theme: "plain",
+    body: [[
+      {
+        content: `${centerName} - ISO 15189 / CAP / CLIA ACCREDITED\nREGULATORY NOTICE: Genotype-guided clinical decision support only; does not replace independent clinical judgment or account for untested rare variants, CNVs, or non-genetic phenoconversion.`,
+        styles: { fontSize: 7.2, textColor: [51, 65, 85], fillColor: [240, 253, 244] },
+      },
+      {
+        content: `${clinicianName}\nReporting Clinician & Molecular Review\nElectronically Verified - ID: ${asciiCleanForPDF(patientMeta.reportId)}`,
+        styles: { halign: "right", fontStyle: "bold", fontSize: 7.4, textColor: [15, 23, 42], fillColor: [240, 253, 244] },
+      },
+    ]],
+    styles: { cellPadding: 2.8, lineColor: [22, 163, 74], lineWidth: 0.3 },
+    columnStyles: {
+      0: { cellWidth: contentWidth * 0.65 },
+      1: { cellWidth: contentWidth * 0.35 },
+    },
+    margin: { left: margin, right: margin },
+  });
+
+  const totalPages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    if (i > 1) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.2);
+      doc.setTextColor(100, 116, 139);
+      doc.text("PRECISION PHARMACOGENOMIC CONSULTATION REPORT - Translational PGx Decision Support", margin, 7.5);
+      doc.text(`Patient: ${pName}   |   Report ID: ${asciiCleanForPDF(patientMeta.reportId)}`, pageWidth - margin, 7.5, { align: "right" });
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.2);
+      doc.line(margin, 9.5, pageWidth - margin, 9.5);
+    }
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.2);
+    doc.line(margin, 288, pageWidth - margin, 288);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(100, 116, 139);
+    const footerBrand = hasCustomCenter ? centerName : "PharmaSafe PGx(TM) - Tectum Techno Space";
+    doc.text(`${footerBrand} - Clinical Decision Support - Strictly Confidential`, margin, 292);
+    doc.text(`Page ${i} of ${totalPages}`, pageWidth - margin, 292, { align: "right" });
+  }
+
+  const safeName = pName.replace(/[^a-z0-9]+/gi, "_");
+  doc.save(`Pharmacogenomic_Translational_Report_${safeName}.pdf`);
 }

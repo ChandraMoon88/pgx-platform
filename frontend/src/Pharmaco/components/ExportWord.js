@@ -17,6 +17,7 @@ import {
 import { saveAs } from "file-saver";
 import { SPECIALTIES_ORDER, PHARMACOGENES_PANEL_TABLE } from "./pgxPanelData";
 import { formatRecommendation, REPORT_DISCLAIMER } from "./reportContent";
+import { buildTranslationalReportModel } from "./translationalReportData";
 
 const FONT_FAMILY = "Segoe UI";
 
@@ -1683,9 +1684,759 @@ export async function exportComprehensiveReportToWord(analysis, patientInfo, fil
   saveAs(blob, `Pharmacogenomic_Comprehensive_Report_${safeName}.docx`);
 }
 
-export async function exportReportToWord(analysis, patientInfo, fileName, centerInfo = {}, reportType = "comprehensive") {
+function symbolStyleForWord(symbol) {
+  switch (symbol) {
+    case "TOXICITY":
+      return { label: "⚠ TOXICITY", fill: "FEE2E2", color: "991B1B" };
+    case "INEFFICACY":
+      return { label: "Ø INEFFICACY", fill: "FEE2E2", color: "7F1D1D" };
+    case "REDUCE":
+      return { label: "↓ REDUCE DOSE", fill: "FFEDD5", color: "9A3412" };
+    case "INCREASE":
+      return { label: "↑ INCREASE DOSE", fill: "FEF3C7", color: "92400E" };
+    case "REFLEX":
+      return { label: "? REFLEX TEST", fill: "F1F5F9", color: "475569" };
+    default:
+      return { label: "★ STANDARD", fill: "DCFCE7", color: "14532D" };
+  }
+}
+
+export async function exportTranslationalReportToWord(analysis, patientInfo, fileName, centerInfo = {}, activeChartMeds = []) {
+  const model = buildTranslationalReportModel(analysis, patientInfo, centerInfo, activeChartMeds);
+  const {
+    patientMeta,
+    metrics,
+    mrs,
+    activeRxBanner,
+    priorityDirectives,
+    phenoconversionAlerts,
+    pediatricNotice,
+    molecularGenes,
+    testedTargets,
+    untestedTargets,
+    actionGuideRows,
+    specialties,
+    methodology,
+    references,
+    glossary,
+  } = model;
+
+  const children = [];
+  const pName = (patientMeta.patientName || "Patient").toUpperCase();
+  const safeName = (patientMeta.patientName || "patient").replace(/[^a-z0-9]+/gi, "_").toLowerCase();
+  const hasCustomCenter = Boolean(centerInfo?.name && centerInfo.name.trim());
+  const centerName = hasCustomCenter ? centerInfo.name.trim().toUpperCase() : "PHARMASAFE PGX™ PRECISION CONSULTATION LAB";
+  const divisionName = hasCustomCenter
+    ? "Translational Pharmacogenomics Division · Clinical Decision Support"
+    : "Tectum Techno Space Pvt. Ltd. · Translational Genomics & Biomarker Core";
+  const clinicianName = centerInfo?.clinicianName || patientMeta.physician || "Attending Clinician";
+
+  const addSectionTitle = (title) => {
+    children.push(
+      new Paragraph({
+        children: [
+          new TextRun({ text: title, bold: true, size: 28, color: COLORS.purplePrimary, font: FONT_FAMILY }),
+        ],
+        border: {
+          bottom: { style: BorderStyle.SINGLE, size: 12, color: COLORS.purplePrimary },
+        },
+        spacing: { before: 160, after: 100 },
+      })
+    );
+  };
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      borders: {
+        top: NO_BORDER,
+        left: NO_BORDER,
+        right: NO_BORDER,
+        bottom: { style: BorderStyle.SINGLE, size: 16, color: COLORS.purplePrimary },
+      },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              new Paragraph({
+                children: [
+                  new TextRun({ text: centerName, bold: true, size: 26, color: "064E3B", font: FONT_FAMILY }),
+                  new TextRun({ text: `\n${divisionName}`, bold: true, size: 18, color: "475569", font: FONT_FAMILY }),
+                  new TextRun({ text: `\nOrdering / Reporting Clinician: ${clinicianName}   |   Report ID: ${patientMeta.reportId}`, size: 17, color: "64748B", font: FONT_FAMILY }),
+                ],
+              }),
+              72,
+              { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+            ),
+            createCell(
+              new Paragraph({
+                alignment: AlignmentType.RIGHT,
+                children: [
+                  new TextRun({ text: "ISO 15189 / CAP / CLIA\nCPIC / DPWG / FDA STANDARD", bold: true, size: 16, color: "14532D", font: FONT_FAMILY }),
+                ],
+              }),
+              28,
+              { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+            ),
+          ],
+        }),
+        new TableRow({
+          children: [
+            createCell(
+              new Paragraph({
+                children: [
+                  new TextRun({ text: "PRECISION PHARMACOGENOMIC CONSULTATION REPORT", bold: true, size: 32, color: COLORS.purplePrimary, font: FONT_FAMILY }),
+                  new TextRun({ text: `\nTRANSLATIONAL PHARMACOGENOMICS (PGx) CLINICAL DECISION SUPPORT · Date: ${patientMeta.reportDate}`, size: 18, color: COLORS.textSecondary, font: FONT_FAMILY }),
+                ],
+              }),
+              68,
+              { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+            ),
+            createCell(
+              new Paragraph({
+                alignment: AlignmentType.RIGHT,
+                children: [
+                  new TextRun({ text: `PATIENT: ${pName}\nMRN: ${patientMeta.mrn}`, bold: true, size: 20, color: COLORS.textDark, font: FONT_FAMILY }),
+                ],
+              }),
+              32,
+              { borders: { top: NO_BORDER, left: NO_BORDER, right: NO_BORDER, bottom: NO_BORDER } }
+            ),
+          ],
+        }),
+      ],
+    })
+  );
+
+  children.push(new Paragraph({ text: "", spacing: { after: 100 } }));
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              new Paragraph({ children: [new TextRun({ text: "CLINICAL REQUISITION, ORGAN CLEARANCE & PATIENT PROFILE", bold: true, size: 20, color: COLORS.textDark, font: FONT_FAMILY })] }),
+              100,
+              { columnSpan: 3, fill: "F1F5F9" }
+            ),
+          ],
+        }),
+        new TableRow({
+          children: [
+            fieldCell("PATIENT NAME", pName, 34),
+            fieldCell("MRN / ACCESSION ID", patientMeta.mrn, 33),
+            fieldCell("AGE / SEX", patientMeta.ageSex, 33),
+          ],
+        }),
+        new TableRow({
+          children: [
+            fieldCell("ORDERING PHYSICIAN", clinicianName, 34),
+            fieldCell("SPECIMEN & FILE", `${patientMeta.specimen} (${patientMeta.variantsDetected} calls)`, 33),
+            fieldCell("ANCESTRY / CONTEXT", patientMeta.ancestry, 33),
+          ],
+        }),
+        new TableRow({
+          children: [
+            fieldCell("ORGAN CLEARANCE & MODULATORS", patientMeta.organModulators, 67),
+            fieldCell("ACTIVE RX MEDICATIONS", patientMeta.activeRxText, 33),
+          ].map((c, idx) =>
+            idx === 0
+              ? createCell(
+                  [
+                    new Paragraph({ children: [new TextRun({ text: "ORGAN CLEARANCE & MODULATORS", bold: true, size: 18, color: "064E3B", font: FONT_FAMILY })] }),
+                    new Paragraph({ children: [new TextRun({ text: patientMeta.organModulators, bold: true, size: 20, color: "064E3B", font: FONT_FAMILY })] }),
+                  ],
+                  67,
+                  { columnSpan: 2, fill: "F0FDF4" }
+                )
+              : c
+          ),
+        }),
+      ],
+    })
+  );
+
+  addSectionTitle(`1. Executive Action Metrics & 5-Tier Decision Distribution (${metrics.totalEvaluated} Medications Evaluated)`);
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              [
+                new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: String(metrics.toxicityCount), bold: true, size: 32, color: "991B1B", font: FONT_FAMILY })] }),
+                new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Toxicity ⚠", bold: true, size: 18, color: "991B1B", font: FONT_FAMILY })] }),
+              ],
+              20,
+              { fill: "FEE2E2" }
+            ),
+            createCell(
+              [
+                new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: String(metrics.inefficacyCount), bold: true, size: 32, color: "7F1D1D", font: FONT_FAMILY })] }),
+                new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Inefficacy Ø", bold: true, size: 18, color: "7F1D1D", font: FONT_FAMILY })] }),
+              ],
+              20,
+              { fill: "FFE4E6" }
+            ),
+            createCell(
+              [
+                new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: String(metrics.reducedCount), bold: true, size: 32, color: "9A3412", font: FONT_FAMILY })] }),
+                new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Reduced Dose ↓", bold: true, size: 18, color: "9A3412", font: FONT_FAMILY })] }),
+              ],
+              20,
+              { fill: "FFEDD5" }
+            ),
+            createCell(
+              [
+                new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: String(metrics.increasedCount), bold: true, size: 32, color: "92400E", font: FONT_FAMILY })] }),
+                new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Increased Dose ↑", bold: true, size: 18, color: "92400E", font: FONT_FAMILY })] }),
+              ],
+              20,
+              { fill: "FEF3C7" }
+            ),
+            createCell(
+              [
+                new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: String(metrics.standardCount), bold: true, size: 32, color: "14532D", font: FONT_FAMILY })] }),
+                new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Standard ★", bold: true, size: 18, color: "14532D", font: FONT_FAMILY })] }),
+              ],
+              20,
+              { fill: "DCFCE7" }
+            ),
+          ],
+        }),
+      ],
+    })
+  );
+
+  children.push(new Paragraph({ text: "", spacing: { after: 80 } }));
+
+  const mrsFill = mrs.score >= 60 ? "FEF2F2" : mrs.score >= 25 ? "FFF7ED" : "F0FDF4";
+  const mrsCol = mrs.score >= 60 ? "991B1B" : mrs.score >= 25 ? "9A3412" : "14532D";
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              [
+                new Paragraph({ children: [new TextRun({ text: `MEDICATION RISK SCORE (MRS™): ${mrs.score} / 100 (${mrs.riskLevel})`, bold: true, size: 20, color: mrsCol, font: FONT_FAMILY })] }),
+                new Paragraph({ children: [new TextRun({ text: `Genomic Collisions (+${mrs.genomicCollisionPts}) · Phenoconversion (+${mrs.phenoconversionPts}) · High-Alert Therapeutic Burden (+${mrs.antithromboticPts})`, size: 17, color: COLORS.textSecondary, font: FONT_FAMILY })] }),
+              ],
+              65,
+              { fill: mrsFill }
+            ),
+            createCell(
+              [
+                new Paragraph({ children: [new TextRun({ text: "SIGNAL PGx LIFETIME UTILITY", bold: true, size: 18, color: "0369A1", font: FONT_FAMILY })] }),
+                new Paragraph({ children: [new TextRun({ text: "Germline DNA remains constant. Retain permanently in EHR.", size: 17, color: "0369A1", font: FONT_FAMILY })] }),
+              ],
+              35,
+              { fill: "E0F2FE" }
+            ),
+          ],
+        }),
+      ],
+    })
+  );
+
+  addSectionTitle("2. Priority Clinical Directives & Active Prescription Alerts");
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              new Paragraph({
+                children: [
+                  new TextRun({
+                    text: activeRxBanner.text,
+                    bold: true,
+                    size: 19,
+                    color: activeRxBanner.hasConflicts ? "991B1B" : "14532D",
+                    font: FONT_FAMILY,
+                  }),
+                ],
+              }),
+              100,
+              { fill: activeRxBanner.hasConflicts ? "FEE2E2" : "F0FDF4" }
+            ),
+          ],
+        }),
+      ],
+    })
+  );
+
+  if (pediatricNotice) {
+    children.push(
+      new Paragraph({
+        children: [new TextRun({ text: `PEDIATRIC NOTICE: ${pediatricNotice}`, bold: true, size: 18, color: "92400E", font: FONT_FAMILY })],
+        spacing: { before: 80, after: 80 },
+      })
+    );
+  }
+
+  addSectionTitle("3. Patient Molecular Genotype & Phenotype Translation (PK/PD Classification)");
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(new Paragraph({ children: [new TextRun({ text: "Gene & Mechanism", bold: true, size: 18, color: "FFFFFF", font: FONT_FAMILY })] }), 20, { fill: COLORS.purplePrimary }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "Diplotype Call", bold: true, size: 18, color: "FFFFFF", font: FONT_FAMILY })] }), 18, { fill: COLORS.purplePrimary }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "Predicted Phenotypic Status", bold: true, size: 18, color: "FFFFFF", font: FONT_FAMILY })] }), 30, { fill: COLORS.purplePrimary }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "CPIC Tier", bold: true, size: 18, color: "FFFFFF", font: FONT_FAMILY })] }), 14, { fill: COLORS.purplePrimary }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "Clinical Action", bold: true, size: 18, color: "FFFFFF", font: FONT_FAMILY })] }), 18, { fill: COLORS.purplePrimary }),
+          ],
+        }),
+        ...molecularGenes.map((g, idx) => {
+          const fill = idx % 2 === 0 ? "FFFFFF" : COLORS.bgSubtle;
+          const actCol = g.actionTone === "high" ? "991B1B" : g.actionTone === "moderate" ? "9A3412" : "14532D";
+          return new TableRow({
+            children: [
+              createCell(new Paragraph({ children: [new TextRun({ text: `${g.gene} ${g.mechanism}`, bold: true, size: 18, color: COLORS.textDark, font: FONT_FAMILY })] }), 20, { fill }),
+              createCell(new Paragraph({ children: [new TextRun({ text: g.diplotype, bold: true, size: 18, color: COLORS.textDark, font: FONT_FAMILY })] }), 18, { fill }),
+              createCell(new Paragraph({ children: [new TextRun({ text: g.phenotype, size: 17, color: COLORS.textSecondary, font: FONT_FAMILY })] }), 30, { fill }),
+              createCell(new Paragraph({ children: [new TextRun({ text: g.tier, size: 17, color: COLORS.textSecondary, font: FONT_FAMILY })] }), 14, { fill }),
+              createCell(new Paragraph({ children: [new TextRun({ text: g.actionLevel, bold: true, size: 17, color: actCol, font: FONT_FAMILY })] }), 18, { fill }),
+            ],
+          });
+        }),
+      ],
+    })
+  );
+
+  children.push(new Paragraph({ text: "", spacing: { after: 100 } }));
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              new Paragraph({ children: [new TextRun({ text: "GENOMIC PANEL TRANSPARENCY: INTERROGATED TARGETS vs. HIGH-IMPACT UNTESTED GENES", bold: true, size: 18, color: "FFFFFF", font: FONT_FAMILY })] }),
+              100,
+              { columnSpan: 2, fill: "334155" }
+            ),
+          ],
+        }),
+        new TableRow({
+          children: [
+            createCell(
+              [
+                new Paragraph({ children: [new TextRun({ text: "TESTED GENES & ALLELES INTERROGATED [IN PANEL]:", bold: true, size: 17, color: "14532D", font: FONT_FAMILY })] }),
+                ...(testedTargets.length
+                  ? testedTargets.map((t) => new Paragraph({ children: [new TextRun({ text: `• ${t.gene}: ${t.alleles} → ${t.status}`, size: 16, color: COLORS.textDark, font: FONT_FAMILY })] }))
+                  : [new Paragraph({ children: [new TextRun({ text: "No variant alleles called in file.", size: 16, color: COLORS.textSecondary, font: FONT_FAMILY })] })]),
+              ],
+              50,
+              { fill: "F0FDF4" }
+            ),
+            createCell(
+              [
+                new Paragraph({ children: [new TextRun({ text: "HIGH-IMPACT GENES NOT TESTED / UNCALLED:", bold: true, size: 17, color: "991B1B", font: FONT_FAMILY })] }),
+                ...untestedTargets.map((u) => new Paragraph({ children: [new TextRun({ text: `• ${u.gene}: ${u.alleles} (${u.risk})`, size: 16, color: "7F1D1D", font: FONT_FAMILY })] })),
+              ],
+              50,
+              { fill: "FEF2F2" }
+            ),
+          ],
+        }),
+        new TableRow({
+          children: [
+            createCell(
+              new Paragraph({
+                children: [
+                  new TextRun({
+                    text: "CLINICAL ADVISORY: Absence of variant calls in non-tested genes does NOT imply wild-type/normal function. Reflex targeted PGx is mandatory prior to fluoropyrimidines, thiopurines, irinotecan, abacavir, or carbamazepine.",
+                    bold: true,
+                    size: 16,
+                    color: "854D0E",
+                    font: FONT_FAMILY,
+                  }),
+                ],
+              }),
+              100,
+              { columnSpan: 2, fill: "FEFCE8" }
+            ),
+          ],
+        }),
+      ],
+    })
+  );
+
+  if (priorityDirectives.length > 0 || phenoconversionAlerts.length > 0) {
+    children.push(new Paragraph({ children: [new PageBreak()] }));
+    addSectionTitle(
+      activeRxBanner.hasConflicts
+        ? `IMMEDIATE CLINICAL ACTION PLAN — ${priorityDirectives.length} ACTIVE PRESCRIPTION CONFLICTS`
+        : "IMMEDIATE CLINICAL ACTION PLAN — GENOTYPE-DRIVEN PRIORITY DIRECTIVES"
+    );
+
+    priorityDirectives.forEach((card) => {
+      const sym = symbolStyleForWord(card.symbol);
+      children.push(
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          rows: [
+            new TableRow({
+              children: [
+                createCell(
+                  new Paragraph({ children: [new TextRun({ text: `PRIORITY ${card.priorityNumber}   ${card.drugLabel}`, bold: true, size: 19, color: sym.color, font: FONT_FAMILY })] }),
+                  60,
+                  { fill: sym.fill }
+                ),
+                createCell(
+                  new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: card.geneCallLabel, bold: true, size: 17, color: COLORS.purpleDark, font: FONT_FAMILY })] }),
+                  40,
+                  { fill: sym.fill }
+                ),
+              ],
+            }),
+            new TableRow({
+              children: [
+                createCell(
+                  [
+                    new Paragraph({ children: [new TextRun({ text: "ACTION: ", bold: true, size: 17, color: sym.color, font: FONT_FAMILY }), new TextRun({ text: card.action, size: 17, color: COLORS.textDark, font: FONT_FAMILY })] }),
+                    new Paragraph({ children: [new TextRun({ text: "Key monitoring: ", bold: true, size: 17, color: COLORS.textDark, font: FONT_FAMILY }), new TextRun({ text: card.keyMonitoring, size: 17, color: COLORS.textSecondary, font: FONT_FAMILY })] }),
+                    new Paragraph({ children: [new TextRun({ text: "Rationale: ", bold: true, size: 17, color: COLORS.textDark, font: FONT_FAMILY }), new TextRun({ text: card.rationale, size: 17, color: COLORS.textSecondary, font: FONT_FAMILY })] }),
+                  ],
+                  56,
+                  { fill: "FFFFFF" }
+                ),
+                createCell(
+                  [
+                    new Paragraph({ children: [new TextRun({ text: "Recommended Alternative / Approach:", bold: true, size: 17, color: "064E3B", font: FONT_FAMILY })] }),
+                    ...card.alternatives.map((a) => new Paragraph({ children: [new TextRun({ text: `• ${a}`, size: 17, color: COLORS.textDark, font: FONT_FAMILY })] })),
+                  ],
+                  44,
+                  { fill: COLORS.bgSubtle }
+                ),
+              ],
+            }),
+            new TableRow({
+              children: [
+                createCell(
+                  new Paragraph({ children: [new TextRun({ text: `Patient message: ${card.patientMessage}`, size: 17, color: "065F46", font: FONT_FAMILY })] }),
+                  100,
+                  { columnSpan: 2, fill: "ECFDF5" }
+                ),
+              ],
+            }),
+            new TableRow({
+              children: [
+                createCell(
+                  new Paragraph({ children: [new TextRun({ text: `DDI / Phenoconversion note: ${card.ddiNote}`, italics: true, size: 16, color: "92400E", font: FONT_FAMILY })] }),
+                  100,
+                  { columnSpan: 2, fill: "FEF3C7" }
+                ),
+              ],
+            }),
+          ],
+        }),
+        new Paragraph({ text: "", spacing: { after: 80 } })
+      );
+    });
+
+    if (phenoconversionAlerts.length > 0) {
+      children.push(
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          rows: [
+            new TableRow({
+              children: [createCell(new Paragraph({ children: [new TextRun({ text: "CONCOMITANT PHENOCONVERSION ALERTS", bold: true, size: 18, color: "9A3412", font: FONT_FAMILY })] }), 100, { fill: "FFEDD5" })],
+            }),
+            new TableRow({
+              children: [createCell(phenoconversionAlerts.map((a) => new Paragraph({ children: [new TextRun({ text: `• ${a.note}`, size: 17, color: "7C2D12", font: FONT_FAMILY })] })), 100, { fill: "FFFBEB" })],
+            }),
+          ],
+        }),
+        new Paragraph({ text: "", spacing: { after: 80 } })
+      );
+    }
+
+    if (priorityDirectives.length > 0) {
+      children.push(
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          rows: [
+            new TableRow({
+              children: [createCell(new Paragraph({ children: [new TextRun({ text: "CLINICAL TRANSITION PATHWAY", bold: true, size: 18, color: COLORS.purpleDark, font: FONT_FAMILY })] }), 100, { fill: "F5F3FF" })],
+            }),
+            new TableRow({
+              children: [createCell(priorityDirectives.slice(0, 3).map((d) => new Paragraph({ children: [new TextRun({ text: `• ${d.transitionStep}`, size: 17, color: "1E1B4B", font: FONT_FAMILY })] })), 100, { fill: COLORS.bgSubtle })],
+            }),
+          ],
+        })
+      );
+    }
+  }
+
+  children.push(new Paragraph({ children: [new PageBreak()] }));
+  addSectionTitle("4. Clinical Decision Support Summary Across Actionability Categories (Patient & Care-Team Action Guide)");
+
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(new Paragraph({ children: [new TextRun({ text: "Medication & What It Treats", bold: true, size: 18, color: "FFFFFF", font: FONT_FAMILY })] }), 24, { fill: COLORS.purplePrimary }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "What Your DNA Shows (Plain English)", bold: true, size: 18, color: "FFFFFF", font: FONT_FAMILY })] }), 30, { fill: COLORS.purplePrimary }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "Action for You & Your Doctor", bold: true, size: 18, color: "FFFFFF", font: FONT_FAMILY })] }), 28, { fill: COLORS.purplePrimary }),
+            createCell(new Paragraph({ children: [new TextRun({ text: "Safety Category", bold: true, size: 18, color: "FFFFFF", font: FONT_FAMILY })] }), 18, { fill: COLORS.purplePrimary }),
+          ],
+        }),
+        ...actionGuideRows.map((row, idx) => {
+          const fill = idx % 2 === 0 ? "FFFFFF" : COLORS.bgSubtle;
+          const catFill =
+            row.categoryTone === "avoid" ? "FEE2E2"
+              : row.categoryTone === "reduce" ? "FFEDD5"
+              : row.categoryTone === "increase" ? "FEF3C7"
+              : row.categoryTone === "reflex" ? "F1F5F9"
+              : "DCFCE7";
+          const catCol =
+            row.categoryTone === "avoid" ? "991B1B"
+              : row.categoryTone === "reduce" ? "9A3412"
+              : row.categoryTone === "increase" ? "92400E"
+              : row.categoryTone === "reflex" ? "475569"
+              : "14532D";
+          return new TableRow({
+            children: [
+              createCell(
+                [
+                  new Paragraph({ children: [new TextRun({ text: row.drug, bold: true, size: 18, color: COLORS.textDark, font: FONT_FAMILY })] }),
+                  new Paragraph({ children: [new TextRun({ text: `Use: ${row.use}`, size: 16, color: COLORS.textSecondary, font: FONT_FAMILY })] }),
+                  new Paragraph({ children: [new TextRun({ text: row.geneStatus, bold: true, size: 16, color: COLORS.purplePrimary, font: FONT_FAMILY })] }),
+                  new Paragraph({ children: [new TextRun({ text: row.tag, size: 15, color: COLORS.textMuted, font: FONT_FAMILY })] }),
+                ],
+                24,
+                { fill }
+              ),
+              createCell(
+                [
+                  new Paragraph({ children: [new TextRun({ text: row.plainTitle, bold: true, size: 17, color: COLORS.textDark, font: FONT_FAMILY })] }),
+                  new Paragraph({ children: [new TextRun({ text: row.plainDesc, size: 16, color: COLORS.textSecondary, font: FONT_FAMILY })] }),
+                ],
+                30,
+                { fill }
+              ),
+              createCell(
+                [
+                  new Paragraph({ children: [new TextRun({ text: row.action, bold: true, size: 17, color: catCol, font: FONT_FAMILY })] }),
+                  new Paragraph({ children: [new TextRun({ text: `Safer Option: ${row.saferOption}`, size: 16, color: COLORS.textDark, font: FONT_FAMILY })] }),
+                ],
+                28,
+                { fill }
+              ),
+              createCell(
+                [
+                  new Paragraph({ children: [new TextRun({ text: `${row.strength} (${row.categoryCode})`, bold: true, size: 16, color: catCol, font: FONT_FAMILY })] }),
+                  new Paragraph({ children: [new TextRun({ text: `Evidence: ${row.evidence}`, size: 15, color: COLORS.textSecondary, font: FONT_FAMILY })] }),
+                ],
+                18,
+                { fill: catFill }
+              ),
+            ],
+          });
+        }),
+      ],
+    })
+  );
+
+  children.push(new Paragraph({ children: [new PageBreak()] }));
+  addSectionTitle(`5. Appendix A: Comprehensive Medication Directory (${metrics.totalEvaluated} Medications Across ${specialties.length} Specialties)`);
+
+  specialties.forEach((spec) => {
+    children.push(
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [
+          new TableRow({
+            children: [
+              createCell(
+                new Paragraph({ children: [new TextRun({ text: `Clinical Specialty: ${spec.name} (${spec.items.length} Medications Screened)`, bold: true, size: 20, color: "FFFFFF", font: FONT_FAMILY })] }),
+                100,
+                { columnSpan: 4, fill: COLORS.purplePrimary }
+              ),
+            ],
+          }),
+          new TableRow({
+            children: [
+              createCell(new Paragraph({ children: [new TextRun({ text: "Medication & Biomarker", bold: true, size: 17, color: COLORS.textDark, font: FONT_FAMILY })] }), 22, { fill: "F1F5F9" }),
+              createCell(new Paragraph({ children: [new TextRun({ text: "Drug Class & Decision Symbol", bold: true, size: 17, color: COLORS.textDark, font: FONT_FAMILY })] }), 24, { fill: "F1F5F9" }),
+              createCell(new Paragraph({ children: [new TextRun({ text: "Dose Directive", bold: true, size: 17, color: COLORS.textDark, font: FONT_FAMILY })] }), 28, { fill: "F1F5F9" }),
+              createCell(new Paragraph({ children: [new TextRun({ text: "Actionability & Alternative", bold: true, size: 17, color: COLORS.textDark, font: FONT_FAMILY })] }), 26, { fill: "F1F5F9" }),
+            ],
+          }),
+          ...spec.items.map((item, idx) => {
+            const sym = symbolStyleForWord(item.symbol);
+            const fill = idx % 2 === 0 ? "FFFFFF" : COLORS.bgSubtle;
+            return new TableRow({
+              children: [
+                createCell(
+                  [
+                    new Paragraph({ children: [new TextRun({ text: item.drug, bold: true, size: 17, color: COLORS.textDark, font: FONT_FAMILY })] }),
+                    new Paragraph({ children: [new TextRun({ text: item.geneLine, bold: true, size: 15, color: COLORS.purplePrimary, font: FONT_FAMILY })] }),
+                    new Paragraph({ children: [new TextRun({ text: item.subLine, size: 15, color: COLORS.textMuted, font: FONT_FAMILY })] }),
+                  ],
+                  22,
+                  { fill }
+                ),
+                createCell(
+                  [
+                    new Paragraph({ children: [new TextRun({ text: `${sym.label} ${item.strength}`, bold: true, size: 16, color: sym.color, font: FONT_FAMILY })] }),
+                    new Paragraph({ children: [new TextRun({ text: `Class: ${item.drugClass}`, size: 15, color: COLORS.textDark, font: FONT_FAMILY })] }),
+                    new Paragraph({ children: [new TextRun({ text: item.evidenceNote, size: 14, color: COLORS.textMuted, font: FONT_FAMILY })] }),
+                  ],
+                  24,
+                  { fill: sym.fill }
+                ),
+                createCell(
+                  new Paragraph({ children: [new TextRun({ text: item.dose, size: 16, color: COLORS.textDark, font: FONT_FAMILY })] }),
+                  28,
+                  { fill }
+                ),
+                createCell(
+                  new Paragraph({ children: [new TextRun({ text: item.alt, size: 16, color: COLORS.textSecondary, font: FONT_FAMILY })] }),
+                  26,
+                  { fill }
+                ),
+              ],
+            });
+          }),
+        ],
+      }),
+      new Paragraph({ text: "", spacing: { after: 100 } })
+    );
+  });
+
+  children.push(new Paragraph({ children: [new PageBreak()] }));
+  addSectionTitle("6. Clinical Test Methodology, Limitations & Regulatory Scope");
+
+  children.push(
+    new Paragraph({
+      children: [new TextRun({ text: methodology.intro, size: 18, color: COLORS.textDark, font: FONT_FAMILY })],
+      spacing: { after: 80 },
+    })
+  );
+  methodology.limitations.forEach((lim) => {
+    children.push(
+      new Paragraph({
+        children: [
+          new TextRun({ text: `• ${lim.title}: `, bold: true, size: 18, color: COLORS.textDark, font: FONT_FAMILY }),
+          new TextRun({ text: lim.text, size: 18, color: COLORS.textSecondary, font: FONT_FAMILY }),
+        ],
+        spacing: { after: 40 },
+      })
+    );
+  });
+  methodology.cpicLevels.forEach((lvl) => {
+    children.push(
+      new Paragraph({
+        children: [
+          new TextRun({ text: `${lvl.level}: `, bold: true, size: 18, color: COLORS.purpleDark, font: FONT_FAMILY }),
+          new TextRun({ text: lvl.desc, size: 18, color: COLORS.textDark, font: FONT_FAMILY }),
+        ],
+        spacing: { after: 30 },
+      })
+    );
+  });
+
+  addSectionTitle("7. Key Peer-Reviewed References & Guidelines");
+  references.forEach((r) => {
+    children.push(
+      new Paragraph({
+        children: [
+          new TextRun({ text: `${r.id} `, bold: true, size: 17, color: COLORS.purplePrimary, font: FONT_FAMILY }),
+          new TextRun({ text: r.citation, size: 17, color: COLORS.textSecondary, font: FONT_FAMILY }),
+        ],
+        spacing: { after: 40 },
+      })
+    );
+  });
+
+  addSectionTitle("8. Terminology & Classification Glossary");
+  glossary.forEach((g) => {
+    children.push(
+      new Paragraph({
+        children: [
+          new TextRun({ text: `• ${g.term}: `, bold: true, size: 18, color: COLORS.textDark, font: FONT_FAMILY }),
+          new TextRun({ text: g.definition, size: 17, color: COLORS.textSecondary, font: FONT_FAMILY }),
+        ],
+        spacing: { after: 50 },
+      })
+    );
+  });
+
+  children.push(new Paragraph({ text: "", spacing: { after: 100 } }));
+  children.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            createCell(
+              [
+                new Paragraph({ children: [new TextRun({ text: `${centerName} — ISO 15189 / CAP / CLIA ACCREDITED`, bold: true, size: 18, color: "064E3B", font: FONT_FAMILY })] }),
+                new Paragraph({ children: [new TextRun({ text: "REGULATORY NOTICE: Genotype-guided clinical decision support only; does not replace independent clinical judgment or characterize untested rare variants, CNVs, or non-genetic phenoconversion.", size: 15, color: COLORS.textSecondary, font: FONT_FAMILY })] }),
+              ],
+              65,
+              { fill: "F0FDF4" }
+            ),
+            createCell(
+              new Paragraph({
+                alignment: AlignmentType.RIGHT,
+                children: [
+                  new TextRun({ text: `${clinicianName}\nReporting Clinician & Molecular Review\nElectronically Verified · ID: ${patientMeta.reportId}`, bold: true, size: 17, color: COLORS.textDark, font: FONT_FAMILY }),
+                ],
+              }),
+              35,
+              { fill: "F0FDF4" }
+            ),
+          ],
+        }),
+      ],
+    })
+  );
+
+  const doc = new Document({
+    sections: [
+      {
+        properties: {
+          page: {
+            margin: {
+              top: 600,
+              bottom: 600,
+              left: 600,
+              right: 600,
+            },
+          },
+        },
+        children,
+      },
+    ],
+  });
+
+  const blob = await Packer.toBlob(doc);
+  saveAs(blob, `Pharmacogenomic_Translational_Report_${safeName}.docx`);
+}
+
+export async function exportReportToWord(analysis, patientInfo, fileName, centerInfo = {}, reportType = "comprehensive", activeChartMeds = []) {
   if (reportType === "standard") {
     return await exportStandardReportToWord(analysis, patientInfo, fileName, centerInfo);
+  }
+  if (reportType === "translational") {
+    return await exportTranslationalReportToWord(analysis, patientInfo, fileName, centerInfo, activeChartMeds);
   }
   return await exportComprehensiveReportToWord(analysis, patientInfo, fileName, centerInfo);
 }
