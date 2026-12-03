@@ -12,55 +12,6 @@ The application adheres strictly to the **10-Stage Clinical Medication-Safety Wo
 
 ---
 
-## 🏛️ Clean Repository Architecture
-
-The entire platform is organized cleanly into **two core application tiers** backed by a unified PostgreSQL relational database:
-
-```text
-pgx/
-├── backend/                       # Unified FastAPI Backend & Clinical CDS Engine
-│   ├── app/
-│   │   ├── main.py                # Single ASGI Application Entrypoint (55+ endpoints)
-│   │   ├── config.py              # Environment & Database Configuration
-│   │   ├── database.py            # Async Engine & Session Factory (PostgreSQL)
-│   │   ├── schemas.py             # Pydantic v2 Models & FHIR Genomic Schemas
-│   │   ├── routers/               # Modular Endpoints
-│   │   │   ├── cds_workflow.py    # 10-Stage PGx Clinical Decision Support API
-│   │   │   ├── catalog.py         # Drug & OTC Search & Alpha-Catalog
-│   │   │   ├── pharma.py          # Interactions, Food, & Symptoms
-│   │   │   ├── pgx.py             # Genomic Variant Analysis & CPIC Lookups
-│   │   │   ├── prescription.py    # MediScript Vision OCR Extraction
-│   │   │   ├── auth.py            # JWT Authentication & Role-Based Access
-│   │   │   └── upload.py          # Clinical Dataset Importer
-│   │   └── services/
-│   │       ├── cds_engine_service.py   # Algorithmic Rules, Class A/B Hard Stops
-│   │       └── pgx_engine_service.py   # Allele Translation & Diplotype Calling
-│   ├── tests/                     # Automated Test Suite (pytest)
-│   └── requirements.txt           # Python Dependencies
-│
-├── frontend/                      # Modern React Single Page Application
-│   ├── src/
-│   │   ├── ClinicalCDS/           # Complete 10-Stage Clinical CDS Suite
-│   │   │   ├── ClinicalCDSPage.jsx# Clinical Census, LOINC Labs, CDS, Sign-off, Wallet Card
-│   │   │   └── ClinicalCDS.css    # Pure Blue & White Clinical Design System
-│   │   ├── DrugInfo/              # Drug & OTC Monograph Directory
-│   │   ├── DrugInteraction/       # Multi-Drug Interaction & Severity Matrix
-│   │   ├── Pharmaco/              # Patient Pharmacogenomic Report Generator
-│   │   ├── Workspace/             # Clinical Workspace & Prescription Scanner
-│   │   ├── Home/                  # Healthcare Institutional Landing Page
-│   │   └── Layout/                # Top Header & Primary Navigation
-│   └── package.json               # Node.js Dependencies (React 19, Vite, Lucide)
-│
-├── data/                          # Pharmaceutical Datasets & Raw Sources
-│   └── raw/                       # Original Verified Source Datasets & SQL Backups
-│
-├── docker-compose.yml             # Root Multi-Service Orchestrator (PostgreSQL 16)
-├── PGx Medication-Safety Workflow (v1.0).md  # Authoritative Clinical Specification
-└── README.md                      # Platform Documentation
-```
-
----
-
 ## 🗄️ Relational Database Schema (`PostgreSQL pgx_platform`)
 
 All catalog products, monographs, genomic literature, diagnostic tests, patient census records, and regulatory audit trails reside in a **single consolidated PostgreSQL database** (`pgx_platform`) configured with pg_trgm trigram indexing, GIN indexes, foreign keys, and JSONB clinical structures.
@@ -85,21 +36,6 @@ All catalog products, monographs, genomic literature, diagnostic tests, patient 
 - **`clinical_cds_evaluations`**: Algorithmic decision support evaluations, phenoconversion shifts, and ranked therapeutic alternatives (`patient_id` FK).
 - **`clinical_consult_reports`**: Formal EHR consultation documentation notes (`patient_id` FK).
 - **`clinical_audit_logs`**: Immutable 21 CFR Part 11 / GDPR regulatory compliance audit trail (`patient_id` FK).
-
----
-
-## 🔬 10-Stage Clinical Safety Workflow
-
-```text
-Stage 1: Trigger & Triage ─────────────► Hospital Caseload Census, Urgency Tiers (STAT / Expedited)
-Stage 2: Registration & Consent ──────► Identity check, Vitals, Adherence, Mandatory Consent Gates
-Stage 3 & 4: Protocol & Orders ───────► Class A Pre-Treatment Checks, LOINC Diagnostic Orders
-Stage 5: Lab & Genotype Entry ────────► LOINC Standardized Biomarkers, "Missing is never normal"
-Stage 6 & 7: CDS & Phenoconversion ───► Dual-Layer translation, Hard Stop alerts, Ranked Alternatives
-Stage 8: Clinician Sign-Off ──────────► Prescriber review: Accept / Modify / Override with Rationale
-Stage 9: Consult Report & Wallet Card ─► Formal EHR Document, Printable PDF, QR Emergency Wallet Card
-Stage 10: Audit Trail & Compliance ───► 21 CFR Part 11 immutable audit ledger of all clinical actions
-```
 
 ---
 
