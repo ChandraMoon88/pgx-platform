@@ -1,0 +1,152 @@
+name: PGx Data Quality (live PostgreSQL)
+
+# Runs the read-only live-database checker against the configured PostgreSQL
+# instance (secret PGX_DQ_READONLY_DSN, a least-privilege SELECT-only role --
+# see backend/scripts/data_quality_readonly_role.sql). On failure it uploads
+# the JSON report, writes a step summary with the per-check owner team, and
+# opens/updates a GitHub issue assigned to the named owner
+# (repo variable PGX_DQ_OWNER, defaulting to the repository owner).
+# A scheduled run with no DSN secret fails loudly so monitoring being
+# unconfigured is itself visible during setup.
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'backend/scripts/check_data_quality.py'
+      - 'backend/scripts/data_quality_readonly_role.sql'
+      - 'backend/tests/test_data_quality_checker.py'
+      - '.github/workflows/data-quality.yml'
+  pull_request:
+    branches: [main, master]
+    paths:
+      - 'backend/scripts/check_data_quality.py'
+      - 'backend/scripts/data_quality_readonly_role.sql'
+      - 'backend/tests/test_data_quality_checker.py'
+      - '.github/workflows/data-quality.yml'
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  live-data-quality:
+    runs-on: ${{ vars.PGX_DQ_RUNS_ON || 'ubuntu-latest' }}
+    steps:
+      - name: Check read-only DSN is configured
+        id: dsn
+        env:
+          PGX_DQ_READONLY_DSN: ${{ secrets.PGX_DQ_READONLY_DSN }}
+        run: |
+          if [ -n "$PGX_DQ_READONLY_DSN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            if [ "${{ github.event_name }}" = "schedule" ]; then
+              echo "::error title=Data-quality monitoring not configured::Set the PGX_DQ_READONLY_DSN secret (read-only role, see backend/scripts/data_quality_readonly_role.sql) so the scheduled live check can run."
+              exit 1
+            fi
+            echo "::warning::PGX_DQ_READONLY_DSN secret not set; skipping live data-quality check. Set it (read-only role) to enable this gate."
+          fi
+
+      - name: Check out repository
+        if: steps.dsn.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        if: steps.dsn.outputs.configured == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install checker dependencies
+        if: steps.dsn.outputs.configured == 'true'
+        run: python -m pip install --upgrade pip psycopg2-binary pydantic-settings
+
+      - name: Run live data-quality checks (read-only role)
+        if: steps.dsn.outputs.configured == 'true'
+        id: dq
+        continue-on-error: true
+        env:
+          PGX_DQ_DSN: ${{ secrets.PGX_DQ_READONLY_DSN }}
+        run: python backend/scripts/check_data_quality.py --json --output dq-report.json --fail-on fail
+
+      - name: Upload JSON report
+        if: steps.dsn.outputs.configured == 'true' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: data-quality-report-${{ github.run_id }}
+          path: dq-report.json
+          if-no-files-found: ignore
+
+      - name: Write step summary (owners per failing check)
+        if: steps.dsn.outputs.configured == 'true' && always()
+        run: |
+          python - <<'PY'
+          import json, os
+          path = os.path.join(os.getcwd(), "dq-report.json")
+          if not os.path.exists(path):
+              print("No report produced (connection/config error).", file=open(os.environ["GITHUB_STEP_SUMMARY"], "a"))
+              raise SystemExit(0)
+          report = json.load(open(path, encoding="utf-8"))
+          summary = report["summary"]
+          lines = [
+              "## PGx live data-quality check",
+              f"Database: `{report['database']['name']}` as `{report['database']['user']}` (read-only)",
+              f"Result: **{summary['pass']} pass, {summary['warn']} warn, {summary['fail']} fail, {summary['error']} error, {summary['skip']} skip**",
+              "",
+              "| Status | Check | Owner | Summary |",
+              "|---|---|---|---|",
+          ]
+          for check in report["checks"]:
+              if check["status"] == "pass":
+                  continue
+              text = str(check["summary"]).replace("|", "\\|")
+              lines.append(f"| {check['status']} | `{check['id']}` | {check['owner']} | {text} |")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+              fh.write("\n".join(lines) + "\n")
+          PY
+
+      - name: Alert named owner via GitHub issue
+        if: steps.dsn.outputs.configured == 'true' && steps.dq.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PGX_DQ_OWNER: ${{ vars.PGX_DQ_OWNER || github.repository_owner }}
+        run: |
+          TITLE="data-quality: live PostgreSQL checks failing"
+          {
+            echo "Live data-quality checks failed in run ${{ github.run_url }}."
+            echo
+            echo "Report artifact: data-quality-report-${{ github.run_id }}"
+            echo "Named owner (assignee): ${PGX_DQ_OWNER}"
+            echo
+            python - <<'PY'
+          import json
+          try:
+              report = json.load(open("dq-report.json", encoding="utf-8"))
+          except Exception as exc:
+              print(f"Could not read report: {exc}")
+              raise SystemExit(0)
+          for check in report["checks"]:
+              if check["status"] != "pass":
+                  print(f"- **{check['status']}** `{check['id']}` (owner: {check['owner']}): {check['summary']}")
+          PY
+          } > dq-issue-body.md
+          EXISTING="$(gh issue list --state open --search "${TITLE} in:title" --json number --jq '.[0].number' 2>/dev/null || true)"
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body-file dq-issue-body.md
+            gh issue edit "$EXISTING" --add-assignee "$PGX_DQ_OWNER" || true
+            echo "Updated existing data-quality issue #${EXISTING}."
+          else
+            gh issue create --title "$TITLE" --body-file dq-issue-body.md --assignee "$PGX_DQ_OWNER"
+            echo "Created new data-quality issue assigned to ${PGX_DQ_OWNER}."
+          fi
+
+      - name: Fail the job when checks fail
+        if: steps.dsn.outputs.configured == 'true' && steps.dq.outcome == 'failure'
+        run: |
+          echo "::error::Live data-quality checks failed; see the uploaded JSON report and step summary."
+          exit 1

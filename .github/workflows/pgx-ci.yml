@@ -1,0 +1,214 @@
+name: PGx Pipeline CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  schedule:
+    - cron: '0 3 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  secret-and-data-guard:
+    name: Secret Scan (Gitleaks) & Data-File Block
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Block committed data files, dumps, patient reports, and fixtures
+        run: |
+          python3 - <<'PY'
+          import re, subprocess, sys
+          files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+          blocked_ext = {".csv", ".tsv", ".xlsx", ".xls", ".pdf", ".docx", ".dump", ".bak", ".bundle", ".enc", ".vcf", ".fastq", ".fq", ".bam", ".cram", ".db", ".sqlite", ".sqlite3", ".pem", ".key"}
+          blocked_names = {
+              "clinical_fixtures.json",
+              "pgx5bcSubset.json",
+              "cpic_api_snapshot.json",
+              "cpic_snapshot_manifest.json",
+              "pgx_dosage_conventions.json",
+              "data_quality_baseline.json",
+              "data_quality_contract.json",
+              "seed_pgx.sql",
+              "sampleData.js",
+              "report-reference-page-1.jpg",
+              "report-reference-page-2.jpg",
+          }
+          violations = []
+          for f in files:
+              name = f.rsplit("/", 1)[-1]
+              lower = f.lower()
+              if lower.startswith(("data/", "backend/data/", "pgx-private-data/")):
+                  violations.append((f, "forbidden data directory"))
+                  continue
+              if name in blocked_names:
+                  violations.append((f, "forbidden data/fixture filename"))
+                  continue
+              ext = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
+              if ext in blocked_ext:
+                  violations.append((f, f"forbidden extension {ext}"))
+                  continue
+              if ext == ".sql" and not f.startswith("backend/alembic/sql/") and f != "backend/scripts/data_quality_readonly_role.sql":
+                  violations.append((f, "unexpected SQL file outside alembic/sql"))
+              if re.search(r"translati.*comprehensive.*report", lower):
+                  violations.append((f, "possible patient report"))
+          if violations:
+              print("DATA-FILE BLOCK VIOLATIONS:")
+              for path, reason in violations:
+                  print(f"  - {path}: {reason}")
+              sys.exit(1)
+          print(f"Data-file guard OK ({len(files)} tracked files checked).")
+          PY
+
+  backend-lint-and-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: ci_admin
+          POSTGRES_PASSWORD: ci_test_only_password_not_real
+          POSTGRES_DB: pgx_ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_admin -d pgx_ci_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt pytest pyyaml sqlalchemy ruff pypdf
+
+      - name: Ruff lint
+        run: ruff check backend/app backend/scripts/import_pgx_data.py
+
+      - name: Verify full Alembic migration, synthetic seed, and public test suite (incl. RLS) on empty PostgreSQL DB
+        working-directory: backend
+        env:
+          DATABASE_URL_SYNC: postgresql://ci_admin:ci_test_only_password_not_real@127.0.0.1:5432/pgx_ci_test
+          DATABASE_URL_APP_SYNC: postgresql://pgx_app_user:ci_app_user_password_placeholder_32ch@127.0.0.1:5432/pgx_ci_test
+          DATABASE_URL: postgresql+asyncpg://pgx_app_user:ci_app_user_password_placeholder_32ch@127.0.0.1:5432/pgx_ci_test
+          PGX_REF_DATABASE_URL: postgresql://pgx_app_user:ci_app_user_password_placeholder_32ch@127.0.0.1:5432/pgx_ci_test
+          PGX_TEST_DB_URL: postgresql://ci_admin:ci_test_only_password_not_real@127.0.0.1:5432/pgx_ci_test
+          PGX_APP_USER_PASSWORD: ci_app_user_password_placeholder_32ch
+          SECRET_KEY: ci_only_jwt_secret_key_placeholder_32_plus_chars
+          PGX_INPUT_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          GEMINI_API_KEY: ci-fake-key-disabled-no-outbound-calls
+          ALLOWED_ORIGINS: http://localhost
+        run: |
+          alembic upgrade head
+          python scripts/seed_synthetic_ci.py
+          python -m pytest tests -v
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install, lint, test, and build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npx vitest run
+          npm run build
+
+  docker-compose-smoke:
+    name: Docker Compose Empty-Volume Smoke Test
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_USER: ci_admin
+      POSTGRES_PASSWORD: ci_only_admin_password_placeholder_32c
+      POSTGRES_DB: pgx_ci_smoke
+      PGX_APP_USER_PASSWORD: ci_only_app_password_placeholder_32ch
+      DATABASE_URL: postgresql+asyncpg://pgx_app_user:ci_only_app_password_placeholder_32ch@db:5432/pgx_ci_smoke
+      DATABASE_URL_APP_SYNC: postgresql://pgx_app_user:ci_only_app_password_placeholder_32ch@db:5432/pgx_ci_smoke
+      DATABASE_URL_SYNC: postgresql://ci_admin:ci_only_admin_password_placeholder_32c@db:5432/pgx_ci_smoke
+      SECRET_KEY: ci_only_jwt_secret_key_placeholder_32_plus_chars
+      PGX_INPUT_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      GEMINI_API_KEY: ci-fake-key-disabled-no-outbound-calls
+      ALLOWED_ORIGINS: https://localhost,http://localhost
+      SYNTH_CI_EMAIL: synth-ci@example.invalid
+      SYNTH_CI_PASSWORD: SynthCiOnlyPass!2026
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bring up full stack from empty volumes with synthetic CI env
+        run: |
+          mkdir -p /tmp/pgx-ci-ssl
+          openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
+            -keyout /tmp/pgx-ci-ssl/privkey.pem -out /tmp/pgx-ci-ssl/fullchain.pem \
+            -subj "/CN=localhost"
+          TLS_CERT_DIR=/tmp/pgx-ci-ssl docker compose down -v --remove-orphans || true
+          TLS_CERT_DIR=/tmp/pgx-ci-ssl docker compose up --build -d db redis
+          TLS_CERT_DIR=/tmp/pgx-ci-ssl docker compose up --build --exit-code-from migrate migrate
+          TLS_CERT_DIR=/tmp/pgx-ci-ssl docker compose run --rm \
+            -e DATABASE_URL_SYNC \
+            -e SYNTH_CI_EMAIL \
+            -e SYNTH_CI_PASSWORD \
+            migrate python scripts/seed_synthetic_ci.py
+          TLS_CERT_DIR=/tmp/pgx-ci-ssl docker compose up --build -d backend frontend nginx
+          TLS_CERT_DIR=/tmp/pgx-ci-ssl docker compose ps
+          echo "Waiting for nginx/backend/frontend readiness..."
+          for i in $(seq 1 30); do
+            if curl -fsSk https://127.0.0.1/api/health > /tmp/health.json 2>/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          echo "=== 1. Health check ==="
+          cat /tmp/health.json
+          python3 -c 'import json; d=json.load(open("/tmp/health.json")); assert d.get("status")=="ok" and d.get("database") is True, d'
+          curl -fsS http://127.0.0.1/api/health | python3 -c 'import sys,json; d=json.load(sys.stdin); assert d.get("status")=="ok", d'
+          echo "=== 2. Login check ==="
+          curl -fsSk -X POST https://127.0.0.1/api/auth/login \
+            -H 'Content-Type: application/json' \
+            -d "{\"email\":\"${SYNTH_CI_EMAIL}\",\"password\":\"${SYNTH_CI_PASSWORD}\"}" \
+            > /tmp/login.json
+          TOKEN=$(python3 -c 'import json; d=json.load(open("/tmp/login.json")); assert d.get("access_token"), d; print(d["access_token"])')
+          echo "Login OK (token received)."
+          echo "=== 3. Synthetic PGx report check ==="
+          printf 'ID,Genotype\nrs9999001,AA\n' > /tmp/synth_ci.csv
+          curl -fsSk -X POST https://127.0.0.1/api/pgx/analyze \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -F "file=@/tmp/synth_ci.csv;type=text/csv" \
+            -F "patient_age=40" \
+            -F "dosage_build=GRCh38" \
+            > /tmp/report.json
+          python3 -c 'import json; d=json.load(open("/tmp/report.json")); assert isinstance(d, dict) and "gene_results" in d or "disclaimer" in d, list(d.keys())[:10]; print("Synthetic report OK:", len(d), "top-level keys")'
+          echo "=== 4. Frontend page check ==="
+          curl -fsSk https://127.0.0.1/ > /tmp/index.html
+          python3 -c 'h=open("/tmp/index.html",encoding="utf-8",errors="replace").read().lower(); assert "<html" in h and "root" in h, h[:200]; print("Frontend HTML OK:", len(h), "bytes")'
+
+      - name: Dump compose logs on failure
+        if: failure()
+        run: |
+          docker compose ps || true
+          docker compose logs --tail=100 || true
+
+      - name: Tear down smoke-test volumes
+        if: always()
+        run: docker compose down -v --remove-orphans || true
