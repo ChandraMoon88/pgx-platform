@@ -291,7 +291,9 @@ export default function AdminOverview() {
                   border: `1px solid ${isValidated ? "#86efac" : "#fcd34d"}`,
                 }}
               >
-                {rel ? `${rel.release_code} · ${rel.clinical_validation_status}` : "No active release"}
+                {rel
+                  ? `${rel.release_code} · ${rel.clinical_validation_status}${dataHealth.report_rule_mode ? ` · ${dataHealth.report_rule_mode}` : ""}`
+                  : "No active release"}
               </span>
             </div>
 
@@ -306,6 +308,11 @@ export default function AdminOverview() {
                 <div style={{ fontSize: "0.76rem", color: "#64748b", marginTop: "0.25rem" }}>
                   Total: {rules.total ?? 0} · Needs Tier Review: {rules.needs_tier_review ?? 0} · Superseded: {rules.superseded ?? 0}
                 </div>
+                {dataHealth.report_rule_mode === "provisional" && (rules.tiered_draft_active_in_provisional ?? 0) > 0 && (
+                  <div style={{ fontSize: "0.75rem", color: "#0369a1", fontWeight: 600, marginTop: "0.25rem" }}>
+                    Provisional mode active: +{rules.tiered_draft_active_in_provisional} tiered draft rules loaded for review
+                  </div>
+                )}
               </div>
 
               <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "8px", padding: "0.85rem" }}>
@@ -318,6 +325,11 @@ export default function AdminOverview() {
                 <div style={{ fontSize: "0.76rem", color: "#64748b", marginTop: "0.25rem" }}>
                   Alleles: {panel.alleles_count ?? 0} · Phenotype rows: {panel.phenotype_map_count ?? 0} · Assay caveats: {panel.assay_limitations_count ?? 0}
                 </div>
+                {(panel.verified_variants_total ?? 0) > (panel.variants_count ?? 0) && (
+                  <div style={{ fontSize: "0.74rem", color: "#475569", marginTop: "0.25rem" }}>
+                    Staged in DB: {(panel.verified_variants_total ?? 0).toLocaleString()} verified variants · {(panel.alleles_total ?? 0).toLocaleString()} alleles · {(panel.phenotype_map_total ?? 0).toLocaleString()} phenotype rows
+                  </div>
+                )}
               </div>
 
               <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "8px", padding: "0.85rem" }}>

@@ -1690,12 +1690,24 @@ async def admin_health(session: AsyncSession = Depends(get_db)):
                     (SELECT COUNT(*) FROM master_variants WHERE release_id = :rid OR release_id IS NULL) AS variants_count,
                     (SELECT COUNT(*) FROM master_alleles WHERE release_id = :rid OR release_id IS NULL) AS alleles_count,
                     (SELECT COUNT(*) FROM gene_phenotype_map WHERE release_id = :rid) AS phenotype_map_count,
-                    (SELECT COUNT(*) FROM gene_assay_limitations WHERE release_id = :rid) AS assay_limitations_count
+                    (SELECT COUNT(*) FROM gene_assay_limitations WHERE release_id = :rid) AS assay_limitations_count,
+                    (SELECT COUNT(*) FROM master_variants WHERE forward_strand_verified = TRUE) AS verified_variants_total,
+                    (SELECT COUNT(*) FROM master_alleles) AS alleles_total,
+                    (SELECT COUNT(*) FROM gene_phenotype_map) AS phenotype_map_total,
+                    (SELECT COUNT(*) FROM master_pgx_rules WHERE release_id IN (8, 9) AND approval_status = 'draft') AS tiered_draft_rules_count
                 """
             ),
             {"rid": rel_row["id"] if rel_row else -1},
         )
     ).mappings().first() or {}
+
+    org_mode_row = (
+        await session.execute(
+            text("SELECT COALESCE(report_rule_mode, 'approved_only') AS report_rule_mode FROM organizations WHERE id = :oid"),
+            {"oid": current_user.get("organization_id") or "default"},
+        )
+    ).mappings().first()
+    active_rule_mode = str(org_mode_row["report_rule_mode"]) if org_mode_row else "approved_only"
 
     prod_rows = (
         await session.execute(
@@ -1755,12 +1767,14 @@ async def admin_health(session: AsyncSession = Depends(get_db)):
             if rel_row
             else None
         ),
+        "report_rule_mode": active_rule_mode,
         "rules": {
             "total": int(rule_stats.get("total") or 0),
             "draft": int(rule_stats.get("draft") or 0),
             "approved": int(rule_stats.get("approved") or 0),
             "superseded": int(rule_stats.get("superseded") or 0),
             "needs_tier_review": int(rule_stats.get("needs_tier_review") or 0),
+            "tiered_draft_active_in_provisional": int(panel_stats.get("tiered_draft_rules_count") or 0),
             "by_review_status": {
                 "pending": int(rule_stats.get("review_pending") or 0),
                 "approved": int(rule_stats.get("review_approved") or 0),
