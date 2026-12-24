@@ -292,7 +292,7 @@ export default function AdminOverview() {
                 }}
               >
                 {rel
-                  ? `${rel.release_code} · ${rel.clinical_validation_status}${dataHealth.report_rule_mode ? ` · ${dataHealth.report_rule_mode}` : ""}`
+                  ? `${rel.release_code} · ${rel.clinical_validation_status}${dh.report_rule_mode ? ` · ${dh.report_rule_mode}` : ""}`
                   : "No active release"}
               </span>
             </div>
@@ -308,7 +308,7 @@ export default function AdminOverview() {
                 <div style={{ fontSize: "0.76rem", color: "#64748b", marginTop: "0.25rem" }}>
                   Total: {rules.total ?? 0} · Needs Tier Review: {rules.needs_tier_review ?? 0} · Superseded: {rules.superseded ?? 0}
                 </div>
-                {dataHealth.report_rule_mode === "provisional" && (rules.tiered_draft_active_in_provisional ?? 0) > 0 && (
+                {dh.report_rule_mode === "provisional" && (rules.tiered_draft_active_in_provisional ?? 0) > 0 && (
                   <div style={{ fontSize: "0.75rem", color: "#0369a1", fontWeight: 600, marginTop: "0.25rem" }}>
                     Provisional mode active: +{rules.tiered_draft_active_in_provisional} tiered draft rules loaded for review
                   </div>
