@@ -466,79 +466,15 @@ def persist_converted_sample_sync(
     ).mappings().first()
     db_sample_id = int(sample_row["id"])
 
-    # Persist deduplicated canonical panel records in sample_variant_calls + sample_genotype_records
-    svc_rows: list[dict[str, Any]] = []
-    sgc_rows: list[dict[str, Any]] = []
-    for rsid, rec in conversion.matched_by_rsid.items():
-        alleles_txt = f"{rec.allele1}/{rec.allele2}" if (rec.allele1 and rec.allele2 and rec.call_status == "called") else None
-        db_call_status = "called" if rec.call_status == "called" else "no_call"
-        raw_gt = alleles_txt or "no-call"
-        svc_rows.append(
-            {
-                "sample_id": db_sample_id,
-                "raw_variant_id": rec.raw_variant_id or rsid,
-                "rsid_normalized": rsid,
-                "master_variant_id": rec.master_variant_id,
-                "chrom": rec.chrom,
-                "pos": rec.pos,
-                "raw_genotype": rec.raw_genotype,
-                "alt_allele_count": rec.alt_allele_count,
-                "alleles": alleles_txt,
-                "call_status": db_call_status,
-            }
-        )
-        sgc_rows.append(
-            {
-                "sample_id": conversion.sample_id,
-                "marker_id": rsid,
-                "rsid": rsid,
-                "raw_value": raw_gt,
-                "genotype_encoding": "allele_letters" if alleles_txt else "no_call",
-                "alt_dosage": rec.alt_allele_count if rec.alt_allele_count in (0, 1, 2) else None,
-            }
-        )
-
-    for start in range(0, len(svc_rows), batch_size):
-        chunk = svc_rows[start : start + batch_size]
-        conn.execute(
-            text(
-                """
-                INSERT INTO sample_variant_calls (
-                    sample_id, raw_variant_id, rsid_normalized, master_variant_id,
-                    chrom, pos, raw_genotype, alt_allele_count, alleles, call_status
-                )
-                VALUES (
-                    :sample_id, :raw_variant_id, :rsid_normalized, :master_variant_id,
-                    :chrom, :pos, :raw_genotype, :alt_allele_count, :alleles, :call_status
-                )
-                """
-            ),
-            chunk,
-        )
-
-    for start in range(0, len(sgc_rows), batch_size):
-        chunk = sgc_rows[start : start + batch_size]
-        conn.execute(
-            text(
-                """
-                INSERT INTO public.sample_genotype_records (
-                    record_kind, status, sample_id, marker_id, rsid,
-                    raw_value, genotype_encoding, alt_dosage
-                )
-                VALUES (
-                    'call', 'accepted', :sample_id, :marker_id, :rsid,
-                    :raw_value, :genotype_encoding, :alt_dosage
-                )
-                """
-            ),
-            chunk,
-        )
-
+    # Privacy-minimized retention: do not persist raw patient genotype upload rows
+    # into sample_variant_calls or sample_genotype_records. Only the report/sample
+    # reference metadata (file_sha256, source_format, genome_build, sample_code)
+    # and pharmacologist review outcomes are retained.
     return {
         "file_upload_id": upload_id,
         "db_sample_id": db_sample_id,
         "sample_code": conversion.sample_id,
-        "variant_calls_inserted": len(svc_rows),
+        "variant_calls_inserted": 0,
     }
 
 

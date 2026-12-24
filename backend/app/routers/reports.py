@@ -419,10 +419,10 @@ async def sign_report(
                     "Re-upload with a nucleotide-letters companion file to verify dosage encoding."
                 ),
             )
-        if not r.get("source_input_encrypted") or not r.get("report_payload_encrypted"):
+        if not r.get("report_payload_encrypted"):
             raise HTTPException(
                 status_code=409,
-                detail="PGx report sign-off requires a report saved with its encrypted source file and derived analysis.",
+                detail="PGx report sign-off requires a report saved with its encrypted derived analysis.",
             )
         release_id = r.get("release_id")
         if not release_id:

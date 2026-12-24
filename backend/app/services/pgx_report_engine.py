@@ -574,7 +574,11 @@ def load_phase2_reference_catalog_sync(
 
     cov_cat = load_coverage_catalog_sync(conn, rid)
 
-    ref_cat = load_reference_catalog_sync(conn, rid)
+    ref_cat = load_reference_catalog_sync(
+        conn,
+        rid,
+        include_staged_verified_alleles=(rule_mode == "provisional"),
+    )
     alleles_by_gene: dict[str, list[AlleleDefinition]] = ref_cat["alleles_by_gene"]
     phenotype_rules: list[PhenotypeRule] = ref_cat["phenotype_rules"]
 
@@ -5060,7 +5064,9 @@ def persist_evaluation_and_report_sync(
     _enc_key = (_get_settings().PGX_INPUT_ENCRYPTION_KEY or "").strip()
     _key_configured = bool(_enc_key and _enc_key != "generate-a-fernet-key-and-keep-it-secret")
     _payload_bytes = json.dumps(report_payload).encode("utf-8")
-    _enc_source = _encrypt_bytes(source_bytes) if (_key_configured and source_bytes) else None
+    # Privacy-minimized retention: do not store raw uploaded patient file bytes.
+    # Only the cryptographic source_file_sha256 reference and derived encrypted report are kept.
+    _enc_source = None
     _enc_payload = _encrypt_bytes(_payload_bytes) if _key_configured else None
     _enc_key_id = _current_key_id() if _enc_payload else "local-dev-none"
     _enc_alg = "fernet" if _enc_payload else None
