@@ -1,6 +1,6 @@
 """Database-backed CPIC/DPWG snapshot metadata & phenotype lookup tables.
 
-All data is read from PostgreSQL (pgx_cpic_snapshot_meta and cpic.* tables).
+All data is read from PostgreSQL (pgx_cpic_snapshot_meta and public.cpic_* tables).
 Raises RuntimeError when required snapshot data has not been imported.
 """
 

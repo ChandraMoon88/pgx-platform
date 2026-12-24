@@ -23,13 +23,15 @@ const REASON_CODE_PLAIN_LANGUAGE = {
     "cannot be assayed from standard SNP numeric dosage (requires CNV or repeat-sizing assay)",
   MISSING_FROM_FILE: "not present in the uploaded genotype file",
   ORIENTATION_UNVERIFIED:
-    "build/strand orientation is unverified for numeric dosage; declare genome build (GRCh37/GRCh38) or provide nucleotide alleles",
+    "build/strand orientation is unverified for numeric dosage; confirm GRCh38 (hg38) or provide nucleotide alleles",
   STRAND_AMBIGUOUS_PALINDROMIC:
     "palindromic A/T or C/G alleles could not be strand-resolved without other strand evidence",
   GENOTYPE_UNPARSEABLE: "genotype format could not be parsed reliably",
   ALLELE_NOT_IN_PANEL: "observed bases did not match the reference panel alleles",
-  BUILD_MISMATCH: "declared genome build did not match the expected genomic position",
-  BUILD_UNDETERMINED: "genomic coordinates could not be uniquely mapped to GRCh37 or GRCh38",
+  BUILD_MISMATCH: "declared genome build did not match the expected GRCh38 (hg38) genomic position",
+  BUILD_UNDETERMINED: "genomic coordinates could not be uniquely mapped to GRCh38 (hg38)",
+  DEFINITIONS_INCOMPLETE:
+    "SNVs matched a candidate diplotype, but allele definitions are incomplete or non-assayable alleles exist",
   NO_CALL: "reported as a no-call in the uploaded file",
   FILTER_FAILED: "failed quality filter in the uploaded VCF",
   MULTIALLELIC_UNRESOLVED: "multi-allelic site carried alleles outside panel scope",
@@ -411,7 +413,16 @@ function normalizeCanonicalDrugRow(r) {
       source_authority: r.source_authority || r.evidence_source || r.source_authority_name || "None",
       source_version: r.source_version || r.guideline_version || r.release_version || "n/a",
       specialty: r.specialty || (Array.isArray(r.specialties) ? r.specialties[0] : ""),
-      severity: r.severity || (recKey === "TOXICITY" || recKey === "LACK OF EFFICACY" ? "Major" : recKey === "STANDARD" ? "Minimal" : "n/a"),
+      severity:
+        r.severity ||
+        firstRule?.severity ||
+        (recKey === "TOXICITY" || recKey === "LACK OF EFFICACY"
+          ? "Major"
+          : recKey === "REDUCE" || recKey === "INCREASE"
+            ? "Moderate"
+            : recKey === "STANDARD"
+              ? "Minimal"
+              : "n/a"),
     };
   }
   return {
@@ -670,7 +681,9 @@ export function buildUnifiedReportViewModel(
       ? extractSafeRuleAlternatives(rawBasisForAlt, recByDrugLower, (r.medicine || "").toLowerCase())
       : [];
       const provisional = Boolean(r.provisional || (isClinical && dosageConventionAssumed));
-    const sev = isClinical ? r.severity || (isStd ? "Minimal" : "Moderate") : "n/a";
+    const sev = isClinical
+      ? r.severity || r.matched_rules?.[0]?.severity || (isStd ? "Minimal" : "Moderate")
+      : "n/a";
     const whyWithheldRaw =
       r.why_withheld && !hasInternalFieldWording(r.why_withheld)
         ? r.why_withheld
@@ -1222,7 +1235,7 @@ export function buildUnifiedReportViewModel(
     });
     let actionNeeded = "";
     if (gr.status === "Orientation Unverified") {
-      actionNeeded = "Provide genome build (GRCh37 or GRCh38) / counted allele, or upload nucleotide genotypes.";
+      actionNeeded = "Confirm GRCh38 (hg38) genome build / counted allele, or upload nucleotide genotypes.";
     } else if (gr.phaseStatus === "Phase required") {
       actionNeeded = `Obtain phased genotyping to distinguish ${gr.candidateDiplotypes.join(" vs ")}.`;
     } else if (gr.gene === "CYP2D6" || gr.gene === "UGT1A1") {

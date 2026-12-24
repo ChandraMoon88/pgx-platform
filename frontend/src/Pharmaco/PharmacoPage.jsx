@@ -29,7 +29,7 @@ function PharmacoPage() {
   const [inspectProposal, setInspectProposal] = useState(null);
   const [inspectingSchema, setInspectingSchema] = useState(false);
   const [confirmUploadConsent, setConfirmUploadConsent] = useState(false);
-  const [dosageBuild, setDosageBuild] = useState("unspecified");
+  const [dosageBuild] = useState("GRCh38");
   const [dosageCountedAllele, setDosageCountedAllele] = useState("alt");
   const [uploadConfig, setUploadConfig] = useState(DEFAULT_UPLOAD_CONFIG);
   const [quotaError, setQuotaError] = useState(null);
@@ -525,20 +525,22 @@ function PharmacoPage() {
           }}
         >
           <div>
-            <label htmlFor="pgx-dosage-build" style={{ display: "block", fontSize: "0.76rem", fontWeight: 700, color: "#475569", marginBottom: "0.3rem" }}>
-              Optional Genome Build (for Numeric Dosage 0/1/2)
-            </label>
-            <select
-              id="pgx-dosage-build"
-              value={dosageBuild}
-              onChange={(e) => setDosageBuild(e.target.value)}
-              disabled={status === "loading"}
-              style={{ width: "100%", padding: "0.45rem 0.6rem", borderRadius: "6px", border: "1px solid #CBD5E1", fontSize: "0.84rem", background: "#fff" }}
+            <div style={{ fontSize: "0.76rem", fontWeight: 700, color: "#475569", marginBottom: "0.3rem" }}>
+              Genome Build (Fixed)
+            </div>
+            <div
+              style={{
+                padding: "0.45rem 0.6rem",
+                borderRadius: "6px",
+                border: "1px solid #CBD5E1",
+                fontSize: "0.84rem",
+                fontWeight: 600,
+                background: "#F1F5F9",
+                color: "#0F172A",
+              }}
             >
-              <option value="unspecified">Unspecified (fail closed for build-sensitive loci)</option>
-              <option value="GRCh37">GRCh37 / hg19</option>
-              <option value="GRCh38">GRCh38 / hg38</option>
-            </select>
+              GRCh38 / hg38
+            </div>
           </div>
           <div>
             <label htmlFor="pgx-dosage-counted" style={{ display: "block", fontSize: "0.76rem", fontWeight: 700, color: "#475569", marginBottom: "0.3rem" }}>

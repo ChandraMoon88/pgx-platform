@@ -134,11 +134,35 @@ services:
     networks:
       - frontend
 
+  dbgate:
+    image: dbgate/dbgate:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DBGATE_PORT:-3000}:3000"
+    environment:
+      CONNECTIONS: pgx_db
+      LABEL_pgx_db: PGx Platform PostgreSQL
+      SERVER_pgx_db: db
+      PORT_pgx_db: "5432"
+      USER_pgx_db: ${POSTGRES_USER:?POSTGRES_USER is required}
+      PASSWORD_pgx_db: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      DATABASE_pgx_db: ${POSTGRES_DB:?POSTGRES_DB is required}
+      ENGINE_pgx_db: postgres@dbgate-plugin-postgres
+    volumes:
+      - dbgatedata:/root/.dbgate
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+      - frontend
+
 volumes:
   pgdata:
   redisdata:
   audit_anchors:
   certbot_www:
+  dbgatedata:
 
 networks:
   backend:

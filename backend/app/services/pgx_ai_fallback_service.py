@@ -386,32 +386,31 @@ def build_grounded_evidence_pack(
             txt,
         )
 
-    # 5. clinpgx_var_drug_annotations & clinpgx_var_pheno_annotations
-    for tbl, prefix in (
-        ("clinpgx_var_drug_annotations", "clinpgx_var_drug"),
-        ("clinpgx_var_pheno_annotations", "clinpgx_var_pheno"),
-    ):
-        for r in conn.execute(
-            text(
-                f"SELECT variant_annotation_id, variant_haplotypes, gene, drugs, pmid, sentence, notes "
-                f"FROM {tbl} WHERE LOWER(COALESCE(gene, '')) LIKE :glike AND LOWER(COALESCE(drugs, '')) LIKE :dlike "
-                f"ORDER BY variant_annotation_id LIMIT 15"
-            ),
-            {"glike": f"%{g_low}%", "dlike": d_like},
-        ).mappings().all():
-            g_tokens = {_norm_tok(x) for x in re.split(r"[;|,]", str(r.get("gene") or ""))}
-            c_tokens = {_norm_tok(x) for x in re.split(r"[;|,]", str(r.get("drugs") or ""))}
-            if g_low not in g_tokens or d_low not in c_tokens:
-                continue
-            txt = f"{r.get('variant_haplotypes') or ''}: {r.get('sentence') or ''} {r.get('notes') or ''}"
-            _add(
-                f"{prefix}:{r['variant_annotation_id']}",
-                tbl,
-                str(r["variant_annotation_id"]),
-                str(r["pmid"]) if r.get("pmid") else None,
-                None,
-                txt,
-            )
+    # 5. clinpgx_variant_annotations (unified drug & phenotype subtypes)
+    for r in conn.execute(
+        text(
+            "SELECT variant_annotation_id, annotation_type, variant_haplotypes, gene, drugs, pmid, sentence, notes "
+            "FROM clinpgx_variant_annotations "
+            "WHERE annotation_type IN ('drug', 'phenotype') "
+            "AND LOWER(COALESCE(gene, '')) LIKE :glike AND LOWER(COALESCE(drugs, '')) LIKE :dlike "
+            "ORDER BY annotation_type, variant_annotation_id LIMIT 30"
+        ),
+        {"glike": f"%{g_low}%", "dlike": d_like},
+    ).mappings().all():
+        g_tokens = {_norm_tok(x) for x in re.split(r"[;|,]", str(r.get("gene") or ""))}
+        c_tokens = {_norm_tok(x) for x in re.split(r"[;|,]", str(r.get("drugs") or ""))}
+        if g_low not in g_tokens or d_low not in c_tokens:
+            continue
+        prefix = "clinpgx_var_drug" if r.get("annotation_type") == "drug" else "clinpgx_var_pheno"
+        txt = f"{r.get('variant_haplotypes') or ''}: {r.get('sentence') or ''} {r.get('notes') or ''}"
+        _add(
+            f"{prefix}:{r['variant_annotation_id']}",
+            "clinpgx_variant_annotations",
+            str(r["variant_annotation_id"]),
+            str(r["pmid"]) if r.get("pmid") else None,
+            None,
+            txt,
+        )
 
     # 6. pgx_annotations
     for r in conn.execute(
@@ -552,8 +551,7 @@ def _resolve_free_recall_citations(
                 tables_to_check.extend(
                     [
                         ("clinpgx_summary_ann_evidence", "SELECT summary_annotation_id, pmid, summary FROM clinpgx_summary_ann_evidence WHERE pmid = :exact LIMIT 3"),
-                        ("clinpgx_var_drug_annotations", "SELECT variant_annotation_id, pmid, sentence, notes FROM clinpgx_var_drug_annotations WHERE pmid = :exact LIMIT 3"),
-                        ("clinpgx_var_pheno_annotations", "SELECT variant_annotation_id, pmid, sentence, notes FROM clinpgx_var_pheno_annotations WHERE pmid = :exact LIMIT 3"),
+                        ("clinpgx_variant_annotations", "SELECT variant_annotation_id, pmid, sentence, notes FROM clinpgx_variant_annotations WHERE annotation_type IN ('drug', 'phenotype') AND pmid = :exact LIMIT 3"),
                         ("pgx_annotations", "SELECT id, pmid, chemical_name, annotation_text FROM pgx_annotations WHERE pmid = :exact LIMIT 3"),
                     ]
                 )

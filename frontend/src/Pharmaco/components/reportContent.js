@@ -308,8 +308,9 @@ export function formatWithheldRecommendationLabel(row) {
 
 export function getDisplaySeverityForRow(rowOrValue) {
   if (!rowOrValue) return "n/a";
-  if (typeof rowOrValue === "object" && rowOrValue.severity) {
-    return rowOrValue.severity;
+  if (typeof rowOrValue === "object") {
+    const resolvedSev = rowOrValue.severity || rowOrValue.matched_rules?.[0]?.severity;
+    if (resolvedSev) return resolvedSev;
   }
   return isRecommendedKeyRow(rowOrValue) ? getAccurateSeverityForKeyRow(rowOrValue) : "n/a";
 }
@@ -341,8 +342,18 @@ export function getClinicalSeverityOrder(rowOrValue) {
     : (rowOrValue?.recommendation_key ?? rowOrValue?.recommendation ?? rowOrValue?.sym ?? "");
   const details = getRecommendationDetails(raw);
   if (isRecommendedKeyRow(rowOrValue)) {
-    const engineSev = typeof rowOrValue === "object" ? String(rowOrValue?.severity || "") : "";
-    const sevBoost = engineSev === "Critical" ? -0.5 : engineSev === "Major" ? -0.2 : 0;
+    const engineSev =
+      typeof rowOrValue === "object"
+        ? String(rowOrValue?.severity || rowOrValue?.matched_rules?.[0]?.severity || "")
+        : "";
+    const sevBoost =
+      engineSev === "Critical"
+        ? -2.0
+        : engineSev === "Major"
+          ? -0.5
+          : engineSev === "Minor"
+            ? 0.5
+            : 0;
     return (KEY_SEVERITY_RANK[details.key] ?? 4) + sevBoost;
   }
   if (details.key === "STANDARD") return 10;
@@ -350,8 +361,9 @@ export function getClinicalSeverityOrder(rowOrValue) {
 }
 
 export function getAccurateSeverityForKeyRow(rowOrValue) {
-  if (typeof rowOrValue === "object" && rowOrValue?.severity) {
-    return rowOrValue.severity;
+  if (typeof rowOrValue === "object") {
+    const resolvedSev = rowOrValue?.severity || rowOrValue?.matched_rules?.[0]?.severity;
+    if (resolvedSev) return resolvedSev;
   }
   if (isVerifiedStandardRecommendation(rowOrValue)) return "Minimal";
   return "n/a";

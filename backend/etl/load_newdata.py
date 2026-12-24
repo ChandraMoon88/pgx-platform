@@ -12,10 +12,10 @@ occurrences.zip              public.clinpgx_occurrences (new)    raw literature-
 Allelelist.txt (IMGT/HLA)    public.imgt_hla_alleles (new)       raw HLA allele-name reference
 allele_gene.txt.gz           public.clinvar_allele_gene (new)    ClinVar, PGx genes only*
 variation_allele.txt.gz      public.clinvar_variation_allele     ClinVar, same allele filter*
-cpic_db_dump-v1.62.0.sql    schema ``cpic`` (25 tables)         verbatim pg_dump restore
-                             public.cpic_genes_drugs             derived from cpic.pair
-                             public.cpic_guidelines              derived from cpic.guideline
-genes.tsv + cpic.pair        public.master_genes                 fill-only enrichment, CPIC genes
+cpic_db_dump-v1.62.0.sql    public.cpic_* (25 tables, staging)  consolidated in migration 019
+                             public.cpic_genes_drugs             derived from public.cpic_pair
+                             public.cpic_guidelines              derived from public.cpic_guideline
+genes.tsv + public.cpic_pair public.master_genes                 fill-only enrichment, CPIC genes
 (newdata files)              public.dataset_manifest             one row per dataset
 ===========================  ====================================  ============================
 
@@ -376,15 +376,15 @@ def restore_cpic_dump(data_dir: Path, dsn: str) -> None:
 
 
 def derive_public_cpic_tables(conn) -> dict[str, int]:
-    """Refresh the two public lookup tables the routers query, from cpic.* v1.62.0."""
+    """Refresh the derived public lookup table from public.cpic_* v1.62.0."""
     with conn.cursor() as cur:
-        cur.execute("SELECT to_regclass('cpic.pair')")
+        cur.execute("SELECT to_regclass('public.cpic_pair')")
         if cur.fetchone()[0] is None:
-            print("[cpic_genes_drugs] cpic schema not present -- skipping derive.")
+            print("[cpic_genes_drugs] public.cpic_pair not present -- skipping derive.")
             return {}
         cur.execute("""
             SELECT count(*) FROM (
-                SELECT DISTINCT p.pairid FROM cpic.pair p
+                SELECT DISTINCT p.pairid FROM public.cpic_pair p
                 WHERE COALESCE(p.removed, FALSE) = FALSE
             ) t""")
         pair_count = cur.fetchone()[0]
@@ -392,29 +392,20 @@ def derive_public_cpic_tables(conn) -> dict[str, int]:
         cur.execute("""
             INSERT INTO cpic_genes_drugs
                 (drug, gene, guideline, cpic_level, clinpgx_level_of_evidence,
-                 pgx_on_fda_label, cpic_publications_pmid)
+                 pgx_on_fda_label, cpic_publications_pmid,
+                 cpic_gene_symbol, cpic_drug_id, cpic_guideline_id)
             SELECT LOWER(d.name), p.genesymbol, g.url, p.cpiclevel, p.clinpgxlevel,
-                   p.pgxtesting, array_to_string(p.citations::text[], ', ')
-            FROM cpic.pair p
-            JOIN cpic.drug d ON d.drugid = p.drugid
-            LEFT JOIN cpic.guideline g ON g.id = p.guidelineid
+                   p.pgxtesting, array_to_string(p.citations::text[], ', '),
+                   p.genesymbol, p.drugid, p.guidelineid
+            FROM public.cpic_pair p
+            JOIN public.cpic_drug d ON d.drugid = p.drugid
+            LEFT JOIN public.cpic_guideline g ON g.id = p.guidelineid
             WHERE COALESCE(p.removed, FALSE) = FALSE
             ORDER BY p.genesymbol, d.name""")
         genes_drugs = cur.rowcount or 0
-        cur.execute("DELETE FROM cpic_guidelines")
-        cur.execute("""
-            INSERT INTO cpic_guidelines (guideline, drugs, genes)
-            SELECT g.name,
-                   COALESCE((SELECT string_agg(DISTINCT LOWER(d.name), ', ')
-                             FROM cpic.pair p JOIN cpic.drug d ON d.drugid = p.drugid
-                             WHERE p.guidelineid = g.id), ''),
-                   array_to_string(g.genes::text[], ', ')
-            FROM cpic.guideline g ORDER BY g.name""")
-        guidelines = cur.rowcount or 0
     conn.commit()
-    print(f"[cpic_genes_drugs] {genes_drugs:,} rows (from {pair_count:,} non-removed cpic.pair); "
-          f"[cpic_guidelines] {guidelines:,} rows", flush=True)
-    return {"cpic_genes_drugs": genes_drugs, "cpic_guidelines": guidelines}
+    print(f"[cpic_genes_drugs] {genes_drugs:,} rows (from {pair_count:,} non-removed public.cpic_pair)", flush=True)
+    return {"cpic_genes_drugs": genes_drugs}
 
 
 def enrich_master_genes(conn) -> dict[str, int]:
@@ -429,11 +420,11 @@ def enrich_master_genes(conn) -> dict[str, int]:
               AND g.has_cpic_dosing_guideline = 'Yes'""")
         filled = cur.rowcount or 0
         # Best CPIC level per gene from the restored dump (A < B < C < D < Retired).
-        cur.execute("SELECT to_regclass('cpic.pair')")
+        cur.execute("SELECT to_regclass('public.cpic_pair')")
         has_cpic_pair = cur.fetchone()[0] is not None
         lvl_join = """
             LEFT JOIN LATERAL (
-                SELECT cpiclevel AS cpic_system_level FROM cpic.pair p
+                SELECT cpiclevel AS cpic_system_level FROM public.cpic_pair p
                 WHERE UPPER(p.genesymbol) = UPPER(g.symbol)
                 ORDER BY CASE p.cpiclevel WHEN 'A' THEN 0 WHEN 'B' THEN 1
                              WHEN 'C' THEN 2 WHEN 'D' THEN 3 ELSE 4 END
@@ -480,7 +471,7 @@ def update_manifest(conn, summary: dict[str, Any]) -> None:
          "NCBI ClinVar VariationID -> AlleleID mapping, filtered to the PGx allele set above. Raw reference in public.clinvar_variation_allele."),
         ("CPIC Database Dump v1.62.0", "newdata/cpic_db_dump-v1.62.0.sql",
          summary.get("cpic_recommendations", 0),
-         "Verbatim CPIC v1.62.0 pg_dump restored into schema cpic (drug/guideline/recommendation/pair/allele/gene/...). cpic_recommendations = cpic.recommendation rows; public.cpic_genes_drugs/cpic_guidelines derived from it."),
+         "Verbatim CPIC v1.62.0 pg_dump consolidated into public.cpic_* tables (migration 019: drug/guideline/recommendation/pair/allele/gene/...). cpic_recommendations = public.cpic_recommendation rows; public.cpic_genes_drugs/cpic_guidelines derived from it."),
     ]
     with conn.cursor() as cur:
         for name, src, cnt, desc in entries:
@@ -550,14 +541,15 @@ def main() -> int:
             return 0
 
         if not args.skip_cpic_dump:
-            with conn.cursor() as cur:
-                cur.execute("DROP SCHEMA IF EXISTS cpic CASCADE")
-            conn.commit()
-            restore_cpic_dump(args.data_dir, dsn)
+            raise RuntimeError(
+                "Schema consolidation (migration 019) merged schema `cpic` into `public.cpic_*`. "
+                "Re-run with --skip-cpic-dump or restore the CPIC dump into a staging DB before "
+                "importing into public.cpic_*."
+            )
         with conn.cursor() as cur:
-            cur.execute("SELECT count(*) FROM cpic.recommendation")
+            cur.execute("SELECT count(*) FROM public.cpic_recommendation")
             summary["cpic_recommendations"] = cur.fetchone()[0]
-            cur.execute("SELECT count(*) FROM cpic.pair WHERE COALESCE(removed,FALSE)=FALSE")
+            cur.execute("SELECT count(*) FROM public.cpic_pair WHERE COALESCE(removed,FALSE)=FALSE")
             summary["cpic_pairs_active"] = cur.fetchone()[0]
 
         summary.update(derive_public_cpic_tables(conn))

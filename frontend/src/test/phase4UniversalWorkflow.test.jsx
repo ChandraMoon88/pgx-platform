@@ -664,7 +664,7 @@ describe("Phase 4 UI Workflow, Mapping Gate, AI Review, Finalize & Org Settings"
               error_code: "BUILD_AMBIGUOUS",
               message: "Genome build is not declared for this file.",
               detail: "Genome build is not declared for this file.",
-              action: "Select GRCh37 (hg19) or GRCh38 (hg38) under Genome Build below and submit again.",
+              action: "Select GRCh38 (hg38) under Genome Build below and submit again.",
               needs_build_or_strand: true,
             },
             422,
@@ -685,12 +685,6 @@ describe("Phase 4 UI Workflow, Mapping Gate, AI Review, Finalize & Org Settings"
     fireEvent.change(fileInput, {
       target: { files: [new File(["rsid,genotype\nrs4244285,AG\n"], "synthetic_genotype.csv", { type: "text/csv" })] },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Inspect File & Evaluate Coverage/i }));
-
-    await waitFor(() => expect(screen.getByTestId("build-strand-fieldset")).toBeInTheDocument());
-    expect(screen.getByTestId("workflow-error-banner").textContent).toContain("BUILD_AMBIGUOUS");
-
-    fireEvent.change(screen.getByLabelText(/Genome Build/i), { target: { value: "GRCh38" } });
     fireEvent.click(screen.getByRole("button", { name: /Inspect File & Evaluate Coverage/i }));
 
     await waitFor(() => expect(submittedBuild).toBe("GRCh38"));

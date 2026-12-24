@@ -451,21 +451,24 @@ async def analyze_genome_file(
         else:
             raise HTTPException(status_code=422, detail="dosage_counted_allele must be 'alt', 'effect', 'ref', or omitted/undeclared.")
 
-    configured_build = str(getattr(get_settings(), "PGX_DOSAGE_BUILD", "unspecified") or "unspecified").strip()
+    configured_build = str(getattr(get_settings(), "PGX_DOSAGE_BUILD", "GRCh38") or "GRCh38").strip()
     raw_build = (
         dosage_build.strip()
         if dosage_build and dosage_build.strip()
         else configured_build
     )
     build_lower = raw_build.lower()
-    if build_lower in ("grch37", "37", "hg19"):
-        req_build = "GRCh37"
-    elif build_lower in ("grch38", "38", "hg38"):
+    if build_lower in ("grch38", "38", "hg38"):
         req_build = "GRCh38"
     elif build_lower in ("unspecified", "unknown", "none", ""):
-        req_build = "unspecified"
+        req_build = "GRCh38"
+    elif build_lower in ("grch37", "37", "hg19"):
+        raise HTTPException(
+            status_code=422,
+            detail="GRCh37 (hg19) is no longer supported in Gene-to-Drug. Please provide a GRCh38 (hg38) file.",
+        )
     else:
-        raise HTTPException(status_code=422, detail="dosage_build must be 'GRCh37', 'GRCh38', or 'unspecified'.")
+        raise HTTPException(status_code=422, detail="dosage_build must be 'GRCh38' (hg38).")
 
     try:
         parse_result = parse_genome_file(
@@ -1909,9 +1912,9 @@ async def get_sample_typed_genotypes(
 ):
     """Typed/quarantined genotype history for one sample (normalized layer).
 
-    Reads sample_genotype_calls_typed / sample_genotype_plus_minus_typed
-    built by scripts/normalize_data.py (raw tables keep only FK-valid rows
-    for registered samples). Returns breakdowns plus a bounded row sample.
+    Reads unified sample_genotype_records (created by migration 024),
+    containing accepted and quarantined calls and plus/minus records.
+    Returns breakdowns plus a bounded row sample.
     """
     org_id = _claims_org_id(claims)
     limit = min(max(1, limit), 1000)
@@ -1935,22 +1938,13 @@ async def get_sample_typed_genotypes(
         result = await session.execute(text(sql), params)
         return [dict(row) for row in result.mappings().all()]
 
-    tables = (
-        await session.execute(
-            text(
-                """
-                SELECT to_regclass('public.sample_genotype_calls_typed') AS calls_typed,
-                       to_regclass('public.sample_genotype_plus_minus_typed') AS pm_typed,
-                       to_regclass('public.genotype_quarantine_calls') AS q_calls,
-                       to_regclass('public.genotype_quarantine_plus_minus') AS q_pm
-                """
-            )
-        )
-    ).mappings().first()
+    has_records = bool(
+        (await session.execute(text("SELECT to_regclass('public.sample_genotype_records')"))).scalar()
+    )
     payload: dict[str, Any] = {
         "sample_code": sample_code,
         "sample": dict(sample),
-        "typed_available": bool(tables and tables["calls_typed"]),
+        "typed_available": has_records,
         "typed_calls": {"total": 0, "encoding_breakdown": {}, "rows": []},
         "typed_plus_minus": {"total": 0, "class_breakdown": {}, "rows": []},
         "quarantine": {"calls": 0, "plus_minus": 0},
@@ -1958,70 +1952,80 @@ async def get_sample_typed_genotypes(
     }
     params = {"scode": sample_code, "org": org_id, "lim": limit}
 
+    if not has_records:
+        return payload
+
     raw_counts = (
         await session.execute(
             text(
                 """
-                SELECT (SELECT count(*) FROM public.sample_genotype_calls WHERE sample_id = :scode) AS calls,
-                       (SELECT count(*) FROM public.sample_genotype_plus_minus WHERE sample_id = :scode) AS plus_minus
+                SELECT
+                    count(*) FILTER (WHERE record_kind = 'call' AND status = 'accepted') AS calls,
+                    count(*) FILTER (WHERE record_kind = 'plus_minus' AND status = 'accepted') AS plus_minus,
+                    count(*) FILTER (WHERE record_kind = 'call' AND status = 'quarantined') AS q_calls,
+                    count(*) FILTER (WHERE record_kind = 'plus_minus' AND status = 'quarantined') AS q_pm,
+                    count(*) FILTER (WHERE record_kind = 'call') AS total_calls,
+                    count(*) FILTER (WHERE record_kind = 'plus_minus') AS total_pm
+                FROM public.sample_genotype_records
+                WHERE sample_id = :scode
                 """
             ),
             params,
         )
     ).mappings().first()
     if raw_counts:
-        payload["raw_counts"] = {"calls": int(raw_counts["calls"]), "plus_minus": int(raw_counts["plus_minus"])}
+        payload["raw_counts"] = {
+            "calls": int(raw_counts["calls"]),
+            "plus_minus": int(raw_counts["plus_minus"]),
+        }
+        payload["quarantine"] = {
+            "calls": int(raw_counts["q_calls"]),
+            "plus_minus": int(raw_counts["q_pm"]),
+        }
+        total_calls = int(raw_counts["total_calls"])
+        total_pm = int(raw_counts["total_pm"])
+    else:
+        total_calls = 0
+        total_pm = 0
 
-    if tables and tables["calls_typed"]:
-        total = (await session.execute(text("SELECT count(*) FROM public.sample_genotype_calls_typed WHERE sample_id = :scode"), params)).scalar() or 0
+    if total_calls > 0:
         breakdown_rows = await _rows(
-            "SELECT genotype_encoding AS k, count(*) AS n FROM public.sample_genotype_calls_typed "
-            "WHERE sample_id = :scode GROUP BY 1 ORDER BY 2 DESC",
+            "SELECT genotype_encoding AS k, count(*) AS n FROM public.sample_genotype_records "
+            "WHERE sample_id = :scode AND record_kind = 'call' GROUP BY 1 ORDER BY 2 DESC",
             params,
         )
         call_rows = await _rows(
             """
-            SELECT id, variant_id, rsid, genotype_encoding, alt_dosage, genotype_raw
-            FROM public.sample_genotype_calls_typed
-            WHERE sample_id = :scode ORDER BY id LIMIT :lim
+            SELECT id, marker_id AS variant_id, rsid, genotype_encoding, alt_dosage, raw_value AS genotype_raw
+            FROM public.sample_genotype_records
+            WHERE sample_id = :scode AND record_kind = 'call' ORDER BY id LIMIT :lim
             """,
             params,
         )
         payload["typed_calls"] = {
-            "total": int(total),
+            "total": total_calls,
             "encoding_breakdown": {r["k"]: int(r["n"]) for r in breakdown_rows},
             "rows": call_rows,
         }
-    if tables and tables["pm_typed"]:
-        total = (await session.execute(text("SELECT count(*) FROM public.sample_genotype_plus_minus_typed WHERE sample_id = :scode"), params)).scalar() or 0
+    if total_pm > 0:
         breakdown_rows = await _rows(
-            "SELECT allele_class AS k, count(*) AS n FROM public.sample_genotype_plus_minus_typed "
-            "WHERE sample_id = :scode GROUP BY 1 ORDER BY 2 DESC",
+            "SELECT allele_class AS k, count(*) AS n FROM public.sample_genotype_records "
+            "WHERE sample_id = :scode AND record_kind = 'plus_minus' GROUP BY 1 ORDER BY 2 DESC",
             params,
         )
         pm_rows = await _rows(
             """
-            SELECT id, marker_name, alleles_raw, allele_class, allele_1, allele_2
-            FROM public.sample_genotype_plus_minus_typed
-            WHERE sample_id = :scode ORDER BY id LIMIT :lim
+            SELECT id, marker_id AS marker_name, raw_value AS alleles_raw, allele_class, allele_1, allele_2
+            FROM public.sample_genotype_records
+            WHERE sample_id = :scode AND record_kind = 'plus_minus' ORDER BY id LIMIT :lim
             """,
             params,
         )
         payload["typed_plus_minus"] = {
-            "total": int(total),
+            "total": total_pm,
             "class_breakdown": {r["k"]: int(r["n"]) for r in breakdown_rows},
             "rows": pm_rows,
         }
-    quarantine_counts = {"calls": 0, "plus_minus": 0}
-    if tables and tables["q_calls"]:
-        quarantine_counts["calls"] = int(
-            (await session.execute(text("SELECT count(*) FROM public.genotype_quarantine_calls WHERE sample_id = :scode"), params)).scalar() or 0
-        )
-    if tables and tables["q_pm"]:
-        quarantine_counts["plus_minus"] = int(
-            (await session.execute(text("SELECT count(*) FROM public.genotype_quarantine_plus_minus WHERE sample_id = :scode"), params)).scalar() or 0
-        )
-    payload["quarantine"] = quarantine_counts
     return payload
 
 
@@ -2461,6 +2465,20 @@ async def universal_preview_upload(
             if dosage_counted_allele in (None, "", "unspecified", "unknown")
             else dosage_counted_allele
         )
+        effective_build = (
+            genome_build.strip()
+            if genome_build and genome_build.strip()
+            else "GRCh38"
+        )
+        if effective_build.lower() in ("grch37", "37", "hg19"):
+            raise GenomeBuildAmbiguousError(
+                "GRCh37 (hg19) is not supported in Gene-to-Drug; only GRCh38 (hg38) is supported.",
+                details={
+                    "genome_build": effective_build,
+                    "accepted": ["GRCh38"],
+                    "action": "Upload a GRCh38 (hg38) file.",
+                },
+            )
         try:
             conversions = convert_genotype_upload(
                 raw_bytes,
@@ -2474,7 +2492,7 @@ async def universal_preview_upload(
                 sample_selector=vcf_sample,
                 multi_sample_mode="ask",
                 mapping_id=map_id,
-                genome_build_override=genome_build,
+                genome_build_override=effective_build,
                 strand_override=strand,
             )
         except ColumnMappingRequiredError as map_exc:
@@ -2840,19 +2858,31 @@ async def universal_generate_report(
             sample_selector=vcf_sample,
             multi_sample_mode="ask",
             mapping_id=map_id,
-            genome_build_override=genome_build,
+            genome_build_override=(
+                genome_build.strip()
+                if genome_build and genome_build.strip()
+                else "GRCh38"
+            ),
             strand_override=strand,
         )
         conv = conversions[0]
-        if conv.genome_build not in ("GRCh37", "GRCh38"):
+        if genome_build and str(genome_build).strip().lower() in ("grch37", "37", "hg19"):
             raise GenomeBuildAmbiguousError(
-                "Genome build is not declared for this file. Select GRCh37 or GRCh38 "
-                "when generating the report (positions are uninterpretable without it).",
+                "GRCh37 (hg19) is not supported in Gene-to-Drug; only GRCh38 (hg38) is supported.",
+                details={
+                    "genome_build": str(genome_build).strip(),
+                    "accepted": ["GRCh38"],
+                    "action": "Upload a GRCh38 (hg38) file.",
+                },
+            )
+        if conv.genome_build != "GRCh38":
+            raise GenomeBuildAmbiguousError(
+                "Only GRCh38 (hg38) files are supported for Gene-to-Drug reports "
+                f"(detected: {conv.genome_build or 'unknown'}).",
                 details={
                     "genome_build": conv.genome_build,
-                    "accepted": ["GRCh37", "GRCh38"],
-                    "needs_build_or_strand": True,
-                    "action": "Select GRCh37 (hg19) or GRCh38 (hg38) under Genome Build below and submit again.",
+                    "accepted": ["GRCh38"],
+                    "action": "Upload a GRCh38 (hg38) file and try again.",
                 },
             )
         persisted_conv = persist_converted_sample_sync(
@@ -2963,10 +2993,9 @@ async def universal_generate_report(
     except (EncodingUnknownError, GenomeBuildAmbiguousError, MultiSampleSelectionRequiredError, ColumnMappingRequiredError, UniversalParseError) as exc:
         detail_payload = {"error_code": exc.error_code, "detail": str(exc), **exc.details}
         if isinstance(exc, GenomeBuildAmbiguousError):
-            detail_payload.setdefault("needs_build_or_strand", True)
             detail_payload.setdefault(
                 "action",
-                "Select GRCh37 (hg19) or GRCh38 (hg38) under Genome Build below and submit again.",
+                "Upload a GRCh38 (hg38) file and try again.",
             )
         raise HTTPException(status_code=422, detail=detail_payload) from exc
     except ValueError as exc:
@@ -2975,10 +3004,9 @@ async def universal_generate_report(
                 status_code=422,
                 detail={
                     "error_code": "BUILD_AMBIGUOUS",
-                    "detail": "Genome build is not declared for this file. Select GRCh37 or GRCh38 when generating the report.",
-                    "accepted": ["GRCh37", "GRCh38"],
-                    "needs_build_or_strand": True,
-                    "action": "Select GRCh37 (hg19) or GRCh38 (hg38) under Genome Build below and submit again.",
+                    "detail": "Only GRCh38 (hg38) is supported for Gene-to-Drug reports.",
+                    "accepted": ["GRCh38"],
+                    "action": "Upload a GRCh38 (hg38) file and try again.",
                 },
             ) from exc
         raise

@@ -424,7 +424,7 @@ def _compute_cpic_unassessed_counts(
     coverage_cat: CoverageCatalog,
     alleles_by_gene: dict[str, list[AlleleDefinition]],
 ) -> dict[str, dict[str, Any]]:
-    """Compare panel-assessed alleles against PostgreSQL cpic.allele for pharmacologist review (A3)."""
+    """Compare panel-assessed alleles against PostgreSQL public.cpic_allele for pharmacologist review (A3)."""
     from app.services.pgx_db_reference import load_cpic_alleles_by_gene
 
     cpic_by_gene = load_cpic_alleles_by_gene()
@@ -1155,7 +1155,7 @@ def load_phase2_reference_catalog_sync(
         for cr in conn.execute(
             text(
                 "SELECT pmid, authors, title, journal, year, volume, pages, doi, url, source, "
-                "source_authority, license_id FROM reference_citations"
+                "source_authority, license_id FROM reference_citations WHERE pmid IS NOT NULL"
             )
         ).mappings().all():
             reference_citations_by_pmid[str(cr["pmid"]).strip()] = dict(cr)
@@ -2941,7 +2941,7 @@ def evaluate_sample_pgx(
                         f"Detected variant allele reported; unassessed alleles ({_fmt_unassessed(lim.unassessed_alleles)}) "
                         "may change the phenotype; phenotype provisional."
                     )
-            elif "normal" in display_phenotype.lower():
+            elif "normal" in display_phenotype.lower() and "for assessed alleles" not in display_phenotype.lower():
                 # Never emit plain Normal without 'for assessed alleles' (A3)
                 display_phenotype = f"{display_phenotype} (for assessed alleles)"
 
@@ -3044,6 +3044,8 @@ def evaluate_sample_pgx(
                 cov_entry.get("not_assayable_variants") and not cov_entry.get("called_required_variants")
             ):
                 gene_reason_code = "NOT_ASSAYABLE_VARIANT"
+            elif raw_res.diplotype == "Indeterminate (definitions incomplete)" and raw_res.possible_diplotypes:
+                gene_reason_code = "DEFINITIONS_INCOMPLETE"
             elif cov_entry.get("missing_required_variants") or cov_entry.get("nocall_required_variants"):
                 gene_reason_code = "REQUIRED_VARIANT_MISSING"
             else:
@@ -3410,7 +3412,12 @@ def evaluate_sample_pgx(
                     (gene_eval_by_lower.get(g.lower()) or {}).get("reason_code")
                     for g in related_set
                 }
-                _set_drug_reason("AMBIGUOUS_DIPLOTYPE" if "AMBIGUOUS_DIPLOTYPE" in indet_codes else "REQUIRED_VARIANT_MISSING")
+                if "AMBIGUOUS_DIPLOTYPE" in indet_codes:
+                    _set_drug_reason("AMBIGUOUS_DIPLOTYPE")
+                elif "DEFINITIONS_INCOMPLETE" in indet_codes and "REQUIRED_VARIANT_MISSING" not in indet_codes:
+                    _set_drug_reason("DEFINITIONS_INCOMPLETE")
+                else:
+                    _set_drug_reason("REQUIRED_VARIANT_MISSING")
             else:
                 base_entry["state"] = "Not tested/Reflex"
                 base_entry["audit_state"] = "Not tested/Reflex"
@@ -3583,6 +3590,17 @@ def evaluate_sample_pgx(
                 base_entry["population_reason_code"] = "POPULATION_NOT_SPECIFIED"
                 base_entry["population_reason_text"] = get_reason_text("POPULATION_NOT_SPECIFIED")
             base_entry["matched_rules"] = [_serialize_matched_rule(mr, rs, catalog, drug, pop_label=pl) for mr, rs, pl in actionable_hits]
+            base_entry["recommendation_key"] = top_rule.recommendation_key
+            base_entry["severity"] = top_rule.severity
+            base_entry["primary_gene"] = top_rule.gene_symbol
+            base_entry["matched_rsids"] = sorted(
+                {
+                    str(rv.get("rsid"))
+                    for gl in contributing_genes
+                    for rv in ((gene_eval_by_lower.get(gl) or {}).get("rsids") or [])
+                    if rv.get("classification") == "called" and rv.get("rsid")
+                }
+            )
             base_entry["dose_directive"] = top_rule.dose_directive or top_rule.action
             base_entry["alternatives"] = [
                 alt
@@ -3629,6 +3647,18 @@ def evaluate_sample_pgx(
             top_std = standard_hits[0][0]
             # RULE_MATCHED already set above (LIMITED_ASSAY overwrites for limited)
             base_entry["matched_rules"] = [_serialize_matched_rule(mr, rs, catalog, drug, pop_label=pl) for mr, rs, pl in standard_hits]
+            base_entry["recommendation_key"] = top_std.recommendation_key
+            base_entry["severity"] = top_std.severity or "Minimal"
+            base_entry["primary_gene"] = top_std.gene_symbol
+            base_entry["matched_rsids"] = sorted(
+                {
+                    str(rv.get("rsid"))
+                    for mr, _rs, _pl in standard_hits
+                    for g in _rule_condition_genes(mr)
+                    for rv in ((gene_eval_by_lower.get(g.lower()) or {}).get("rsids") or [])
+                    if rv.get("classification") == "called" and rv.get("rsid")
+                }
+            )
             base_entry["dose_directive"] = top_std.dose_directive or top_std.action
             base_entry["alternatives"] = [
                 alt
@@ -3663,6 +3693,18 @@ def evaluate_sample_pgx(
                 base_entry["population_reason_text"] = get_reason_text("POPULATION_NOT_SPECIFIED")
             top_inf = info_hits[0][0]
             base_entry["matched_rules"] = [_serialize_matched_rule(mr, rs, catalog, drug, pop_label=pl) for mr, rs, pl in info_hits]
+            base_entry["recommendation_key"] = top_inf.recommendation_key
+            base_entry["severity"] = top_inf.severity or "Minor"
+            base_entry["primary_gene"] = top_inf.gene_symbol
+            base_entry["matched_rsids"] = sorted(
+                {
+                    str(rv.get("rsid"))
+                    for mr, _rs, _pl in info_hits
+                    for g in _rule_condition_genes(mr)
+                    for rv in ((gene_eval_by_lower.get(g.lower()) or {}).get("rsids") or [])
+                    if rv.get("classification") == "called" and rv.get("rsid")
+                }
+            )
             base_entry["dose_directive"] = top_inf.dose_directive or top_inf.action
             base_entry["strength_rating"] = top_inf.cpic_classification or top_inf.classification
             base_entry["evidence_source"] = " / ".join(

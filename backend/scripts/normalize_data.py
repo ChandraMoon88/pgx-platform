@@ -11,10 +11,10 @@ What an ``--apply`` run does, in one transaction (after a ``pg_dump`` backup
 of the affected tables to a directory outside the repo):
 
 1. Text normalization: empty/whitespace-only strings -> NULL (nullable text
-   columns), whitespace trimmed, across public/cpic non-backup tables.
+   columns), whitespace trimmed, across public non-backup tables.
 2. Placeholder tokens (``n/a``/``na``/``null``/``nan``) -> NULL, but only in a
    curated column list where those tokens are outside the domain
-   (e.g. ``cpic.allele.activityvalue``). Legitimate categories such as
+   (e.g. ``public.cpic_allele.activityvalue``). Legitimate categories such as
    ``master_pgx_rules.fda_label_flag='none'`` are deliberately excluded.
 3. CPIC level canonicalization in ``master_genes`` /
    ``knowledge_release_genes`` (``Level A`` -> ``A``, ``Level A/B (DPWG)`` ->
@@ -71,10 +71,10 @@ from app.config import get_settings  # noqa: E402
 # Deliberately excludes fda_label_flag='none' (legitimate), free-text
 # comments/findings, and '--' no-calls (handled by the typed genotype tables).
 PLACEHOLDER_NULL_COLUMNS: dict[str, list[str]] = {
-    "cpic.allele": ["activityvalue"],
-    "cpic.gene_result": ["activityscore"],
-    "cpic.gene_result_lookup": ["activityvalue1", "activityvalue2", "totalactivityscore", "function2"],
-    "cpic.recommendation": ["classification"],
+    "public.cpic_allele": ["activityvalue"],
+    "public.cpic_gene_result": ["activityscore"],
+    "public.cpic_gene_result_lookup": ["activityvalue1", "activityvalue2", "totalactivityscore", "function2"],
+    "public.cpic_recommendation": ["classification"],
     "public.master_pgx_rules": ["classification", "cpic_classification"],
 }
 PLACEHOLDER_TOKENS = ("n/a", "na", "null", "nan")
@@ -89,11 +89,11 @@ BACKUP_TABLES = [
     "public.knowledge_release_genes",
     "public.cpic_genes_drugs",
     "public.master_pgx_rules",
-    "cpic.allele",
-    "cpic.gene_result",
-    "cpic.gene_result_lookup",
-    "cpic.recommendation",
-    "cpic.publication",
+    "public.cpic_allele",
+    "public.cpic_gene_result",
+    "public.cpic_gene_result_lookup",
+    "public.cpic_recommendation",
+    "public.cpic_publication",
     "public.users",
     "public.clinical_audit_logs",
 ]
@@ -669,7 +669,7 @@ class Normalizer:
         print("Completion 2: cpic_genes_drugs GBA -> GBA1 alias (by PharmGKB id evidence)")
         evidence = self.scalar(
             """
-            SELECT count(*) FROM cpic.gene g
+            SELECT count(*) FROM public.cpic_gene g
             JOIN public.clinpgx_genes c ON c.pharmgkb_id = g.clinpgxid
             WHERE g.symbol = 'GBA' AND c.symbol = 'GBA1'
             """
@@ -685,8 +685,8 @@ class Normalizer:
     def complete_primary_keys(self) -> None:
         print("Completion 3: primary keys for keyless tables")
         candidates = {
-            "cpic.allele_frequency": ["population", "alleleid"],
-            "cpic.allele_location_value": ["alleledefinitionid", "locationid"],
+            "public.cpic_allele_frequency": ["population", "alleleid"],
+            "public.cpic_allele_location_value": ["alleledefinitionid", "locationid"],
             "public.clinvar_allele_gene": ["allele_id", "gene_id"],
             "public.clinvar_variation_allele": ["variation_id", "allele_id"],
         }
@@ -719,9 +719,9 @@ class Normalizer:
                 f"ALTER TABLE {quote_table(table)} ADD PRIMARY KEY ({group_expr})",
             )
         for table in (
-            "cpic.change_log",
-            "cpic.change_log_release",
-            "cpic.file_note",
+            "public.cpic_change_log",
+            "public.cpic_change_log_release",
+            "public.cpic_file_note",
             "public.clinpgx_occurrences",
         ):
             has_pk = self.scalar(
@@ -754,7 +754,7 @@ class Normalizer:
                 """
                 SELECT n.nspname || '.' || c.relname
                 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-                WHERE n.nspname IN ('public', 'maintenance') AND c.relkind IN ('r', 'p')
+                WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
                   AND c.relname ~* 'backup'
                 ORDER BY 1
                 """

@@ -310,6 +310,9 @@ class CanonicalDrug(Base):
     brand_names: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     indication: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     release_id: Mapped[Optional[int]] = mapped_column(ForeignKey("knowledge_releases.id", ondelete="RESTRICT"))
+    cpic_drug_id: Mapped[Optional[str]] = mapped_column(
+        ForeignKey("cpic_drug.drugid", ondelete="SET NULL"), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     specialty_links: Mapped[list["CanonicalDrugSpecialty"]] = relationship(
         back_populates="drug", cascade="all, delete-orphan"
@@ -381,6 +384,14 @@ class MasterGene(Base):
     cytoband: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     symbol_is_gene: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     cpic_level_clean: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    cpic_gene_symbol: Mapped[Optional[str]] = mapped_column(
+        ForeignKey("cpic_gene.symbol", ondelete="SET NULL"), nullable=True
+    )
+    panel_display_name: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    phenotype_system: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    default_star: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    panel_drugs: Mapped[Optional[list]] = mapped_column(JSONB, nullable=True)
+    panel_sort_order: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     pgx_rules: Mapped[list["MasterPGXRule"]] = relationship(back_populates="gene")
 
@@ -598,7 +609,7 @@ class GeneMinCallableSet(Base):
     __tablename__ = "gene_min_callable_set"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    gene: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    gene: Mapped[str] = mapped_column(ForeignKey("master_genes.symbol", onupdate="CASCADE", ondelete="RESTRICT"), nullable=False, unique=True)
     required_rsids: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, default=list)
     optional_rsids: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, default=list)
     approved: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
@@ -1655,7 +1666,8 @@ class DataSourceLicense(Base):
 class ReferenceCitation(Base):
     __tablename__ = "reference_citations"
 
-    pmid: Mapped[str] = mapped_column(Text, primary_key=True)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    pmid: Mapped[Optional[str]] = mapped_column(Text, unique=True, nullable=True)
     authors: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
     title: Mapped[str] = mapped_column(Text, nullable=False)
     journal: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -1671,9 +1683,23 @@ class ReferenceCitation(Base):
     license_id: Mapped[int] = mapped_column(
         ForeignKey("data_source_licenses.id", ondelete="RESTRICT"), nullable=False
     )
+    cpic_pub_id: Mapped[Optional[int]] = mapped_column(Integer, unique=True, nullable=True)
+    guidelineid: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    month: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    pmcid: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    highlighted_on_site: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    fulltext_file: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    cpic_version: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
-    __table_args__ = (Index("idx_reference_citations_license_id", "license_id"),)
+    __table_args__ = (
+        Index("idx_reference_citations_license_id", "license_id"),
+        Index(
+            "idx_reference_citations_guidelineid",
+            "guidelineid",
+            postgresql_where=(guidelineid.is_not(None)),
+        ),
+    )
 
 
 class ClinicalLabConfig(Base):

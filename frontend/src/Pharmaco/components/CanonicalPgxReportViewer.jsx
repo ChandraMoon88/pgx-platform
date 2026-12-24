@@ -1141,12 +1141,23 @@ export default function CanonicalPgxReportViewer({
               Genes needing more data ({notTestedGenes.length})
             </div>
             <ul style={{ margin: 0, paddingLeft: "1.1rem", fontSize: "0.76rem", color: "#7F1D1D", lineHeight: 1.45 }}>
-              {notTestedGenes.map((g) => (
-                <li key={g.gene_symbol}>
-                  <strong>{g.gene_symbol}</strong>: {(g.missing_loci || []).length ? `missing ${(g.missing_loci || []).join(", ")}` : (g.total_panel_snps ?? 0) === 0 ? "not on this panel" : "more data needed"}
-                  {g.high_impact_drug_consequence ? ` — ${g.high_impact_drug_consequence}` : ""}
-                </li>
-              ))}
+              {notTestedGenes.map((g) => {
+                const detailText = (g.missing_loci || []).length
+                  ? `missing ${(g.missing_loci || []).join(", ")}`
+                  : g.reason_code === "DEFINITIONS_INCOMPLETE"
+                    ? `all panel SNPs called${(g.possible_diplotypes || []).length ? ` (candidate ${g.possible_diplotypes.join(", ")})` : ""} — awaiting approved minimum-callable set / incomplete CPIC definitions`
+                    : String(g.gene_symbol || "").toLowerCase().includes("proxy")
+                      ? "proxy SNP only — direct HLA typing required"
+                      : (g.total_panel_snps ?? 0) === 0
+                        ? "not on this panel"
+                        : "more data needed";
+                return (
+                  <li key={g.gene_symbol}>
+                    <strong>{g.gene_symbol}</strong>: {detailText}
+                    {g.high_impact_drug_consequence ? ` — ${g.high_impact_drug_consequence}` : ""}
+                  </li>
+                );
+              })}
               {!notTestedGenes.length && <li>All panel genes called.</li>}
             </ul>
             <div style={{ fontSize: "0.71rem", color: "#991B1B", fontWeight: 700, marginTop: "0.45rem" }}>

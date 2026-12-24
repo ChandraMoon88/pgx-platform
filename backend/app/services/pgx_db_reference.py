@@ -54,7 +54,10 @@ def _fetch_all(sql: str, params: tuple[Any, ...] = ()) -> list[dict[str, Any]]:
         conn.autocommit = True
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute("SET default_transaction_read_only = on")
-            cur.execute(sql, params)
+            if params:
+                cur.execute(sql, params)
+            else:
+                cur.execute(sql)
             return [dict(r) for r in cur.fetchall()]
     except Exception as exc:
         raise RuntimeError(
@@ -92,8 +95,14 @@ def load_gene_metadata() -> list[dict[str, Any]]:
     return _cached(
         "gene_metadata",
         lambda: _require_non_empty(
-            _fetch_all("SELECT gene, display_name, phenotype_system, default_star, chrom, drugs FROM public.pgx_gene_metadata ORDER BY sort_order, gene"),
-            "pgx_gene_metadata",
+            _fetch_all(
+                "SELECT symbol AS gene, panel_display_name AS display_name, phenotype_system, "
+                "default_star, chrom, COALESCE(panel_drugs, '[]'::jsonb) AS drugs "
+                "FROM public.master_genes "
+                "WHERE panel_sort_order IS NOT NULL "
+                "ORDER BY panel_sort_order, symbol"
+            ),
+            "master_genes (panel metadata)",
         ),
     )
 
@@ -130,8 +139,14 @@ def load_engine_guideline_rules() -> list[dict[str, Any]]:
 def load_phenotype_labels() -> dict[str, dict[int, str]]:
     def _load() -> dict[str, dict[int, str]]:
         rows = _require_non_empty(
-            _fetch_all("SELECT label_group, label_key, label_text FROM public.pgx_phenotype_labels"),
-            "pgx_phenotype_labels",
+            _fetch_all(
+                "SELECT substring(lookup_domain FROM '^phenotype_label:(.*)$') AS label_group, "
+                "lookup_key AS label_key, lookup_value AS label_text "
+                "FROM public.pgx_reference_lookups "
+                "WHERE lookup_domain LIKE %s",
+                ("phenotype_label:%",),
+            ),
+            "pgx_reference_lookups (phenotype_label)",
         )
         out: dict[str, dict[int, str]] = {}
         for r in rows:
@@ -148,8 +163,12 @@ def load_drug_taxonomy() -> dict[str, tuple[str, str]]:
         lambda: {
             r["drug"]: (r["specialty"], r["drug_class"])
             for r in _require_non_empty(
-                _fetch_all("SELECT drug, specialty, drug_class FROM public.pgx_drug_taxonomy"),
-                "pgx_drug_taxonomy",
+                _fetch_all(
+                    "SELECT drug_name AS drug, taxonomy_specialty AS specialty, "
+                    "taxonomy_drug_class AS drug_class "
+                    "FROM public.pgx_drug_catalog WHERE in_taxonomy = true"
+                ),
+                "pgx_drug_catalog (taxonomy)",
             )
         },
     )
@@ -178,8 +197,12 @@ def load_phenoconversion_text() -> dict[str, str]:
         lambda: {
             r["role"]: r["effect_text"]
             for r in _require_non_empty(
-                _fetch_all("SELECT role, effect_text FROM public.pgx_phenoconversion_text"),
-                "pgx_phenoconversion_text",
+                _fetch_all(
+                    "SELECT lookup_key AS role, lookup_value AS effect_text "
+                    "FROM public.pgx_reference_lookups "
+                    "WHERE lookup_domain = 'phenoconversion_text'"
+                ),
+                "pgx_reference_lookups (phenoconversion_text)",
             )
         },
     )
@@ -208,8 +231,12 @@ def load_hla_dependent_drugs() -> dict[str, tuple[str, ...]]:
         lambda: {
             r["drug"]: tuple(r["hla_targets"] or [])
             for r in _require_non_empty(
-                _fetch_all("SELECT drug, hla_targets FROM public.pgx_hla_dependent_drugs"),
-                "pgx_hla_dependent_drugs",
+                _fetch_all(
+                    "SELECT drug_name AS drug, hla_targets "
+                    "FROM public.pgx_drug_catalog "
+                    "WHERE jsonb_array_length(hla_targets) > 0"
+                ),
+                "pgx_drug_catalog (hla_targets)",
             )
         },
     )
@@ -221,8 +248,12 @@ def load_drug_class_map() -> dict[str, str]:
         lambda: {
             r["raw_label"]: r["canonical_label"]
             for r in _require_non_empty(
-                _fetch_all("SELECT raw_label, canonical_label FROM public.pgx_drug_class_map"),
-                "pgx_drug_class_map",
+                _fetch_all(
+                    "SELECT lookup_key AS raw_label, lookup_value AS canonical_label "
+                    "FROM public.pgx_reference_lookups "
+                    "WHERE lookup_domain = 'drug_class_map'"
+                ),
+                "pgx_reference_lookups (drug_class_map)",
             )
         },
     )
@@ -234,8 +265,14 @@ def load_panel_medicines() -> list[tuple[str, str, str, str]]:
         lambda: [
             (r["drug_name"], r["specialty"], r["drug_class"], r["genes"])
             for r in _require_non_empty(
-                _fetch_all("SELECT drug_name, specialty, drug_class, genes FROM public.pgx_panel_medicines ORDER BY sort_order"),
-                "pgx_panel_medicines",
+                _fetch_all(
+                    "SELECT drug_name, panel_specialty AS specialty, "
+                    "panel_drug_class AS drug_class, panel_genes AS genes "
+                    "FROM public.pgx_drug_catalog "
+                    "WHERE in_panel = true "
+                    "ORDER BY panel_sort_order"
+                ),
+                "pgx_drug_catalog (panel)",
             )
         ],
     )
@@ -258,11 +295,17 @@ def load_dosage_convention_config() -> dict[str, Any]:
     def _load() -> dict[str, Any]:
         rows = _require_non_empty(
             _fetch_all(
-                "SELECT rsid, version, genome_build, gene, chrom, position, reference_allele, "
-                "alternate_allele, strand, counted_allele, numeric_supported, "
-                "source_convention_verified, meta FROM public.pgx_dosage_conventions ORDER BY rsid"
+                "SELECT rsid, dosage_version AS version, dosage_genome_build AS genome_build, "
+                "gene, chrom, dosage_position AS position, "
+                "dosage_reference_allele AS reference_allele, "
+                "dosage_alternate_allele AS alternate_allele, "
+                "dosage_strand AS strand, dosage_counted_allele_label AS counted_allele, "
+                "numeric_supported, source_convention_verified, dosage_meta AS meta "
+                "FROM public.pgx_panel_snp_definitions "
+                "WHERE dosage_version IS NOT NULL "
+                "ORDER BY rsid"
             ),
-            "pgx_dosage_conventions",
+            "pgx_panel_snp_definitions (dosage conventions)",
         )
         plaus_rows = _fetch_all(
             "SELECT rsid, gene, numeric_codes, severity, message FROM public.pgx_dosage_plausibility_checks ORDER BY id"
@@ -318,7 +361,7 @@ def load_cpic_snapshot_meta() -> dict[str, Any]:
 
 def load_cpic_alleles_by_gene() -> dict[str, set[str]]:
     def _load() -> dict[str, set[str]]:
-        rows = _fetch_all("SELECT genesymbol, name FROM cpic.allele WHERE genesymbol IS NOT NULL AND name IS NOT NULL")
+        rows = _fetch_all("SELECT genesymbol, name FROM public.cpic_allele WHERE genesymbol IS NOT NULL AND name IS NOT NULL")
         out: dict[str, set[str]] = {}
         for r in rows:
             out.setdefault(str(r["genesymbol"]), set()).add(str(r["name"]).strip())

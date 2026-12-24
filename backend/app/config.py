@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     LLM_RESOLUTION_MODEL: str = "gemini-2.5-flash"
     LLM_RESOLUTION_DAILY_CAP: int = 200
     SEMANTIC_MAX_TEXT_LENGTH: int = 4000
-    PGX_DOSAGE_BUILD: str = "unspecified"
+    PGX_DOSAGE_BUILD: str = "GRCh38"
     PGX_DOSAGE_COUNTED_ALLELE: str = "alt"
     PGX_ENFORCE_APPROVED_ONLY: bool = False
     PGX_PHARMACOLOGIST_REVIEWER_EMAIL: str = ""

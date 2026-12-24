@@ -25,7 +25,7 @@ export default function UniversalPgxWorkflow({
   const [primaryFile, setPrimaryFile] = useState(null);
 
   const [needsBuildOrStrand, setNeedsBuildOrStrand] = useState(false);
-  const [genomeBuild, setGenomeBuild] = useState("");
+  const [genomeBuild] = useState("GRCh38");
   const [strand, setStrand] = useState("");
   const [availableSamples, setAvailableSamples] = useState([]);
   const [selectedSample, setSelectedSample] = useState("");
@@ -171,10 +171,6 @@ export default function UniversalPgxWorkflow({
       setErrorBanner("Please select a genotype file to analyze.");
       return;
     }
-    if (needsBuildOrStrand && !genomeBuild) {
-      setErrorBanner("Please select GRCh37 (hg19) or GRCh38 (hg38) under Genome Build before submitting.");
-      return;
-    }
     setLoading(true);
     setErrorBanner("");
     setErrorDetails(null);
@@ -286,7 +282,6 @@ export default function UniversalPgxWorkflow({
   const resetWorkflow = () => {
     setPrimaryFile(null);
     setNeedsBuildOrStrand(false);
-    setGenomeBuild("");
     setStrand("");
     setAvailableSamples([]);
     setSelectedSample("");
@@ -365,7 +360,6 @@ export default function UniversalPgxWorkflow({
               onChange={(e) => {
                 setPrimaryFile(e.target.files?.[0] || null);
                 setNeedsBuildOrStrand(false);
-                setGenomeBuild("");
                 setStrand("");
                 setErrorBanner("");
                 setErrorDetails(null);
@@ -404,27 +398,11 @@ export default function UniversalPgxWorkflow({
 
           {needsBuildOrStrand && (
             <fieldset data-testid="build-strand-fieldset" style={{ border: "1.5px solid #1A73E8", background: "#E8F0FE", borderRadius: "10px", padding: "0.95rem 1.1rem", marginTop: "0.95rem", marginBottom: "1rem" }}>
-              <legend style={{ fontWeight: 800, color: "#1557B0", fontSize: "0.86rem", padding: "0 6px" }}>Genome Build &amp; Strand Specification</legend>
+              <legend style={{ fontWeight: 800, color: "#1557B0", fontSize: "0.86rem", padding: "0 6px" }}>Strand Specification (GRCh38 / hg38)</legend>
               <p style={{ margin: "0 0 0.7rem 0", fontSize: "0.8rem", color: "#1E3A8A", lineHeight: 1.45 }}>
-                Your file does not declare whether coordinates use <strong>GRCh37 (hg19)</strong> or <strong>GRCh38 (hg38)</strong>. Select the genome build below and click <strong>Inspect File &amp; Evaluate Coverage</strong> again (your file stays selected).
+                This platform uses <strong>GRCh38 (hg38)</strong> automatically. Optionally specify the strand convention below if your file is not forward-strand.
               </p>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.75rem" }}>
-                <div>
-                  <label htmlFor="pgx-genome-build" style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, color: "#0F172A", marginBottom: "0.25rem" }}>Genome Build (Required)</label>
-                  <select
-                    id="pgx-genome-build"
-                    value={genomeBuild}
-                    onChange={(e) => {
-                      setGenomeBuild(e.target.value);
-                      if (e.target.value) setErrorBanner("");
-                    }}
-                    style={{ width: "100%", padding: "0.5rem 0.65rem", borderRadius: "8px", border: !genomeBuild ? "1.5px solid #1A73E8" : "1px solid #16A34A", background: "#FFFFFF", fontSize: "0.86rem", fontWeight: 600 }}
-                  >
-                    <option value="">-- Select Genome Build --</option>
-                    <option value="GRCh37">GRCh37 / hg19</option>
-                    <option value="GRCh38">GRCh38 / hg38</option>
-                  </select>
-                </div>
                 <div>
                   <label htmlFor="pgx-strand" style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, color: "#0F172A", marginBottom: "0.25rem" }}>Strand Convention</label>
                   <select id="pgx-strand" value={strand} onChange={(e) => setStrand(e.target.value)} style={{ width: "100%", padding: "0.5rem 0.65rem", borderRadius: "8px", border: "1px solid #CBD5E1", background: "#FFFFFF", fontSize: "0.86rem" }}>

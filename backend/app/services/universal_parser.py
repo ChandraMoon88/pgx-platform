@@ -2657,9 +2657,13 @@ def convert_genotype_upload(
         rows = parsed.samples[s_label]
         sample_id = f"smp-{file_sha256[:12]}-{uuid.uuid4().hex[:8]}"
         effective_header_build = (
-            genome_build_override.strip()
-            if genome_build_override and genome_build_override.strip() in ("GRCh37", "GRCh38")
-            else parsed.genome_build
+            parsed.genome_build
+            if parsed.genome_build in ("GRCh37", "GRCh38")
+            else (
+                genome_build_override.strip()
+                if genome_build_override and genome_build_override.strip() in ("GRCh37", "GRCh38")
+                else parsed.genome_build
+            )
         )
         resolved_build, _, _ = _detect_build_by_coordinates(rows, index, effective_header_build)
 

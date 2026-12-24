@@ -80,7 +80,7 @@ Use `--fail-on warn` to make warnings blocking in CI/cron.
   strand/dosage conventions, mixed `0/1/2` vs `A/G` genotype encodings,
   plus/minus allele classes (base pair / indel / no-call / unrecognized),
   SNV ref/alt base validation, and allele frequencies in `[0, 1]` for both
-  `cpic.allele_frequency` and `public.master_alleles`.
+  `public.cpic_allele_frequency` and `public.master_alleles`.
 - **Categories**: canonical CPIC levels in `cpic_genes_drugs`,
   `master_genes` and `knowledge_release_genes`; approved `master_pgx_rules`
   levels; `variant_type` and `product_type` drift; retired CPIC pairs; DRUG

@@ -466,12 +466,13 @@ def persist_converted_sample_sync(
     ).mappings().first()
     db_sample_id = int(sample_row["id"])
 
-    # Persist deduplicated canonical panel records in sample_variant_calls + sample_genotype_calls
+    # Persist deduplicated canonical panel records in sample_variant_calls + sample_genotype_records
     svc_rows: list[dict[str, Any]] = []
     sgc_rows: list[dict[str, Any]] = []
     for rsid, rec in conversion.matched_by_rsid.items():
         alleles_txt = f"{rec.allele1}/{rec.allele2}" if (rec.allele1 and rec.allele2 and rec.call_status == "called") else None
         db_call_status = "called" if rec.call_status == "called" else "no_call"
+        raw_gt = alleles_txt or "no-call"
         svc_rows.append(
             {
                 "sample_id": db_sample_id,
@@ -489,8 +490,11 @@ def persist_converted_sample_sync(
         sgc_rows.append(
             {
                 "sample_id": conversion.sample_id,
-                "variant_id": rsid,
-                "genotype": alleles_txt or "no-call",
+                "marker_id": rsid,
+                "rsid": rsid,
+                "raw_value": raw_gt,
+                "genotype_encoding": "allele_letters" if alleles_txt else "no_call",
+                "alt_dosage": rec.alt_allele_count if rec.alt_allele_count in (0, 1, 2) else None,
             }
         )
 
@@ -517,39 +521,17 @@ def persist_converted_sample_sync(
         conn.execute(
             text(
                 """
-                INSERT INTO sample_genotype_calls (sample_id, variant_id, genotype)
-                VALUES (:sample_id, :variant_id, :genotype)
+                INSERT INTO public.sample_genotype_records (
+                    record_kind, status, sample_id, marker_id, rsid,
+                    raw_value, genotype_encoding, alt_dosage
+                )
+                VALUES (
+                    'call', 'accepted', :sample_id, :marker_id, :rsid,
+                    :raw_value, :genotype_encoding, :alt_dosage
+                )
                 """
             ),
             chunk,
-        )
-
-    # Mirror into the typed genotype table (created by scripts/normalize_data.py)
-    # so normalized analytics views stay in sync with newly persisted samples.
-    has_typed = conn.execute(text("SELECT to_regclass('public.sample_genotype_calls_typed') AS t")).mappings().first()
-    if has_typed and has_typed["t"]:
-        conn.execute(
-            text(
-                """
-                INSERT INTO public.sample_genotype_calls_typed
-                    (id, sample_id, variant_id, rsid, genotype_encoding, alt_dosage, genotype_raw)
-                SELECT c.id, c.sample_id, c.variant_id,
-                       substring(c.variant_id from '(rs[0-9]+)'),
-                       CASE
-                           WHEN c.genotype IS NULL OR btrim(c.genotype) = '' THEN 'missing'
-                           WHEN btrim(c.genotype) IN ('0','1','2') THEN 'dosage_012'
-                           WHEN btrim(c.genotype) ~ '^[ACGT]/[ACGT]$' THEN 'allele_letters'
-                           WHEN lower(btrim(c.genotype)) IN ('no-call','no_call','nocall','--','./.','.','na','n/a') THEN 'no_call'
-                           ELSE 'unrecognized'
-                       END,
-                       CASE WHEN btrim(c.genotype) IN ('0','1','2') THEN btrim(c.genotype)::smallint END,
-                       c.genotype
-                FROM public.sample_genotype_calls c
-                WHERE c.sample_id = :scode
-                  AND NOT EXISTS (SELECT 1 FROM public.sample_genotype_calls_typed t WHERE t.id = c.id)
-                """
-            ),
-            {"scode": conversion.sample_id},
         )
 
     return {

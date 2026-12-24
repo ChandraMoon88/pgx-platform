@@ -79,13 +79,16 @@ def seed(dsn: str, *, ci_email: str, ci_password: str, ci_org_id: str) -> None:
                 # 2. Minimal synthetic reference rows (strictly placeholder, non-clinical)
                 cur.execute(
                     """
-                    INSERT INTO public.pgx_gene_metadata
-                        (gene, display_name, phenotype_system, default_star, chrom, drugs, sort_order)
-                    VALUES
-                        ('SYNTH_GENE', 'SYNTH_GENE (Synthetic CI Only)', 'metabolizer', '*1', '1', %s::jsonb, 1)
-                    ON CONFLICT (gene) DO UPDATE SET
-                        display_name = EXCLUDED.display_name,
-                        sort_order = EXCLUDED.sort_order
+                    INSERT INTO public.master_genes (
+                        symbol, chrom, panel_display_name, phenotype_system,
+                        default_star, panel_drugs, panel_sort_order
+                    ) VALUES (
+                        'SYNTH_GENE', '1', 'SYNTH_GENE (Synthetic CI Only)', 'metabolizer',
+                        '*1', %s::jsonb, 1
+                    )
+                    ON CONFLICT (symbol) DO UPDATE SET
+                        panel_display_name = EXCLUDED.panel_display_name,
+                        panel_sort_order = EXCLUDED.panel_sort_order
                     """,
                     (json.dumps(["SYNTH_DRUG"]),),
                 )
@@ -95,14 +98,37 @@ def seed(dsn: str, *, ci_email: str, ci_password: str, ci_org_id: str) -> None:
                         rsid, gene, star_allele, hgvs, chrom, ref_allele, alt_allele,
                         alt_function, ref_function, ref_star, grch37_pos, grch38_pos,
                         notes, strand, genome_builds, effect_allele, reference_is_effect_allele,
-                        dosage_counted_allele, activity_value, sort_order
+                        dosage_counted_allele, activity_value, sort_order,
+                        dosage_version, dosage_genome_build, dosage_position,
+                        dosage_reference_allele, dosage_alternate_allele, dosage_strand,
+                        dosage_counted_allele_label, numeric_supported, source_convention_verified,
+                        dosage_meta
                     ) VALUES (
                         'rs9999001', 'SYNTH_GENE', '*2', 'c.100A>G (synthetic)', '1', 'A', 'G',
                         'no_function', 'normal_function', '*1', 100001, 100001,
                         'Synthetic CI marker only - NOT clinical data', 'coding',
-                        '["GRCh37","GRCh38"]'::jsonb, 'G', '[]'::jsonb, 'alt', 0.0, 1
+                        '["GRCh37","GRCh38"]'::jsonb, 'G', '[]'::jsonb, 'alt', 0.0, 1,
+                        'synthetic-ci-1', 'GRCh38', 100001,
+                        'A', 'G', 'forward', 'alt', TRUE, TRUE, %s::jsonb
                     )
                     ON CONFLICT (rsid) DO NOTHING
+                    """,
+                    (json.dumps({"synthetic": True}),),
+                )
+                cur.execute(
+                    "INSERT INTO public.pgx_specialties_order (sort_order, specialty) "
+                    "VALUES (1, 'Synthetic Specialty') ON CONFLICT (sort_order) DO NOTHING"
+                )
+                cur.execute(
+                    """
+                    INSERT INTO public.pgx_drug_catalog (
+                        drug_name, drug_key, in_taxonomy, taxonomy_specialty, taxonomy_drug_class,
+                        in_panel, panel_sort_order, panel_specialty, panel_drug_class, panel_genes, hla_targets
+                    ) VALUES (
+                        'SYNTH_DRUG', 'synth_drug', TRUE, 'Synthetic Specialty', 'Synthetic Class',
+                        TRUE, 1, 'Synthetic Specialty', 'Synthetic Class', 'SYNTH_GENE', '[]'::jsonb
+                    )
+                    ON CONFLICT (drug_key) DO NOTHING
                     """
                 )
                 synth_rule_payload = {
@@ -138,16 +164,10 @@ def seed(dsn: str, *, ci_email: str, ci_password: str, ci_org_id: str) -> None:
                     ("function", "3", "Increased Function"),
                 ):
                     cur.execute(
-                        "INSERT INTO public.pgx_phenotype_labels (label_group, label_key, label_text) "
-                        "VALUES (%s, %s, %s) ON CONFLICT (label_group, label_key) DO NOTHING",
-                        (grp, k, txt),
+                        "INSERT INTO public.pgx_reference_lookups (lookup_domain, lookup_key, lookup_value) "
+                        "VALUES (%s, %s, %s) ON CONFLICT (lookup_domain, lookup_key) DO NOTHING",
+                        (f"phenotype_label:{grp}", k, txt),
                     )
-
-                cur.execute(
-                    "INSERT INTO public.pgx_drug_taxonomy (drug, specialty, drug_class) "
-                    "VALUES ('SYNTH_DRUG', 'Synthetic Specialty', 'Synthetic Class') "
-                    "ON CONFLICT (drug) DO NOTHING"
-                )
                 cur.execute(
                     "INSERT INTO public.pgx_phenoconversion_table (gene, strong_inhibitors, moderate_inhibitors, inducers) "
                     "VALUES ('SYNTH_GENE', '[]'::jsonb, '[]'::jsonb, '[]'::jsonb) "
@@ -159,8 +179,8 @@ def seed(dsn: str, *, ci_email: str, ci_password: str, ci_org_id: str) -> None:
                     ("inducer", "Synthetic inducer placeholder"),
                 ):
                     cur.execute(
-                        "INSERT INTO public.pgx_phenoconversion_text (role, effect_text) "
-                        "VALUES (%s, %s) ON CONFLICT (role) DO NOTHING",
+                        "INSERT INTO public.pgx_reference_lookups (lookup_domain, lookup_key, lookup_value) "
+                        "VALUES ('phenoconversion_text', %s, %s) ON CONFLICT (lookup_domain, lookup_key) DO NOTHING",
                         (role, effect_text),
                     )
                 cur.execute(
@@ -169,34 +189,9 @@ def seed(dsn: str, *, ci_email: str, ci_password: str, ci_org_id: str) -> None:
                     (json.dumps({"gene": "SYNTH_HLA", "drugs": ["SYNTH_DRUG"], "note": "Synthetic CI placeholder"}),),
                 )
                 cur.execute(
-                    "INSERT INTO public.pgx_hla_dependent_drugs (drug, hla_targets) "
-                    "VALUES ('SYNTH_DRUG', '[]'::jsonb) ON CONFLICT (drug) DO NOTHING"
-                )
-                cur.execute(
-                    "INSERT INTO public.pgx_drug_class_map (raw_label, canonical_label) "
-                    "VALUES ('Synthetic Class', 'Synthetic Class') ON CONFLICT (raw_label) DO NOTHING"
-                )
-                cur.execute(
-                    "INSERT INTO public.pgx_panel_medicines (sort_order, drug_name, specialty, drug_class, genes) "
-                    "VALUES (1, 'SYNTH_DRUG', 'Synthetic Specialty', 'Synthetic Class', 'SYNTH_GENE') "
-                    "ON CONFLICT (sort_order) DO NOTHING"
-                )
-                cur.execute(
-                    "INSERT INTO public.pgx_specialties_order (sort_order, specialty) "
-                    "VALUES (1, 'Synthetic Specialty') ON CONFLICT (sort_order) DO NOTHING"
-                )
-                cur.execute(
-                    """
-                    INSERT INTO public.pgx_dosage_conventions (
-                        rsid, version, genome_build, gene, chrom, position,
-                        reference_allele, alternate_allele, strand, counted_allele,
-                        numeric_supported, source_convention_verified, meta
-                    ) VALUES (
-                        'rs9999001', 'synthetic-ci-1', 'GRCh38', 'SYNTH_GENE', '1', 100001,
-                        'A', 'G', 'forward', 'alt', TRUE, TRUE, %s::jsonb
-                    ) ON CONFLICT (rsid) DO NOTHING
-                    """,
-                    (json.dumps({"synthetic": True}),),
+                    "INSERT INTO public.pgx_reference_lookups (lookup_domain, lookup_key, lookup_value) "
+                    "VALUES ('drug_class_map', 'Synthetic Class', 'Synthetic Class') "
+                    "ON CONFLICT (lookup_domain, lookup_key) DO NOTHING"
                 )
                 cur.execute(
                     """

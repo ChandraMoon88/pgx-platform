@@ -1325,7 +1325,7 @@ def check_allele_frequency_range(ctx: CheckContext) -> Outcome:
     violations: list[dict[str, Any]] = []
     checked = 0
 
-    if ctx.has_table("cpic.allele_frequency") and ctx.has_columns("cpic.allele_frequency", "frequency"):
+    if ctx.has_table("public.cpic_allele_frequency") and ctx.has_columns("public.cpic_allele_frequency", "frequency"):
         row = ctx.query(
             """
             SELECT count(*) FILTER (
@@ -1334,7 +1334,7 @@ def check_allele_frequency_range(ctx: CheckContext) -> Outcome:
                    count(*) AS total,
                    min(frequency) AS observed_min,
                    max(frequency) AS observed_max
-            FROM cpic.allele_frequency
+            FROM public.cpic_allele_frequency
             """
         )[0]
         checked += 1
@@ -1342,7 +1342,7 @@ def check_allele_frequency_range(ctx: CheckContext) -> Outcome:
         if bad:
             violations.append(
                 {
-                    "table": "cpic.allele_frequency",
+                    "table": "public.cpic_allele_frequency",
                     "column": "frequency",
                     "rows": bad,
                     "total_rows": total,

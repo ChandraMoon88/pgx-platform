@@ -130,19 +130,17 @@ def import_all(data_dir: Path, dsn: str, *, include_min_callable_sets: bool = Tr
             for idx, r in enumerate(gene_meta, 1):
                 cur.execute(
                     """
-                    INSERT INTO pgx_gene_metadata (gene, sort_order, display_name, phenotype_system, default_star, chrom, drugs)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (gene) DO UPDATE SET
-                        sort_order = EXCLUDED.sort_order,
-                        display_name = EXCLUDED.display_name,
-                        phenotype_system = EXCLUDED.phenotype_system,
-                        default_star = EXCLUDED.default_star,
-                        chrom = EXCLUDED.chrom,
-                        drugs = EXCLUDED.drugs
+                    UPDATE master_genes SET
+                        panel_sort_order = %s,
+                        panel_display_name = %s,
+                        phenotype_system = %s,
+                        default_star = %s,
+                        panel_drugs = %s
+                    WHERE symbol = %s
                     """,
-                    (r["gene"], idx, r["display_name"], r["phenotype_system"], r["default_star"], r["chrom"], Json(r["drugs"])),
+                    (idx, r["display_name"], r["phenotype_system"], r["default_star"], Json(r["drugs"]), r["gene"]),
                 )
-            expected_counts["pgx_gene_metadata"] = len(gene_meta)
+            expected_counts["master_genes"] = len(gene_meta)
 
             for idx, s in enumerate(snps, 1):
                 cur.execute(
@@ -186,6 +184,71 @@ def import_all(data_dir: Path, dsn: str, *, include_min_callable_sets: bool = Tr
                 )
             expected_counts["pgx_panel_snp_definitions"] = len(snps)
 
+            for idx, spec in enumerate(spec_order, 1):
+                cur.execute(
+                    """
+                    INSERT INTO pgx_specialties_order (sort_order, specialty)
+                    VALUES (%s, %s)
+                    ON CONFLICT (sort_order) DO UPDATE SET specialty = EXCLUDED.specialty
+                    """,
+                    (idx, spec),
+                )
+            expected_counts["pgx_specialties_order"] = len(spec_order)
+
+            for r in drug_tax:
+                cur.execute(
+                    """
+                    INSERT INTO pgx_drug_catalog (
+                        drug_name, drug_key, in_taxonomy, taxonomy_specialty, taxonomy_drug_class
+                    )
+                    VALUES (%s, %s, true, %s, %s)
+                    ON CONFLICT (drug_key) DO UPDATE SET
+                        in_taxonomy = true,
+                        taxonomy_specialty = EXCLUDED.taxonomy_specialty,
+                        taxonomy_drug_class = EXCLUDED.taxonomy_drug_class
+                    """,
+                    (r["drug"], r["drug"].strip().lower(), r["specialty"], r["drug_class"]),
+                )
+            for r in panel_meds:
+                cur.execute(
+                    """
+                    INSERT INTO pgx_drug_catalog (
+                        drug_name, drug_key, in_panel, panel_sort_order, panel_specialty, panel_drug_class, panel_genes
+                    )
+                    VALUES (%s, %s, true, %s, %s, %s, %s)
+                    ON CONFLICT (drug_key) DO UPDATE SET
+                        in_panel = true,
+                        panel_sort_order = EXCLUDED.panel_sort_order,
+                        panel_specialty = EXCLUDED.panel_specialty,
+                        panel_drug_class = EXCLUDED.panel_drug_class,
+                        panel_genes = EXCLUDED.panel_genes
+                    """,
+                    (r["drug_name"], r["drug_name"].strip().lower(), int(r["sort_order"]), r["specialty"], r["drug_class"], r["genes"]),
+                )
+            for drug, targets in hla_drugs.items():
+                cur.execute(
+                    """
+                    INSERT INTO pgx_drug_catalog (drug_name, drug_key, hla_targets)
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT (drug_key) DO UPDATE SET hla_targets = EXCLUDED.hla_targets
+                    """,
+                    (drug, drug.strip().lower(), Json(targets)),
+                )
+            cur.execute(
+                """
+                UPDATE pgx_drug_catalog dc
+                SET canonical_drug_id = cd.id
+                FROM canonical_drugs cd
+                WHERE lower(btrim(cd.canonical_name)) = dc.drug_key
+                  AND dc.canonical_drug_id IS NULL
+                """
+            )
+            expected_counts["pgx_drug_catalog"] = len(
+                {r["drug"].strip().lower() for r in drug_tax}
+                | {r["drug_name"].strip().lower() for r in panel_meds}
+                | {d.strip().lower() for d in hla_drugs}
+            )
+
             for r in rules:
                 cur.execute(
                     """
@@ -201,30 +264,39 @@ def import_all(data_dir: Path, dsn: str, *, include_min_callable_sets: bool = Tr
                 )
             expected_counts["pgx_engine_guideline_rules"] = len(rules)
 
-            pl_count = 0
+            lk_count = 0
             for grp, mapping in pheno_labels.items():
                 for k, txt in mapping.items():
                     cur.execute(
                         """
-                        INSERT INTO pgx_phenotype_labels (label_group, label_key, label_text)
+                        INSERT INTO pgx_reference_lookups (lookup_domain, lookup_key, lookup_value)
                         VALUES (%s, %s, %s)
-                        ON CONFLICT (label_group, label_key) DO UPDATE SET label_text = EXCLUDED.label_text
+                        ON CONFLICT (lookup_domain, lookup_key) DO UPDATE SET lookup_value = EXCLUDED.lookup_value
                         """,
-                        (grp, str(k), txt),
+                        (f"phenotype_label:{grp}", str(k), txt),
                     )
-                    pl_count += 1
-            expected_counts["pgx_phenotype_labels"] = pl_count
-
-            for r in drug_tax:
+                    lk_count += 1
+            for role, txt in phenoconv_txt.items():
                 cur.execute(
                     """
-                    INSERT INTO pgx_drug_taxonomy (drug, specialty, drug_class)
-                    VALUES (%s, %s, %s)
-                    ON CONFLICT (drug) DO UPDATE SET specialty = EXCLUDED.specialty, drug_class = EXCLUDED.drug_class
+                    INSERT INTO pgx_reference_lookups (lookup_domain, lookup_key, lookup_value)
+                    VALUES ('phenoconversion_text', %s, %s)
+                    ON CONFLICT (lookup_domain, lookup_key) DO UPDATE SET lookup_value = EXCLUDED.lookup_value
                     """,
-                    (r["drug"], r["specialty"], r["drug_class"]),
+                    (role, txt),
                 )
-            expected_counts["pgx_drug_taxonomy"] = len(drug_tax)
+                lk_count += 1
+            for raw_lbl, canon_lbl in drug_class_map.items():
+                cur.execute(
+                    """
+                    INSERT INTO pgx_reference_lookups (lookup_domain, lookup_key, lookup_value)
+                    VALUES ('drug_class_map', %s, %s)
+                    ON CONFLICT (lookup_domain, lookup_key) DO UPDATE SET lookup_value = EXCLUDED.lookup_value
+                    """,
+                    (raw_lbl, canon_lbl),
+                )
+                lk_count += 1
+            expected_counts["pgx_reference_lookups"] = lk_count
 
             for gene, cfg in phenoconv_tbl.items():
                 cur.execute(
@@ -240,17 +312,6 @@ def import_all(data_dir: Path, dsn: str, *, include_min_callable_sets: bool = Tr
                 )
             expected_counts["pgx_phenoconversion_table"] = len(phenoconv_tbl)
 
-            for role, txt in phenoconv_txt.items():
-                cur.execute(
-                    """
-                    INSERT INTO pgx_phenoconversion_text (role, effect_text)
-                    VALUES (%s, %s)
-                    ON CONFLICT (role) DO UPDATE SET effect_text = EXCLUDED.effect_text
-                    """,
-                    (role, txt),
-                )
-            expected_counts["pgx_phenoconversion_text"] = len(phenoconv_txt)
-
             for t in hla_targets:
                 cur.execute(
                     """
@@ -262,54 +323,6 @@ def import_all(data_dir: Path, dsn: str, *, include_min_callable_sets: bool = Tr
                 )
             expected_counts["pgx_non_snv_hla_targets"] = len(hla_targets)
 
-            for drug, targets in hla_drugs.items():
-                cur.execute(
-                    """
-                    INSERT INTO pgx_hla_dependent_drugs (drug, hla_targets)
-                    VALUES (%s, %s)
-                    ON CONFLICT (drug) DO UPDATE SET hla_targets = EXCLUDED.hla_targets
-                    """,
-                    (drug, Json(targets)),
-                )
-            expected_counts["pgx_hla_dependent_drugs"] = len(hla_drugs)
-
-            for raw_lbl, canon_lbl in drug_class_map.items():
-                cur.execute(
-                    """
-                    INSERT INTO pgx_drug_class_map (raw_label, canonical_label)
-                    VALUES (%s, %s)
-                    ON CONFLICT (raw_label) DO UPDATE SET canonical_label = EXCLUDED.canonical_label
-                    """,
-                    (raw_lbl, canon_lbl),
-                )
-            expected_counts["pgx_drug_class_map"] = len(drug_class_map)
-
-            for r in panel_meds:
-                cur.execute(
-                    """
-                    INSERT INTO pgx_panel_medicines (sort_order, drug_name, specialty, drug_class, genes)
-                    VALUES (%s, %s, %s, %s, %s)
-                    ON CONFLICT (drug_name) DO UPDATE SET
-                        sort_order = EXCLUDED.sort_order,
-                        specialty = EXCLUDED.specialty,
-                        drug_class = EXCLUDED.drug_class,
-                        genes = EXCLUDED.genes
-                    """,
-                    (int(r["sort_order"]), r["drug_name"], r["specialty"], r["drug_class"], r["genes"]),
-                )
-            expected_counts["pgx_panel_medicines"] = len(panel_meds)
-
-            for idx, spec in enumerate(spec_order, 1):
-                cur.execute(
-                    """
-                    INSERT INTO pgx_specialties_order (sort_order, specialty)
-                    VALUES (%s, %s)
-                    ON CONFLICT (sort_order) DO UPDATE SET specialty = EXCLUDED.specialty
-                    """,
-                    (idx, spec),
-                )
-            expected_counts["pgx_specialties_order"] = len(spec_order)
-
             dc_ver = dosage["version"]
             dc_build = dosage["genome_build"]
             dc_meta = {k: v for k, v in dosage.items() if k not in ("rsid_mappings", "plausibility_checks")}
@@ -317,34 +330,27 @@ def import_all(data_dir: Path, dsn: str, *, include_min_callable_sets: bool = Tr
             for rsid, m in dc_mappings.items():
                 cur.execute(
                     """
-                    INSERT INTO pgx_dosage_conventions (
-                        rsid, version, genome_build, gene, chrom, position,
-                        reference_allele, alternate_allele, strand, counted_allele,
-                        numeric_supported, source_convention_verified, meta
-                    )
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                    ON CONFLICT (rsid) DO UPDATE SET
-                        version = EXCLUDED.version,
-                        genome_build = EXCLUDED.genome_build,
-                        gene = EXCLUDED.gene,
-                        chrom = EXCLUDED.chrom,
-                        position = EXCLUDED.position,
-                        reference_allele = EXCLUDED.reference_allele,
-                        alternate_allele = EXCLUDED.alternate_allele,
-                        strand = EXCLUDED.strand,
-                        counted_allele = EXCLUDED.counted_allele,
-                        numeric_supported = EXCLUDED.numeric_supported,
-                        source_convention_verified = EXCLUDED.source_convention_verified,
-                        meta = EXCLUDED.meta
+                    UPDATE pgx_panel_snp_definitions SET
+                        dosage_version = %s,
+                        dosage_genome_build = %s,
+                        dosage_position = %s,
+                        dosage_reference_allele = %s,
+                        dosage_alternate_allele = %s,
+                        dosage_strand = %s,
+                        dosage_counted_allele_label = %s,
+                        numeric_supported = %s,
+                        source_convention_verified = %s,
+                        dosage_meta = %s
+                    WHERE rsid = %s
                     """,
                     (
-                        rsid.lower(), dc_ver, m.get("genome_build", dc_build), m["gene"], str(m["chrom"]),
+                        dc_ver, m.get("genome_build", dc_build),
                         m.get("position"), m["reference_allele"], m["alternate_allele"], m["strand"],
                         m["counted_allele"], bool(m.get("numeric_supported", True)),
                         bool(m.get("source_convention_verified", False)), Json(dc_meta),
+                        rsid.lower(),
                     ),
                 )
-            expected_counts["pgx_dosage_conventions"] = len(dc_mappings)
 
             plaus = dosage.get("plausibility_checks", [])
             for idx, ch in enumerate(plaus, 1):

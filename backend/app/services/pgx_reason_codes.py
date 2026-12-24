@@ -162,6 +162,13 @@ REASON_CODE_CATALOG: dict[str, dict[str, str]] = {
             "required variant is missing — the pattern itself is not represented."
         ),
     },
+    "DEFINITIONS_INCOMPLETE": {
+        "en": (
+            "Observed SNVs uniquely matched a candidate diplotype, but allele definitions "
+            "are incomplete or non-assayable alleles exist; dosing is withheld until the "
+            "gene's minimum-callable set is approved or preview mode is enabled."
+        ),
+    },
     "CLINPGX_CONTENT_DISABLED": {
         "en": "ClinPGx-derived content is disabled by organization policy; ClinPGx and DPWG annotations are excluded.",
         "hi": "संगठन नीति द्वारा ClinPGx-व्युत्पन्न सामग्री अक्षम है; ClinPGx और DPWG टिप्पणियां बाहर रखी गई हैं।",
