@@ -858,19 +858,21 @@ def check_unindexed_foreign_keys(ctx: CheckContext) -> Outcome:
 @register(
     "integrity.genotype_calls_orphan_samples",
     "integrity",
-    "sample_genotype_calls.sample_id references missing samples.sample_code",
+    "sample_genotype_records (accepted call) references missing samples.sample_code",
     "genomics-pipeline",
 )
 def check_calls_orphan_samples(ctx: CheckContext) -> Outcome:
-    ctx.require_columns("public.sample_genotype_calls", "sample_id")
+    ctx.require_columns("public.sample_genotype_records", "sample_id", "record_kind", "status")
     ctx.require_columns("public.samples", "sample_code")
     rows = ctx.query(
         """
         SELECT count(*) AS orphan_rows,
                count(DISTINCT c.sample_id) AS orphan_samples,
-               (SELECT count(*) FROM public.sample_genotype_calls) AS total_rows
-        FROM public.sample_genotype_calls c
-        WHERE NOT EXISTS (
+               (SELECT count(*) FROM public.sample_genotype_records
+                WHERE record_kind = 'call' AND status = 'accepted') AS total_rows
+        FROM public.sample_genotype_records c
+        WHERE c.record_kind = 'call' AND c.status = 'accepted'
+          AND NOT EXISTS (
             SELECT 1 FROM public.samples s WHERE s.sample_code = c.sample_id
         )
         """
@@ -883,25 +885,27 @@ def check_calls_orphan_samples(ctx: CheckContext) -> Outcome:
             "sample_id(s) not present in public.samples.sample_code",
             observed,
         )
-    return ok(f"All {total_rows:,} genotype calls reference existing samples", observed)
+    return ok(f"All {total_rows:,} accepted genotype calls reference existing samples", observed)
 
 
 @register(
     "integrity.genotype_plus_minus_orphan_samples",
     "integrity",
-    "sample_genotype_plus_minus.sample_id references missing samples.sample_code",
+    "sample_genotype_records (accepted plus_minus) references missing samples.sample_code",
     "genomics-pipeline",
 )
 def check_plus_minus_orphan_samples(ctx: CheckContext) -> Outcome:
-    ctx.require_columns("public.sample_genotype_plus_minus", "sample_id")
+    ctx.require_columns("public.sample_genotype_records", "sample_id", "record_kind", "status")
     ctx.require_columns("public.samples", "sample_code")
     rows = ctx.query(
         """
         SELECT count(*) AS orphan_rows,
                count(DISTINCT c.sample_id) AS orphan_samples,
-               (SELECT count(*) FROM public.sample_genotype_plus_minus) AS total_rows
-        FROM public.sample_genotype_plus_minus c
-        WHERE NOT EXISTS (
+               (SELECT count(*) FROM public.sample_genotype_records
+                WHERE record_kind = 'plus_minus' AND status = 'accepted') AS total_rows
+        FROM public.sample_genotype_records c
+        WHERE c.record_kind = 'plus_minus' AND c.status = 'accepted'
+          AND NOT EXISTS (
             SELECT 1 FROM public.samples s WHERE s.sample_code = c.sample_id
         )
         """
@@ -914,7 +918,7 @@ def check_plus_minus_orphan_samples(ctx: CheckContext) -> Outcome:
             f"{orphan_samples:,} sample_id(s) not present in public.samples.sample_code",
             observed,
         )
-    return ok(f"All {total_rows:,} plus/minus genotype rows reference existing samples", observed)
+    return ok(f"All {total_rows:,} accepted plus/minus genotype rows reference existing samples", observed)
 
 
 @register(
@@ -1182,25 +1186,26 @@ def check_sample_conventions(ctx: CheckContext) -> Outcome:
 @register(
     "genotype.calls_encoding_mix",
     "genotype",
-    "sample_genotype_calls uses one consistent genotype encoding",
+    "sample_genotype_records (call) uses one consistent genotype encoding",
     "genomics-pipeline",
 )
 def check_call_encoding(ctx: CheckContext) -> Outcome:
-    ctx.require_columns("public.sample_genotype_calls", "genotype")
+    ctx.require_columns("public.sample_genotype_records", "raw_value", "record_kind", "status")
     rows = ctx.query(
         """
         SELECT
             CASE
-                WHEN genotype IS NULL OR btrim(genotype) = '' THEN 'missing'
-                WHEN btrim(genotype) IN ('0', '1', '2') THEN 'dosage_012'
-                WHEN btrim(genotype) ~ '^[ACGT]/[ACGT]$' THEN 'allele_letters'
-                WHEN lower(btrim(genotype)) IN (
+                WHEN raw_value IS NULL OR btrim(raw_value) = '' THEN 'missing'
+                WHEN btrim(raw_value) IN ('0', '1', '2') THEN 'dosage_012'
+                WHEN btrim(raw_value) ~ '^[ACGT]/[ACGT]$' THEN 'allele_letters'
+                WHEN lower(btrim(raw_value)) IN (
                     'no-call', 'no_call', 'nocall', '--', './.', '.', 'na', 'n/a'
                 ) THEN 'no_call'
                 ELSE 'unrecognized'
             END AS encoding,
             count(*) AS rows
-        FROM public.sample_genotype_calls
+        FROM public.sample_genotype_records
+        WHERE record_kind = 'call' AND status = 'accepted'
         GROUP BY 1
         ORDER BY 2 DESC
         """
@@ -1210,12 +1215,13 @@ def check_call_encoding(ctx: CheckContext) -> Outcome:
     if counts.get("unrecognized"):
         example_rows = ctx.query(
             """
-            SELECT left(genotype, 120) AS value, count(*) AS rows
-            FROM public.sample_genotype_calls
-            WHERE genotype IS NOT NULL AND btrim(genotype) <> ''
-              AND btrim(genotype) NOT IN ('0', '1', '2')
-              AND btrim(genotype) !~ '^[ACGT]/[ACGT]$'
-              AND lower(btrim(genotype)) NOT IN (
+            SELECT left(raw_value, 120) AS value, count(*) AS rows
+            FROM public.sample_genotype_records
+            WHERE record_kind = 'call' AND status = 'accepted'
+              AND raw_value IS NOT NULL AND btrim(raw_value) <> ''
+              AND btrim(raw_value) NOT IN ('0', '1', '2')
+              AND btrim(raw_value) !~ '^[ACGT]/[ACGT]$'
+              AND lower(btrim(raw_value)) NOT IN (
                   'no-call', 'no_call', 'nocall', '--', './.', '.', 'na', 'n/a'
               )
             GROUP BY 1
@@ -1230,25 +1236,26 @@ def check_call_encoding(ctx: CheckContext) -> Outcome:
 @register(
     "genotype.plus_minus_allele_encoding",
     "genotype",
-    "sample_genotype_plus_minus separates base pairs, indels and no-calls",
+    "sample_genotype_records (plus_minus) separates base pairs, indels and no-calls",
     "genomics-pipeline",
 )
 def check_plus_minus_encoding(ctx: CheckContext) -> Outcome:
-    ctx.require_columns("public.sample_genotype_plus_minus", "alleles")
+    ctx.require_columns("public.sample_genotype_records", "raw_value", "record_kind", "status")
     rows = ctx.query(
         """
         SELECT
             CASE
-                WHEN alleles IS NULL OR btrim(alleles) = '' THEN 'missing'
-                WHEN btrim(alleles) ~ '^[ACGT]{2}$' THEN 'base_pair'
-                WHEN upper(btrim(alleles)) ~ '^(II|DD|ID|DI)$' THEN 'indel'
-                WHEN btrim(alleles) IN ('--', './.', '.')
-                  OR lower(btrim(alleles)) IN ('no-call', 'no_call', 'nocall', 'nc', 'na', 'n/a')
+                WHEN raw_value IS NULL OR btrim(raw_value) = '' THEN 'missing'
+                WHEN btrim(raw_value) ~ '^[ACGT]{2}$' THEN 'base_pair'
+                WHEN upper(btrim(raw_value)) ~ '^(II|DD|ID|DI)$' THEN 'indel'
+                WHEN btrim(raw_value) IN ('--', './.', '.')
+                  OR lower(btrim(raw_value)) IN ('no-call', 'no_call', 'nocall', 'nc', 'na', 'n/a')
                 THEN 'no_call'
                 ELSE 'unrecognized'
             END AS encoding,
             count(*) AS rows
-        FROM public.sample_genotype_plus_minus
+        FROM public.sample_genotype_records
+        WHERE record_kind = 'plus_minus' AND status = 'accepted'
         GROUP BY 1
         ORDER BY 2 DESC
         """
@@ -1258,13 +1265,14 @@ def check_plus_minus_encoding(ctx: CheckContext) -> Outcome:
     if counts.get("unrecognized"):
         example_rows = ctx.query(
             """
-            SELECT left(alleles, 120) AS value, count(*) AS rows
-            FROM public.sample_genotype_plus_minus
-            WHERE alleles IS NOT NULL AND btrim(alleles) <> ''
-              AND btrim(alleles) !~ '^[ACGT]{2}$'
-              AND upper(btrim(alleles)) !~ '^(II|DD|ID|DI)$'
-              AND btrim(alleles) NOT IN ('--', './.', '.')
-              AND lower(btrim(alleles)) NOT IN ('no-call', 'no_call', 'nocall', 'nc', 'na', 'n/a')
+            SELECT left(raw_value, 120) AS value, count(*) AS rows
+            FROM public.sample_genotype_records
+            WHERE record_kind = 'plus_minus' AND status = 'accepted'
+              AND raw_value IS NOT NULL AND btrim(raw_value) <> ''
+              AND btrim(raw_value) !~ '^[ACGT]{2}$'
+              AND upper(btrim(raw_value)) !~ '^(II|DD|ID|DI)$'
+              AND btrim(raw_value) NOT IN ('--', './.', '.')
+              AND lower(btrim(raw_value)) NOT IN ('no-call', 'no_call', 'nocall', 'nc', 'na', 'n/a')
             GROUP BY 1
             ORDER BY 2 DESC, 1
             LIMIT 20

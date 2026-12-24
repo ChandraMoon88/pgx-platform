@@ -78,7 +78,7 @@ def test_placeholder_columns_excludes_legitimate_none_category():
 def test_list_steps_cli(capsys):
     assert normalize_data.main(["--list-steps"]) == 0
     output = capsys.readouterr().out
-    assert "sample_genotype_calls_typed" in output
+    assert "sample_genotype_records" in output
     assert "QUARANTINE" not in output  # steps text avoids shouting; quarantine mentioned lower-case
     assert "quarantine" in output
 
@@ -123,8 +123,8 @@ def test_master_pgx_rule_classification_is_nullable():
 
 
 def test_fk_index_name_is_deterministic_and_safe():
-    name = normalize_data.fk_index_name("public.sample_genotype_calls", ["sample_id"])
-    assert name == "idx_fk_public_sample_genotype_calls_sample_id"
+    name = normalize_data.fk_index_name("public.sample_genotype_records", ["sample_id"])
+    assert name == "idx_fk_public_sample_genotype_records_sample_id"
     long_name = normalize_data.fk_index_name("public.clinpgx_summary_ann_evidence", ["evidence_id", "guideline_id"])
     assert len(long_name) <= 60
     assert long_name.startswith("idx_fk_")

@@ -84,6 +84,12 @@ class ReportSharePayload(BaseModel):
     expiration_days: int = 7
 
 
+class ReportRejectPayload(BaseModel):
+    reason: str
+    affected_items: Optional[list[str]] = None
+    requested_changes: Optional[str] = None
+
+
 @router.get("")
 async def list_reports(
     report_type: Optional[str] = None,
@@ -669,6 +675,85 @@ async def revise_report(
     )
     await session.commit()
     return {"success": True, "id": report_id, "previous_version": old_version, "version": next_version, "status": "Draft", "archived_version_id": version_id}
+
+
+@router.post("/{report_id}/reject")
+async def reject_and_remove_draft_report(
+    report_id: str,
+    body: ReportRejectPayload,
+    current_user: dict = Depends(require_module("signoff")),
+    session: AsyncSession = Depends(get_db),
+):
+    """Pharmacologist rejects an unsigned Draft report with feedback and removes it.
+
+    Signed Final reports are immutable and cannot be removed (use /revise).
+    An immutable audit log entry captures the rejection reason and requested updates
+    so the issue can be fixed before generating a new report.
+    """
+    reason = (body.reason or "").strip()
+    if len(reason) < 5:
+        raise HTTPException(
+            status_code=400,
+            detail="Please provide a rejection reason describing what is wrong (at least 5 characters).",
+        )
+    org_id = current_user["organization_id"]
+    actor_id = str(current_user.get("sub") or "")
+    actor_name = current_user.get("name") or actor_id or "Pharmacologist"
+
+    r = (
+        await session.execute(
+            text(
+                "SELECT id, organization_id, patient_id, status, version, content_sha256, title "
+                "FROM clinical_reports WHERE id = :report_id AND organization_id = :org_id"
+            ),
+            {"report_id": report_id, "org_id": org_id},
+        )
+    ).mappings().first()
+    if not r:
+        raise HTTPException(status_code=404, detail="Report not found.")
+    if r["status"] != "Draft":
+        raise HTTPException(
+            status_code=409,
+            detail="Only unsigned Draft reports can be rejected and removed. Final signed reports are immutable.",
+        )
+
+    feedback = {
+        "report_id": report_id,
+        "title": r.get("title"),
+        "version": r.get("version"),
+        "content_sha256": r.get("content_sha256"),
+        "rejected_by": actor_name,
+        "rejected_by_user_id": actor_id or None,
+        "reason": reason,
+        "affected_items": [str(x).strip() for x in (body.affected_items or []) if str(x).strip()],
+        "requested_changes": (body.requested_changes or "").strip() or None,
+    }
+    await session.execute(
+        text(
+            """
+            INSERT INTO clinical_audit_logs (organization_id, patient_id, record_id, action, details, user_identity)
+            VALUES (:oid, :pid, :rid, 'REPORT_REJECTED_AND_REMOVED', :details, :actor)
+            """
+        ),
+        {
+            "oid": org_id,
+            "pid": r.get("patient_id"),
+            "rid": report_id,
+            "details": json.dumps(feedback),
+            "actor": actor_id or actor_name,
+        },
+    )
+    await session.execute(
+        text("DELETE FROM clinical_reports WHERE id = :report_id AND organization_id = :org_id AND status = 'Draft'"),
+        {"report_id": report_id, "org_id": org_id},
+    )
+    await session.commit()
+    return {
+        "success": True,
+        "removed_report_id": report_id,
+        "status": "rejected_and_removed",
+        "feedback": feedback,
+    }
 
 
 @router.get("/{report_id}/pdf")

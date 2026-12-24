@@ -82,8 +82,7 @@ PLACEHOLDER_TOKENS = ("n/a", "na", "null", "nan")
 CPIC_LEVEL_TABLES = ("public.master_genes", "public.knowledge_release_genes")
 
 BACKUP_TABLES = [
-    "public.sample_genotype_calls",
-    "public.sample_genotype_plus_minus",
+    "public.sample_genotype_records",
     "public.samples",
     "public.master_genes",
     "public.knowledge_release_genes",
@@ -93,7 +92,7 @@ BACKUP_TABLES = [
     "public.cpic_gene_result",
     "public.cpic_gene_result_lookup",
     "public.cpic_recommendation",
-    "public.cpic_publication",
+    "public.reference_citations",
     "public.users",
     "public.clinical_audit_logs",
 ]
@@ -168,9 +167,9 @@ def list_steps() -> str:
         "2. placeholder tokens -> NULL in curated columns: " + ", ".join(sorted(PLACEHOLDER_NULL_COLUMNS)),
         "3. cpic_level canonicalization (master_genes, knowledge_release_genes; original kept in cpic_level_source)",
         "4. derived columns: master_genes(chrom,cytoband,symbol_is_gene,cpic_level_clean), cpic_genes_drugs(is_retired,gene_key,drug_key,cpic_level_clean)",
-        "5. typed genotype tables: sample_genotype_calls_typed, sample_genotype_plus_minus_typed",
-        "6. orphan genotype rows -> genotype_quarantine_calls / genotype_quarantine_plus_minus, then moved out of source",
-        "7. UNIQUE(samples.sample_code) + FKs sample_genotype_calls/plus_minus -> samples(sample_code), validated",
+        "5. unified genotype records table: sample_genotype_records (migration 024)",
+        "6. orphan genotype rows tracked in sample_genotype_records with status='quarantined'",
+        "7. UNIQUE(samples.sample_code) + generated FK sample_code_fk -> samples(sample_code) for accepted rows",
     ]
     return "\n".join(lines)
 
@@ -720,7 +719,6 @@ class Normalizer:
             )
         for table in (
             "public.cpic_change_log",
-            "public.cpic_change_log_release",
             "public.cpic_file_note",
             "public.clinpgx_occurrences",
         ):

@@ -773,8 +773,20 @@ def _fetch_rows_for_release(conn: Any, sql_sa: str, release_id: int) -> list[tup
     return [tuple(r) for r in conn.execute(text(sql_sa), {"rid": release_id}).fetchall()]
 
 
-def load_reference_catalog_sync(conn: Any, release_id: int) -> dict[str, Any]:
-    """Load alleles, panel variants, gene_phenotype_map, and phenotype_aliases from PostgreSQL."""
+def load_reference_catalog_sync(
+    conn: Any,
+    release_id: int,
+    *,
+    include_staged_verified_alleles: bool = False,
+) -> dict[str, Any]:
+    """Load alleles, panel variants, gene_phenotype_map, and phenotype_aliases from PostgreSQL.
+
+    By default this is strictly scoped to ``release_id`` so signed clinical reports remain
+    deterministic and release-isolated. When ``include_staged_verified_alleles=True`` (for
+    non-signed preview/review runs), forward-strand-verified alleles and variants from other
+    releases are additionally merged for genes/alleles not already defined in ``release_id``,
+    and tracked in ``expanded_coverage_summary`` so reviewers can see exactly what is staged.
+    """
     rows_alleles = _fetch_rows_for_release(
         conn,
         """
@@ -790,6 +802,40 @@ def load_reference_catalog_sync(conn: Any, release_id: int) -> dict[str, Any]:
         """,
         release_id,
     )
+    existing_allele_keys = {(str(r[1]), str(r[2])) for r in rows_alleles}
+    staged_added_count = 0
+    staged_genes: set[str] = set()
+    if include_staged_verified_alleles:
+        staged_rows = _fetch_rows_for_release(
+            conn,
+            """
+            SELECT ma.id, ma.gene_symbol, ma.allele_name, ma.function_status, ma.activity_score,
+                   ma.is_reference_wildtype, ma.requires_cnv_or_structural_assay,
+                   LOWER(BTRIM(mv.rsid)) AS rsid, UPPER(BTRIM(avm.defining_allele)) AS defining_base,
+                   avm.role, ma.frequency_global, ma.release_id
+            FROM master_alleles ma
+            JOIN allele_variant_map avm ON avm.allele_id = ma.id
+            JOIN master_variants mv ON mv.id = avm.variant_id
+            WHERE ma.release_id <> :rid
+              AND mv.forward_strand_verified = TRUE
+              AND mv.rsid IS NOT NULL
+            ORDER BY ma.gene_symbol, ma.release_id DESC, ma.id, mv.rsid
+            """,
+            release_id,
+        )
+        chosen_release_for_key: dict[tuple[str, str], int] = {}
+        for r in staged_rows:
+            k = (str(r[1]), str(r[2]))
+            rel_id = int(r[11])
+            if k in existing_allele_keys:
+                continue
+            if k in chosen_release_for_key and chosen_release_for_key[k] != rel_id:
+                continue
+            if k not in chosen_release_for_key:
+                chosen_release_for_key[k] = rel_id
+                staged_added_count += 1
+                staged_genes.add(k[0])
+            rows_alleles.append(r[:11])
     alleles_raw: dict[int, dict[str, Any]] = {}
     for row in rows_alleles:
         aid, gene, aname, fn, act, is_wt, req_cnv, rsid, def_base, role, freq_global = row
@@ -904,6 +950,11 @@ def load_reference_catalog_sync(conn: Any, release_id: int) -> dict[str, Any]:
         "required_panel_by_gene": required_panel_by_gene,
         "phenotype_rules": phenotype_rules,
         "phenotype_aliases": aliases,
+        "expanded_coverage_summary": {
+            "include_staged_verified_alleles": include_staged_verified_alleles,
+            "staged_alleles_added": staged_added_count,
+            "staged_genes": sorted(staged_genes),
+        },
     }
 
 
