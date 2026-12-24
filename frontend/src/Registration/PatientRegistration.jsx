@@ -78,7 +78,7 @@ export default function PatientRegistration() {
   const [searchParams] = useSearchParams();
   const fromWorkflow = searchParams.get("from");
 
-  const { patientInfo, savePatientProfile } = usePatient();
+  const { patientInfo, savePatientProfile, clearPatientInfo } = usePatient();
   const { user } = useAuth();
   const [prefs] = useState(() => getDisplayPreferences());
 
@@ -354,6 +354,26 @@ export default function PatientRegistration() {
   const liveWeightKg = computeWeightKg();
   const isPartialDobYear = /^\d{4}$/.test(String(dob ?? "").trim());
 
+  const handleNewPatient = () => {
+    clearPatientInfo();
+    setPatientId("");
+    setName("");
+    setAge("");
+    setAgeUnit("years");
+    setSexAtBirth("");
+    setGenderIdentity("");
+    setDob("");
+    setHeightCmInput("");
+    setHeightFeet("");
+    setHeightInches("");
+    setWeightInput("");
+    setGrantPgxConsent(fromWorkflow === "gene_to_drug");
+    setFormErrors({});
+    setSubmitErrorBanner([]);
+    setSuccessMsg("Form cleared — enter details for a new patient.");
+    setTimeout(() => setSuccessMsg(""), 3000);
+  };
+
   return (
     <div className="registration-container">
       <div className="registration-card">
@@ -364,8 +384,31 @@ export default function PatientRegistration() {
           </div>
           <h1 className="reg-title">{t("patient_demographics", "Patient Demographics")}</h1>
           <p className="reg-subtitle">
-            Enter patient demographics to attach to your pharmacogenomics evaluation reports.
+            Enter patient demographics to attach to your pharmacogenomics evaluation reports. This never changes your admin/clinician account details.
           </p>
+          {patientInfo && (
+            <div style={{ marginTop: "0.75rem", display: "flex", gap: "0.6rem", flexWrap: "wrap", alignItems: "center", justifyContent: "center" }}>
+              <span style={{ fontSize: "0.82rem", color: "#475569" }}>
+                Active patient: <strong>{patientInfo.patientName || patientInfo.name}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={handleNewPatient}
+                style={{
+                  padding: "0.35rem 0.75rem",
+                  borderRadius: "6px",
+                  border: "1px solid #059669",
+                  background: "#ecfdf5",
+                  color: "#065f46",
+                  fontSize: "0.8rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                + New Patient
+              </button>
+            </div>
+          )}
         </div>
 
         {submitErrorBanner.length > 0 && (

@@ -640,17 +640,9 @@ async def login(
         user_dict.get("allowed_modules"), role, org_settings.get("default_modules")
     )
 
-    reg_row = (
-        await session.execute(
-            text(
-                "SELECT * FROM patient_registrations "
-                "WHERE user_id = :uid AND organization_id = :org_id ORDER BY id DESC LIMIT 1"
-            ),
-            {"uid": user_id, "org_id": org_id},
-        )
-    ).mappings().first()
-
-    reg_dict = dict(reg_row) if reg_row else None
+    # Do not bind a patient record from patient_registrations as the logged-in user's identity;
+    # admins/clinicians manage many separate patients via /api/auth/patient-list.
+    reg_dict = None
     tok_ver = int(user_dict.get("token_version") or 1)
 
     await session.execute(

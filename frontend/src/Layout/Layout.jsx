@@ -162,7 +162,7 @@ const CLINICAL_NAV_GROUPS = [
 export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, registration, isAuthenticated, isAdmin, hasAccess, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin, hasAccess, logout } = useAuth();
   const { clearAll } = useMedications();
 
   const [collapsed, setCollapsed] = useState(() => {
@@ -235,7 +235,7 @@ export default function Layout() {
     return currentPath === targetPath && (!currentQuery || (currentPath !== "/clinical-cds" && currentPath !== "/translational-research"));
   };
 
-  const displayName = registration?.name || user?.name || user?.email || "Attending Physician";
+  const displayName = user?.name || user?.email || "Attending Physician";
 
   const homeItem = isAdmin
     ? {
@@ -616,7 +616,7 @@ export default function Layout() {
                   </div>
                   <div style={{ textAlign: "left", display: "flex", flexDirection: "column", lineHeight: 1.15 }}>
                     <span style={{ fontSize: "0.8rem", fontWeight: 800, color: "#0F172A", maxWidth: "140px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      Dr. {displayName}
+                      {displayName}
                     </span>
                     <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#059669", maxWidth: "140px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {user?.clinical_center || (isAdmin ? "Administrator" : "View Profile")}

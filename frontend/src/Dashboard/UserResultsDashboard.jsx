@@ -19,7 +19,7 @@ import { CoverageRing, GeneBarChart, MetricSparkCard } from "../components/chart
 
 export default function UserResultsDashboard() {
   const navigate = useNavigate();
-  const { user, token, registration, refreshQuota, isAdmin, hasAccess } = useAuth();
+  const { user, token, refreshQuota, isAdmin, hasAccess } = useAuth();
   const { setPatientInfo } = usePatient();
 
   const [patients, setPatients] = useState([]);
@@ -56,42 +56,18 @@ export default function UserResultsDashboard() {
         }
       }
 
-      const accountRegistration = registration?.name
-        ? [
-            {
-              ...registration,
-              patientName: registration.name,
-              profileId: `reg-${registration.id || registration.name}`,
-              createdAt: registration.created_at || Date.now(),
-            },
-          ]
-        : [];
-
-      const merged = [...remotePatients];
-      accountRegistration.forEach((local) => {
-        const localName = (local.patientName || local.name || "").trim().toLowerCase();
-        if (localName && !merged.some((r) => (r.name || r.patientName || "").trim().toLowerCase() === localName)) {
-          merged.push({
-            ...local,
-            id: local.profileId || local.id || `local-${Math.random()}`,
-            name: local.patientName || local.name,
-            patientName: local.patientName || local.name,
-          });
-        }
-      });
-
-      setPatients(merged);
+      setPatients(remotePatients);
     } finally {
       setLoading(false);
     }
-  }, [registration, token, user?.id]);
+  }, [token, user?.id]);
 
   useEffect(() => {
     fetchClinicianPatients();
     if (refreshQuota) refreshQuota();
   }, [fetchClinicianPatients, refreshQuota]);
 
-  const clinicianName = user?.name || registration?.name || user?.email?.split("@")[0] || "Attending Clinician";
+  const clinicianName = user?.name || user?.email?.split("@")[0] || "Attending Clinician";
   const analysisCount = user?.analysis_count || 0;
   const analysisLimit = user?.analysis_limit || 5;
 
