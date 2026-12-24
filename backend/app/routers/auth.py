@@ -1630,7 +1630,10 @@ async def delete_user(
 
 @admin_router.get("/health")
 @admin_router.get("/data-health")
-async def admin_health(session: AsyncSession = Depends(get_db)):
+async def admin_health(
+    admin_claims: dict = Depends(require_admin),
+    session: AsyncSession = Depends(get_db),
+):
     result = await session.execute(text(
         """
         SELECT
@@ -1696,7 +1699,7 @@ async def admin_health(session: AsyncSession = Depends(get_db)):
     org_mode_row = (
         await session.execute(
             text("SELECT COALESCE(report_rule_mode, 'approved_only') AS report_rule_mode FROM organizations WHERE id = :oid"),
-            {"oid": current_user.get("organization_id") or "default"},
+            {"oid": admin_claims.get("organization_id") or "default"},
         )
     ).mappings().first()
     active_rule_mode = str(org_mode_row["report_rule_mode"]) if org_mode_row else "approved_only"
