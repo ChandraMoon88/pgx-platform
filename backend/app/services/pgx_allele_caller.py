@@ -802,6 +802,7 @@ def load_reference_catalog_sync(
         """,
         release_id,
     )
+    existing_genes = {str(r[1]) for r in rows_alleles}
     existing_allele_keys = {(str(r[1]), str(r[2])) for r in rows_alleles}
     staged_added_count = 0
     staged_genes: set[str] = set()
@@ -825,7 +826,12 @@ def load_reference_catalog_sync(
         )
         chosen_release_for_key: dict[tuple[str, str], int] = {}
         for r in staged_rows:
-            k = (str(r[1]), str(r[2]))
+            gene_sym = str(r[1])
+            # Never inject dozens of rare staged alleles onto genes already defined on the
+            # active release, or required-variant checks will turn callable panel genes indeterminate.
+            if gene_sym in existing_genes:
+                continue
+            k = (gene_sym, str(r[2]))
             rel_id = int(r[11])
             if k in existing_allele_keys:
                 continue

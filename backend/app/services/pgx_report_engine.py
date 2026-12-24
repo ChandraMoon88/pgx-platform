@@ -668,7 +668,7 @@ def load_phase2_reference_catalog_sync(
             ORDER BY r.id
             """
         ),
-        {"rid": rid, "preview": bool(include_unreviewed_drafts)},
+        {"rid": rid, "preview": bool(include_unreviewed_drafts) or (rule_mode == "provisional")},
     ).mappings().all()
 
     active_rules: list[PgxRuleEntry] = []
@@ -795,7 +795,7 @@ def load_phase2_reference_catalog_sync(
             continue
 
         _is_preview_draft = (
-            bool(include_unreviewed_drafts)
+            (bool(include_unreviewed_drafts) or rule_mode == "provisional")
             and app_status == "draft"
             and entry.source_release_id in (8, 9)
         )
