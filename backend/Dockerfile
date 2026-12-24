@@ -27,7 +27,6 @@ RUN pip install --no-cache-dir --no-index \
     rm -rf /wheels
 
 COPY app/         ./app/
-COPY etl/         ./etl/
 COPY scripts/     ./scripts/
 COPY gunicorn.conf.py .
 COPY alembic ./alembic
