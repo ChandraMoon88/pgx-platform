@@ -28,6 +28,23 @@ const TIER_KEY_OPTIONS = [
   "INFORMATIONAL",
 ];
 
+function formatRuleText(value) {
+  if (value == null || value === "") return "";
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  if (Array.isArray(value)) {
+    return value.map(formatRuleText).filter(Boolean).join("; ");
+  }
+  if (typeof value === "object") {
+    return Object.entries(value)
+      .filter(([, v]) => v != null && String(v).trim() !== "")
+      .map(([k, v]) => `${k}: ${formatRuleText(v)}`)
+      .join(" | ");
+  }
+  return String(value);
+}
+
 export default function KnowledgeBaseAdmin() {
   const { token } = useAuth();
   const [releases, setReleases] = useState([]);
@@ -584,7 +601,7 @@ export default function KnowledgeBaseAdmin() {
                         </div>
 
                         <p style={{ margin: "0.45rem 0 0.25rem", fontSize: "0.84rem", color: "#0f172a", fontWeight: 600 }}>
-                          {r.action}
+                          {formatRuleText(r.action)}
                         </p>
 
                         <div style={{ fontSize: "0.78rem", color: "#334155", display: "grid", gap: "0.25rem", marginTop: "0.35rem" }}>
@@ -603,17 +620,17 @@ export default function KnowledgeBaseAdmin() {
                               </>
                             )}
                           </div>
-                          {r.implications && (
-                            <div><strong>Implications:</strong> {r.implications}</div>
+                          {r.implications && formatRuleText(r.implications) && (
+                            <div><strong>Implications:</strong> {formatRuleText(r.implications)}</div>
                           )}
-                          {r.source_passage && (
+                          {r.source_passage && formatRuleText(r.source_passage) && (
                             <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "6px", padding: "0.45rem 0.65rem", color: "#334155" }}>
-                              <strong>Source Passage:</strong> {r.source_passage}
+                              <strong>Source Passage:</strong> {formatRuleText(r.source_passage)}
                             </div>
                           )}
-                          {r.review_notes && (
+                          {r.review_notes && formatRuleText(r.review_notes) && (
                             <div style={{ color: "#475569" }}>
-                              <strong>Last Review Note ({r.reviewed_by || "Reviewer"}):</strong> {r.review_notes}
+                              <strong>Last Review Note ({r.reviewed_by || "Reviewer"}):</strong> {formatRuleText(r.review_notes)}
                             </div>
                           )}
                           {r.approved_by && (
