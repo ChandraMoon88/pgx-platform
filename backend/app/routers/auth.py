@@ -2350,20 +2350,24 @@ async def list_kba_rules(
     where_sql = " AND ".join(clauses)
     cte_sql = (
         "WITH conflict_groups AS ("
-        " SELECT UPPER(gene_symbol) AS g_key, LOWER(BTRIM(drug_name)) AS d_key, "
+        " SELECT COALESCE(release_id, -1) AS rel_key, "
+        "        UPPER(gene_symbol) AS g_key, LOWER(BTRIM(drug_name)) AS d_key, "
         "        LOWER(BTRIM(allele_or_phenotype)) AS p_key, "
+        "        COALESCE((condition_spec->'activityscore')::text, '') AS as_key, "
         "        ARRAY_AGG(id ORDER BY id) AS member_ids "
         " FROM master_pgx_rules "
         " WHERE COALESCE(approval_status, 'draft') <> 'superseded' "
-        " GROUP BY 1, 2, 3 HAVING COUNT(*) > 1"
+        " GROUP BY 1, 2, 3, 4, 5 HAVING COUNT(*) > 1"
         ") "
     )
     from_sql = (
         "FROM master_pgx_rules r "
         "LEFT JOIN conflict_groups cg "
-        "  ON cg.g_key = UPPER(r.gene_symbol) "
+        "  ON cg.rel_key = COALESCE(r.release_id, -1) "
+        " AND cg.g_key = UPPER(r.gene_symbol) "
         " AND cg.d_key = LOWER(BTRIM(r.drug_name)) "
         " AND cg.p_key = LOWER(BTRIM(r.allele_or_phenotype)) "
+        " AND cg.as_key = COALESCE((r.condition_spec->'activityscore')::text, '') "
         f"WHERE {where_sql}"
     )
 
@@ -2384,9 +2388,11 @@ async def list_kba_rules(
                     SUM(CASE WHEN cg.g_key IS NOT NULL AND COALESCE(r.approval_status, 'draft') <> 'superseded' THEN 1 ELSE 0 END) AS conflict_count
                 FROM master_pgx_rules r
                 LEFT JOIN conflict_groups cg
-                  ON cg.g_key = UPPER(r.gene_symbol)
+                  ON cg.rel_key = COALESCE(r.release_id, -1)
+                 AND cg.g_key = UPPER(r.gene_symbol)
                  AND cg.d_key = LOWER(BTRIM(r.drug_name))
                  AND cg.p_key = LOWER(BTRIM(r.allele_or_phenotype))
+                 AND cg.as_key = COALESCE((r.condition_spec->'activityscore')::text, '')
                 """
             )
         )
@@ -2411,6 +2417,7 @@ async def list_kba_rules(
                     r.cpic_guideline_url, r.tier_reviewed_by, r.tier_reviewed_at,
                     r.recommendation_key, (COALESCE(r.fda_label_flag, 'none') <> 'none') AS fda_label, r.fda_label_flag, r.valid_from_partial,
                     r.approval_status, r.approved_by, r.approved_at, r.release_id,
+                    r.cpic_recommendation_id, r.condition_spec,
                     cg.member_ids AS conflict_member_ids,
                     CASE WHEN cg.g_key IS NOT NULL AND COALESCE(r.approval_status, 'draft') <> 'superseded' THEN TRUE ELSE FALSE END AS is_conflict
                 {from_sql}

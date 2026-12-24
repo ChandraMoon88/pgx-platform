@@ -608,6 +608,8 @@ export default function KnowledgeBaseAdmin() {
                           <div>
                             <strong>Source:</strong> {r.source_authority || r.source || "N/A"}
                             {r.source_version ? ` (${r.source_version})` : ""}
+                            {r.release_id != null ? ` · Release #${r.release_id}` : ""}
+                            {r.cpic_recommendation_id != null ? ` · CPIC Rec #${r.cpic_recommendation_id}` : ""}
                             {r.cpic_classification ? ` · Classification: ${r.cpic_classification}` : ""}
                             {r.cpic_level ? ` · CPIC Level: ${r.cpic_level}` : ""}
                             {r.cpic_guideline_url && (
@@ -620,6 +622,16 @@ export default function KnowledgeBaseAdmin() {
                               </>
                             )}
                           </div>
+                          {r.condition_spec?.activityscore && formatRuleText(r.condition_spec.activityscore) && (
+                            <div style={{ color: "#0369a1" }}>
+                              <strong>Activity Score:</strong> {formatRuleText(r.condition_spec.activityscore)}
+                            </div>
+                          )}
+                          {r.condition_spec?.phenotypes && formatRuleText(r.condition_spec.phenotypes) && (
+                            <div style={{ color: "#334155" }}>
+                              <strong>Condition Phenotypes:</strong> {formatRuleText(r.condition_spec.phenotypes)}
+                            </div>
+                          )}
                           {r.implications && formatRuleText(r.implications) && (
                             <div><strong>Implications:</strong> {formatRuleText(r.implications)}</div>
                           )}
