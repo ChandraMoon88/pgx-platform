@@ -310,9 +310,9 @@ export default function PgxMonographsPage() {
                   fontSize: "0.76rem",
                   fontWeight: 700,
                   fontFamily: g === "ALL" ? "inherit" : "var(--font-mono)",
-                  border: selectedGene === g ? "1.5px solid #059669" : "1px solid #cbd5e1",
-                  background: selectedGene === g ? "#ecfdf5" : "#f8fafc",
-                  color: selectedGene === g ? "#047857" : "#334155",
+                  border: selectedGene === g ? "1.5px solid var(--editorial-accent)" : "1px solid var(--border-subtle)",
+                  background: selectedGene === g ? "var(--accent-soft)" : "var(--surface-elevated)",
+                  color: selectedGene === g ? "var(--editorial-accent)" : "var(--text-primary)",
                   cursor: "pointer",
                   transition: "all 0.15s ease",
                 }}

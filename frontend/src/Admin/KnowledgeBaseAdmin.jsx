@@ -377,7 +377,7 @@ export default function KnowledgeBaseAdmin() {
           <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
             Active Knowledge Release
           </span>
-          <div className="tabular-nums" style={{ fontSize: "1.3rem", fontWeight: 800, color: "#0284c7", marginTop: "0.35rem" }}>
+          <div className="tabular-nums" style={{ fontSize: "1.3rem", fontWeight: 800, color: "#38bdf8", marginTop: "0.35rem" }}>
             {(releases.find((r) => r.is_active) || releases[0])?.release_code || "None"}
           </div>
           <span style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
@@ -836,8 +836,8 @@ export default function KnowledgeBaseAdmin() {
                 <div
                   key={rel.id}
                   style={{
-                    border: `1.5px solid ${isPublished ? "#bbf7d0" : "#fed7aa"}`,
-                    background: isPublished ? "#f0fdf4" : "#fffaf5",
+                    border: `1.5px solid ${isPublished ? "var(--editorial-accent-border)" : "rgba(251, 146, 60, 0.45)"}`,
+                    background: isPublished ? "var(--accent-soft)" : "rgba(251, 146, 60, 0.1)",
                     borderRadius: "10px",
                     padding: "1.25rem",
                     display: "flex",
@@ -846,8 +846,8 @@ export default function KnowledgeBaseAdmin() {
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                      <span style={{ fontSize: "1.1rem", fontWeight: 800, color: "#0f172a" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                      <span style={{ fontSize: "1.1rem", fontWeight: 800, color: "var(--text-primary)" }}>
                         Release {rel.release_code || rel.version}
                       </span>
                       <span
@@ -862,7 +862,7 @@ export default function KnowledgeBaseAdmin() {
                       >
                         {(rel.clinical_validation_status || rel.status || "provisional").toUpperCase()}
                       </span>
-                      <span style={{ fontSize: "0.8rem", color: "#64748b" }}>
+                      <span style={{ fontSize: "0.8rem", color: "var(--text-tertiary)" }}>
                         ID: {rel.id}
                       </span>
                     </div>
@@ -892,7 +892,7 @@ export default function KnowledgeBaseAdmin() {
                     </div>
                   </div>
 
-                  <div className="pgx-grid-auto-sm" style={{ fontSize: "0.85rem", color: "#334155" }}>
+                  <div className="pgx-grid-auto-sm" style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
                     <div>
                       <strong>Versions:</strong> CPIC {rel.cpic_version || "N/A"} / PharmVar {rel.pharmvar_version || "N/A"}
                     </div>
@@ -907,7 +907,7 @@ export default function KnowledgeBaseAdmin() {
                     </div>
                   </div>
 
-                  <p style={{ margin: 0, fontSize: "0.85rem", color: "#475569", lineHeight: 1.5, background: "rgba(0,0,0,0.02)", padding: "0.6rem 0.8rem", borderRadius: "6px" }}>
+                  <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--text-secondary)", lineHeight: 1.5, background: "var(--surface-elevated)", padding: "0.6rem 0.8rem", borderRadius: "6px" }}>
                     <strong>Governance Status:</strong> {rel.is_active ? "Active engine release" : "Inactive/archived"} &bull; {rel.notes || "CPIC/DPWG governance pipeline"}
                   </p>
                 </div>

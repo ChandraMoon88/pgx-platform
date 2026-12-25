@@ -29,6 +29,7 @@
 
 .app-sidebar {
   width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width);
   min-height: 100vh;
   background-color: var(--sidebar-bg);
   color: var(--text-body);
@@ -531,8 +532,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  background: #ffffff;
-  border: 1.5px solid #cbd5e1;
+  background: var(--surface-card, #ffffff);
+  border: 1.5px solid var(--border-subtle, #cbd5e1);
   border-radius: 9999px;
   padding: 0.3rem 0.8rem 0.3rem 0.4rem;
   cursor: pointer;
@@ -715,7 +716,7 @@
 
   .app-sidebar.mobile-open {
     inset-inline-start: 0;
-    box-shadow: 10px 0 25px rgba(0, 0, 0, 0.15);
+    box-shadow: 10px 0 25px rgba(0, 0, 0, 0.35);
   }
 
   .sidebar-collapsed .app-sidebar {

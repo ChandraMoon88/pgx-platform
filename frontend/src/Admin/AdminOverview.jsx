@@ -12,12 +12,14 @@ import {
   CheckCircle2,
   AlertTriangle,
   RefreshCw,
-  Cpu
+  Cpu,
 } from "lucide-react";
 import { apiFetch, parseApiError } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { ErrorState, LoadingState } from "../components/ui/Primitives";
+import BentoCard from "../components/ui/BentoCard";
 import EditorialPageHeader from "../components/ui/EditorialPageHeader";
+import { AnimatedCounter } from "../components/motion";
 import "./UserAccessManagement.css";
 
 const ADMIN_CARDS = [
@@ -109,135 +111,96 @@ export default function AdminOverview() {
       {loading && !metrics && <LoadingState label="Loading platform & data-health telemetry..." />}
 
       <div className="pgx-kpi-grid" style={{ marginBottom: "1.5rem" }}>
-        <div
-          style={{
-            background: "#ffffff",
-            border: "1px solid #e2e8f0",
-            borderRadius: "10px",
-            padding: "1.1rem 1.25rem",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
-          }}
-        >
+        <BentoCard padding="1.15rem 1.25rem">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem" }}>
-            <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+            <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
               Total Users
             </span>
-            <Users size={18} color="#059669" />
+            <Users size={18} strokeWidth={1.6} color="var(--editorial-accent)" />
           </div>
-          <div style={{ fontSize: "1.75rem", fontWeight: 800, color: "#0f172a" }}>
-            {loading ? "..." : metrics?.total_users ?? metrics?.users ?? 0}
+          <div style={{ fontSize: "1.8rem", fontWeight: 800, color: "var(--text-primary)" }}>
+            {loading ? "…" : <AnimatedCounter value={metrics?.total_users ?? metrics?.users ?? 0} />}
           </div>
-          <div style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "0.25rem" }}>
+          <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", marginTop: "0.25rem" }}>
             Registered clinical staff
           </div>
-        </div>
+        </BentoCard>
 
-        <div
-          style={{
-            background: "#ffffff",
-            border: "1px solid #e2e8f0",
-            borderRadius: "10px",
-            padding: "1.1rem 1.25rem",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
-          }}
-        >
+        <BentoCard padding="1.15rem 1.25rem">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem" }}>
-            <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+            <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
               Active Clinicians
             </span>
-            <CheckCircle2 size={18} color="#059669" />
+            <CheckCircle2 size={18} strokeWidth={1.6} color="var(--editorial-accent)" />
           </div>
-          <div style={{ fontSize: "1.75rem", fontWeight: 800, color: "#059669" }}>
-            {loading ? "..." : metrics?.active_users ?? 0}
+          <div style={{ fontSize: "1.8rem", fontWeight: 800, color: "var(--editorial-accent)" }}>
+            {loading ? "…" : <AnimatedCounter value={metrics?.active_users ?? 0} />}
           </div>
-          <div style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "0.25rem" }}>
-            Authorized & active status
+          <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", marginTop: "0.25rem" }}>
+            Authorized &amp; active status
           </div>
-        </div>
+        </BentoCard>
 
-        <div
-          style={{
-            background: "#ffffff",
-            border: "1px solid #e2e8f0",
-            borderRadius: "10px",
-            padding: "1.1rem 1.25rem",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
-          }}
-        >
+        <BentoCard padding="1.15rem 1.25rem">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem" }}>
-            <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+            <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
               Quota Saturated
             </span>
-            <AlertTriangle size={18} color="#eab308" />
+            <AlertTriangle size={18} strokeWidth={1.6} color="#eab308" />
           </div>
-          <div style={{ fontSize: "1.75rem", fontWeight: 800, color: (metrics?.quota_saturated_users || 0) > 0 ? "#eab308" : "#0f172a" }}>
-            {loading ? "..." : metrics?.quota_saturated_users ?? 0}
+          <div style={{ fontSize: "1.8rem", fontWeight: 800, color: (metrics?.quota_saturated_users || 0) > 0 ? "#eab308" : "var(--text-primary)" }}>
+            {loading ? "…" : <AnimatedCounter value={metrics?.quota_saturated_users ?? 0} />}
           </div>
-          <div style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "0.25rem" }}>
+          <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", marginTop: "0.25rem" }}>
             Users at report limit (5/5)
           </div>
-        </div>
+        </BentoCard>
 
-        <div
-          style={{
-            background: "#ffffff",
-            border: "1px solid #e2e8f0",
-            borderRadius: "10px",
-            padding: "1.1rem 1.25rem",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
-          }}
-        >
+        <BentoCard padding="1.15rem 1.25rem">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem" }}>
-            <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+            <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
               Data Imports
             </span>
-            <Database size={18} color="#0284c7" />
+            <Database size={18} strokeWidth={1.6} color="#38bdf8" />
           </div>
-          <div style={{ fontSize: "1.75rem", fontWeight: 800, color: "#0f172a" }}>
-            {loading ? "..." : metrics?.total_uploads ?? metrics?.uploads ?? 0}
+          <div style={{ fontSize: "1.8rem", fontWeight: 800, color: "var(--text-primary)" }}>
+            {loading ? "…" : <AnimatedCounter value={metrics?.total_uploads ?? metrics?.uploads ?? 0} />}
           </div>
-          <div style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "0.25rem" }}>
-            Processed batches & files
+          <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", marginTop: "0.25rem" }}>
+            Processed batches &amp; files
           </div>
-        </div>
+        </BentoCard>
 
-        <div
-          style={{
-            background: "#ffffff",
-            border: "1px solid #e2e8f0",
-            borderRadius: "10px",
-            padding: "1.1rem 1.25rem",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
-          }}
-        >
+        <BentoCard padding="1.15rem 1.25rem">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem" }}>
-            <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+            <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
               Core Services
             </span>
-            <Cpu size={18} color="#8b5cf6" />
+            <Cpu size={18} strokeWidth={1.6} color="#a78bfa" />
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem", marginTop: "0.3rem" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.8rem", fontWeight: 600 }}>
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#059669" }} />
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", marginTop: "0.3rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "7px", fontSize: "0.82rem", fontWeight: 600, color: "var(--text-primary)" }}>
+              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#10b981", flexShrink: 0 }} />
               <span>PostgreSQL Database: Online</span>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.8rem", fontWeight: 600 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "7px", fontSize: "0.82rem", fontWeight: 600, color: "var(--text-primary)" }}>
               <span
                 style={{
                   width: "8px",
                   height: "8px",
                   borderRadius: "50%",
-                  background: metrics?.gemini_configured ? "#059669" : "#eab308",
+                  background: metrics?.gemini_configured ? "#10b981" : "#eab308",
+                  flexShrink: 0,
                 }}
               />
               <span>AI OCR Vision: {metrics?.gemini_configured ? "Active" : "Standard Engine"}</span>
             </div>
           </div>
-        </div>
+        </BentoCard>
       </div>
 
-      <h2 style={{ fontSize: "1.15rem", fontWeight: 700, color: "#1e293b", marginBottom: "0.85rem" }}>
-        Administrative Workflows & Tooling
+      <h2 style={{ fontSize: "1.15rem", fontWeight: 700, color: "var(--text-primary)", marginBottom: "0.85rem", fontFamily: "var(--font-display)" }}>
+        Administrative Workflows &amp; Tooling
       </h2>
       <div className="uam-modules-grid">
         {ADMIN_CARDS.map((card) => {
@@ -246,50 +209,46 @@ export default function AdminOverview() {
             <Link
               key={card.to}
               to={card.to}
-              className="uam-user-list-card"
-              style={{
-                textDecoration: "none",
-                color: "inherit",
-                padding: "1.4rem",
-                borderRadius: "12px",
-                transition: "transform 0.15s ease, box-shadow 0.15s ease",
-                cursor: "pointer",
-              }}
+              style={{ textDecoration: "none", color: "inherit", display: "block" }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "0.75rem" }}>
+              <BentoCard padding="1.35rem" style={{ height: "100%" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "0.75rem" }}>
+                  <div
+                    style={{
+                      width: "42px",
+                      height: "42px",
+                      borderRadius: "10px",
+                      background: "var(--accent-soft)",
+                      border: "1px solid var(--editorial-accent-border)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <CardIcon size={20} strokeWidth={1.6} color="var(--editorial-accent)" />
+                  </div>
+                  <h3 style={{ margin: 0, fontSize: "1.02rem", fontWeight: 700, color: "var(--text-primary)", fontFamily: "var(--font-display)" }}>
+                    {card.label}
+                  </h3>
+                </div>
+                <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--text-secondary)", lineHeight: 1.55 }}>
+                  {card.text}
+                </p>
                 <div
                   style={{
-                    width: "42px",
-                    height: "42px",
-                    borderRadius: "10px",
-                    background: "rgba(5, 150, 105, 0.1)",
-                    display: "flex",
+                    marginTop: "1rem",
+                    display: "inline-flex",
                     alignItems: "center",
-                    justifyContent: "center",
+                    gap: "4px",
+                    fontSize: "0.82rem",
+                    fontWeight: 700,
+                    color: "var(--editorial-accent)",
                   }}
                 >
-                  <CardIcon size={22} color="#059669" />
+                  <span>Open management module →</span>
                 </div>
-                <h3 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700, color: "#0f172a" }}>
-                  {card.label}
-                </h3>
-              </div>
-              <p style={{ margin: 0, fontSize: "0.875rem", color: "#64748b", lineHeight: 1.5 }}>
-                {card.text}
-              </p>
-              <div
-                style={{
-                  marginTop: "1rem",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "4px",
-                  fontSize: "0.82rem",
-                  fontWeight: 700,
-                  color: "#059669",
-                }}
-              >
-                <span>Open management module →</span>
-              </div>
+              </BentoCard>
             </Link>
           );
         })}

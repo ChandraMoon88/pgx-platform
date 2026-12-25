@@ -132,7 +132,7 @@ export default function Home() {
                 </div>
                 <div style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 800, color: "#0f172a" }}>{card.title}</div>
                 <div style={{ fontSize: "0.82rem", color: "#475569", lineHeight: 1.5, flex: 1 }}>{card.desc}</div>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "0.8rem", fontWeight: 700, color: card.color }}>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "0.8rem", fontWeight: 700, color: "var(--editorial-accent)" }}>
                   <span>Open module</span>
                   <ArrowRight size={14} />
                 </div>

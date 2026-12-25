@@ -15,6 +15,14 @@
   --apple-shadow-md: 0 6px 20px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.03);
   --apple-shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.12), 0 6px 16px rgba(15, 23, 42, 0.05);
 
+  /* Semantic aliases (Light default) */
+  --surface-card: #FFFFFF;
+  --surface-elevated: #F8FAFC;
+  --surface-interactive: #F1F5F9;
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --text-muted: #64748B;
+  --accent-soft: #ECFDF5;
+
   /* Editorial Hero Mesh Glow (restrained clinical emerald/teal + slate) */
   --hero-mesh-bg:
     radial-gradient(600px circle at 8% -10%, rgba(16, 185, 129, 0.09), transparent 55%),
@@ -74,82 +82,817 @@
   --safe-top: env(safe-area-inset-top, 0px);
 }
 
-/* Optional Dark Precision theme */
+/* Optional Dark Precision theme (WCAG AA high-contrast tokens) */
 [data-theme="dark"] {
   --apple-canvas: #090D16;
-  --apple-surface: #0F172A;
-  --apple-surface-subtle: #111B2E;
-  --apple-hairline: rgba(248, 250, 252, 0.09);
-  --apple-hairline-strong: rgba(248, 250, 252, 0.16);
-  --apple-glass-bg: rgba(15, 23, 42, 0.78);
+  --apple-surface: #111827;
+  --apple-surface-subtle: #1A2234;
+  --surface-card: #111827;
+  --surface-elevated: #1A2234;
+  --surface-interactive: #1F2937;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --apple-hairline: rgba(255, 255, 255, 0.09);
+  --apple-hairline-strong: rgba(255, 255, 255, 0.16);
+  --apple-glass-bg: rgba(17, 24, 39, 0.82);
   --hero-mesh-bg:
     radial-gradient(600px circle at 8% -10%, rgba(16, 185, 129, 0.16), transparent 55%),
     radial-gradient(520px circle at 92% 0%, rgba(56, 189, 248, 0.12), transparent 55%);
   --bento-spotlight: rgba(52, 211, 153, 0.14);
   --text-primary: #F8FAFC;
   --text-secondary: #CBD5E1;
-  --text-tertiary: #94A3B8;
+  --text-tertiary: #A3B1C6;
+  --text-muted: #A3B1C6;
   --editorial-accent: #34D399;
-  --editorial-accent-soft: rgba(16, 185, 129, 0.15);
+  --editorial-accent-soft: rgba(16, 185, 129, 0.14);
   --editorial-accent-border: rgba(52, 211, 153, 0.35);
+  --accent-soft: rgba(16, 185, 129, 0.14);
 
-  --badge-danger-bg: rgba(239, 68, 68, 0.16);
+  /* Override theme.css variables so every CSS module adapts automatically */
+  --paper: #090D16;
+  --surface: #111827;
+  --surface-tonal: #1A2234;
+  --surface-sunken: #0F172A;
+  --surface-mint: rgba(16, 185, 129, 0.14);
+  --surface-blue: rgba(56, 189, 248, 0.14);
+  --ink: #F8FAFC;
+  --ink-strong: #F8FAFC;
+  --ink-body: #E2E8F0;
+  --ink-soft: #CBD5E1;
+  --muted: #94A3B8;
+  --muted-2: #94A3B8;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --line-hover: rgba(255, 255, 255, 0.25);
+  --brand-tint: rgba(16, 185, 129, 0.14);
+  --brand-tint-soft: rgba(16, 185, 129, 0.09);
+  --brand-dark: #34D399;
+  --brand-darker: #F8FAFC;
+  --nav-bg: rgba(17, 24, 39, 0.88);
+  --sidebar-bg: #0D1321;
+  --sidebar-hover: rgba(255, 255, 255, 0.06);
+  --sidebar-active-bg: rgba(16, 185, 129, 0.14);
+  --sidebar-active-text: #34D399;
+  --sidebar-border: rgba(255, 255, 255, 0.09);
+  --text-main: #F8FAFC;
+  --text-body: #E2E8F0;
+
+  --badge-danger-bg: rgba(239, 68, 68, 0.18);
   --badge-danger-fg: #FCA5A5;
   --badge-danger-border: rgba(248, 113, 113, 0.35);
 
-  --badge-warning-bg: rgba(245, 158, 11, 0.16);
+  --badge-warning-bg: rgba(245, 158, 11, 0.18);
   --badge-warning-fg: #FCD34D;
   --badge-warning-border: rgba(251, 191, 36, 0.35);
 
-  --badge-caveat-bg: rgba(14, 165, 233, 0.16);
+  --badge-caveat-bg: rgba(14, 165, 233, 0.18);
   --badge-caveat-fg: #7DD3FC;
   --badge-caveat-border: rgba(56, 189, 248, 0.35);
 
-  --badge-success-bg: rgba(16, 185, 129, 0.16);
+  --badge-success-bg: rgba(16, 185, 129, 0.18);
   --badge-success-fg: #6EE7B7;
   --badge-success-border: rgba(52, 211, 153, 0.35);
 
-  --badge-untested-bg: rgba(148, 163, 184, 0.16);
-  --badge-untested-fg: #CBD5E1;
+  --badge-untested-bg: rgba(148, 163, 184, 0.18);
+  --badge-untested-fg: #E2E8F0;
   --badge-untested-border: rgba(148, 163, 184, 0.32);
 
-  --badge-neutral-bg: rgba(148, 163, 184, 0.12);
+  --badge-neutral-bg: rgba(148, 163, 184, 0.14);
   --badge-neutral-fg: #CBD5E1;
   --badge-neutral-border: rgba(148, 163, 184, 0.25);
+
+  color-scheme: dark;
 }
 
 [data-theme="dark"] .app-shell,
-[data-theme="dark"] .app-main-wrap {
+[data-theme="dark"] .app-main-wrap,
+[data-theme="dark"] .app-content-body {
   background: var(--apple-canvas);
   color: var(--text-primary);
 }
 
 [data-theme="dark"] .app-sidebar,
 [data-theme="dark"] .sidebar-brand-box,
-[data-theme="dark"] .sidebar-footer,
-[data-theme="dark"] .uam-header-card,
-[data-theme="dark"] .uam-user-list-card,
-[data-theme="dark"] .apple-surface,
-[data-theme="dark"] .bento-card {
-  background: var(--apple-surface) !important;
-  border-color: var(--apple-hairline) !important;
+[data-theme="dark"] .sidebar-footer {
+  background: #0D1321 !important;
+  border-color: var(--border-subtle) !important;
   color: var(--text-primary);
+}
+
+[data-theme="dark"] .nav-group-header {
+  color: #34D399 !important;
+}
+
+[data-theme="dark"] .nav-link {
+  color: #CBD5E1 !important;
+}
+
+[data-theme="dark"] .nav-link:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .nav-link.active {
+  background: rgba(16, 185, 129, 0.14) !important;
+  color: #34D399 !important;
+  border-inline-start-color: #34D399 !important;
+}
+
+[data-theme="dark"] .nav-link.active .nav-icon,
+[data-theme="dark"] .nav-link.active .nav-label {
+  color: #34D399 !important;
+}
+
+[data-theme="dark"] .sidebar-user-card {
+  background: rgba(16, 185, 129, 0.1) !important;
+  border-color: rgba(52, 211, 153, 0.25) !important;
+}
+
+[data-theme="dark"] .user-name {
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .user-role {
+  color: #6EE7B7 !important;
 }
 
 [data-theme="dark"] .app-top-header {
   background: var(--apple-glass-bg) !important;
-  border-bottom-color: var(--apple-hairline) !important;
+  border-bottom-color: var(--border-subtle) !important;
 }
 
-[data-theme="dark"] .uam-title,
+[data-theme="dark"] .breadcrumb-hospital {
+  color: #34D399 !important;
+}
+
+[data-theme="dark"] .breadcrumb-sep {
+  color: #475569 !important;
+}
+
 [data-theme="dark"] .breadcrumb-active,
-[data-theme="dark"] .brand-main {
-  color: var(--text-primary) !important;
+[data-theme="dark"] .uam-title,
+[data-theme="dark"] .brand-main,
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] h4 {
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .header-profile-btn,
+[data-theme="dark"] .header-logout-btn,
+[data-theme="dark"] .uam-refresh-btn,
+[data-theme="dark"] .cmdk-trigger-btn,
+[data-theme="dark"] .theme-toggle-btn {
+  background: #1A2234 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .header-profile-name {
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .header-profile-role {
+  color: #6EE7B7 !important;
+}
+
+[data-theme="dark"] .header-global-search input,
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background: #1A2234 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .uam-header-card,
+[data-theme="dark"] .uam-user-list-card,
+[data-theme="dark"] .uam-module-card,
+[data-theme="dark"] .uam-defaults-card,
+[data-theme="dark"] .uam-search-box,
+[data-theme="dark"] .uam-user-item,
+[data-theme="dark"] .cds-card,
+[data-theme="dark"] .cds-stepper-bar,
+[data-theme="dark"] .ws-panel,
+[data-theme="dark"] .ws-chart,
+[data-theme="dark"] .pgx-card,
+[data-theme="dark"] .pgx-hero,
+[data-theme="dark"] .pgx-summary-table,
+[data-theme="dark"] .tr-suite-topbar,
+[data-theme="dark"] .tr-suite-rail,
+[data-theme="dark"] .tr-card,
+[data-theme="dark"] .apple-surface,
+[data-theme="dark"] .bento-card {
+  background: var(--surface-card) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .uam-user-item.selected,
+[data-theme="dark"] .uam-module-card.active,
+[data-theme="dark"] .uam-header-icon-box,
+[data-theme="dark"] .uam-header-badge {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.3) !important;
+  color: #6EE7B7 !important;
 }
 
 [data-theme="dark"] .uam-subtitle,
-[data-theme="dark"] .nav-link {
+[data-theme="dark"] .uam-mod-desc,
+[data-theme="dark"] .uam-mod-name,
+[data-theme="dark"] .uam-user-name,
+[data-theme="dark"] .uam-card-title-group h3 {
+  color: #E2E8F0 !important;
+}
+
+[data-theme="dark"] .cds-step-label,
+[data-theme="dark"] .cds-field-label,
+[data-theme="dark"] .cds-card-subtitle {
+  color: #CBD5E1 !important;
+}
+
+[data-theme="dark"] .cds-step-tab.active {
+  background: rgba(16, 185, 129, 0.14) !important;
+}
+
+[data-theme="dark"] .pgx-med-table th,
+[data-theme="dark"] .uam-data-table th,
+[data-theme="dark"] .pgx-summary-table th {
+  background: #1A2234 !important;
+  color: #CBD5E1 !important;
+  border-color: var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .pgx-med-table td,
+[data-theme="dark"] .uam-data-table td,
+[data-theme="dark"] .pgx-summary-table td {
+  color: #E2E8F0 !important;
+  border-color: var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .az-letter-btn {
+  background: #1A2234 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #E2E8F0 !important;
+}
+
+[data-theme="dark"] .az-letter-btn.active,
+[data-theme="dark"] .az-letter-btn:hover {
+  background: #059669 !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .uam-page-container [style*="background: rgb(255, 255, 255)"],
+[data-theme="dark"] .uam-page-container [style*="background: rgb(248, 250, 252)"],
+[data-theme="dark"] .uam-page-container [style*="background: rgb(240, 253, 244)"],
+[data-theme="dark"] .uam-page-container [style*="background: rgb(236, 253, 245)"],
+[data-theme="dark"] .app-content-body [style*="background: rgb(255, 255, 255)"],
+[data-theme="dark"] .app-content-body [style*="background: rgb(248, 250, 252)"],
+[data-theme="dark"] .app-content-body [style*="background: rgb(241, 245, 249)"],
+[data-theme="dark"] .app-content-body [style*="background: rgb(240, 253, 244)"],
+[data-theme="dark"] .app-content-body [style*="background: rgb(236, 253, 245)"],
+[data-theme="dark"] .app-content-body [style*="background-color: rgb(255, 255, 255)"],
+[data-theme="dark"] .app-content-body [style*="background-color: rgb(248, 250, 252)"] {
+  background: var(--surface-card) !important;
+  background-color: var(--surface-card) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+/* Dark overrides for scoped module palettes (--pgx-*, --cds-*) and full-page containers */
+[data-theme="dark"] .pharmaco-scope,
+[data-theme="dark"] .pgx-page {
+  --pgx-bg: #090D16;
+  --pgx-surface: #111827;
+  --pgx-surface-hover: #1A2234;
+  --pgx-surface-sunken: #0F172A;
+  --pgx-ink: #F8FAFC;
+  --pgx-ink-soft: #CBD5E1;
+  --pgx-muted: #94A3B8;
+  --pgx-muted-2: #94A3B8;
+  --pgx-border: rgba(255, 255, 255, 0.1);
+  --pgx-border-strong: rgba(255, 255, 255, 0.18);
+  --pgx-brand-tint: rgba(16, 185, 129, 0.14);
+  --pgx-actionable-tint: rgba(16, 185, 129, 0.14);
+  --pgx-signal-tint: rgba(16, 185, 129, 0.14);
+  background: #090D16 !important;
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .cds-suite-container,
+[data-theme="dark"] .cds-suite {
+  --cds-bg-page: #090D16;
+  --cds-bg-card: #111827;
+  --cds-bg-subtle-green: rgba(16, 185, 129, 0.12);
+  --cds-bg-hover-green: rgba(16, 185, 129, 0.16);
+  --cds-bg-active-green: rgba(16, 185, 129, 0.22);
+  --cds-border-light: rgba(255, 255, 255, 0.09);
+  --cds-border-green: rgba(52, 211, 153, 0.3);
+  --cds-border-green-strong: rgba(52, 211, 153, 0.45);
+  --cds-text-main: #F8FAFC;
+  --cds-text-secondary: #CBD5E1;
+  --cds-text-muted: #94A3B8;
+  --cds-text-green: #6EE7B7;
+  --cds-text-green-dark: #F8FAFC;
+  background: #090D16 !important;
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .home,
+[data-theme="dark"] .login-split-page,
+[data-theme="dark"] .auth-page,
+[data-theme="dark"] .registration-container,
+[data-theme="dark"] .find-drugs-page,
+[data-theme="dark"] .drug-results-page,
+[data-theme="dark"] .tr-suite-container,
+[data-theme="dark"] .pgx-mono-page {
+  background: #090D16 !important;
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .login-card,
+[data-theme="dark"] .login-right-half,
+[data-theme="dark"] .auth-card,
+[data-theme="dark"] .auth-field-group,
+[data-theme="dark"] .registration-card,
+[data-theme="dark"] .reg-badge,
+[data-theme="dark"] .pgx-mcard,
+[data-theme="dark"] .pgx-hero-header,
+[data-theme="dark"] .pgx-nav-row-card,
+[data-theme="dark"] .ui-card,
+[data-theme="dark"] .pgx-input-card-section,
+[data-theme="dark"] .pgx-mono-header,
+[data-theme="dark"] .pgx-mono-card,
+[data-theme="dark"] .pgx-mono-badge,
+[data-theme="dark"] .pgx-choice-card,
+[data-theme="dark"] .cds-top-bar,
+[data-theme="dark"] .cds-active-view-header,
+[data-theme="dark"] .cds-patient-header,
+[data-theme="dark"] .cds-context-bar,
+[data-theme="dark"] .cds-btn-secondary,
+[data-theme="dark"] .cims-hero-banner,
+[data-theme="dark"] .find-drugs-hero,
+[data-theme="dark"] .results-hero,
+[data-theme="dark"] .uam-permissions-card,
+[data-theme="dark"] .drug-card,
+[data-theme="dark"] .result-card,
+[data-theme="dark"] .find-drugs-card,
+[data-theme="dark"] .az-bar,
+[data-theme="dark"] .motto-card,
+[data-theme="dark"] .home-feature-card,
+[data-theme="dark"] .home-card,
+[data-theme="dark"] .cims-search-card,
+[data-theme="dark"] .tr-btn-outline,
+[data-theme="dark"] .tr-btn-secondary,
+[data-theme="dark"] .tr-topbar-btn.outline,
+[data-theme="dark"] .tr-panel,
+[data-theme="dark"] .tr-dossier-card,
+[data-theme="dark"] .sidebar-collapse-btn,
+[data-theme="dark"] .find-drugs-page section,
+[data-theme="dark"] .find-drugs-page article,
+[data-theme="dark"] .find-drugs-page .alpha-card,
+[data-theme="dark"] .find-drugs-page .drug-list-card,
+[data-theme="dark"] .results-page section,
+[data-theme="dark"] .drug-results-page section {
+  background: #111827 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .pgx-choice-card strong,
+[data-theme="dark"] .pgx-choice-card h3,
+[data-theme="dark"] .cds-top-bar h1,
+[data-theme="dark"] .cds-top-bar h2,
+[data-theme="dark"] .cds-top-bar strong,
+[data-theme="dark"] .uam-permissions-card strong,
+[data-theme="dark"] .uam-permissions-card h2,
+[data-theme="dark"] .uam-permissions-card h3,
+[data-theme="dark"] .tr-btn-secondary {
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .pgx-choice-card span,
+[data-theme="dark"] .pgx-choice-card p,
+[data-theme="dark"] .pgx-mcard-label,
+[data-theme="dark"] .pgx-mcard-sub,
+[data-theme="dark"] .uam-permissions-card p,
+[data-theme="dark"] .uam-permissions-card span {
+  color: #CBD5E1 !important;
+}
+
+[data-theme="dark"] .reg-badge,
+[data-theme="dark"] .pgx-mono-badge,
+[data-theme="dark"] .tr-btn-secondary {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #6EE7B7 !important;
+}
+
+[data-theme="dark"] .pgx-page-container [style*="background: rgb(254, 243, 199)"],
+[data-theme="dark"] .app-content-body [style*="background: rgb(254, 243, 199)"],
+[data-theme="dark"] .app-content-body [style*="background: rgb(254, 242, 242)"],
+[data-theme="dark"] .app-content-body [style*="background: rgb(239, 246, 255)"] {
+  background: rgba(251, 191, 36, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.35) !important;
+  color: #FDE68A !important;
+}
+
+/* Boost subtle muted copy contrast in dark mode to pass WCAG AA 4.5:1 */
+[data-theme="dark"] .app-content-body,
+[data-theme="dark"] .app-content-body p,
+[data-theme="dark"] .app-content-body span,
+[data-theme="dark"] .app-content-body div {
+  --text-tertiary: #A3B1C6;
+  --text-muted: #A3B1C6;
+  --muted: #A3B1C6;
+  --muted-2: #A3B1C6;
+}
+
+/* Additional dark-mode surface coverage across FindDrugs, Home, Login, Signup, Monographs, Workspace, Verify */
+[data-theme="dark"] .dept-row-card,
+[data-theme="dark"] .dept-row-header,
+[data-theme="dark"] .dept-subclass-rows-container,
+[data-theme="dark"] .cims-search-input-wrap,
+[data-theme="dark"] .cims-search-dropdown,
+[data-theme="dark"] .home-module-card,
+[data-theme="dark"] .home-stat-card,
+[data-theme="dark"] .home-info-card,
+[data-theme="dark"] .home-grid-card,
+[data-theme="dark"] .login-form-panel,
+[data-theme="dark"] .login-box,
+[data-theme="dark"] .auth-box,
+[data-theme="dark"] .auth-form-card,
+[data-theme="dark"] .auth-field-group,
+[data-theme="dark"] .results-filter-bar,
+[data-theme="dark"] .results-card,
+[data-theme="dark"] .results-hero,
+[data-theme="dark"] .pgx-mono-search,
+[data-theme="dark"] .pgx-mono-grid-card,
+[data-theme="dark"] .pgx-mono-detail-card,
+[data-theme="dark"] .pgx-mono-table-card,
+[data-theme="dark"] .ws-card,
+[data-theme="dark"] .ws-section,
+[data-theme="dark"] .uam-permissions-card,
+[data-theme="dark"] .uam-role-section,
+[data-theme="dark"] .uam-role-chip,
+[data-theme="dark"] .uam-preset-btn,
+[data-theme="dark"] .reg-card,
+[data-theme="dark"] .reg-section,
+[data-theme="dark"] .verify-card,
+[data-theme="dark"] .verify-page {
+  background: var(--surface-card) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .dept-row-card *,
+[data-theme="dark"] .home-module-card h3,
+[data-theme="dark"] .home-info-card h3,
+[data-theme="dark"] .pgx-mono-header h1,
+[data-theme="dark"] .pgx-mono-header h2,
+[data-theme="dark"] .find-drugs-hero h1,
+[data-theme="dark"] .results-hero h1,
+[data-theme="dark"] .login-right-half h1,
+[data-theme="dark"] .login-right-half h2,
+[data-theme="dark"] .auth-page h1,
+[data-theme="dark"] .auth-page h2 {
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .login-right-half p,
+[data-theme="dark"] .login-right-half span,
+[data-theme="dark"] .auth-page p,
+[data-theme="dark"] .auth-page span,
+[data-theme="dark"] .pgx-mono-header p,
+[data-theme="dark"] .find-drugs-hero p,
+[data-theme="dark"] .results-hero p {
   color: var(--text-secondary) !important;
+}
+
+[data-theme="dark"] .home .cims-quick-chip,
+[data-theme="dark"] .pgx-quick-chip {
+  background: #1A2234 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #E2E8F0 !important;
+}
+
+[data-theme="dark"] .cds-top-bar [style*="background"],
+[data-theme="dark"] .cds-suite-container [style*="background: rgb(255, 255, 255)"] {
+  background: var(--surface-elevated) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+/* Final sweep for remaining light cards, pills, and muted text across all 24 routes */
+[data-theme="dark"] .login-card-wrapper,
+[data-theme="dark"] .auth-input-wrapper,
+[data-theme="dark"] .hero-kicker-badge,
+[data-theme="dark"] .home-info-container,
+[data-theme="dark"] .home-hero-card,
+[data-theme="dark"] .pgx-mono-stats-card,
+[data-theme="dark"] .pgx-mono-stat,
+[data-theme="dark"] .pgx-mono-filter-bar,
+[data-theme="dark"] .pgx-btn-add,
+[data-theme="dark"] .back-to-browse-btn,
+[data-theme="dark"] .uam-contact-pill,
+[data-theme="dark"] .uam-user-detail-card,
+[data-theme="dark"] .uam-role-card,
+[data-theme="dark"] .results-summary-card,
+[data-theme="dark"] .results-empty-card,
+[data-theme="dark"] .results-table-wrap,
+[data-theme="dark"] .verify-container,
+[data-theme="dark"] .verify-shell {
+  background: var(--surface-card) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .pgx-btn-add,
+[data-theme="dark"] .hero-kicker-badge {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #6EE7B7 !important;
+}
+
+[data-theme="dark"] .login-card-wrapper *,
+[data-theme="dark"] .auth-input-wrapper input,
+[data-theme="dark"] .home-info-container p,
+[data-theme="dark"] .home-info-container span,
+[data-theme="dark"] .pgx-mono-stats-card *,
+[data-theme="dark"] .uam-contact-pill *,
+[data-theme="dark"] .uam-mod-footer,
+[data-theme="dark"] .uam-mod-footer span,
+[data-theme="dark"] .cds-view-desc,
+[data-theme="dark"] .reg-subtitle,
+[data-theme="dark"] .pgx-nav-row-card p,
+[data-theme="dark"] .tr-page-desc,
+[data-theme="dark"] .tr-suite-container p,
+[data-theme="dark"] .pgx-mcard-sub,
+[data-theme="dark"] .pgx-mcard-label,
+[data-theme="dark"] .back-to-browse-btn,
+[data-theme="dark"] .back-to-browse-btn * {
+  color: #CBD5E1 !important;
+}
+
+[data-theme="dark"] .uam-mod-cat,
+[data-theme="dark"] .uam-default-tag,
+[data-theme="dark"] .uam-role-badge {
+  background: rgba(16, 185, 129, 0.18) !important;
+  border-color: rgba(52, 211, 153, 0.32) !important;
+  color: #6EE7B7 !important;
+}
+
+[data-theme="dark"] .app-content-body p,
+[data-theme="dark"] .registration-container p {
+  color: #CBD5E1;
+}
+
+[data-theme="dark"] .tr-suite-container [style*="background: rgb(254, 243, 199)"],
+[data-theme="dark"] .tr-suite-container [style*="background: rgb(255, 251, 235)"] {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.35) !important;
+  color: #FCD34D !important;
+}
+
+/* ReportVerificationPage standalone route wrapper */
+[data-theme="dark"] #root > div[style*="background: rgb(248, 250, 252)"],
+[data-theme="dark"] #root > div[style*="background: rgb(255, 255, 255)"],
+[data-theme="dark"] #root > div div[style*="background: rgb(255, 255, 255)"],
+[data-theme="dark"] #root > div div[style*="background: rgb(248, 250, 252)"] {
+  background: var(--surface-card) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+/* Final 9 route stragglers: Login CTA, Signup label, Verify alert, Home chips/info, Monographs filters, Results bar, UAM patients panel */
+[data-theme="dark"] .login-submit-btn,
+[data-theme="dark"] .login-submit-btn *,
+[data-theme="dark"] .auth-submit-btn,
+[data-theme="dark"] .auth-submit-btn * {
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .auth-page label,
+[data-theme="dark"] .login-split-page label {
+  background: transparent !important;
+  color: #CBD5E1 !important;
+}
+
+[data-theme="dark"] #root [style*="background: rgb(254, 242, 242)"],
+[data-theme="dark"] #root [style*="background: rgb(254, 243, 199)"] {
+  background: rgba(239, 68, 68, 0.14) !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+  color: #FCA5A5 !important;
+}
+
+[data-theme="dark"] .quick-chip,
+[data-theme="dark"] .info-text-section,
+[data-theme="dark"] .pgx-clinical-filters-card,
+[data-theme="dark"] .results-meta-bar,
+[data-theme="dark"] .uam-patients-panel,
+[data-theme="dark"] .uam-patients-panel > div,
+[data-theme="dark"] .pgx-mono-results-meta,
+[data-theme="dark"] .pgx-mono-table-wrap,
+[data-theme="dark"] .pgx-mono-empty {
+  background: var(--surface-card) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .quick-chip,
+[data-theme="dark"] .info-text-section *,
+[data-theme="dark"] .pgx-clinical-filters-card *,
+[data-theme="dark"] .uam-patients-panel *,
+[data-theme="dark"] .pgx-mcard > div,
+[data-theme="dark"] .tr-suite-container span {
+  color: #CBD5E1 !important;
+}
+
+[data-theme="dark"] .info-text-section h2,
+[data-theme="dark"] .info-text-section h3,
+[data-theme="dark"] .pgx-clinical-filters-card h3,
+[data-theme="dark"] .pgx-clinical-filters-card strong,
+[data-theme="dark"] .uam-patients-panel h3,
+[data-theme="dark"] .uam-patients-panel strong {
+  color: #F8FAFC !important;
+}
+
+/* Final 7 stragglers for full dark-mode parity */
+[data-theme="dark"] .pgx-mono-body,
+[data-theme="dark"] .pgx-mono-body > div,
+[data-theme="dark"] .pgx-mono-section,
+[data-theme="dark"] .uam-admin-notice-box {
+  background: var(--surface-card) !important;
+  border-color: var(--border-subtle) !important;
+  color: #E2E8F0 !important;
+}
+
+[data-theme="dark"] .uam-admin-notice-box,
+[data-theme="dark"] .uam-admin-notice-box * {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #6EE7B7 !important;
+}
+
+[data-theme="dark"] .active-filter-badge,
+[data-theme="dark"] .tr-topbar-stage {
+  background: rgba(16, 185, 129, 0.18) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #6EE7B7 !important;
+}
+
+[data-theme="dark"] .quick-chip-label {
+  color: #CBD5E1 !important;
+}
+
+[data-theme="dark"] .login-submit-btn,
+[data-theme="dark"] .login-split-page button[type="submit"],
+[data-theme="dark"] .auth-page button[type="submit"] {
+  background: #047857 !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .auth-page .auth-brand-title,
+[data-theme="dark"] .auth-page .brand-title,
+[data-theme="dark"] .auth-page .auth-logo-text,
+[data-theme="dark"] .auth-page [class*="brand"] {
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .tr-suite-container [style*="background: rgb(254, 243, 199)"] {
+  background: rgba(245, 158, 11, 0.16) !important;
+  color: #FCD34D !important;
+}
+
+/* Final 6 subtle dark-mode badges & pagination buttons */
+[data-theme="dark"] .pgx-page-btn {
+  background: #1A2234 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #E2E8F0 !important;
+}
+
+[data-theme="dark"] .results-meta-bar *,
+[data-theme="dark"] .tr-topbar-modality,
+[data-theme="dark"] .tr-topbar-pill,
+[data-theme="dark"] .tr-badge {
+  color: #CBD5E1 !important;
+  background-color: transparent !important;
+}
+
+[data-theme="dark"] .tr-topbar-modality,
+[data-theme="dark"] .tr-topbar-pill,
+[data-theme="dark"] .tr-badge {
+  background: #1A2234 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #E2E8F0 !important;
+}
+
+[data-theme="dark"] .home [style*="color: rgb(4, 120, 87)"],
+[data-theme="dark"] .home [style*="color: rgb(5, 150, 105)"],
+[data-theme="dark"] .home .info-card-cta,
+[data-theme="dark"] .home .module-link,
+[data-theme="dark"] .home .home-cta-link,
+[data-theme="dark"] .auth-page [style*="color: rgb(4, 120, 87)"],
+[data-theme="dark"] .auth-page [style*="color: rgb(5, 150, 105)"],
+[data-theme="dark"] .uam-defaults-card span,
+[data-theme="dark"] .uam-page-container [style*="color: rgb(4, 120, 87)"],
+[data-theme="dark"] .uam-page-container [style*="color: rgb(5, 150, 105)"] {
+  color: #34D399 !important;
+}
+
+[data-theme="dark"] .uam-defaults-card button,
+[data-theme="dark"] .uam-defaults-card button *,
+[data-theme="dark"] .pgx-mono-filter-pill.active,
+[data-theme="dark"] .pgx-mono-filter-pill,
+[data-theme="dark"] .tr-topbar-btn.primary,
+[data-theme="dark"] .tr-topbar-btn.primary *,
+[data-theme="dark"] .tr-btn-primary,
+[data-theme="dark"] .tr-btn-primary * {
+  background-color: #047857 !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .pgx-mono-filter-pill:not(.active) {
+  background-color: #1A2234 !important;
+  color: #E2E8F0 !important;
+}
+
+[data-theme="dark"] .auth-page [class*="badge"],
+[data-theme="dark"] .auth-page [class*="kicker"],
+[data-theme="dark"] .home .mod-link,
+[data-theme="dark"] .home [class*="cta"],
+[data-theme="dark"] .home [class*="open"] {
+  color: #34D399 !important;
+}
+
+[data-theme="dark"] .tr-suite-container div[style*="rgb(254, 243, 199)"],
+[data-theme="dark"] #root [style*="254, 243, 199"] {
+  background: rgba(245, 158, 11, 0.16) !important;
+  background-color: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.35) !important;
+  color: #FCD34D !important;
+}
+
+[data-theme="dark"] .uam-defaults-card [style*="background: rgb(236, 253, 245)"],
+[data-theme="dark"] .uam-defaults-card [style*="background: rgb(209, 250, 229)"] {
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #6EE7B7 !important;
+}
+
+[data-theme="dark"] .uam-tag-count {
+  background: #1A2234 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #E2E8F0 !important;
+}
+
+[data-theme="dark"] .uam-user-email,
+[data-theme="dark"] .uam-user-phone,
+[data-theme="dark"] .uam-user-item-meta,
+[data-theme="dark"] .uam-user-item-bottom,
+[data-theme="dark"] .uam-user-item-bottom span,
+[data-theme="dark"] .uam-user-modules-count,
+[data-theme="dark"] .uam-user-modules-count span,
+[data-theme="dark"] .uam-user-meta-footer,
+[data-theme="dark"] .uam-user-meta-footer span,
+[data-theme="dark"] .pgx-page-info,
+[data-theme="dark"] .pgx-page-info strong {
+  color: #CBD5E1 !important;
+}
+
+[data-theme="dark"] .tr-suite-container div[style*="background"] {
+  background-color: #1A2234;
+}
+
+[data-theme="dark"] .cds-btn-secondary:hover,
+[data-theme="dark"] .tr-btn-outline:hover,
+[data-theme="dark"] .tr-topbar-btn.outline:hover {
+  background: #1A2234 !important;
+}
+
+[data-theme="dark"] .app-content-body label,
+[data-theme="dark"] .registration-card label,
+[data-theme="dark"] .auth-card label,
+[data-theme="dark"] .login-card label {
+  color: #CBD5E1 !important;
+}
+
+[data-theme="dark"] .app-content-body [style*="color: rgb(15, 23, 42)"],
+[data-theme="dark"] .app-content-body [style*="color: rgb(17, 24, 39)"],
+[data-theme="dark"] .app-content-body [style*="color: rgb(30, 41, 59)"],
+[data-theme="dark"] .app-content-body [style*="color: rgb(51, 65, 85)"],
+[data-theme="dark"] .app-content-body [style*="color: rgb(6, 78, 59)"],
+[data-theme="dark"] .app-content-body [style*="color: rgb(0, 0, 0)"],
+[data-theme="dark"] .login-split-page [style*="color: rgb(15, 23, 42)"],
+[data-theme="dark"] .login-split-page [style*="color: rgb(51, 65, 85)"],
+[data-theme="dark"] .auth-page [style*="color: rgb(15, 23, 42)"],
+[data-theme="dark"] .auth-page [style*="color: rgb(51, 65, 85)"] {
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .app-content-body [style*="color: rgb(71, 85, 105)"],
+[data-theme="dark"] .app-content-body [style*="color: rgb(100, 116, 139)"],
+[data-theme="dark"] .login-split-page [style*="color: rgb(71, 85, 105)"],
+[data-theme="dark"] .login-split-page [style*="color: rgb(100, 116, 139)"] {
+  color: #94A3B8 !important;
 }
 
 html,
