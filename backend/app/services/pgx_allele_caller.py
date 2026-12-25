@@ -393,15 +393,62 @@ def call_gene(
     diplotype maps to the same phenotype; differing phenotypes stay
     ambiguous with the options listed.
     """
+    panel_rsid_set = {str(r).strip().lower() for r in required_panel_rsids if r}
+    observed_rsid_set = {str(r).strip().lower() for r in observed_calls.keys() if r}
+    if panel_rsid_set:
+        # For genes backed by an explicit curated panel, only evaluate alleles defined by
+        # panel SNPs or variants actually present in the sample so expanded CPIC alleles
+        # (and rare/CNV reference aliases like CYP2C19*38 or CYP2D6*1x2) stored in the
+        # unified release never turn a standard SNV array indeterminate.
+        allowed_rsids = panel_rsid_set | observed_rsid_set
+        effective_alleles = []
+        ref_candidates = [a for a in alleles if a.is_reference_wildtype]
+        for a in alleles:
+            if a.is_reference_wildtype:
+                if a.requires_cnv_or_structural_assay:
+                    continue
+                if not a.required_variants or all(str(r).strip().lower() in allowed_rsids for r, _ in a.required_variants):
+                    effective_alleles.append(a)
+                continue
+            if not a.required_variants or all(str(r).strip().lower() in allowed_rsids for r, _ in a.required_variants):
+                effective_alleles.append(a)
+        if not any(a.is_reference_wildtype for a in effective_alleles) and ref_candidates:
+            # Keep the primary canonical reference allele (prefer *1, then shortest non-CNV name),
+            # projecting its defining variants to the assayed/panel set.
+            non_cnv_refs = [a for a in ref_candidates if not a.requires_cnv_or_structural_assay] or ref_candidates
+            primary_ref = min(
+                non_cnv_refs,
+                key=lambda a: (0 if a.allele_name == "*1" else 1, len(a.allele_name), a.allele_id),
+            )
+            effective_alleles.append(
+                AlleleDefinition(
+                    allele_id=primary_ref.allele_id,
+                    gene_symbol=primary_ref.gene_symbol,
+                    allele_name=primary_ref.allele_name,
+                    function_status=primary_ref.function_status,
+                    activity_score=primary_ref.activity_score,
+                    is_reference_wildtype=True,
+                    requires_cnv_or_structural_assay=primary_ref.requires_cnv_or_structural_assay,
+                    required_variants=tuple(
+                        rv for rv in primary_ref.required_variants if str(rv[0]).strip().lower() in allowed_rsids
+                    ),
+                    informational_variants=primary_ref.informational_variants,
+                    not_assayable_variants=primary_ref.not_assayable_variants,
+                    frequency_global=primary_ref.frequency_global,
+                )
+            )
+    else:
+        effective_alleles = list(alleles)
+
     unassayable_alleles = sorted(
         {
             a.allele_name
-            for a in alleles
+            for a in effective_alleles
             if (a.requires_cnv_or_structural_assay or bool(a.not_assayable_variants))
             and not a.is_reference_wildtype
         }
     )
-    has_cnv_allele = any(a.requires_cnv_or_structural_assay and not a.is_reference_wildtype for a in alleles)
+    has_cnv_allele = any(a.requires_cnv_or_structural_assay and not a.is_reference_wildtype for a in effective_alleles)
     caveats: list[str] = ["Panel-restricted result"]
     provisional = False
     policy_note: Optional[str] = None
@@ -419,16 +466,16 @@ def call_gene(
                 f"unassessed alleles (not assayable by SNV): {allele_txt} not assessed by SNV data"
             )
 
-    ref_allele = next((a.allele_name for a in alleles if a.is_reference_wildtype), None)
+    ref_allele = next((a.allele_name for a in effective_alleles if a.is_reference_wildtype), None)
     status, matches, missing_rsids, no_call_rsids = enumerate_diplotypes(
-        alleles,
+        effective_alleles,
         observed_calls,
         required_panel_rsids=required_panel_rsids,
     )
 
     contrib: dict[str, str] = {}
     all_gene_rsids = {str(r).strip().lower() for r in required_panel_rsids if r}
-    for a in alleles:
+    for a in effective_alleles:
         for r, _ in a.required_variants:
             all_gene_rsids.add(r.strip().lower())
     for rsid in sorted(all_gene_rsids):

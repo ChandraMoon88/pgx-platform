@@ -663,8 +663,11 @@ def load_phase2_reference_catalog_sync(
                   AND LOWER(cgd_inner.drug) = LOWER(r.drug_name)
                 LIMIT 1
             ) cgd ON TRUE
-            WHERE r.release_id = :rid
-               OR (:preview AND r.release_id IN (8, 9) AND r.approval_status = 'draft')
+            WHERE (
+                    r.release_id = :rid
+                    OR (:preview AND r.approval_status = 'draft')
+                  )
+              AND COALESCE(r.approval_status, 'draft') <> 'superseded'
             ORDER BY r.id
             """
         ),
@@ -797,7 +800,7 @@ def load_phase2_reference_catalog_sync(
         _is_preview_draft = (
             (bool(include_unreviewed_drafts) or rule_mode == "provisional")
             and app_status == "draft"
-            and entry.source_release_id in (8, 9)
+            and entry.source_release_id != rid
         )
         # Phase 5 / Task A: a preview draft already covered by an approved rule
         # with the same drug/gene/key and a superset of phenotypes adds nothing

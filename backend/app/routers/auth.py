@@ -1689,7 +1689,7 @@ async def admin_health(
                     (SELECT COUNT(*) FROM master_variants WHERE forward_strand_verified = TRUE) AS verified_variants_total,
                     (SELECT COUNT(*) FROM master_alleles) AS alleles_total,
                     (SELECT COUNT(*) FROM gene_phenotype_map) AS phenotype_map_total,
-                    (SELECT COUNT(*) FROM master_pgx_rules WHERE release_id IN (8, 9) AND approval_status = 'draft') AS tiered_draft_rules_count
+                    (SELECT COUNT(*) FROM master_pgx_rules WHERE approval_status = 'draft' AND COALESCE(needs_tier_review, FALSE) = FALSE AND COALESCE(recommendation_key, '') <> '') AS tiered_draft_rules_count
                 """
             ),
             {"rid": rel_row["id"] if rel_row else -1},

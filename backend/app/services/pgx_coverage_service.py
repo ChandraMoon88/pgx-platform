@@ -234,6 +234,7 @@ def compute_sample_coverage(
         not_assayable_vars: list[str] = []
         present_in_file_count = 0
 
+        has_explicit_panel = any(pv.is_panel_required for pv in pvars)
         for pv in pvars:
             rec: Optional[CanonicalRecord] = by_rsid.get(pv.rsid)
             roles = {r for _a, r in pv.allele_roles}
@@ -243,7 +244,8 @@ def compute_sample_coverage(
                 or not pv.allele_equivalence_verified
             )
             is_not_assayable = is_non_snv_or_unverified or (roles and roles == {"not_assayable"})
-            is_info_only = bool(roles and roles == {"informational"})
+            is_extra_non_panel = has_explicit_panel and (not pv.is_panel_required) and (rec is None)
+            is_info_only = bool(roles and roles == {"informational"}) or is_extra_non_panel
             is_req_snv = (not is_not_assayable) and (not is_info_only) and (
                 "required" in roles or pv.is_panel_required
             )
