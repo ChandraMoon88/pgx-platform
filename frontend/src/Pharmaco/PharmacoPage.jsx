@@ -652,8 +652,52 @@ function PharmacoPage() {
                   </button>
                 </div>
               )}
+              {inspectProposal?.preflight_qc && (
+                <div
+                  data-testid="preflight-qc-summary"
+                  style={{
+                    marginTop: "0.75rem",
+                    padding: "0.85rem",
+                    background: "var(--surface-card, #FFFFFF)",
+                    border: "1px solid var(--border-subtle, #CBD5E1)",
+                    borderRadius: "10px",
+                    color: "var(--text-primary, #0F172A)",
+                    fontSize: "0.8rem",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.45rem",
+                  }}
+                >
+                  <div style={{ fontWeight: 800 }}>Pre-Flight Quality Check Summary</div>
+                  <div>
+                    <strong>Format:</strong> {inspectProposal.preflight_qc.file_format} ·{" "}
+                    <strong>Encoding:</strong>{" "}
+                    {inspectProposal.preflight_qc.encoding_verified
+                      ? "Verified nucleotide"
+                      : "Unverified / user-declared numeric dosage"}
+                  </div>
+                  <div>
+                    <strong>Panel SNV Coverage:</strong>{" "}
+                    {inspectProposal.preflight_qc.panel_coverage?.called_snvs ?? 0} /{" "}
+                    {inspectProposal.preflight_qc.panel_coverage?.total_panel_snvs ?? 0} (
+                    {inspectProposal.preflight_qc.panel_coverage?.coverage_pct ?? 0}%)
+                  </div>
+                  <div>
+                    <strong>Expected to Resolve:</strong>{" "}
+                    {(inspectProposal.preflight_qc.genes_expected?.resolved || []).join(", ") || "None"}
+                  </div>
+                  <div>
+                    <strong>Unresolved / Needs More Data:</strong>{" "}
+                    {(inspectProposal.preflight_qc.genes_expected?.indeterminate || []).join(", ") || "None"}
+                  </div>
+                  <div>
+                    <strong>Not Assayed (External Lab Supported):</strong>{" "}
+                    {(inspectProposal.preflight_qc.genes_expected?.not_assayed || []).join(", ") || "None"}
+                  </div>
+                </div>
+              )}
               {inspectProposal?.proposed_mapping && (
-                <div style={{ marginTop: "0.65rem", padding: "0.65rem", background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "6px", color: "#0F172A", fontSize: "0.8rem" }}>
+                <div style={{ marginTop: "0.65rem", padding: "0.65rem", background: "var(--surface-card, #FFFFFF)", border: "1px solid var(--border-subtle, #CBD5E1)", borderRadius: "6px", color: "var(--text-primary, #0F172A)", fontSize: "0.8rem" }}>
                   <div><strong>Proposed Mapping ({inspectProposal.file_format || "detected"}):</strong> {JSON.stringify(inspectProposal.proposed_mapping)}</div>
                   <button
                     type="button"

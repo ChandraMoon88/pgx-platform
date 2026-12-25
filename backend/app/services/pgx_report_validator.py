@@ -324,8 +324,17 @@ def validate_report_consistency(payload: dict[str, Any]) -> None:
             _decision_label = tier or st
             if not _required_genes and not _peds_contra:
                 violations.append(f"Drug '{dname}' decision '{_decision_label}' has no driving gene.")
+            _partial_indet_set = {
+                str(x).lower() for x in (d.get("partial_indeterminate_genes") or [])
+            }
             for dg in _required_genes:
                 if _peds_contra:
+                    continue
+                if (
+                    str(d.get("state") or "") == "Actionable"
+                    and str(d.get("tier") or "") != "Standard"
+                    and str(dg).lower() in _partial_indet_set
+                ):
                     continue
                 gst = gene_state_by_sym.get(str(dg))
                 if gst not in ("called", "called_limited"):

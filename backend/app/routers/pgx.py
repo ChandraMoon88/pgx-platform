@@ -132,7 +132,7 @@ def _quota_reached_exception(current_count: int, analysis_limit: int) -> HTTPExc
     )
 
 
-def _build_upload_summary(conv, cov: dict) -> dict:
+def _build_upload_summary(conv, cov: dict, sc=None) -> dict:
     no_call_reasons: dict[str, int] = {}
     for rec in getattr(conv, "records", []) or []:
         if getattr(rec, "call_status", "") != "called":
@@ -142,23 +142,86 @@ def _build_upload_summary(conv, cov: dict) -> dict:
             for fl in flags:
                 no_call_reasons[fl] = no_call_reasons.get(fl, 0) + 1
     cov_by_gene: dict[str, dict] = {}
+    genes_resolved: list[str] = []
+    genes_indet: list[str] = []
+    genes_not_assayed: list[str] = []
+    called_snvs = 0
+    total_panel_snvs = 0
     for g in cov.get("genes") or []:
         req_called = len(g.get("called_required_variants") or [])
         req_nocall = len(g.get("nocall_required_variants") or [])
         req_missing = len(g.get("missing_required_variants") or [])
-        cov_by_gene[g["gene_symbol"]] = {
-            "coverage_status": g.get("coverage_status"),
+        req_total = req_called + req_nocall + req_missing
+        called_snvs += req_called
+        total_panel_snvs += req_total
+        cstatus = str(g.get("coverage_status") or "")
+        gsym = str(g.get("gene_symbol") or "")
+        cov_by_gene[gsym] = {
+            "coverage_status": cstatus,
             "called_required": req_called,
             "nocall_required": req_nocall,
             "missing_required": req_missing,
-            "total_required": req_called + req_nocall + req_missing,
+            "total_required": req_total,
         }
+        if req_total == 0 or cstatus in ("not_on_panel", "not_covered", "not_tested"):
+            genes_not_assayed.append(gsym)
+        elif cstatus in ("ready", "called_ready", "complete", "called_with_snv_caveats", "partial_callable"):
+            genes_resolved.append(gsym)
+        else:
+            genes_indet.append(gsym)
+
     summary_counts = cov.get("summary") or {}
     total_genes = max(1, int(summary_counts.get("total_master_genes") or len(cov_by_gene) or 1))
     called_genes = int(summary_counts.get("genes_called_ready") or 0) + int(
         summary_counts.get("genes_called_with_snv_caveats") or 0
     )
     panel_coverage_pct = round((called_genes / total_genes) * 100.0, 2)
+    snv_coverage_pct = round((called_snvs / total_panel_snvs) * 100.0, 1) if total_panel_snvs else 0.0
+    src_enc = str(getattr(conv, "source_encoding", "") or "unknown")
+    enc_verified = bool(getattr(conv, "convention_verified", False))
+    enc_status = (
+        "verified_nucleotide"
+        if enc_verified and "dosage" not in src_enc.lower()
+        else "user_declared_numeric_dosage"
+        if "dosage" in src_enc.lower() or "0/1/2" in src_enc.lower()
+        else "unverified_encoding"
+    )
+    external_supported: list[dict] = []
+    if sc is not None:
+        try:
+            lim_rows = sc.execute(
+                text(
+                    "SELECT limitation_key, untested_markers, limitation_text, affected_drugs_mapping "
+                    "FROM assay_panel_limitations WHERE is_active = TRUE ORDER BY id ASC"
+                )
+            ).mappings().all()
+            for lr in lim_rows:
+                external_supported.append({
+                    "key": lr["limitation_key"],
+                    "markers": lr["untested_markers"] or [],
+                    "note": lr["limitation_text"] or "",
+                    "affected_drugs": lr["affected_drugs_mapping"] or [],
+                })
+        except Exception:
+            external_supported = []
+
+    preflight_qc = {
+        "file_format": str(getattr(conv, "source_format", "") or "unknown"),
+        "source_encoding": src_enc,
+        "encoding_status": enc_status,
+        "encoding_verified": enc_verified,
+        "panel_coverage": {
+            "called_snvs": called_snvs,
+            "total_panel_snvs": total_panel_snvs,
+            "coverage_pct": snv_coverage_pct,
+        },
+        "genes_expected": {
+            "resolved": sorted(set(genes_resolved)),
+            "indeterminate": sorted(set(genes_indet)),
+            "not_assayed": sorted(set(genes_not_assayed)),
+        },
+        "external_assays_supported": external_supported,
+    }
     return {
         "lines_read": int(getattr(conv, "total_data_rows", 0) or 0),
         "lines_matched": int(getattr(conv, "matched_count", 0) or 0),
@@ -166,6 +229,7 @@ def _build_upload_summary(conv, cov: dict) -> dict:
         "no_call_reasons": no_call_reasons,
         "coverage_by_gene": cov_by_gene,
         "panel_coverage_pct": panel_coverage_pct,
+        "preflight_qc": preflight_qc,
     }
 
 
@@ -249,6 +313,7 @@ def _gene_result_to_schema(gr) -> PgxGeneResult:
     )
 
 
+@router.post("/preflight-qc")
 @router.post("/inspect-file")
 async def inspect_genotype_upload_file(
     file: UploadFile = File(...),
@@ -300,7 +365,7 @@ async def inspect_genotype_upload_file(
             cov_cat = load_coverage_catalog_sync(sc)
             conv = conversions[0]
             cov = compute_sample_coverage(conv, cov_cat)
-            return _build_upload_summary(conv, cov)
+            return _build_upload_summary(conv, cov, sc=sc)
         except UniversalParseError as parse_exc:
             return {
                 "lines_read": 0,
@@ -2629,6 +2694,7 @@ async def universal_generate_report(
     complementary_keys_policy: bool = Form(False),
     specificity_precedence_policy: bool = Form(False),
     unverified_encoding_policy: str = Form("declared_with_warning"),
+    external_assays_json: Optional[str] = Form(None),
     claims: dict = Depends(require_module("gene_to_drug")),
     session: AsyncSession = Depends(get_db),
 ):
@@ -2903,6 +2969,14 @@ async def universal_generate_report(
             complementary_keys_policy=bool(complementary_keys_policy),
             specificity_precedence_policy=bool(specificity_precedence_policy),
         )
+        _ext_assays = None
+        if external_assays_json and str(external_assays_json).strip():
+            try:
+                _parsed_ea = json.loads(external_assays_json)
+                if isinstance(_parsed_ea, dict):
+                    _ext_assays = _parsed_ea
+            except (TypeError, ValueError):
+                _ext_assays = None
         payload = evaluate_sample_pgx(
             conv,
             catalog,
@@ -2912,6 +2986,7 @@ async def universal_generate_report(
             unverified_encoding_policy=str(unverified_encoding_policy or "declared_with_warning"),
             complementary_keys_policy=bool(complementary_keys_policy),
             specificity_precedence_policy=bool(specificity_precedence_policy),
+            external_assays=_ext_assays,
         )
         # Round 6 Part A: backfill sample_variant_calls row ids into the
         # stored trace (same run, before the report payload is persisted).

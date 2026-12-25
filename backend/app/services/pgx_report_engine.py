@@ -2221,11 +2221,15 @@ def apply_direct_hla_guard(
         return False
 
     def _is_direct_called(gene_sym: str) -> bool:
-        gl = gene_sym.lower()
+        gl = gene_sym.lower().strip()
+        if gl.endswith(" proxy"):
+            base_gl = gl[:-6].strip()
+            base_ge = gene_eval_by_lower.get(base_gl)
+            return bool(base_ge and base_ge.get("state") == "called" and not base_ge.get("is_proxy_gene"))
         ge = gene_eval_by_lower.get(gl)
         # Also match allele-specific HLA-B*15:02 against locus HLA-B if directly typed
-        if ge is None and "*" in gene_sym:
-            ge = gene_eval_by_lower.get(gene_sym.split("*", 1)[0].lower())
+        if ge is None and "*" in gl:
+            ge = gene_eval_by_lower.get(gl.split("*", 1)[0])
         return bool(ge and ge.get("state") == "called" and not ge.get("is_proxy_gene"))
 
     missing_or_proxy = [hg for hg in hla_list if not _is_direct_called(hg)]
@@ -2866,6 +2870,7 @@ def evaluate_sample_pgx(
     min_callable_sets: Optional[dict[str, MinCallableSet]] = None,
     complementary_keys_policy: Optional[bool] = None,
     specificity_precedence_policy: Optional[bool] = None,
+    external_assays: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """Run full Phase 2 PGx evaluation (deterministic, DB-first, no PDF, no network)."""
     unverified_encoding_policy = str(unverified_encoding_policy or "declared_with_warning").strip().lower()
@@ -3020,9 +3025,13 @@ def evaluate_sample_pgx(
         )
 
         def _fmt_unassessed(items: Sequence[str]) -> str:
-            if len(items) <= 10:
-                return ", ".join(items)
-            return f"{', '.join(items[:5])}... (+{len(items) - 5} more; {len(items)} total unassessed)"
+            cleaned = [
+                str(x) for x in items
+                if str(x or "").strip().lower() not in ("reference", "wt", "wildtype", "wild-type", "ref")
+            ]
+            if len(cleaned) <= 10:
+                return ", ".join(cleaned)
+            return f"{', '.join(cleaned[:5])}... (+{len(cleaned) - 5} more; {len(cleaned)} total unassessed)"
 
         _dip_is_indet_disp = (
             "indeterminate" in str(raw_res.diplotype or "").lower()
@@ -3325,12 +3334,22 @@ def evaluate_sample_pgx(
                 | set(raw_res.no_call_required_rsids or [])
             ),
             "limitations": limitations,
-            "unassessed_alleles": unassessed_list,
+            "unassessed_alleles": [
+                a for a in unassessed_list
+                if str(a or "").strip().lower() not in ("reference", "wt", "wildtype", "wild-type", "ref")
+            ],
             "policy_pending_review": bool(lim and lim.needs_pharmacologist_review),
             "call_tier": raw_res.call_tier or "",
             "tier_assessed_alleles": list(raw_res.assessed_alleles),
-            "tier_unassessed_alleles": list(raw_res.unassessed_alleles),
-            "tier_unassessed_frequency_notes": list(raw_res.unassessed_frequency_notes),
+            "tier_unassessed_alleles": [
+                a for a in raw_res.unassessed_alleles
+                if str(a or "").strip().lower() not in ("reference", "wt", "wildtype", "wild-type", "ref")
+            ],
+            "tier_unassessed_frequency_notes": [
+                n for n in raw_res.unassessed_frequency_notes
+                if str(n or "").strip().lower() not in ("reference", "wt", "wildtype", "wild-type", "ref")
+                and not str(n or "").strip().lower().startswith("reference ")
+            ],
             "preview_tag": (
                 "UNAPPROVED ASSESSED SET"
                 if raw_res.call_tier == "ASSESSED" and _mcs is not None and not _mcs.approved
@@ -3341,6 +3360,116 @@ def evaluate_sample_pgx(
         }
         gene_evaluations.append(gene_obj)
         gene_eval_by_lower[gsym.lower()] = gene_obj
+
+    # 2b. Optional companion external clinical lab assays (Direct HLA typing, G6PD enzyme + sex, UGT1A1*28/*37).
+    # Strictly data-driven injection so full-panel + external labs achieve complete actionable PGx resolution.
+    if isinstance(external_assays, dict) and external_assays:
+        def _inject_external_gene(sym: str, dip: str, pheno: str, source_note: str) -> None:
+            existing = gene_eval_by_lower.get(sym.lower())
+            # Preserve coverage audit SNV counts so gene totals ALWAYS reconcile with coverage audit.
+            _keep_called = int(existing.get("called_snps") or 0) if existing is not None else 0
+            _keep_total = int(existing.get("total_panel_snps") or 0) if existing is not None else 0
+            obj = {
+                "gene_symbol": sym,
+                "state": "called",
+                "reason_code": "EXTERNAL_ASSAY_VERIFIED",
+                "reason_text": source_note,
+                "diplotype": dip,
+                "display_diplotype": dip,
+                "possible_diplotypes": [dip],
+                "phenotype": pheno,
+                "effective_phenotype": pheno,
+                "display_phenotype": pheno,
+                "phenotype_basis": "external_clinical_assay",
+                "activity_score": None,
+                "lookup_method": "external_clinical_assay",
+                "provisional": False,
+                "encoding_unverified": False,
+                "is_limited_normal": False,
+                "is_proxy_gene": False,
+                "panel_restricted": False,
+                "called_snps": _keep_called,
+                "total_panel_snps": _keep_total,
+                "coverage_status": "external_assay",
+                "missing_loci": [],
+                "indeterminate_loci": [],
+                "limitations": [source_note],
+                "unassessed_alleles": [],
+                "policy_pending_review": False,
+                "call_tier": "EXTERNAL",
+                "tier_assessed_alleles": [dip],
+                "tier_unassessed_alleles": [],
+                "tier_unassessed_frequency_notes": [],
+                "preview_tag": "",
+                "rsids": list(existing.get("rsids") or []) if existing is not None else [],
+            }
+            if existing is not None:
+                existing.update(obj)
+            else:
+                gene_evaluations.append(obj)
+                gene_eval_by_lower[sym.lower()] = obj
+
+        hla_map = external_assays.get("hla") or {}
+        if isinstance(hla_map, dict):
+            _hla_any_pos = False
+            for _allele, _res in hla_map.items():
+                _al = str(_allele or "").strip()
+                _rv = str(_res or "").strip().lower()
+                if not _al or _rv not in ("negative", "positive", "absent", "present"):
+                    continue
+                _pol = "positive" if _rv in ("positive", "present") else "negative"
+                if _pol == "positive":
+                    _hla_any_pos = True
+                _inject_external_gene(
+                    _al,
+                    f"{_al} {_pol}",
+                    f"{_al} {_pol}",
+                    f"Direct high-resolution HLA typing supplied ({_al}: {_pol}).",
+                )
+            if hla_map:
+                _b_vals = [f"{k} {v}" for k, v in hla_map.items() if str(k).upper().startswith("HLA-B")]
+                if _b_vals:
+                    _inject_external_gene(
+                        "HLA-B",
+                        "; ".join(_b_vals),
+                        "HLA-B positive" if any("pos" in v.lower() or "pres" in v.lower() for v in _b_vals) else "HLA-B negative",
+                        "Direct high-resolution HLA-B typing supplied.",
+                    )
+                _a_vals = [f"{k} {v}" for k, v in hla_map.items() if str(k).upper().startswith("HLA-A")]
+                if _a_vals:
+                    _inject_external_gene(
+                        "HLA-A",
+                        "; ".join(_a_vals),
+                        "HLA-A positive" if any("pos" in v.lower() or "pres" in v.lower() for v in _a_vals) else "HLA-A negative",
+                        "Direct high-resolution HLA-A typing supplied.",
+                    )
+
+        g6pd_ext = external_assays.get("g6pd") or {}
+        if isinstance(g6pd_ext, dict) and g6pd_ext.get("activity"):
+            _act = str(g6pd_ext["activity"]).strip().lower()
+            _sex = str(g6pd_ext.get("biological_sex") or patient_sex or "unspecified").strip()
+            _g_pheno = (
+                "Deficient" if "defic" in _act
+                else "Variable" if "interm" in _act or "var" in _act
+                else "Normal"
+            )
+            _inject_external_gene(
+                "G6PD",
+                f"Enzyme activity: {_act} (sex: {_sex})",
+                _g_pheno,
+                f"Quantitative G6PD enzyme activity assay supplied ({_act}, biological sex: {_sex}).",
+            )
+
+        ugt_ext = external_assays.get("ugt1a1") or {}
+        if isinstance(ugt_ext, dict) and (ugt_ext.get("diplotype") or ugt_ext.get("phenotype")):
+            _udip = str(ugt_ext.get("diplotype") or "*1/*1").strip()
+            _upheno = str(ugt_ext.get("phenotype") or "Normal Metabolizer").strip()
+            _inject_external_gene(
+                "UGT1A1",
+                _udip,
+                _upheno,
+                f"Targeted UGT1A1*28/*37 repeat assay supplied ({_udip} / {_upheno}).",
+            )
 
     # 3. Phenoconversion & Drug-Drug Interactions (ONLY when active medications supplied)
     resolved_meds = _resolve_medications_to_canonical(med_items_supplied, catalog) if has_meds else []
@@ -3886,6 +4015,7 @@ def evaluate_sample_pgx(
             base_entry["recommendation_key"] = top_std.recommendation_key
             base_entry["severity"] = top_std.severity or "Minimal"
             base_entry["primary_gene"] = top_std.gene_symbol
+            base_entry["cpic_level"] = str(top_std.cpic_level).replace("Level", "").strip() if top_std.cpic_level else None
             base_entry["matched_rsids"] = sorted(
                 {
                     str(rv.get("rsid"))
@@ -3932,6 +4062,7 @@ def evaluate_sample_pgx(
             base_entry["recommendation_key"] = top_inf.recommendation_key
             base_entry["severity"] = top_inf.severity or "Minor"
             base_entry["primary_gene"] = top_inf.gene_symbol
+            base_entry["cpic_level"] = str(top_inf.cpic_level).replace("Level", "").strip() if top_inf.cpic_level else None
             base_entry["matched_rsids"] = sorted(
                 {
                     str(rv.get("rsid"))
@@ -3973,21 +4104,103 @@ def evaluate_sample_pgx(
             ]
         elif any_gene_indeterminate:
             _indet_list = sorted(set(indeterminate_genes))
-            base_entry["state"] = "Indeterminate"
-            base_entry["audit_state"] = "Indeterminate — Cannot Determine Dosing"
-            base_entry["display_state"] = "Indeterminate — Cannot Determine Dosing"
-            base_entry["tier"] = None
-            base_entry["primary_gene"] = _indet_list[0] if _indet_list else base_entry.get("primary_gene")
-            base_entry["reason"] = (
-                "Biomarker phenotype is Indeterminate (unphased); do not assume normal metabolizer status. "
-                "Use standard clinical monitoring or confirmatory testing."
-                + (f" Affected gene(s): {', '.join(_indet_list)}." if _indet_list else "")
-            )
-            indet_codes = {
-                (gene_eval_by_lower.get(g.lower()) or {}).get("reason_code")
-                for g in indeterminate_genes
-            }
-            _set_drug_reason("AMBIGUOUS_DIPLOTYPE" if "AMBIGUOUS_DIPLOTYPE" in indet_codes else "REQUIRED_VARIANT_MISSING")
+            # Universal Partial Multi-Gene Actionable Exception:
+            # If a multi-gene drug has a confirmed high-risk abnormal call (Poor / Ultrarapid /
+            # No Function) on a called gene with an independent actionable rule while another
+            # required gene is Indeterminate, emit the confirmed abnormal warning PLUS an
+            # explicit caveat naming the indeterminate gene(s). NEVER emit Standard here.
+            _partial_hit: Optional[tuple[PgxRuleEntry, str, str]] = None
+            _high_risk_toks = ("poor metabolizer", "ultrarapid metabolizer", "poor function", "no function")
+            for _pr in cand_rules:
+                if _pr.recommendation_key not in ACTIONABLE_RECOMMENDATION_KEYS:
+                    continue
+                _pgenes = _rule_condition_genes(_pr)
+                _p_indet = [g for g in _pgenes if _is_gene_indet(gene_eval_by_lower.get(g.lower()))]
+                _p_called_hr = [
+                    g for g in _pgenes
+                    if not _is_gene_indet(gene_eval_by_lower.get(g.lower()))
+                    and (gene_eval_by_lower.get(g.lower()) or {}).get("state") == "called"
+                    and any(
+                        tok in str((gene_eval_by_lower.get(g.lower()) or {}).get("effective_phenotype") or "").lower()
+                        for tok in _high_risk_toks
+                    )
+                ]
+                if _p_called_hr and len(_p_indet) < len(_pgenes):
+                    # Try matching against called genes only (single-gene rule OR multi-gene rule where called gene is high-risk)
+                    if not _p_indet:
+                        _is_ph, _pr_rsn, _pr_pop = _rule_matches_gene_result(
+                            _pr, gene_eval_by_lower, catalog, conversion,
+                            patient_age=patient_age, patient_ancestry=patient_ancestry,
+                            patient_indication=patient_indication,
+                        )
+                        if _is_ph and _pr_rsn:
+                            _partial_hit = (_pr, _pr_rsn, _p_called_hr[0])
+                            break
+                    elif _pr.recommendation_key in ("TOXICITY", "LACK OF EFFICACY", "REDUCE"):
+                        _cg_main = _p_called_hr[0]
+                        _cg_pheno = str((gene_eval_by_lower.get(_cg_main.lower()) or {}).get("effective_phenotype") or "").lower()
+                        _spec_txt = json.dumps(_pr.condition_spec or {}).lower() + " " + str(_pr.allele_or_phenotype or "").lower()
+                        if f"{_cg_main.lower()}:{_cg_pheno}" in _spec_txt or (
+                            _cg_main.lower() == str(_pr.gene_symbol or "").lower() and _cg_pheno in _spec_txt
+                        ):
+                            _partial_hit = (_pr, f"Partial multi-gene match ({_cg_main}: {_cg_pheno})", _cg_main)
+                            break
+
+            if _partial_hit is not None:
+                _pr, _pr_rsn, _cg_main = _partial_hit
+                _cg_ge = gene_eval_by_lower.get(_cg_main.lower()) or {}
+                _indet_caveat = (
+                    f"Partial result — {', '.join(_indet_list)} is Indeterminate (unphased); "
+                    "do not assume normal metabolizer status. Confirmatory genotyping recommended."
+                )
+                base_entry["state"] = "Actionable"
+                base_entry["audit_state"] = f"Actionable (partial: {_pr.tier})"
+                base_entry["tier"] = _pr.tier
+                base_entry["primary_gene"] = _cg_main
+                base_entry["firing_gene"] = _cg_main
+                base_entry["firing_diplotype"] = _cg_ge.get("display_diplotype") or _cg_ge.get("diplotype")
+                base_entry["firing_phenotype"] = _cg_ge.get("display_phenotype") or _cg_ge.get("phenotype")
+                base_entry["partial_indeterminate_genes"] = _indet_list
+                base_entry["recommendation_key"] = _pr.recommendation_key
+                base_entry["severity"] = _pr.severity or "Major"
+                base_entry["dose_directive"] = f"{(_pr.dose_directive or _pr.action or '').rstrip('. ')}. {_indet_caveat}"
+                base_entry["reason"] = f"{_pr_rsn}. {_indet_caveat}"
+                _lv_clean = str(_pr.cpic_level or "").replace("Level", "").strip()
+                _lvl_rank_p = {"A": 0, "A/B": 1, "B": 2, "B/C": 3, "C": 4, "D": 5}
+                _best_p_lv = _lv_clean if _lv_clean in _lvl_rank_p else None
+                for _cr_p in catalog.active_rules:
+                    if (
+                        _cr_p.canonical_drug_id == drug.drug_id
+                        and str(_cr_p.gene_symbol or "").lower() == _cg_main.lower()
+                        and _cr_p.cpic_level
+                    ):
+                        _cl_p = str(_cr_p.cpic_level).replace("Level", "").strip()
+                        if _cl_p in _lvl_rank_p and (_best_p_lv is None or _lvl_rank_p[_cl_p] < _lvl_rank_p[_best_p_lv]):
+                            _best_p_lv = _cl_p
+                base_entry["cpic_level"] = _best_p_lv
+                base_entry["evidence_source"] = " / ".join(filter(None, [_pr.source_authority, f"CPIC Level {_best_p_lv}" if _best_p_lv else None]))
+                base_entry["matched_rules"] = [_serialize_matched_rule(_pr, _pr_rsn, catalog, drug)]
+                base_entry["matched_rules"][0]["firing_gene"] = _cg_main
+                if _best_p_lv:
+                    base_entry["matched_rules"][0]["cpic_level"] = _best_p_lv
+                    base_entry["matched_rules"][0]["evidence_level"] = f"Level {_best_p_lv}"
+                _set_drug_reason("RULE_MATCHED")
+            else:
+                base_entry["state"] = "Indeterminate"
+                base_entry["audit_state"] = "Indeterminate — Cannot Determine Dosing"
+                base_entry["display_state"] = "Indeterminate — Cannot Determine Dosing"
+                base_entry["tier"] = None
+                base_entry["primary_gene"] = _indet_list[0] if _indet_list else base_entry.get("primary_gene")
+                base_entry["reason"] = (
+                    "Biomarker phenotype is Indeterminate (unphased); do not assume normal metabolizer status. "
+                    "Use standard clinical monitoring or confirmatory testing."
+                    + (f" Affected gene(s): {', '.join(_indet_list)}." if _indet_list else "")
+                )
+                indet_codes = {
+                    (gene_eval_by_lower.get(g.lower()) or {}).get("reason_code")
+                    for g in indeterminate_genes
+                }
+                _set_drug_reason("AMBIGUOUS_DIPLOTYPE" if "AMBIGUOUS_DIPLOTYPE" in indet_codes else "REQUIRED_VARIANT_MISSING")
         elif any_gene_not_tested:
             base_entry["state"] = "Not tested/Reflex"
             base_entry["audit_state"] = "Not tested/Reflex"
@@ -4805,6 +5018,24 @@ def evaluate_sample_pgx(
             and str(_req_meta.get("status_badge") or "").upper() == "NOT_TESTED_REQUIRES_ASSAY"
             and bool(_req_meta.get("high_risk_flag", True))
             and not bool(_req_meta.get("exclude_from_actionable", False))
+            and not (
+                bool([g.strip() for g in re.split(r"[,;]+", str(_req_meta.get("required_genes") or "")) if g.strip()])
+                and all(
+                    (
+                        (ge := (
+                            gene_eval_by_lower.get(rg.lower())
+                            or (
+                                gene_eval_by_lower.get(rg.split("*", 1)[0].lower())
+                                if ("*" in rg and not rg.upper().startswith("HLA-"))
+                                else None
+                            )
+                        )) is not None
+                        and ge.get("state") == "called"
+                        and not ge.get("is_proxy_gene")
+                    )
+                    for rg in [g.strip() for g in re.split(r"[,;]+", str(_req_meta.get("required_genes") or "")) if g.strip()]
+                )
+            )
         ):
             _d["proposed_action"] = "NOT_TESTED_REQUIRES_ASSAY"
             _d["clinician_text"] = _req_meta["clinician_text"]
@@ -4842,6 +5073,31 @@ def evaluate_sample_pgx(
 
     # Ensure guideline_authorities metadata is attached for PDF Section 8 structured citations
     result_payload["guideline_authorities"] = list(getattr(catalog, "guideline_authorities", None) or [])
+
+    # Mathematical reconciliation & Actionable PGx Panel Coverage metrics (computed strictly from drug_evaluations)
+    _rec_decided = sum(
+        1 for d in drug_evaluations
+        if d.get("tier") and str(d.get("state") or "").startswith(("Actionable", "Standard"))
+    )
+    _rec_indet = sum(1 for d in drug_evaluations if str(d.get("state") or "") == "Indeterminate")
+    _rec_req_test = sum(
+        1 for d in drug_evaluations
+        if str(d.get("state") or "") == "Not tested/Reflex"
+        or (not d.get("tier") and str(d.get("proposed_action") or "").upper() == "NOT_TESTED_REQUIRES_ASSAY")
+    )
+    _rec_no_guideline = len(drug_evaluations) - (_rec_decided + _rec_indet + _rec_req_test)
+    _act_pgx_total = _rec_decided + _rec_indet + _rec_req_test
+    _act_pgx_pct = round((_rec_decided / _act_pgx_total) * 100.0, 1) if _act_pgx_total > 0 else 0.0
+    executive_metrics["reconciled_counts"] = {
+        "total_screened": len(drug_evaluations),
+        "decided": _rec_decided,
+        "indeterminate": _rec_indet,
+        "requires_testing": _rec_req_test,
+        "no_guideline": _rec_no_guideline,
+        "actionable_pgx_total": _act_pgx_total,
+        "actionable_pgx_resulted": _rec_decided,
+        "actionable_pgx_pct": _act_pgx_pct,
+    }
 
     result_payload["is_dev_draft"] = bool(_any_dev_unsigned)
     result_payload["dev_release_status"] = (

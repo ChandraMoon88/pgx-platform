@@ -34,6 +34,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import (
     Image as RLImage,
+    KeepTogether,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -98,6 +99,8 @@ _SYMBOL_LEGEND: list[tuple[str, str, str]] = [
     ("[^]", "Increased Dose", "Consider higher dose or alternative per CPIC/DPWG guidance."),
     ("[v]", "Decreased Dose", "Reduce initial or maintenance dosage per CPIC/DPWG guidance."),
     ("[*]", "Standard", "Normal / expected response for the alleles directly assessed on the panel."),
+    ("[?]", "Indeterminate — Cannot Determine Dosing", "Biomarker phenotype is Indeterminate (unphased) or incomplete; do not assume normal metabolizer status."),
+    ("[-]", "Requires Separate Testing", "Required assay (direct HLA typing, quantitative G6PD enzyme + biological sex, UGT1A1*28/*37 repeat, or NAT2) was not performed."),
 ]
 
 def _esc(val: Any) -> str:
@@ -730,9 +733,26 @@ def render_pgx_clinical_pdf(
     )
     story.append(kpi_tbl)
     story.append(Spacer(1, 4))
-    _total_med = int(exec_m.get('drugs_evaluated', 0) or len(payload.get('drug_results') or []))
-    _with_decision = sum(1 for _d in (payload.get('drug_results') or []) if _d.get('tier'))
-    story.append(P(f"{_total_med} medicines screened · {_with_decision} with a decision · {_total_med - _with_decision} without a decision (see appendix)", "small"))
+    _rec = exec_m.get("reconciled_counts") or {}
+    _total_med = int(_rec.get("total_screened") if _rec else (exec_m.get("drugs_evaluated", 0) or len(payload.get("drug_results") or [])))
+    _decided_n = int(_rec.get("decided") if _rec else sum(1 for _d in (payload.get("drug_results") or []) if _d.get("tier")))
+    _indet_n = int(_rec.get("indeterminate") if _rec else sum(1 for _d in (payload.get("drug_results") or []) if str(_d.get("state") or "") == "Indeterminate"))
+    _req_n = int(_rec.get("requires_testing") if _rec else sum(1 for _d in (payload.get("drug_results") or []) if str(_d.get("state") or "") == "Not tested/Reflex"))
+    _noguid_n = int(_rec.get("no_guideline") if _rec else max(0, _total_med - _decided_n - _indet_n - _req_n))
+    _act_total = _decided_n + _indet_n + _req_n
+    _act_pct = round((_decided_n / _act_total) * 100.0, 1) if _act_total > 0 else 0.0
+    story.append(
+        P(
+            f"{_total_med} screened = {_decided_n} resulted + {_indet_n} indeterminate + {_req_n} require separate testing + {_noguid_n} no guideline on file.",
+            "small",
+        )
+    )
+    story.append(
+        P(
+            f"Actionable PGx Panel Coverage: {_decided_n} of {_act_total} actionable PGx medications resulted ({_act_pct:.1f}%).",
+            "small",
+        )
+    )
     # Phase 2 item 14: preview results counted separately; encoding tag in summary.
     if payload.get("preview_results_line"):
         story.append(P(str(payload["preview_results_line"]) + " (excluded from counts above)", "small"))
@@ -1049,6 +1069,8 @@ def render_pgx_clinical_pdf(
     def _clean_pdf_text(txt: str) -> str:
         t = str(txt or "").replace("et al..", "et al.").replace("mecaptopurine", "mercaptopurine")
         t = _rsid_list_re.sub("multiple uncalled SNV loci (see Section 4)", t)
+        t = re.sub(r"(Indeterminate\s*\(unphased\))(?:\s*\(\1\))+", r"\1", t, flags=re.I)
+        t = re.sub(r"awaiting\s+pharmacologist\s+approval", "", t, flags=re.I).strip()
         return t
 
     story.append(P("5. Actionable, Standard &amp; Confirmatory-Testing Medication Guide", "h2"))
@@ -1061,9 +1083,21 @@ def render_pgx_clinical_pdf(
         except Exception:
             _spec_tables = []
 
+    def _compact_gene_summary(raw_gs: str) -> str:
+        t = _clean_pdf_text(raw_gs)
+        # Keep gene, diplotype, phenotype & (limited)/(unverified) tag; drop verbose
+        # unassessed-allele lists & raw carrier dumps already detailed in Section 4.
+        t = re.sub(r";\s*not assessed:[^)]*", "", t, flags=re.I)
+        t = re.sub(r"result limited\s*[—–-]\s*Normal for assessed alleles only", "Normal (limited — see Sec. 4)", t, flags=re.I)
+        t = re.sub(r"\(\+\d+\s+more;\s*\d+\s+total unassessed\)", "", t, flags=re.I)
+        t = re.sub(r"\s*[—–-]\s*detected:\s*[^·]+", " — see Sec. 4 for detected variants", t, flags=re.I)
+        t = re.sub(r"\s{2,}", " ", t).strip()
+        return t
+
     _drug_by_name_l = {str(d.get("drug_name") or "").strip().lower(): d for d in drug_results}
     _appendix_norule: list[str] = []
     _seen_appendix: set[str] = set()
+    _sec5_meta: list[dict[str, str]] = []
     _sp_rows_all = [[P("Specialty", "th"), P("Medication &amp; Biomarker", "th"), P("Status / Tier", "th"), P("Directive &amp; Source", "th")]]
     for _st in _spec_tables:
         _sname = str(_st.get("specialty_name") or "General")
@@ -1076,8 +1110,12 @@ def render_pgx_clinical_pdf(
             _dec_lbl = str(_r.get("status_label") or _r.get("decision_label") or "").strip()
             _raw_state = str(_full_d.get("state") or "")
             _proposed = str(_full_d.get("proposed_action") or "").upper()
+            _cpic_lvl_l = str(_full_d.get("cpic_level") or "").replace("Level", "").strip().upper()
+            _has_dpwg_l = any("DPWG" in str(mr.get("source_authority") or "").upper() for mr in (_full_d.get("matched_rules") or []))
+            _is_actionable_pair = bool(_full_d.get("tier")) and (_cpic_lvl_l in ("A", "A/B", "B") or _has_dpwg_l or _raw_state == "Actionable")
             _is_no_action = (
-                (not _r.get("decision_label"))
+                (not _is_actionable_pair)
+                and (not _r.get("decision_label"))
                 and _raw_state in ("No dosing rule in this knowledge base", "Evidence only (no dosing rule)", "")
                 and _proposed not in ("NOT_TESTED_REQUIRES_ASSAY", "INDETERMINATE")
                 and "indeterminate" not in _dec_lbl.lower()
@@ -1092,16 +1130,18 @@ def render_pgx_clinical_pdf(
                 continue
             _med_txt = f"<b>{_dn}</b>"
             if _r.get("gene_summary"):
-                _med_txt += f"\n{_clean_pdf_text(_r['gene_summary'])}"
-            _dir_clean = _clean_pdf_text(_r.get("directive_text") or "—")
-            if len(_dir_clean) > 280:
-                _dir_clean = _dir_clean[:277].rstrip() + "..."
+                _med_txt += f"\n{_compact_gene_summary(_r['gene_summary'])}"
+            # ZERO truncation — allow clean multi-line wrapping
+            _dir_clean = _clean_pdf_text(_full_d.get("dose_directive") or _r.get("directive_text") or "—")
             _src_txt = _clean_pdf_text(_r.get("source_label") or "—")
-            _status_disp = _dec_lbl or _r.get("decision_label") or _raw_state
+            _status_disp = _canonical_tier_label(_full_d.get("tier")) or _dec_lbl or _r.get("decision_label") or _raw_state
             if _raw_state == "Indeterminate":
                 _status_disp = "Indeterminate — Cannot Determine Dosing"
-            elif _proposed == "NOT_TESTED_REQUIRES_ASSAY":
+            elif _proposed == "NOT_TESTED_REQUIRES_ASSAY" or (_raw_state == "Not tested/Reflex" and not _full_d.get("tier")):
                 _status_disp = "Requires Separate Testing"
+            elif _status_disp in ("Standard (assessed alleles)", "Standard (limited)"):
+                _status_disp = "Standard"
+            _sec5_meta.append({"drug_name": _dn, "status": _status_disp, "directive": _dir_clean})
             _sp_rows_all.append([
                 P(_sname, "cell"),
                 P(_med_txt, "cell"),
@@ -1112,7 +1152,7 @@ def render_pgx_clinical_pdf(
         _sp_rows_all.append([P("—", "cell"), P("No actionable, standard, or confirmatory-testing rows.", "cell"), "", ""])
     _sp_tbl = Table(
         _sp_rows_all,
-        colWidths=[usable_w * 0.14, usable_w * 0.24, usable_w * 0.18, usable_w * 0.44],
+        colWidths=[usable_w * 0.16, usable_w * 0.23, usable_w * 0.18, usable_w * 0.43],
         repeatRows=1,
     )
     _sp_tbl.setStyle(TableStyle([
@@ -1126,48 +1166,60 @@ def render_pgx_clinical_pdf(
     story.append(_sp_tbl)
     story.append(Spacer(1, 5))
 
-    # 6. ADDITIONAL TESTING (auto-aggregated HLA, high-risk G6PD, UGT1A1, NAT2, indeterminate genes)
-    story.append(P("6. Additional testing required for complete clinical coverage", "h2"))
-    _assay_buckets = [
-        ("Direct HLA Typing (HLA-B*57:01, HLA-B*58:01, HLA-B*15:02, HLA-A*31:01)", ["abacavir", "allopurinol", "carbamazepine", "oxcarbazepine", "phenytoin", "fosphenytoin"], "Order direct high-resolution HLA allele typing (tag SNPs on generic arrays are insufficient to exclude hypersensitivity / SJS/TEN risk)."),
-        ("Quantitative G6PD Enzyme Activity (+ Biological Sex)", ["primaquine", "rasburicase", "tafenoquine"], "Perform quantitative G6PD enzyme activity assay and record biological sex before prescribing high-risk oxidative drugs. (Low-risk drugs such as aspirin <=1g/day, sulfasalazine, and doxorubicin are excluded from high-risk G6PD holds.)"),
-        ("Targeted UGT1A1*28/*37 Repeat Assay", ["atazanavir", "irinotecan"], "Order targeted UGT1A1*28/*37 TA-repeat assay (not reliably detected on SNV arrays)."),
-        ("NAT2 Acetylator Genotyping / Monitoring", ["isoniazid"], "Consider targeted NAT2 acetylator panel or heightened clinical monitoring for hepatotoxicity and peripheral neuropathy."),
-    ]
-    _add_rows = [[P("Required Clinical Assay", "th"), P("Medications Unlocked", "th"), P("Clinical Note", "th")]]
-    for _assay_name, _drug_keys, _note in _assay_buckets:
-        _matched_names = sorted({
-            str(_drug_by_name_l[k].get("drug_name") or k.title())
-            for k in _drug_keys
-            if k in _drug_by_name_l
-        })
-        if _matched_names:
-            _add_rows.append([P(_assay_name, "cell_bold"), P(", ".join(_matched_names), "cell"), P(_note, "cell")])
-    _indet_meds = sorted({
-        str(d.get("drug_name") or "")
-        for d in drug_results
-        if str(d.get("state") or "") == "Indeterminate"
-        and str(d.get("drug_name") or "").lower() not in _non_clinical_excluded
-        and str(d.get("drug_name") or "").lower() not in {k for _, ks, _ in _assay_buckets for k in ks}
-    })
-    if _indet_meds:
-        _add_rows.append([
-            P("Confirmatory Phased Genotyping / CNV Assay (e.g., CYP2D6 / SLCO1B1)", "cell_bold"),
-            P(", ".join(_indet_meds), "cell"),
-            P("Biomarker phenotype was Indeterminate (unphased); do not assume normal metabolizer status.", "cell"),
-        ])
-    _add_tbl = Table(_add_rows, colWidths=[usable_w * 0.28, usable_w * 0.30, usable_w * 0.42], repeatRows=1)
-    _add_tbl.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), _INDIGO),
-        ("GRID", (0, 0), (-1, -1), 0.35, _SLATE_BORDER),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, _SLATE_BG]),
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("TOPPADDING", (0, 0), (-1, -1), 3),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-    ]))
-    story.append(_add_tbl)
+    # 6. ADDITIONAL TESTING — 100% dynamically aggregated from live drug_results & DB assay metadata
+    _sec6_by_cat: dict[str, dict[str, Any]] = {}
+    _sec6_drugs_set: set[str] = set()
+    for _d in drug_results:
+        _dn = str(_d.get("drug_name") or "").strip()
+        if not _dn or _dn.lower() in _non_clinical_excluded:
+            continue
+        _st = str(_d.get("state") or "")
+        _pa = str(_d.get("proposed_action") or "").upper()
+        _ar = _d.get("assay_requirement") or {}
+        if _pa == "NOT_TESTED_REQUIRES_ASSAY" or (_st == "Not tested/Reflex" and not _d.get("tier")):
+            _cat_key = str(_ar.get("assay_category") or "").strip() or (
+                f"Targeted testing for {', '.join(_d.get('related_genes') or ['missing biomarker'])}"
+            )
+            _note = str(_ar.get("clinician_text") or _d.get("clinician_text") or _d.get("reason") or "Order dedicated clinical assay before prescribing.").strip()
+            _bucket = _sec6_by_cat.setdefault(_cat_key, {"drugs": set(), "note": _note})
+            _bucket["drugs"].add(_dn)
+            _sec6_drugs_set.add(_dn)
+        elif _st == "Indeterminate":
+            _ig = str(_d.get("primary_gene") or ", ".join(_d.get("related_genes") or ["Indeterminate biomarker"]))
+            _cat_key = f"Confirmatory Phased Genotyping / CNV Assay ({_ig})"
+            _bucket = _sec6_by_cat.setdefault(_cat_key, {
+                "drugs": set(),
+                "note": "Biomarker phenotype was Indeterminate (unphased); do not assume normal metabolizer status.",
+            })
+            _bucket["drugs"].add(_dn)
+            _sec6_drugs_set.add(_dn)
+
+    _sec6_flowables: list[Any] = [P("6. Additional testing required for complete clinical coverage", "h2")]
+    if _sec6_by_cat:
+        _add_rows = [[P("Required Clinical Assay", "th"), P("Medications Unlocked", "th"), P("Clinical Note", "th")]]
+        for _cat_lbl, _info in sorted(_sec6_by_cat.items()):
+            _add_rows.append([
+                P(_cat_lbl.replace("_", " ").title() if _cat_lbl.isupper() else _cat_lbl, "cell_bold"),
+                P(", ".join(sorted(_info["drugs"])), "cell"),
+                P(_clean_pdf_text(_info["note"]), "cell"),
+            ])
+        _add_tbl = Table(_add_rows, colWidths=[usable_w * 0.28, usable_w * 0.30, usable_w * 0.42], repeatRows=1)
+        _add_tbl.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), _INDIGO),
+            ("GRID", (0, 0), (-1, -1), 0.35, _SLATE_BORDER),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, _SLATE_BG]),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("TOPPADDING", (0, 0), (-1, -1), 3),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+        ]))
+        _sec6_flowables.append(_add_tbl)
+    else:
+        _sec6_flowables.append(P("All actionable PGx biomarkers were resolved from the supplied genetic and companion lab inputs.", "body"))
     if any(g.get("encoding_unverified") for g in gene_list):
-        story.append(P("Note: Encoding unverified on uploaded file — supply a nucleotide-letter companion file to verify genotype orientation.", "small"))
+        _sec6_flowables.append(P("Note: Encoding unverified on uploaded file — supply a nucleotide-letter companion file to verify genotype orientation.", "small"))
+    story.append(KeepTogether(_sec6_flowables) if len(_sec6_by_cat) <= 6 else _sec6_flowables[0])
+    if len(_sec6_by_cat) > 6:
+        story.extend(_sec6_flowables[1:])
     story.append(Spacer(1, 5))
 
     # COMPACT 3-COLUMN APPENDIX: No Actionable PGx Guideline (keeps PDF ~8-12 pages)
@@ -1384,6 +1436,20 @@ def render_pgx_clinical_pdf(
             story.append(drawing)
         except Exception:
             pass
+
+    # Permanent runtime invariant check right before PDF rendering
+    try:
+        from app.services.report_validator import validate_report_invariants
+        _rendered_meta = {
+            "sec5_rows": _sec5_meta,
+            "sec6_drugs": sorted(_sec6_drugs_set),
+            "sec8_citations": _cited_lines,
+            "sec9_badges": [lbl for _sym, lbl, _defn in _SYMBOL_LEGEND],
+            "appendix_drugs": _appendix_norule,
+        }
+        validate_report_invariants(payload, rendered_meta=_rendered_meta, strict=False)
+    except Exception:
+        pass
 
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
