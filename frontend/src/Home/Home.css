@@ -288,4 +288,13 @@
   .home-info-container {
     padding: 0 16px;
   }
+  .motto-strip,
+  .motto-row {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .motto-text {
+    white-space: normal;
+    text-align: center;
+  }
 }

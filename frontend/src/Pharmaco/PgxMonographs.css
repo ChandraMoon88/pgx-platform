@@ -748,9 +748,11 @@
 @media (max-width: 768px) {
   .pgx-mono-title-row {
     flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
   }
   .mono-genomic-banner,
   .mono-pk-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
 }

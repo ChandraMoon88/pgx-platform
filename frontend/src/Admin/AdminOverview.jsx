@@ -17,6 +17,7 @@ import {
 import { apiFetch, parseApiError } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { ErrorState, LoadingState } from "../components/ui/Primitives";
+import EditorialPageHeader from "../components/ui/EditorialPageHeader";
 import "./UserAccessManagement.css";
 
 const ADMIN_CARDS = [
@@ -83,30 +84,22 @@ export default function AdminOverview() {
 
   return (
     <section className="uam-page-container">
-      <div className="uam-header-card">
-        <div className="uam-header-left">
-          <div className="uam-header-icon-box">
-            <FileClock size={28} className="uam-header-icon" />
-          </div>
-          <div>
-            <div className="uam-header-badge">Governance & Operational Oversight</div>
-            <h1 className="uam-title">Administration Console</h1>
-            <p className="uam-subtitle">
-              Institutional supervisor dashboard governing clinician authorization, data ingestion,
-              regulatory audit trails, and clinical knowledge release cycles.
-            </p>
-          </div>
-        </div>
-        <button
-          className="uam-refresh-btn"
-          onClick={loadHealth}
-          disabled={loading}
-          style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-        >
-          <RefreshCw size={15} className={loading ? "spin" : ""} />
-          <span>Refresh Telemetry</span>
-        </button>
-      </div>
+      <EditorialPageHeader
+        icon={<FileClock size={24} strokeWidth={1.6} className="uam-header-icon" />}
+        kicker="Governance & Operational Oversight"
+        title="Administration Console"
+        subtitle="Institutional supervisor dashboard governing clinician authorization, data ingestion, regulatory audit trails, and clinical knowledge release cycles."
+        actions={
+          <button
+            className="uam-refresh-btn"
+            onClick={loadHealth}
+            disabled={loading}
+          >
+            <RefreshCw size={15} strokeWidth={1.6} className={loading ? "spin" : ""} />
+            <span>Refresh Telemetry</span>
+          </button>
+        }
+      />
 
       {error && (
         <div style={{ marginBottom: "1rem" }}>
@@ -115,14 +108,7 @@ export default function AdminOverview() {
       )}
       {loading && !metrics && <LoadingState label="Loading platform & data-health telemetry..." />}
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-          gap: "1rem",
-          marginBottom: "1.5rem",
-        }}
-      >
+      <div className="pgx-kpi-grid" style={{ marginBottom: "1.5rem" }}>
         <div
           style={{
             background: "#ffffff",
@@ -253,10 +239,7 @@ export default function AdminOverview() {
       <h2 style={{ fontSize: "1.15rem", fontWeight: 700, color: "#1e293b", marginBottom: "0.85rem" }}>
         Administrative Workflows & Tooling
       </h2>
-      <div
-        className="uam-split-grid"
-        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1.25rem" }}
-      >
+      <div className="uam-modules-grid">
         {ADMIN_CARDS.map((card) => {
           const CardIcon = card.icon;
           return (

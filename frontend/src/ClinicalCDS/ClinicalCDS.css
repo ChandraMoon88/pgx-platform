@@ -455,7 +455,14 @@
   border-radius: var(--cds-radius-lg);
   margin-bottom: 20px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  max-width: 100%;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.cds-stepper-bar::-webkit-scrollbar {
+  display: none;
 }
 
 .cds-step-tab {
@@ -542,4 +549,44 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 767px) {
+  .cds-form-grid-2,
+  .cds-form-grid-3,
+  .cds-form-grid-4 {
+    grid-template-columns: 1fr;
+  }
+
+  .cds-active-view-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .cds-page-footer-nav {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cds-page-footer-right {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cds-page-footer-right > button,
+  .cds-page-footer-nav > button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .cds-step-nav,
+  .cds-step-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
 }

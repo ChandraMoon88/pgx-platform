@@ -1195,6 +1195,7 @@
 }
 
 @media (max-width: 720px) {
-  .pgx-report-header { flex-direction: column; align-items: flex-start; gap: 12px; }
-  .pgx-variant-row { grid-template-columns: 1fr 1fr; }
+  .pgx-report-header { flex-direction: column; align-items: stretch; gap: 12px; }
+  .pgx-variant-row { grid-template-columns: 1fr; }
+  .pgx-hero, .pgx-card { max-width: 100%; min-width: 0; }
 }

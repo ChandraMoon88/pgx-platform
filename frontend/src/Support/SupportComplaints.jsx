@@ -151,19 +151,14 @@ export default function SupportComplaints() {
     : tickets.filter((t) => t.userId === user?.id || t.userEmail === user?.email);
 
   return (
-    <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "1.5rem 1.25rem 3rem" }}>
-      <div style={{
+    <div className="pgx-min-0" style={{ maxWidth: "1200px", margin: "0 auto", padding: "1.25rem 1rem 3rem" }}>
+      <div className="pgx-flex-bar" style={{
         background: "linear-gradient(135deg, #064E3B 0%, #065F46 100%)",
         borderRadius: "12px",
-        padding: "1.75rem 2rem",
+        padding: "1.25rem 1.25rem",
         color: "#FFFFFF",
         boxShadow: "0 4px 12px rgba(6, 78, 59, 0.2)",
-        marginBottom: "2rem",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        flexWrap: "wrap",
-        gap: "1rem"
+        marginBottom: "1.5rem",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
           <div style={{
@@ -229,7 +224,7 @@ export default function SupportComplaints() {
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: isAdmin ? "1fr" : "1fr 1fr", gap: "1.75rem" }}>
+      <div className={isAdmin ? "" : "pgx-grid-2"} style={isAdmin ? { display: "grid", gridTemplateColumns: "1fr", gap: "1.75rem" } : { gap: "1.75rem" }}>
         {!isAdmin && (
           <div style={{
             background: "#FFFFFF",

@@ -325,6 +325,19 @@
   border: 1px solid #d1fae5;
 }
 
+.sidebar-user-profile-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
 .user-avatar {
   width: 30px;
   height: 30px;
@@ -465,6 +478,8 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  min-width: 0;
+  flex: 1;
 }
 
 .mobile-menu-trigger {
@@ -474,6 +489,7 @@
   color: #047857;
   cursor: pointer;
   padding: 4px;
+  flex-shrink: 0;
 }
 
 .header-breadcrumbs {
@@ -481,26 +497,102 @@
   align-items: center;
   gap: 8px;
   font-size: 13.5px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .breadcrumb-hospital {
   font-weight: 600;
   color: #059669;
+  white-space: nowrap;
 }
 
 .breadcrumb-sep {
   color: #a7f3d0;
+  flex-shrink: 0;
 }
 
 .breadcrumb-active {
   font-weight: 700;
   color: #064e3b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .header-right {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.header-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 9999px;
+  padding: 0.3rem 0.8rem 0.3rem 0.4rem;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: all 0.15s ease;
+}
+
+.header-profile-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.header-profile-avatar.is-admin {
+  background: #ecfdf5;
+  border: 1.5px solid #10b981;
+}
+
+.header-profile-avatar.is-user {
+  background: #eef2ff;
+  border: 1.5px solid #6366f1;
+}
+
+.header-profile-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.header-profile-meta {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.header-profile-name {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #0f172a;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.header-profile-role {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #059669;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .header-logout-btn {
@@ -566,9 +658,9 @@
 
 .app-content-body {
   flex: 1;
+  min-width: 0;
+  max-width: 100%;
 }
-
-
 
 @media (max-width: 1024px) {
   .header-quick-stats {
@@ -579,10 +671,42 @@
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
+  .app-top-header {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .header-left {
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .breadcrumb-hospital,
+  .breadcrumb-sep {
+    display: none;
+  }
+
+  .header-profile-meta,
+  .header-logout-btn {
+    display: none !important;
+  }
+
+  .header-profile-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+
   .app-sidebar {
     position: fixed;
-    inset-inline-start: -275px;
+    inset-inline-start: -280px;
+    width: min(280px, 86vw);
     top: 0;
     bottom: 0;
     transition: inset-inline-start 0.25s ease;
@@ -595,7 +719,7 @@
   }
 
   .sidebar-collapsed .app-sidebar {
-    inset-inline-start: -275px;
+    inset-inline-start: -280px;
   }
 
   .mobile-menu-trigger {
@@ -613,7 +737,6 @@
   }
 
   .nav-link,
-  .header-logout-btn,
   .header-cds-btn {
     min-height: 44px;
   }
@@ -624,34 +747,5 @@
     background: rgba(6, 78, 59, 0.4);
     backdrop-filter: blur(2px);
     z-index: 45;
-  }
-}
-
-@media (max-width: 480px) {
-  .app-top-header {
-    padding: 0 12px;
-    gap: 8px;
-  }
-
-  .header-left {
-    gap: 8px;
-    min-width: 0;
-    flex: 1;
-  }
-
-  .header-breadcrumbs {
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .breadcrumb-hospital,
-  .breadcrumb-sep {
-    display: none;
-  }
-
-  .breadcrumb-active {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 }

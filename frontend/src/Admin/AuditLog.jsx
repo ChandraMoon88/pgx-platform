@@ -3,6 +3,7 @@ import { Download, History, RefreshCw } from "lucide-react";
 import { apiFetch, parseApiError } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { EmptyState, ErrorState, LoadingState } from "../components/ui/Primitives";
+import EditorialPageHeader from "../components/ui/EditorialPageHeader";
 import "./UserAccessManagement.css";
 
 const columns = [
@@ -66,10 +67,19 @@ export default function AuditLog() {
 
   return (
     <section className="uam-page-container">
-      <div className="uam-header-card">
-        <div className="uam-header-left"><div className="uam-header-icon-box"><History size={28} className="uam-header-icon" /></div><div><div className="uam-header-badge">Compliance</div><h1 className="uam-title">Clinical Audit Trail</h1><p className="uam-subtitle">Review clinical workflow events.</p></div></div>
-        <div className="uam-header-actions"><input value={patientFilter} onChange={(e) => setPatientFilter(e.target.value)} placeholder="Filter by Patient ID" aria-label="Filter by patient ID" /><button className="uam-refresh-btn" onClick={() => exportCsv(filtered)} disabled={!filtered.length}><Download size={15} /> Export CSV</button><button className="uam-refresh-btn" onClick={() => load(patientFilter)} disabled={loading}><RefreshCw size={15} /> Refresh</button></div>
-      </div>
+      <EditorialPageHeader
+        icon={<History size={24} strokeWidth={1.6} className="uam-header-icon" />}
+        kicker="Compliance"
+        title="Clinical Audit Trail"
+        subtitle="Review clinical workflow events."
+        actions={
+          <>
+            <input value={patientFilter} onChange={(e) => setPatientFilter(e.target.value)} placeholder="Filter by Patient ID" aria-label="Filter by patient ID" />
+            <button className="uam-refresh-btn" onClick={() => exportCsv(filtered)} disabled={!filtered.length}><Download size={15} strokeWidth={1.6} /> Export CSV</button>
+            <button className="uam-refresh-btn" onClick={() => load(patientFilter)} disabled={loading}><RefreshCw size={15} strokeWidth={1.6} /> Refresh</button>
+          </>
+        }
+      />
       {error && <div style={{ marginBottom: "1rem" }}><ErrorState error={error} onRetry={() => load(patientFilter)} /></div>}
       <div className="uam-user-list-card">
         {loading ? (
@@ -82,7 +92,7 @@ export default function AuditLog() {
             description="No audit trail records were returned for the selected filter criteria."
           />
         ) : (
-          <div className="uam-users-scroll-list">
+          <div className="uam-users-scroll-list pgx-table-scroll">
             <table className="uam-data-table">
               <thead><tr>{columns.map(([, label]) => <th key={label}>{label}</th>)}</tr></thead>
               <tbody>

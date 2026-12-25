@@ -102,19 +102,14 @@ export default function UserResultsDashboard() {
   };
 
   return (
-    <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "1.5rem 1.25rem 3rem" }}>
-      <div style={{
+    <div className="pgx-min-0" style={{ maxWidth: "1240px", margin: "0 auto", padding: "1.25rem 1rem 3rem" }}>
+      <div className="pgx-flex-bar" style={{
         background: "linear-gradient(135deg, #064E3B 0%, #065F46 100%)",
         borderRadius: "12px",
-        padding: "1.75rem 2rem",
+        padding: "1.25rem 1.25rem",
         color: "#FFFFFF",
         boxShadow: "0 4px 12px rgba(6, 78, 59, 0.2)",
-        marginBottom: "1.75rem",
-        display: "flex",
-        flexWrap: "wrap",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: "1.25rem"
+        marginBottom: "1.5rem",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: "1.25rem" }}>
           <div style={{
@@ -163,12 +158,7 @@ export default function UserResultsDashboard() {
         </div>
       </div>
 
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-        gap: "1.1rem",
-        marginBottom: "1.5rem"
-      }}>
+      <div className="pgx-kpi-grid" style={{ marginBottom: "1.5rem" }}>
         <MetricSparkCard
           label="Patients Under Care"
           value={patients.length}
@@ -213,12 +203,7 @@ export default function UserResultsDashboard() {
       </div>
 
       {platformStats?.top_genes?.length > 0 && (
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-          gap: "1.25rem",
-          marginBottom: "1.75rem"
-        }}>
+        <div className="pgx-grid-2" style={{ marginBottom: "1.75rem" }}>
           <div style={{ background: "#FFFFFF", border: "1px solid #E2E8F0", borderRadius: "16px", padding: "1.35rem 1.5rem", boxShadow: "0 1px 3px rgba(15,23,42,0.04)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", gap: "8px", flexWrap: "wrap" }}>
               <div>
@@ -301,7 +286,7 @@ export default function UserResultsDashboard() {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-            <div style={{ position: "relative", minWidth: "260px" }}>
+            <div style={{ position: "relative", flex: "1 1 200px", minWidth: 0, maxWidth: "100%" }}>
               <Search size={16} color="#94A3B8" style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)" }} />
               <input
                 type="text"

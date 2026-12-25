@@ -13,6 +13,7 @@ import {
 import { apiFetch, parseApiError } from "../api";
 import { useAuth } from "../context/AuthContext";
 import { validateName, validateNumeric } from "../utils/validators";
+import EditorialPageHeader from "../components/ui/EditorialPageHeader";
 import "./UserAccessManagement.css";
 
 export default function Settings() {
@@ -133,28 +134,18 @@ export default function Settings() {
 
   return (
     <div className="uam-page-container">
-      <div className="uam-header-card">
-        <div className="uam-header-left">
-          <div className="uam-header-icon-box">
-            <SettingsIcon size={28} className="uam-header-icon" />
-          </div>
-          <div>
-            <div className="uam-header-badge">Governance & Configuration</div>
-            <h1 className="uam-title">Enterprise Platform Settings</h1>
-            <p className="uam-subtitle">
-              Manage clinical institution identity, accreditation profiles, CPIC/DPWG guideline defaults,
-              security policies, and HL7 FHIR interoperability endpoints.
-            </p>
-          </div>
-        </div>
-
-        <div className="uam-header-actions">
+      <EditorialPageHeader
+        icon={<SettingsIcon size={24} strokeWidth={1.6} className="uam-header-icon" />}
+        kicker="Governance & Configuration"
+        title="Enterprise Platform Settings"
+        subtitle="Manage clinical institution identity, accreditation profiles, CPIC/DPWG guideline defaults, security policies, and HL7 FHIR interoperability endpoints."
+        actions={
           <button className="uam-refresh-btn" onClick={loadSettings} disabled={loading}>
-            <RefreshCw size={15} className={loading ? "spin" : ""} />
+            <RefreshCw size={15} strokeWidth={1.6} className={loading ? "spin" : ""} />
             <span>Reload</span>
           </button>
-        </div>
-      </div>
+        }
+      />
 
       {saveSuccessMsg && (
         <div className="uam-toast-success" role="status" aria-live="polite">
@@ -179,7 +170,7 @@ export default function Settings() {
             </h2>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "1.2rem" }}>
+          <div className="pgx-grid-2">
             <div>
               <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
                 Hospital / Institution Name
@@ -248,7 +239,7 @@ export default function Settings() {
             </h2>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "1.2rem" }}>
+          <div className="pgx-grid-2">
             <div>
               <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
                 Primary Clinical Guideline Authority
@@ -318,7 +309,7 @@ export default function Settings() {
             </h2>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "1.2rem" }}>
+          <div className="pgx-grid-2">
             <div>
               <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
                 Session Inactivity Timeout (minutes)
@@ -446,7 +437,7 @@ export default function Settings() {
           </div>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "1rem" }}>
+        <div className="pgx-grid-auto-sm">
           <div>
             <label htmlFor="pgx-rule-mode-select" style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
               Report Rule Mode

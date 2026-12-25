@@ -537,4 +537,15 @@
     grid-template-columns: 88px 1fr 64px;
     gap: 8px;
   }
+  .pgx-pathway-wrap,
+  .pgx-stepper {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pgx-heatmap-grid,
+  .pgx-lollipop-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+  }
 }

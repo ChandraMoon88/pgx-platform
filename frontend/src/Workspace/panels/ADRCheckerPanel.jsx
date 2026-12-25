@@ -138,7 +138,7 @@ export default function ADRCheckerPanel() {
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(440px, 1fr))", gap: "1.5rem" }}>
+      <div className="pgx-grid-2" style={{ gap: "1.5rem" }}>
         <div
           style={{
             background: "#ffffff",
@@ -212,7 +212,7 @@ export default function ADRCheckerPanel() {
               />
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+            <div className="pgx-grid-2" style={{ gap: "1rem" }}>
               <div>
                 <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
                   Clinical Severity

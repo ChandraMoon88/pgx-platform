@@ -17,6 +17,9 @@ import {
 } from "lucide-react";
 import { apiFetch, parseApiError } from "../api";
 import { useAuth } from "../context/AuthContext";
+import BentoCard from "../components/ui/BentoCard";
+import EditorialPageHeader from "../components/ui/EditorialPageHeader";
+import { AnimatedCounter } from "../components/motion";
 import "./UserAccessManagement.css";
 
 const TIER_KEY_OPTIONS = [
@@ -308,38 +311,30 @@ export default function KnowledgeBaseAdmin() {
 
   return (
     <div className="uam-page-container">
-      <div className="uam-header-card">
-        <div className="uam-header-left">
-          <div className="uam-header-icon-box">
-            <Sliders size={28} className="uam-header-icon" />
-          </div>
-          <div>
-            <div className="uam-header-badge">Clinical Governance & Content Ops</div>
-            <h1 className="uam-title">Knowledge Base Administration (KBA)</h1>
-            <p className="uam-subtitle">
-              Curate, review, validate, and publish versioned CPIC / DPWG clinical guidelines,
-              phenoconversion algorithms, and translation tables with zero-downtime rollback controls.
-            </p>
-          </div>
-        </div>
-
-        <div className="uam-header-actions">
-          <button
-            className="uam-refresh-btn"
-            style={{ color: "#b91c1c", borderColor: "#fecaca" }}
-            onClick={handleRollback}
-            disabled={processingId !== null}
-            title="Roll back to previous certified guideline release"
-          >
-            <RotateCcw size={15} />
-            <span>Roll Back Release</span>
-          </button>
-          <button className="uam-refresh-btn" onClick={loadReleases} disabled={loading}>
-            <RefreshCw size={15} className={loading ? "spin" : ""} />
-            <span>Refresh</span>
-          </button>
-        </div>
-      </div>
+      <EditorialPageHeader
+        icon={<Sliders size={24} strokeWidth={1.6} className="uam-header-icon" />}
+        kicker="Clinical Governance & Content Ops"
+        title="Knowledge Base Administration (KBA)"
+        subtitle="Curate, review, validate, and publish versioned CPIC / DPWG clinical guidelines, phenoconversion algorithms, and translation tables with zero-downtime rollback controls."
+        actions={
+          <>
+            <button
+              className="uam-refresh-btn"
+              style={{ color: "#b91c1c", borderColor: "#fecaca" }}
+              onClick={handleRollback}
+              disabled={processingId !== null}
+              title="Roll back to previous certified guideline release"
+            >
+              <RotateCcw size={15} strokeWidth={1.6} />
+              <span>Roll Back Release</span>
+            </button>
+            <button className="uam-refresh-btn" onClick={loadReleases} disabled={loading}>
+              <RefreshCw size={15} strokeWidth={1.6} className={loading ? "spin" : ""} />
+              <span>Refresh</span>
+            </button>
+          </>
+        }
+      />
 
       {actionMsg && (
         <div className="uam-toast-success">
@@ -355,67 +350,60 @@ export default function KnowledgeBaseAdmin() {
         </div>
       )}
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: "1rem",
-          marginBottom: "1.5rem",
-        }}
-      >
-        <div className="uam-user-list-card" style={{ padding: "1.2rem" }}>
-          <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+      <div className="pgx-kpi-grid" style={{ marginBottom: "1.5rem" }}>
+        <BentoCard padding="1.2rem">
+          <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
             Total Curated Rules
           </span>
-          <div style={{ fontSize: "1.8rem", fontWeight: 800, color: "#0f172a", marginTop: "0.3rem" }}>
-            {(stats.rules_count || 0).toLocaleString()}
+          <div style={{ fontSize: "1.85rem", fontWeight: 800, color: "var(--text-primary)", marginTop: "0.3rem" }}>
+            <AnimatedCounter value={stats.rules_count || 0} />
           </div>
-          <span style={{ fontSize: "0.75rem", color: "#64748b" }}>
-            {stats.monographs_count?.toLocaleString() || 0} PGx Monographs
+          <span style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
+            <AnimatedCounter value={stats.monographs_count || 0} /> PGx Monographs
           </span>
-        </div>
+        </BentoCard>
 
-        <div className="uam-user-list-card" style={{ padding: "1.2rem" }}>
-          <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+        <BentoCard padding="1.2rem">
+          <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
             Core Master Pharmacogenes
           </span>
-          <div style={{ fontSize: "1.8rem", fontWeight: 800, color: "#059669", marginTop: "0.3rem" }}>
-            {stats.genes_count || 0} Genes
+          <div style={{ fontSize: "1.85rem", fontWeight: 800, color: "var(--editorial-accent)", marginTop: "0.3rem" }}>
+            <AnimatedCounter value={stats.genes_count || 0} /> Genes
           </div>
-          <span style={{ fontSize: "0.75rem", color: "#64748b" }}>CYP2D6, CYP2C19, DPYD, TPMT...</span>
-        </div>
+          <span style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>Indexed reference panel</span>
+        </BentoCard>
 
-        <div className="uam-user-list-card" style={{ padding: "1.2rem" }}>
-          <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+        <BentoCard padding="1.2rem">
+          <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
             Active Knowledge Release
           </span>
-          <div style={{ fontSize: "1.35rem", fontWeight: 800, color: "#0284c7", marginTop: "0.3rem" }}>
+          <div className="tabular-nums" style={{ fontSize: "1.3rem", fontWeight: 800, color: "#0284c7", marginTop: "0.35rem" }}>
             {(releases.find((r) => r.is_active) || releases[0])?.release_code || "None"}
           </div>
-          <span style={{ fontSize: "0.75rem", color: "#64748b" }}>
+          <span style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
             Effective {(releases.find((r) => r.is_active) || releases[0])?.effective_date || "Pending validation"}
           </span>
-        </div>
+        </BentoCard>
 
-        <div className="uam-user-list-card" style={{ padding: "1.2rem" }}>
-          <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+        <BentoCard padding="1.2rem">
+          <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
             Validation Status
           </span>
           <div
             style={{
-              fontSize: "1.15rem",
+              fontSize: "1.12rem",
               fontWeight: 800,
-              color: (releases.find((r) => r.is_active)?.clinical_validation_status === "validated") ? "#059669" : "#d97706",
+              color: (releases.find((r) => r.is_active)?.clinical_validation_status === "validated") ? "var(--editorial-accent)" : "#d97706",
               marginTop: "0.5rem",
             }}
           >
             {(releases.find((r) => r.is_active)?.clinical_validation_status || "unvalidated_provisional")}
           </div>
-          <span style={{ fontSize: "0.75rem", color: "#64748b" }}>PostgreSQL Governance Gate</span>
-        </div>
+          <span style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>PostgreSQL Governance Gate</span>
+        </BentoCard>
       </div>
 
-      <div style={{ display: "flex", gap: "0.75rem", marginBottom: "1.25rem", flexWrap: "wrap" }}>
+      <div className="pgx-scroll-strip" style={{ marginBottom: "1.25rem" }}>
         <button
           type="button"
           className={activeTab === "releases" ? "uam-save-btn" : "uam-refresh-btn"}
@@ -490,7 +478,7 @@ export default function KnowledgeBaseAdmin() {
             </span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "0.75rem", marginBottom: "1rem" }}>
+          <div className="pgx-grid-auto-sm" style={{ marginBottom: "1rem" }}>
             <select
               aria-label="Approval status filter"
               className="uam-search-input"
@@ -653,7 +641,7 @@ export default function KnowledgeBaseAdmin() {
                         </div>
                       </div>
 
-                      <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", minWidth: "240px" }}>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", width: "100%", maxWidth: "320px", minWidth: 0 }}>
                         {requiresTier && r.approval_status !== "approved" && (
                           <div>
                             <label htmlFor={`tier-select-${r.id}`} style={{ display: "block", fontSize: "0.74rem", fontWeight: 700, color: "#5b21b6", marginBottom: "2px" }}>
@@ -760,7 +748,7 @@ export default function KnowledgeBaseAdmin() {
                           {(packet.conflicting_rules || []).length === 0 ? (
                             <span style={{ marginLeft: "6px", color: "#64748b" }}>No conflicting rules for this gene/drug/phenotype.</span>
                           ) : (
-                            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "0.5rem", marginTop: "0.4rem" }}>
+                            <div className="pgx-grid-auto-sm" style={{ marginTop: "0.4rem" }}>
                               {packet.conflicting_rules.map((c) => (
                                 <div key={c.id} style={{ background: "#fff", border: "1px solid #fecaca", borderRadius: "6px", padding: "0.55rem" }}>
                                   <div>
@@ -821,7 +809,7 @@ export default function KnowledgeBaseAdmin() {
         <h2 style={{ fontSize: "1.1rem", fontWeight: 700, color: "#0f172a", marginBottom: "0.75rem" }}>
           Maker-Checker Release Governance Controls
         </h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "0.75rem", marginBottom: "1.25rem" }}>
+        <div className="pgx-grid-auto-sm" style={{ marginBottom: "1.25rem" }}>
           <input className="uam-search-input" placeholder="CPIC Version (e.g. 2026.1)" value={govForm.cpic_version} onChange={(e) => setGovForm((p) => ({ ...p, cpic_version: e.target.value }))} />
           <input className="uam-search-input" placeholder="DPWG Version" value={govForm.dpwg_version} onChange={(e) => setGovForm((p) => ({ ...p, dpwg_version: e.target.value }))} />
           <input className="uam-search-input" placeholder="PharmVar Version (e.g. 6.1)" value={govForm.pharmvar_version} onChange={(e) => setGovForm((p) => ({ ...p, pharmvar_version: e.target.value }))} />
@@ -904,7 +892,7 @@ export default function KnowledgeBaseAdmin() {
                     </div>
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "0.75rem", fontSize: "0.85rem", color: "#334155" }}>
+                  <div className="pgx-grid-auto-sm" style={{ fontSize: "0.85rem", color: "#334155" }}>
                     <div>
                       <strong>Versions:</strong> CPIC {rel.cpic_version || "N/A"} / PharmVar {rel.pharmvar_version || "N/A"}
                     </div>

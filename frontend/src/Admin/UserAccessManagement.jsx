@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "../api";
 import { useAuth } from "../context/AuthContext";
+import EditorialPageHeader from "../components/ui/EditorialPageHeader";
 import {
   PLATFORM_MODULES as ALL_PLATFORM_MODULES,
   DEFAULT_USER_MODULES,
@@ -343,32 +344,23 @@ export default function UserAccessManagement() {
 
   return (
     <div className="uam-page-container">
-      <div className="uam-header-card">
-        <div className="uam-header-left">
-          <div className="uam-header-icon-box">
-            <ShieldCheck size={28} className="uam-header-icon" />
-          </div>
-          <div>
-            <div className="uam-header-badge">Governance & Security Control</div>
-            <h1 className="uam-title">User Role & Module Access Rights</h1>
-            <p className="uam-subtitle">
-              Manage clinical user authorization. Newly registered users are strictly restricted to
-              <strong> Clinical Dashboard</strong>, <strong>Patient Demographics</strong>, <strong>Gene-to-Drug Analyzer</strong>, and <strong>Compliance Desk</strong> by default.
-              Grant additional clinical modules below or update default sections for all users at once.
-            </p>
-          </div>
-        </div>
-
-        <div className="uam-header-actions">
-          <button className="uam-refresh-btn" onClick={() => { setCreateUserError(""); setShowCreateUser(true); }}>
-            <Plus size={15} /> <span>Create User</span>
-          </button>
-          <button className="uam-refresh-btn" onClick={fetchUsers} disabled={loading}>
-            <RefreshCw size={15} className={loading ? "spin" : ""} />
-            <span>Refresh Users</span>
-          </button>
-        </div>
-      </div>
+      <EditorialPageHeader
+        icon={<ShieldCheck size={24} strokeWidth={1.6} className="uam-header-icon" />}
+        kicker="Governance & Security Control"
+        title="User Role & Module Access Rights"
+        subtitle="Manage clinical user authorization. Grant additional clinical modules below or update default sections for all users at once."
+        actions={
+          <>
+            <button className="uam-refresh-btn" onClick={() => { setCreateUserError(""); setShowCreateUser(true); }}>
+              <Plus size={15} strokeWidth={1.6} /> <span>Create User</span>
+            </button>
+            <button className="uam-refresh-btn" onClick={fetchUsers} disabled={loading}>
+              <RefreshCw size={15} strokeWidth={1.6} className={loading ? "spin" : ""} />
+              <span>Refresh Users</span>
+            </button>
+          </>
+        }
+      />
 
       <div className="uam-defaults-card" style={{
         background: "#ffffff",
@@ -456,10 +448,7 @@ export default function UserAccessManagement() {
           </div>
         )}
 
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-          gap: "10px",
+        <div className="pgx-grid-auto-sm" style={{
           background: "#f8fafc",
           padding: "12px",
           borderRadius: "8px",

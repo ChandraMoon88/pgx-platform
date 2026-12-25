@@ -3,10 +3,13 @@
 .uam-page-container {
   padding: 24px;
   max-width: 1400px;
+  width: 100%;
+  min-width: 0;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 20px;
+  overflow-x: hidden;
 }
 
 
@@ -20,12 +23,21 @@
   align-items: center;
   gap: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .uam-header-left {
   display: flex;
   align-items: flex-start;
   gap: 18px;
+  min-width: 0;
+  flex: 1;
+}
+
+.uam-header-left > div {
+  min-width: 0;
+  flex: 1;
 }
 
 .uam-header-icon-box {
@@ -60,10 +72,12 @@
 
 .uam-title {
   margin: 0 0 6px 0;
-  font-size: 22px;
+  font-size: clamp(1.15rem, 1.5vw + 0.7rem, 1.375rem);
   font-weight: 700;
   color: #0f172a;
   letter-spacing: -0.3px;
+  line-height: 1.25;
+  overflow-wrap: break-word;
 }
 
 .uam-subtitle {
@@ -832,5 +846,72 @@
   }
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1023px) {
+  .uam-split-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .uam-page-container {
+    padding: 14px 12px 28px;
+    gap: 14px;
+  }
+
+  .uam-header-card {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .uam-header-left {
+    gap: 12px;
+  }
+
+  .uam-header-icon-box {
+    width: 44px;
+    height: 44px;
+  }
+
+  .uam-header-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    flex-shrink: 1;
+  }
+
+  .uam-header-actions > button,
+  .uam-header-actions > a {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .uam-refresh-btn {
+    justify-content: center;
+  }
+
+  .uam-card-header,
+  .uam-bottom-save-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .uam-modules-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .uam-user-list-card {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .uam-user-list-card table {
+    min-width: 560px;
   }
 }

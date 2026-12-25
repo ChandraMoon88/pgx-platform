@@ -24,6 +24,7 @@ import {
   LogOut,
   MessageSquareText,
   Menu,
+  Moon,
   Pill,
   Search,
   Settings as SettingsIcon,
@@ -33,6 +34,7 @@ import {
   Sliders,
   Sparkles,
   Stethoscope,
+  Sun,
   Target,
   User,
   UserCheck,
@@ -44,6 +46,8 @@ import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "../context/AuthContext";
 import { useMedications } from "../context/MedicationContext";
 import UserProfileModal from "./UserProfileModal";
+import CommandPalette from "../components/ui/CommandPalette";
+import { useLenis } from "../hooks/useLenis";
 import { t } from "../i18n";
 import "./Layout.css";
 
@@ -174,7 +178,38 @@ export default function Layout() {
   const mobileOpen = mobileOpenPath === currentPathKey;
   const setMobileOpen = (open) => setMobileOpenPath(open ? currentPathKey : "");
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [cmdkOpen, setCmdkOpen] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("pgx_theme") === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  });
   const [globalSearch, setGlobalSearch] = useState("");
+  useLenis();
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.theme = theme;
+    }
+    try {
+      localStorage.setItem("pgx_theme", theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    const onCmdK = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdkOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onCmdK);
+    return () => window.removeEventListener("keydown", onCmdK);
+  }, []);
 
   const handleGlobalSearchSubmit = (e) => {
     e.preventDefault();
@@ -544,16 +579,26 @@ export default function Layout() {
 
           {isAuthenticated ? (
             <div className="sidebar-user-card">
-              <div className="user-avatar">
-                {isAdmin ? <Shield size={15} /> : <User size={15} />}
-              </div>
-              {!collapsed && (
-                <div className="user-info">
-                  <span className="user-name" title={displayName}>{displayName}</span>
-                  <span className="user-role">{isAdmin ? "System Administrator" : "Clinical Prescriber"}</span>
+              <button
+                type="button"
+                className="sidebar-user-profile-btn"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setShowProfileModal(true);
+                }}
+                title="View and edit profile details"
+              >
+                <div className="user-avatar">
+                  {isAdmin ? <Shield size={15} /> : <User size={15} />}
                 </div>
-              )}
-              <button className="user-logout-btn" onClick={endSession} title="Sign Out">
+                {!collapsed && (
+                  <div className="user-info">
+                    <span className="user-name" title={displayName}>{displayName}</span>
+                    <span className="user-role">{isAdmin ? "System Administrator" : "Clinical Prescriber"}</span>
+                  </div>
+                )}
+              </button>
+              <button className="user-logout-btn" onClick={endSession} title="Sign Out" aria-label="Sign Out">
                 <LogOut size={15} />
               </button>
             </div>
@@ -598,52 +643,49 @@ export default function Layout() {
             </form>
           )}
 
-          <div className="header-right" style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+          <div className="header-right">
+            {isAuthenticated && (
+              <button
+                type="button"
+                className="cmdk-trigger-btn"
+                onClick={() => setCmdkOpen(true)}
+                aria-label="Open quick command search"
+              >
+                <Search size={14} strokeWidth={1.6} aria-hidden="true" />
+                <span>Search…</span>
+                <span className="cmdk-kbd">⌘K</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="theme-toggle-btn"
+              onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {theme === "dark" ? <Sun size={16} strokeWidth={1.6} /> : <Moon size={16} strokeWidth={1.6} />}
+            </button>
             {isAuthenticated ? (
               <>
-                
                 <button
                   type="button"
+                  className="header-profile-btn"
                   onClick={() => setShowProfileModal(true)}
                   title="View and edit profile details"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.55rem",
-                    background: "#FFFFFF",
-                    border: "1.5px solid #CBD5E1",
-                    borderRadius: "9999px",
-                    padding: "0.3rem 0.8rem 0.3rem 0.4rem",
-                    cursor: "pointer",
-                    boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-                    transition: "all 0.15s ease",
-                  }}
+                  aria-label="View and edit profile details"
                 >
-                  <div style={{
-                    width: "28px",
-                    height: "28px",
-                    borderRadius: "50%",
-                    background: isAdmin ? "#ECFDF5" : "#EEF2FF",
-                    border: `1.5px solid ${isAdmin ? "#10B981" : "#6366F1"}`,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    overflow: "hidden",
-                    flexShrink: 0
-                  }}>
+                  <div className={`header-profile-avatar ${isAdmin ? "is-admin" : "is-user"}`}>
                     {user?.clinical_center_logo ? (
-                      <img src={user.clinical_center_logo} alt="Logo" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+                      <img src={user.clinical_center_logo} alt="Logo" className="header-profile-logo" />
                     ) : isAdmin ? (
                       <Shield size={15} color="#059669" />
                     ) : (
                       <User size={15} color="#4F46E5" />
                     )}
                   </div>
-                  <div style={{ textAlign: "left", display: "flex", flexDirection: "column", lineHeight: 1.15 }}>
-                    <span style={{ fontSize: "0.8rem", fontWeight: 800, color: "#0F172A", maxWidth: "140px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {displayName}
-                    </span>
-                    <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#059669", maxWidth: "140px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <div className="header-profile-meta">
+                    <span className="header-profile-name">{displayName}</span>
+                    <span className="header-profile-role">
                       {user?.clinical_center || (isAdmin ? "Administrator" : "View Profile")}
                     </span>
                   </div>
@@ -680,6 +722,7 @@ export default function Layout() {
         isOpen={showProfileModal}
         onClose={() => setShowProfileModal(false)}
       />
+      <CommandPalette isOpen={cmdkOpen} onClose={() => setCmdkOpen(false)} />
     </div>
   );
 }

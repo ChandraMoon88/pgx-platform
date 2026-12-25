@@ -2022,12 +2022,12 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             </div>
           </div>
 
-          <div style={{ background: "#ffffff", border: "1.5px solid #cbd5e1", borderRadius: "12px", padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "24px" }}>
+          <div className="pgx-flex-bar" style={{ background: "#ffffff", border: "1.5px solid #cbd5e1", borderRadius: "12px", padding: "16px 20px", marginTop: "24px" }}>
             <div style={{ fontSize: "13px", color: "#64748b" }}>
               Case ID: <strong>{activeCase.id}</strong> &bull; Locked Knowledge Base: <strong>{activeCase.kbVersion}</strong>
             </div>
 
-            <div style={{ display: "flex", gap: "10px" }}>
+            <div className="pgx-page-header-actions">
               <button
                 type="button"
                 className="cds-btn cds-btn-secondary"
@@ -2070,7 +2070,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "360px 1fr", gap: "20px" }}>
+          <div className="pgx-grid-split" style={{ gap: "20px" }}>
             <div className="cds-card" style={{ padding: "16px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
                 <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>
@@ -2659,7 +2659,7 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
                   style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
                 />
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+              <div className="pgx-grid-2" style={{ gap: "12px" }}>
                 <div>
                   <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Medical License No.</label>
                   <input
