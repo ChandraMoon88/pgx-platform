@@ -14,7 +14,7 @@ from app.config import get_settings, validate_production_settings
 from app.database import check_db_connection, get_connection_budget
 from app.middleware.rate_limit import RateLimitMiddleware
 from app.middleware.security import SecurityMiddleware
-from app.routers import auth, catalog, cds_workflow, pharma, pgx, prescription, upload, reports, support, semantic
+from app.routers import auth, catalog, cds_workflow, config_meta, pharma, pgx, prescription, upload, reports, support, semantic
 from app.schemas import HealthResponse
 from app.services.gemini_service import get_ai_runtime_status, get_model_priority, redact_identifiers
 
@@ -246,6 +246,8 @@ app.include_router(prescription.router)
 app.include_router(upload.router)
 app.include_router(cds_workflow.router)
 app.include_router(reports.router)
+app.include_router(config_meta.router)
+app.include_router(config_meta.admin_config_router)
 app.include_router(reports.public_report_router)
 app.include_router(support.router)
 app.include_router(semantic.router)

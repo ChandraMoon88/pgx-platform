@@ -29,7 +29,7 @@ export default function PageSafetyTox({
 
   const handleRunAnalysis = async () => {
     if (!compound.trim()) {
-      alert("Compound name is a mandatory field (e.g. Clopidogrel).");
+      alert("Compound name is a mandatory field.");
       return;
     }
     setIsRunning(true);

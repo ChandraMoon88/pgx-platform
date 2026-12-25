@@ -1,0 +1,35 @@
+{
+  "app": {
+    "loadingModule": "Loading module…",
+    "searchPlaceholder": "Search medications or genes…",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu",
+    "skipToContent": "Skip to main content"
+  },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "expand": "Show details",
+    "collapse": "Hide details",
+    "noResults": "No matching records found.",
+    "errorGeneric": "Unable to load data. Please try again."
+  },
+  "medications": {
+    "columnDrug": "Medication",
+    "columnGenes": "Gene(s)",
+    "columnStatus": "Classification",
+    "columnSource": "Authority",
+    "columnGuidance": "Clinical Guidance",
+    "allFilter": "All"
+  },
+  "report": {
+    "generatingTitle": "Preparing Clinical Report",
+    "stepCatalog": "Loading live knowledge base release",
+    "stepGenotypes": "Resolving diplotypes & activity scores",
+    "stepFormatting": "Formatting report with clinical guardrails",
+    "additionalTestingHeading": "Requires Additional Clinical Testing",
+    "limitationsHeading": "Methodology & Limitations",
+    "appendixHeading": "No Actionable Guideline Appendix"
+  }
+}

@@ -513,7 +513,7 @@ export default function InteractionsPanel() {
                     value={val}
                     onChange={(newVal) => updateList(setChronicList, idx, newVal)}
                     onRemove={() => removeRow(setChronicList, idx)}
-                    placeholder="Enter chronic drug name (e.g. Metformin, Amlodipine)..."
+                    placeholder="Enter chronic medication name..."
                   />
                 ))}
               </div>
@@ -531,7 +531,7 @@ export default function InteractionsPanel() {
                     value={val}
                     onChange={(newVal) => updateList(setNewList, idx, newVal)}
                     onRemove={() => removeRow(setNewList, idx)}
-                    placeholder="Enter new drug name (e.g. Ibuprofen, Ciprofloxacin)..."
+                    placeholder="Enter new medication name..."
                   />
                 ))}
               </div>
@@ -574,7 +574,7 @@ export default function InteractionsPanel() {
                     value={val}
                     onChange={(newVal) => updateList(setOnlyCurrentList, idx, newVal)}
                     onRemove={() => removeRow(setOnlyCurrentList, idx)}
-                    placeholder="Enter drug name (e.g. Paracetamol, Pantoprazole)..."
+                    placeholder="Enter medication name..."
                   />
                 ))}
               </div>
@@ -646,7 +646,7 @@ export default function InteractionsPanel() {
                     value={val}
                     onChange={(newVal) => updateList(setFoodDrugList, idx, newVal)}
                     onRemove={() => removeRow(setFoodDrugList, idx)}
-                    placeholder="Enter drug name (e.g. Warfarin, Simvastatin)..."
+                    placeholder="Enter medication name..."
                   />
                 ))}
               </div>
@@ -691,7 +691,7 @@ export default function InteractionsPanel() {
                     value={val}
                     onChange={(newVal) => updateList(setDietaryDrugList, idx, newVal)}
                     onRemove={() => removeRow(setDietaryDrugList, idx)}
-                    placeholder="Enter drug name (e.g. Metformin, Levothyroxine)..."
+                    placeholder="Enter medication name..."
                   />
                 ))}
               </div>

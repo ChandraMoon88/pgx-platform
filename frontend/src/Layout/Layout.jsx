@@ -40,6 +40,7 @@ import {
   UtensilsCrossed,
   X
 } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "../context/AuthContext";
 import { useMedications } from "../context/MedicationContext";
 import UserProfileModal from "./UserProfileModal";
@@ -189,6 +190,20 @@ export default function Layout() {
   useEffect(() => {
     localStorage.setItem("pgx_sidebar_collapsed", collapsed);
   }, [collapsed]);
+
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setMobileOpenPath("");
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
 
   useEffect(() => {
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
@@ -384,9 +399,19 @@ export default function Layout() {
   return (
     <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
       
-      {mobileOpen && (
-        <div className="mobile-overlay" onClick={() => setMobileOpen(false)} />
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            className="mobile-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            style={{ backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}
+            onClick={() => setMobileOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
       <aside className={`app-sidebar ${mobileOpen ? "mobile-open" : ""}`}>
         
@@ -543,12 +568,12 @@ export default function Layout() {
 
       <div className="app-main-wrap">
         
-        <header className="app-top-header">
+        <header className="app-top-header apple-glass">
           <div className="header-left">
             <button
-              className="mobile-menu-trigger"
+              className="mobile-menu-trigger touch-target"
               onClick={() => setMobileOpen(true)}
-              aria-label="Open navigation menu"
+              aria-label={t("app.openMenu")}
             >
               <Menu size={20} />
             </button>
@@ -567,7 +592,7 @@ export default function Layout() {
                 type="search"
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
-                placeholder="Search drug or gene (e.g. Clopidogrel, CYP2C19)…"
+                placeholder={t("app.searchPlaceholder")}
                 aria-label="Search drug or gene"
               />
             </form>

@@ -177,7 +177,7 @@ export default function ADRCheckerPanel() {
               ) : (
                 <input
                   type="text"
-                  placeholder="e.g. Clopidogrel, Allopurinol, Warfarin"
+                  placeholder="Enter suspected medication name(s)"
                   value={suspectDrug}
                   onChange={(e) => setSuspectDrug(e.target.value)}
                   style={{

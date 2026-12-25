@@ -295,6 +295,10 @@ class Phase2ReferenceCatalog:
     validated_by_name: Optional[str] = None
     validated_by_user_id: Optional[int] = None
     assay_requirements_by_drug: dict[str, dict[str, Any]] = field(default_factory=dict)
+    kb_release_status: Optional[str] = None
+    badge_taxonomy: list[dict[str, Any]] = field(default_factory=list)
+    system_disclaimers_by_key: dict[str, str] = field(default_factory=dict)
+    assay_panel_limitations: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _norm_token(value: Optional[str]) -> str:
@@ -1287,10 +1291,50 @@ def load_phase2_reference_catalog_sync(
         "SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='pgx_assay_requirements' LIMIT 1"
     )).first()):
         for ar in conn.execute(text(
-            "SELECT drug_name, required_genes, assay_category, status_badge, clinician_text, guideline_source, is_high_risk "
+            "SELECT drug_name, required_genes, assay_category, status_badge, clinician_text, "
+            "guideline_source, is_high_risk, high_risk_flag, exclude_from_actionable "
             "FROM pgx_assay_requirements WHERE is_active = TRUE ORDER BY id"
         )).mappings().all():
             _assay_reqs_by_drug[str(ar["drug_name"]).strip().lower()] = dict(ar)
+
+    _has_table = lambda tname: bool(conn.execute(text(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name=:tn LIMIT 1"
+    ), {"tn": tname}).first())
+
+    _kb_release_status: Optional[str] = None
+    if _has_table("kb_releases"):
+        _kb_release_status = conn.execute(text(
+            "SELECT status FROM kb_releases WHERE knowledge_release_id = :rid OR active_flag = TRUE "
+            "ORDER BY CASE WHEN knowledge_release_id = :rid THEN 0 ELSE 1 END, release_id DESC LIMIT 1"
+        ), {"rid": rid}).scalar()
+
+    _badge_taxonomy: list[dict[str, Any]] = []
+    if _has_table("report_badge_taxonomy"):
+        _badge_taxonomy = [
+            dict(r) for r in conn.execute(text(
+                "SELECT badge_code, display_label, severity_rank, semantic_token, description, "
+                "display_mode, include_in_actionable, include_in_standard "
+                "FROM report_badge_taxonomy WHERE is_active = TRUE ORDER BY severity_rank ASC"
+            )).mappings().all()
+        ]
+
+    _disclaimers_by_key: dict[str, str] = {}
+    if _has_table("system_disclaimers"):
+        for _dr in conn.execute(text(
+            "SELECT disclaimer_key, text FROM system_disclaimers "
+            "WHERE is_active = TRUE AND locale = 'en' ORDER BY disclaimer_key"
+        )).mappings().all():
+            _disclaimers_by_key[str(_dr["disclaimer_key"])] = str(_dr["text"])
+
+    _panel_limitations: list[dict[str, Any]] = []
+    if _has_table("assay_panel_limitations"):
+        _panel_limitations = [
+            dict(r) for r in conn.execute(text(
+                "SELECT limitation_key, panel_code, tested_genes, untested_markers, limitation_text, "
+                "affected_drugs_mapping, trigger_gene, trigger_missing_gene "
+                "FROM assay_panel_limitations WHERE is_active = TRUE ORDER BY id ASC"
+            )).mappings().all()
+        ]
 
     cat = Phase2ReferenceCatalog(
         release_id=rid,
@@ -1351,6 +1395,10 @@ def load_phase2_reference_catalog_sync(
         validated_by_name=(str(rel["validated_by_name"]) if rel.get("validated_by_name") else None),
         validated_by_user_id=(int(rel["validated_by_user_id"]) if rel.get("validated_by_user_id") is not None else None),
         assay_requirements_by_drug=_assay_reqs_by_drug,
+        kb_release_status=(str(_kb_release_status) if _kb_release_status else None),
+        badge_taxonomy=_badge_taxonomy,
+        system_disclaimers_by_key=_disclaimers_by_key,
+        assay_panel_limitations=_panel_limitations,
     )
 
     if use_cache:
@@ -4542,14 +4590,15 @@ def evaluate_sample_pgx(
         "lab_signature_config": catalog.lab_signature_config,
         "audit": audit_json,
     }
-    # Deterministic dev-governance enrichment: locked badge tiers, explicit NOT_TESTED_REQUIRES_ASSAY
-    # statuses, verbatim caveats, and top-level is_dev_draft banner (never NULL/empty).
-    _DEV_DRAFT_BANNER = (
-        "DEVELOPMENT DRAFT — AI PRE-AUDITED KNOWLEDGE BASE, PENDING LICENSED "
-        "PHARMACOLOGIST SIGN-OFF. NOT VALIDATED FOR CLINICAL PRESCRIBING."
-    )
+    # Dynamic DB-driven enrichment: locked badge tiers, explicit assay-requirement statuses,
+    # panel-limitation caveats, and dev-draft banner loaded strictly from PostgreSQL config tables.
+    _disclaimers = getattr(catalog, "system_disclaimers_by_key", None) or {}
+    _badge_tax = getattr(catalog, "badge_taxonomy", None) or []
+    _panel_lims = getattr(catalog, "assay_panel_limitations", None) or []
+    _badge_by_code = {str(b.get("badge_code") or "").upper(): b for b in _badge_tax}
+    _dev_draft_banner_text = _disclaimers.get("dev_draft_banner")
     _rule_by_id = {r.rule_id: r for r in catalog.active_rules}
-    _any_dev_unsigned = False
+    _any_dev_unsigned = bool(getattr(catalog, "kb_release_status", None) == "DEV_DRAFT")
     _assay_reqs = getattr(catalog, "assay_requirements_by_drug", None) or {}
     _requires_assay_drugs: list[dict[str, Any]] = []
     _omitted_drugs: list[dict[str, Any]] = []
@@ -4557,6 +4606,7 @@ def evaluate_sample_pgx(
     for _d in drug_evaluations:
         _dn_low = str(_d.get("drug_name") or "").strip().lower()
         _req_meta = _assay_reqs.get(_dn_low)
+        _rel_genes_low = {str(g).strip().lower() for g in (_d.get("related_genes") or [])}
         _mrules = _d.get("matched_rules") or []
         _top_mr = _mrules[0] if _mrules else None
         _top_rule_obj = _rule_by_id.get(int(_top_mr["rule_id"])) if (_top_mr and _top_mr.get("rule_id") is not None) else None
@@ -4579,17 +4629,31 @@ def evaluate_sample_pgx(
                 _d["clinician_text"] = _top_rule_obj.clinician_text
             if _top_rule_obj.source_authority:
                 _d["guideline_source"] = _top_rule_obj.source_authority
-            # Phenytoin / Fosphenytoin: always preserve explicit HLA-B*15:02 NOT assayed warning if HLA-B missing
-            if _dn_low in ("phenytoin", "fosphenytoin"):
-                _hla_ge = gene_eval_by_lower.get("hla-b") or {}
-                if _hla_ge.get("state") != "called":
-                    _hla_warn = "HLA-B*15:02 was NOT assayed — order direct HLA typing before prescribing."
-                    if _hla_warn not in str(_d.get("clinician_text") or ""):
-                        _d["clinician_text"] = (str(_d.get("clinician_text") or "") + " " + _hla_warn).strip()
-                    if _badge == "STANDARD":
+            # Dynamically attach panel limitation caveats driven by assay_panel_limitations rows.
+            for _lim in _panel_lims:
+                _miss_g = str(_lim.get("trigger_missing_gene") or "").strip()
+                if not _miss_g:
+                    continue
+                _aff = {str(x).strip().lower() for x in (_lim.get("affected_drugs_mapping") or [])}
+                if _dn_low not in _aff:
+                    continue
+                _trig_g = str(_lim.get("trigger_gene") or "").strip().lower()
+                if _trig_g and _trig_g not in _rel_genes_low:
+                    continue
+                if (gene_eval_by_lower.get(_miss_g.lower()) or {}).get("state") != "called":
+                    _warn_txt = str(_lim.get("limitation_text") or "").strip()
+                    if _warn_txt and _warn_txt not in str(_d.get("clinician_text") or ""):
+                        _d["clinician_text"] = (str(_d.get("clinician_text") or "") + " " + _warn_txt).strip()
+                    if _d.get("proposed_action") == "STANDARD":
                         _d["proposed_action"] = "STANDARD_WITH_CAVEAT"
-                    _d["assay_requirement"] = _req_meta
-        elif _req_meta is not None:
+                    if _req_meta:
+                        _d["assay_requirement"] = _req_meta
+        elif (
+            _req_meta is not None
+            and str(_req_meta.get("status_badge") or "").upper() == "NOT_TESTED_REQUIRES_ASSAY"
+            and bool(_req_meta.get("high_risk_flag", True))
+            and not bool(_req_meta.get("exclude_from_actionable", False))
+        ):
             _d["proposed_action"] = "NOT_TESTED_REQUIRES_ASSAY"
             _d["clinician_text"] = _req_meta["clinician_text"]
             _d["guideline_source"] = _req_meta["guideline_source"]
@@ -4602,18 +4666,37 @@ def evaluate_sample_pgx(
             _d["proposed_action"] = "OMIT"
             _omitted_drugs.append(_d)
 
-        # Do NOT flag Aspirin <=1g/day, Doxorubicin, or Sulfasalazine as high-risk G6PD;
-        # exclude Metformin/SLC22A1 from actionable clinical cards.
-        if _dn_low in ("aspirin", "doxorubicin", "sulfasalazine"):
-            _d["high_risk_g6pd_flag"] = False
-        if _dn_low == "metformin" and str(_d.get("related_genes") or "") == "['SLC22A1']":
-            _d["proposed_action"] = "OMIT"
+        # DB-driven policy flags from pgx_assay_requirements (no hardcoded drug names).
+        if _req_meta is not None:
+            if not bool(_req_meta.get("high_risk_flag", True)) and "G6PD" in str(_req_meta.get("assay_category") or "").upper():
+                _d["high_risk_g6pd_flag"] = False
+            if bool(_req_meta.get("exclude_from_actionable", False)):
+                _excl_genes = {
+                    g.strip().lower()
+                    for g in str(_req_meta.get("required_genes") or "").split(",")
+                    if g.strip()
+                }
+                if not _excl_genes or _rel_genes_low == _excl_genes:
+                    _d["proposed_action"] = "OMIT"
+
+        _bm = _badge_by_code.get(str(_d.get("proposed_action") or "").upper())
+        if _bm:
+            _d["badge_meta"] = {
+                "badge_code": _bm["badge_code"],
+                "display_label": _bm["display_label"],
+                "semantic_token": _bm["semantic_token"],
+                "severity_rank": _bm["severity_rank"],
+            }
 
     result_payload["is_dev_draft"] = bool(_any_dev_unsigned)
     result_payload["dev_release_status"] = (
         "DEV_AI_PREAUDITED_PENDING_CLINICAL_SIGNOFF" if _any_dev_unsigned else "CLINICALLY_SIGNED_OFF"
     )
-    result_payload["dev_draft_banner"] = _DEV_DRAFT_BANNER if _any_dev_unsigned else None
+    result_payload["dev_draft_banner"] = _dev_draft_banner_text if _any_dev_unsigned else None
+    result_payload["methodology_limitations"] = _disclaimers.get("methodology_limitations")
+    result_payload["badge_taxonomy"] = _badge_tax
+    result_payload["system_disclaimers"] = _disclaimers
+    result_payload["assay_panel_limitations"] = _panel_lims
     result_payload["requires_additional_testing_drugs"] = _requires_assay_drugs
     result_payload["omitted_or_no_guideline_drugs"] = _omitted_drugs
 

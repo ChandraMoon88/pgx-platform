@@ -1,10 +1,13 @@
 import React, { Suspense, lazy } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 
+import { MotionConfig } from "motion/react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { ConfigProvider } from "./context/ConfigContext";
 import { MedicationProvider } from "./context/MedicationContext";
 import { ToastProvider } from "./context/ToastContext";
 import { PatientProvider } from "./context/PatientContext";
+import { t } from "./i18n";
 
 import ErrorBoundary from "./components/ErrorBoundary";
 import Layout from "./Layout/Layout";
@@ -67,21 +70,23 @@ function RootRoute() {
 
 function RouteFallback() {
   return (
-    <div role="status" aria-live="polite" style={{ padding: "2rem", textAlign: "center", color: "#475569" }}>
-      Loading module…
+    <div role="status" aria-live="polite" style={{ padding: "2rem", textAlign: "center", color: "var(--text-tertiary)" }}>
+      {t("app.loadingModule")}
     </div>
   );
 }
 
 function App() {
   return (
-    <ErrorBoundary>
-      <AuthProvider>
-        <ToastProvider>
-          <PatientProvider>
-            <MedicationProvider>
-              <Suspense fallback={<RouteFallback />}>
-                <Routes>
+    <MotionConfig reducedMotion="user">
+      <ErrorBoundary>
+        <ConfigProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <PatientProvider>
+                <MedicationProvider>
+                  <Suspense fallback={<RouteFallback />}>
+                    <Routes>
               
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
@@ -124,8 +129,10 @@ function App() {
           </MedicationProvider>
         </PatientProvider>
       </ToastProvider>
-    </AuthProvider>
-    </ErrorBoundary>
+        </AuthProvider>
+        </ConfigProvider>
+      </ErrorBoundary>
+    </MotionConfig>
   );
 }
 

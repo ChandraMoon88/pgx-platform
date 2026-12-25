@@ -682,6 +682,58 @@ def validate_free_recall_response(
     }, "ungrounded_ok"
 
 
+def build_dynamic_system_instruction(config_meta: Optional[dict[str, Any]] = None) -> str:
+    """Assemble the Gemini guardrail system instruction dynamically from PostgreSQL config metadata."""
+    if not config_meta:
+        return CLINICAL_FORMATTER_GUARDRAIL_PROMPT
+
+    badges = config_meta.get("report_badge_taxonomy") or config_meta.get("badge_taxonomy") or []
+    limitations = config_meta.get("assay_panel_limitations") or []
+    disclaimers = config_meta.get("disclaimers_by_key") or config_meta.get("system_disclaimers") or {}
+    if isinstance(disclaimers, list):
+        disclaimers = {str(d.get("disclaimer_key")): str(d.get("text")) for d in disclaimers if d.get("disclaimer_key")}
+    active_rel = config_meta.get("active_release") or {}
+
+    if not (badges or limitations or disclaimers):
+        return CLINICAL_FORMATTER_GUARDRAIL_PROMPT
+
+    badge_lines = [
+        f"   - `{b.get('badge_code')}` -> {b.get('display_label')}"
+        + (f" ({b.get('description')})" if b.get("description") else "")
+        for b in badges
+    ] or ["   - Use exact `proposed_action` badge codes from the JSON payload."]
+
+    lim_lines = [
+        f"   - Never drop \"{lim.get('limitation_text')}\""
+        for lim in limitations
+        if lim.get("limitation_text")
+    ]
+    meth_text = disclaimers.get("methodology_limitations") or ""
+    banner_text = disclaimers.get("dev_draft_banner") or ""
+    rel_note = (
+        f"Active knowledge base release: {active_rel.get('version_code')} (status: {active_rel.get('status')}).\n"
+        if active_rel.get("version_code")
+        else ""
+    )
+
+    parts = [
+        "You are a clinical pharmacogenomics report formatter. Populate our existing clinician report format strictly and exclusively from the live PostgreSQL JSON payload provided in the user message.",
+        rel_note.strip(),
+        "NON-NEGOTIABLE CLINICAL RULES:",
+        "1. ZERO CLINICAL INFERENCE: Use ONLY the drugs, phenotypes, activity scores, badge tiers, guideline sources, and directives present in the JSON payload. Never invent dosing adjustments, missing genotypes, alternative drugs, or guideline citations.",
+        "2. LOCKED BADGE TIERS: Map every drug strictly using its exact `proposed_action` / `status` field from the JSON—never upgrade, downgrade, or merge categories:\n" + "\n".join(badge_lines),
+        "3. VERBATIM CLINICAL DIRECTIVES & CAVEATS: Preserve every dosing percentage, monitoring instruction, population tag, activity score, and assay limitation sentence verbatim from `clinician_text`:\n"
+        + ("\n".join(lim_lines) + "\n" if lim_lines else "")
+        + "   - Never state or imply an untested gene or enzyme assay is negative or normal.",
+        "4. SOURCE ATTRIBUTION INTEGRITY: Print the exact `guideline_source` / `source_authority` from the JSON for each drug. Never misattribute guideline authorities.",
+        "5. REQUIRED LIMITATIONS & RELEASE NOTICE:"
+        + (f"\n   - Always render the Methodology & Limitations block: \"{meth_text}\"" if meth_text else "")
+        + (f"\n   - If `is_dev_draft` is true (or release status != `CLINICALLY_SIGNED_OFF`), display this exact notice at the top and bottom of the report:\n     \"{banner_text}\"" if banner_text else ""),
+        "OUTPUT CONSTRAINT:\nFollow the exact report structure/schema defined below without altering section layout, while strictly obeying rules 1–5 above.",
+    ]
+    return "\n\n".join(p for p in parts if p)
+
+
 def build_gemini_report_payload(report_payload: dict[str, Any]) -> dict[str, Any]:
     """Build deterministic Gemini-ready JSON payload with locked badge tiers and OMIT filtering."""
     drug_results = list(report_payload.get("drug_results") or [])
@@ -718,6 +770,10 @@ def build_gemini_report_payload(report_payload: dict[str, Any]) -> dict[str, Any
         "is_dev_draft": is_dev_draft,
         "dev_release_status": dev_status,
         "dev_draft_banner": report_payload.get("dev_draft_banner"),
+        "methodology_limitations": report_payload.get("methodology_limitations"),
+        "badge_taxonomy": report_payload.get("badge_taxonomy") or [],
+        "assay_panel_limitations": report_payload.get("assay_panel_limitations") or [],
+        "system_disclaimers": report_payload.get("system_disclaimers") or {},
         "actionable_drugs": actionable,
         "standard_dosing_drugs": standard,
         "not_tested_requires_assay": not_tested,
@@ -728,13 +784,36 @@ def build_gemini_report_payload(report_payload: dict[str, Any]) -> dict[str, Any
 def verify_gemini_report_guardrails(
     db_json_payload: dict[str, Any],
     generated_text: str,
+    config_meta: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
-    """Lightweight post-check verifying drugs, locked badge tiers, and required caveats remain intact."""
+    """Lightweight post-check verifying drugs, locked badge tiers, and DB-configured caveats remain intact."""
     txt = str(generated_text or "")
     txt_low = txt.lower()
     missing_drugs: list[str] = []
     missing_badges: list[str] = []
     missing_caveats: list[str] = []
+
+    lim_source = (
+        (config_meta or {}).get("assay_panel_limitations")
+        or db_json_payload.get("assay_panel_limitations")
+        or []
+    )
+    required_caveats = [
+        str(lim.get("limitation_text")).strip()
+        for lim in lim_source
+        if lim.get("limitation_text")
+    ]
+    disc_source = (
+        (config_meta or {}).get("disclaimers_by_key")
+        or (config_meta or {}).get("system_disclaimers")
+        or db_json_payload.get("system_disclaimers")
+        or {}
+    )
+    if isinstance(disc_source, list):
+        disc_source = {str(d.get("disclaimer_key")): str(d.get("text")) for d in disc_source if d.get("disclaimer_key")}
+    for k, v in disc_source.items():
+        if ("caveat" in k or "warning" in k) and v and str(v).strip() not in required_caveats:
+            required_caveats.append(str(v).strip())
 
     required_groups = (
         list(db_json_payload.get("actionable_drugs") or [])
@@ -749,10 +828,7 @@ def verify_gemini_report_guardrails(
             missing_drugs.append(dname)
         if badge and badge.lower() not in txt_low:
             missing_badges.append(f"{dname}:{badge}")
-        for caveat in (
-            "CYP2D6 copy-number variants (*1xN/*5) were not assessed by SNV array.",
-            "HLA-B*15:02 was NOT assayed — order direct HLA typing before prescribing.",
-        ):
+        for caveat in required_caveats:
             if caveat in ctext and caveat not in txt:
                 missing_caveats.append(f"{dname}:{caveat}")
 
@@ -773,7 +849,10 @@ def verify_gemini_report_guardrails(
 def _default_gemini_invoker(outbound_payload: dict[str, Any], mode: str, model_id: str) -> dict[str, Any]:
     client = _get_client()
     base_prompt = GROUNDED_SYSTEM_PROMPT if mode == "grounded" else FREE_RECALL_SYSTEM_PROMPT
-    sys_prompt = f"{CLINICAL_FORMATTER_GUARDRAIL_PROMPT}\n\n{base_prompt}"
+    guardrail_prompt = build_dynamic_system_instruction(
+        outbound_payload.get("config_meta") or outbound_payload
+    )
+    sys_prompt = f"{guardrail_prompt}\n\n{base_prompt}"
     cfg = types.GenerateContentConfig(
         temperature=0.0,
         response_mime_type="application/json",

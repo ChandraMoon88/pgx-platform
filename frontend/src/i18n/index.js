@@ -1,3 +1,4 @@
+import enJson from "./en.json";
 import {
   LANGUAGE_CATALOG,
   REASON_CODE_CATALOG,
@@ -393,12 +394,53 @@ export function setDisplayPreferences(partialPrefs = {}) {
   return next;
 }
 
-export function t(key, fallback = "", langOverride = null) {
+function lookupNested(obj, key) {
+  if (!obj || typeof key !== "string" || !key.includes(".")) return undefined;
+  let cur = obj;
+  for (const part of key.split(".")) {
+    if (cur && typeof cur === "object" && part in cur) cur = cur[part];
+    else return undefined;
+  }
+  return typeof cur === "string" ? cur : undefined;
+}
+
+export function setLocale(lang) {
+  return setUiLanguage(lang);
+}
+
+export function getLocale() {
+  return getUiLanguage();
+}
+
+export function formatDate(value, options = { year: "numeric", month: "short", day: "numeric" }, localeOverride = null) {
+  if (!value) return "—";
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  const loc = localeOverride || getUiLanguage() || "en";
+  return new Intl.DateTimeFormat(loc, options).format(d);
+}
+
+export function formatNumber(value, options = undefined, localeOverride = null) {
+  if (value === null || value === undefined || value === "") return "—";
+  const n = Number(value);
+  if (Number.isNaN(n)) return String(value);
+  const loc = localeOverride || getUiLanguage() || "en";
+  return new Intl.NumberFormat(loc, options).format(n);
+}
+
+export function t(key, fallbackOrVars = "", langOverride = null) {
+  const isVars = fallbackOrVars && typeof fallbackOrVars === "object";
+  const fallback = isVars ? "" : fallbackOrVars;
   const lang = langOverride ? normalizeLangCode(langOverride) : getUiLanguage();
   const dict = TRANSLATIONS[lang] || TRANSLATIONS.en;
-  if (typeof dict[key] === "string") return dict[key];
-  if (typeof TRANSLATIONS.en[key] === "string") return TRANSLATIONS.en[key];
-  return fallback || key;
+  let out = typeof dict[key] === "string" ? dict[key] : undefined;
+  if (out === undefined && typeof TRANSLATIONS.en[key] === "string") out = TRANSLATIONS.en[key];
+  if (out === undefined) out = lookupNested(enJson, key);
+  if (out === undefined) out = fallback || key;
+  if (isVars && typeof out === "string") {
+    return out.replace(/\{(\w+)\}/g, (_, k) => (fallbackOrVars[k] !== undefined ? String(fallbackOrVars[k]) : `{${k}}`));
+  }
+  return out;
 }
 
 if (typeof document !== "undefined" && typeof localStorage !== "undefined") {

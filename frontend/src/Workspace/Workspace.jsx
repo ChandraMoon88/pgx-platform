@@ -82,7 +82,7 @@ export default function Workspace() {
               items={chronic}
               onAdd={(name) => add("chronic", name)}
               onRemove={(name) => remove("chronic", name)}
-              placeholder="e.g. Metformin"
+              placeholder="Enter medication name"
               chipTone="brand"
               maxItems={maxItems}
             />
@@ -94,7 +94,7 @@ export default function Workspace() {
               items={current}
               onAdd={(name) => add("current", name)}
               onRemove={(name) => remove("current", name)}
-              placeholder="e.g. Ibuprofen"
+              placeholder="Enter medication name"
               chipTone="signal"
               maxItems={maxItems}
             />

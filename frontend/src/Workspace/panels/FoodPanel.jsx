@@ -239,7 +239,7 @@ export default function FoodPanel() {
                 value={val}
                 onChange={(newVal) => handleDrugChange(idx, newVal)}
                 onRemove={() => removeDrugRow(idx)}
-                placeholder="Enter drug name (e.g. Warfarin, Simvastatin)..."
+                placeholder="Enter medication name..."
               />
             ))}
           </div>
