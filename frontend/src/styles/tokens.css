@@ -123,9 +123,10 @@
   --line: rgba(255, 255, 255, 0.09);
   --line-strong: rgba(255, 255, 255, 0.16);
   --line-hover: rgba(255, 255, 255, 0.25);
+  --brand: #047857;
   --brand-tint: rgba(16, 185, 129, 0.14);
   --brand-tint-soft: rgba(16, 185, 129, 0.09);
-  --brand-dark: #34D399;
+  --brand-dark: #065F46;
   --brand-darker: #F8FAFC;
   --nav-bg: rgba(17, 24, 39, 0.88);
   --sidebar-bg: #0D1321;
@@ -338,7 +339,7 @@
 
 [data-theme="dark"] .az-letter-btn.active,
 [data-theme="dark"] .az-letter-btn:hover {
-  background: #059669 !important;
+  background: #047857 !important;
   color: #FFFFFF !important;
 }
 
@@ -856,6 +857,57 @@
 [data-theme="dark"] .pgx-page-info,
 [data-theme="dark"] .pgx-page-info strong {
   color: #CBD5E1 !important;
+}
+
+/* Primary emerald CTAs: use #047857 for >= 5.4:1 contrast with white text in dark mode */
+[data-theme="dark"] .cds-btn-primary,
+[data-theme="dark"] .ws-btn-primary,
+[data-theme="dark"] .d2g-btn-primary,
+[data-theme="dark"] .uam-save-btn,
+[data-theme="dark"] .pgx-btn-primary,
+[data-theme="dark"] .pgx-primary-btn,
+[data-theme="dark"] .med-scan-btn,
+[data-theme="dark"] .pgx-mono-gene-pill.active,
+[data-theme="dark"] button[style*="background: rgb(5, 150, 105)"] {
+  background: #047857 !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] [data-testid="kba-reviewer-workbench"] span[style*="color: rgb(29, 78, 216)"],
+[data-theme="dark"] [data-testid="kba-reviewer-workbench"] span[style*="color: rgb(37, 99, 235)"],
+[data-theme="dark"] [data-testid="kba-reviewer-workbench"] span[style*="color: rgb(30, 64, 175)"] {
+  background: rgba(59, 130, 246, 0.18) !important;
+  color: #93C5FD !important;
+}
+
+[data-theme="dark"] .pgx-mono-filter-chip,
+[data-theme="dark"] .pgx-mono-page button[style*="rgb(5, 150, 105)"] {
+  background: #047857 !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .d2g-status-badge.draft {
+  background: #1A2234 !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #E2E8F0 !important;
+}
+
+[data-theme="dark"] .d2g-status-badge.approved {
+  background: rgba(16, 185, 129, 0.18) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #6EE7B7 !important;
+}
+
+[data-theme="dark"] .d2g-btn-secondary {
+  background: #1A2234 !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #F8FAFC !important;
+}
+
+[data-theme="dark"] .d2g-btn-outline {
+  background: #111827 !important;
+  border-color: rgba(96, 165, 250, 0.45) !important;
+  color: #93C5FD !important;
 }
 
 [data-theme="dark"] .tr-suite-container div[style*="background"] {

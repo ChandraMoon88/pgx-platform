@@ -286,10 +286,10 @@ export default function PgxMonographsPage() {
           </div>
         </div>
 
-        <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "14px", padding: "14px 18px", marginBottom: "14px", boxShadow: "0 1px 3px rgba(15,23,42,0.04)" }}>
+        <div style={{ background: "var(--surface-card, #ffffff)", border: "1px solid var(--border-subtle, #e2e8f0)", borderRadius: "14px", padding: "14px 18px", marginBottom: "14px", boxShadow: "0 1px 3px rgba(15,23,42,0.04)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "10px" }}>
-            <div style={{ fontSize: "0.78rem", fontWeight: 800, color: "#0f172a", textTransform: "uppercase", letterSpacing: "0.05em", display: "flex", alignItems: "center", gap: "6px" }}>
-              <Dna size={14} color="#059669" />
+            <div style={{ fontSize: "0.78rem", fontWeight: 800, color: "var(--text-primary, #0f172a)", textTransform: "uppercase", letterSpacing: "0.05em", display: "flex", alignItems: "center", gap: "6px" }}>
+              <Dna size={14} color="var(--editorial-accent, #059669)" />
               <span>Bidirectional Gene-to-Drug Explorer</span>
             </div>
             {selectedGene !== "ALL" && (
@@ -323,12 +323,12 @@ export default function PgxMonographsPage() {
           </div>
 
           {selectedGene !== "ALL" && (
-            <div style={{ marginTop: "12px", paddingTop: "12px", borderTop: "1px solid #e2e8f0" }}>
+            <div style={{ marginTop: "12px", paddingTop: "12px", borderTop: "1px solid var(--border-subtle, #e2e8f0)" }}>
               {loadingGeneOverview ? (
-                <div style={{ fontSize: "0.82rem", color: "#64748b" }}>Loading impacted drugs for {selectedGene}…</div>
+                <div style={{ fontSize: "0.82rem", color: "var(--text-secondary, #64748b)" }}>Loading impacted drugs for {selectedGene}…</div>
               ) : geneOverview?.drugs?.length > 0 ? (
                 <>
-                  <div style={{ fontSize: "0.8rem", color: "#334155", marginBottom: "8px" }}>
+                  <div style={{ fontSize: "0.8rem", color: "var(--text-secondary, #334155)", marginBottom: "8px" }}>
                     <strong style={{ fontFamily: "var(--font-mono)" }}>{geneOverview.gene?.symbol || selectedGene}</strong>
                     {geneOverview.gene?.full_name && geneOverview.gene.full_name !== geneOverview.gene.symbol ? ` — ${geneOverview.gene.full_name}` : ""}
                     {" · "}<strong>{geneOverview.drug_count}</strong> impacted medication(s) across <strong>{geneOverview.rule_count}</strong> curated entries.
@@ -347,15 +347,15 @@ export default function PgxMonographsPage() {
                             textAlign: "left",
                             padding: "8px 10px",
                             borderRadius: "10px",
-                            border: "1px solid #e2e8f0",
-                            background: "#f8fafc",
+                            border: "1px solid var(--border-subtle, #e2e8f0)",
+                            background: "var(--surface-elevated, #f8fafc)",
                             cursor: "pointer",
                             display: "flex",
                             flexDirection: "column",
                             gap: "4px",
                           }}
                         >
-                          <div style={{ fontWeight: 700, fontSize: "0.84rem", color: "#0f172a" }}>{d.drug_name}</div>
+                          <div style={{ fontWeight: 700, fontSize: "0.84rem", color: "var(--text-primary, #0f172a)" }}>{d.drug_name}</div>
                           <div style={{ display: "flex", gap: "5px", flexWrap: "wrap", alignItems: "center" }}>
                             {d.highest_severity && (
                               <span style={{ fontSize: "0.66rem", fontWeight: 800, padding: "1px 6px", borderRadius: "9999px", background: bg, color }}>
@@ -425,9 +425,9 @@ export default function PgxMonographsPage() {
                       fontSize: "0.82rem",
                       fontWeight: 600,
                       cursor: "pointer",
-                      border: isSelected ? "1.5px solid #059669" : "1px solid #e2e8f0",
-                      background: isSelected ? "#059669" : "#ffffff",
-                      color: isSelected ? "#ffffff" : "#334155",
+                      border: isSelected ? "1.5px solid #047857" : "1px solid var(--border-subtle, #e2e8f0)",
+                      background: isSelected ? "#047857" : "var(--surface-elevated, #ffffff)",
+                      color: isSelected ? "#ffffff" : "var(--text-primary, #334155)",
                     }}
                     onClick={() => toggleSpecialization(s.specialization)}
                   >

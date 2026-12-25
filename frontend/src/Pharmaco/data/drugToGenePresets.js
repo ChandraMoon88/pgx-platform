@@ -25,17 +25,18 @@ export function hydrateDrugToGeneCatalog(payload = {}) {
 }
 
 export function validateAlleleForGene(gene, allele) {
-  if (!allele || !allele.trim()) return { valid: false, message: "Allele is required" };
+  const allowed = Array.isArray(ALLOWED_ALLELES_BY_GENE[gene]) ? ALLOWED_ALLELES_BY_GENE[gene] : [];
+  if (!allele || !allele.trim()) return { valid: false, message: "Allele is required", allowed };
   const clean = allele.trim();
-  const allowed = ALLOWED_ALLELES_BY_GENE[gene];
-  if (!allowed || allowed.length === 0) {
-    return { valid: true, message: "" };
+  if (allowed.length === 0) {
+    return { valid: true, message: "", allowed };
   }
   const normalized = clean.toLowerCase();
   const matched = allowed.some((a) => String(a).toLowerCase() === normalized);
   return {
     valid: matched,
     message: matched ? "" : `Allele '${clean}' is not in the configured ${gene} panel.`,
+    allowed,
   };
 }
 

@@ -1559,7 +1559,7 @@ export default function DrugToGeneReport() {
               <tbody>
                 {filteredCases.length === 0 ? (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: "center", padding: "36px", color: "#64748b" }}>
+                    <td colSpan={7} style={{ textAlign: "center", padding: "36px", color: "var(--text-tertiary)" }}>
                       No clinical reports found matching your filter criteria.
                     </td>
                   </tr>
@@ -1582,15 +1582,15 @@ export default function DrugToGeneReport() {
                       <tr key={c.id}>
                         <td>
                           <strong>{c.reportId}</strong>
-                          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>{c.reportDate}</div>
+                          <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>{c.reportDate}</div>
                         </td>
                         <td>
-                          <div style={{ fontWeight: 700, color: "#0f172a" }}>{c.patientName || c.patientId}</div>
-                          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>{c.patientId}</div>
+                          <div style={{ fontWeight: 700, color: "var(--text-primary)" }}>{c.patientName || c.patientId}</div>
+                          <div style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>{c.patientId}</div>
                         </td>
                         <td>
                           <div style={{ fontWeight: 700, color: "#2f5496" }}>{c.primaryDrugName}</div>
-                          <div style={{ fontSize: "0.75rem", color: "#475569" }}>
+                          <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
                             {c.associatedGene} ({c.genotype || "Pending"})
                           </div>
                         </td>
@@ -1614,7 +1614,7 @@ export default function DrugToGeneReport() {
                         </td>
                         <td>
                           <div style={{ fontSize: "0.82rem", fontWeight: 600 }}>{formatDoctorName(c.clinicianName)}</div>
-                          <div style={{ fontSize: "0.74rem", color: "#64748b" }}>{c.centerName}</div>
+                          <div style={{ fontSize: "0.74rem", color: "var(--text-tertiary)" }}>{c.centerName}</div>
                         </td>
                         <td>
                           <div className="d2g-row-actions" style={{ justifyContent: "flex-end" }}>
@@ -1657,23 +1657,26 @@ export default function DrugToGeneReport() {
       {activeView === "flow" && (
         <div>
           
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", marginBottom: "16px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div className="d2g-flow-toolbar">
+            <div className="d2g-flow-nav-row">
               <button
                 type="button"
                 className="d2g-btn d2g-btn-secondary"
                 onClick={() => setActiveView("list")}
               >
-                <ChevronLeft size={16} /> Back to Case List
+                <ChevronLeft size={16} /> <span>Back to Case List</span>
               </button>
               <button
                 type="button"
                 className="d2g-btn d2g-btn-secondary"
                 onClick={() => setActiveView("choose")}
               >
-                <User size={14} /> Change Patient
+                <User size={14} /> <span>Change Patient</span>
               </button>
-              <span style={{ fontSize: "0.88rem", fontWeight: 700, color: "#1e293b" }}>
+            </div>
+
+            <div className="d2g-flow-meta-row">
+              <span className="d2g-flow-case-meta">
                 Case: {reportId} &bull; {patientDisplayName}
               </span>
               <span className={`d2g-status-badge ${caseStatus === "Approved" ? "approved" : "draft"}`}>
@@ -1681,7 +1684,7 @@ export default function DrugToGeneReport() {
               </span>
             </div>
 
-            <div style={{ display: "flex", gap: "8px" }}>
+            <div className="d2g-flow-actions-row">
               <button
                 type="button"
                 className="d2g-btn d2g-btn-outline"
@@ -1695,7 +1698,7 @@ export default function DrugToGeneReport() {
                   className="d2g-btn d2g-btn-primary"
                   onClick={() => goToPage(4)}
                 >
-                  <FileText size={14} /> View Final Report
+                  <FileText size={14} /> <span>View Final Report</span>
                 </button>
               )}
             </div>
@@ -1748,7 +1751,7 @@ export default function DrugToGeneReport() {
                         style={{
                           background: "none",
                           border: "none",
-                          color: "#2563eb",
+                          color: "var(--badge-caveat-fg, #2563eb)",
                           fontSize: "0.78rem",
                           fontWeight: 600,
                           cursor: "pointer",
@@ -1850,7 +1853,7 @@ export default function DrugToGeneReport() {
                       type="text"
                       value={reportDate}
                       readOnly
-                      style={{ background: "#f8fafc", color: "#64748b" }}
+                      style={{ background: "var(--surface-elevated)", color: "var(--text-tertiary)" }}
                     />
                   </div>
                 </div>
@@ -1912,21 +1915,21 @@ export default function DrugToGeneReport() {
                       <span className="d2g-intake-meds-title">
                         Extracted Medications &amp; Drug–Gene Screening
                       </span>
-                      <span style={{ marginLeft: "8px", fontSize: "0.82rem", color: "#64748b", fontWeight: 600 }}>
+                      <span style={{ marginLeft: "8px", fontSize: "0.82rem", color: "var(--text-tertiary)", fontWeight: 600 }}>
                         ({prescribedMeds.length} medicine{prescribedMeds.length === 1 ? "" : "s"} screened)
                       </span>
                     </div>
                   </div>
 
                   <div className="d2g-drug-search-container" ref={drugSearchContainerRef} style={{ position: "relative", marginBottom: "18px" }}>
-                    <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                    <div className="d2g-drug-search-row">
                       <div style={{ position: "relative", flex: 1, display: "flex", alignItems: "center" }}>
                         <Search
                           size={18}
                           style={{
                             position: "absolute",
                             left: "14px",
-                            color: "#64748b",
+                            color: "var(--text-tertiary)",
                             pointerEvents: "none",
                           }}
                         />
@@ -1951,9 +1954,9 @@ export default function DrugToGeneReport() {
                             padding: "0 42px 0 42px",
                             fontSize: "0.95rem",
                             fontWeight: 500,
-                            color: "#0f172a",
-                            backgroundColor: "#ffffff",
-                            border: "1.5px solid #cbd5e1",
+                            color: "var(--text-primary)",
+                            backgroundColor: "var(--surface-card)",
+                            border: "1.5px solid var(--border-subtle)",
                             borderRadius: "8px",
                             outline: "none",
                             boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05)",
@@ -2000,7 +2003,7 @@ export default function DrugToGeneReport() {
                       </div>
                       <button
                         type="button"
-                        className="d2g-btn d2g-btn-primary"
+                        className="d2g-btn d2g-btn-primary d2g-add-drug-btn"
                         style={{
                           height: "46px",
                           padding: "0 22px",
@@ -2011,7 +2014,7 @@ export default function DrugToGeneReport() {
                           alignItems: "center",
                           gap: "8px",
                           whiteSpace: "nowrap",
-                          backgroundColor: "#059669",
+                          backgroundColor: "#047857",
                           color: "#ffffff",
                           border: "none",
                           cursor: "pointer",
@@ -2031,9 +2034,9 @@ export default function DrugToGeneReport() {
                           top: "calc(100% + 4px)",
                           left: 0,
                           right: 0,
-                          backgroundColor: "#ffffff",
+                          backgroundColor: "var(--surface-card)",
                           borderRadius: "8px",
-                          border: "1px solid #cbd5e1",
+                          border: "1px solid var(--border-subtle)",
                           boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.08)",
                           zIndex: 100,
                           maxHeight: "280px",
@@ -2060,7 +2063,7 @@ export default function DrugToGeneReport() {
                               onClick={() => handleAddDrug(itemName)}
                             >
                               <Pill size={16} color="#64748b" />
-                              <span style={{ fontWeight: 600, fontSize: "0.9rem", color: "#0f172a" }}>
+                              <span style={{ fontWeight: 600, fontSize: "0.9rem", color: "var(--text-primary)" }}>
                                 {itemName}
                               </span>
                             </div>
@@ -2071,7 +2074,7 @@ export default function DrugToGeneReport() {
                   </div>
 
                   {prescribedMeds.length === 0 ? (
-                    <div style={{ padding: "16px", textAlign: "center", background: "#F8FAFC", border: "1.5px dashed #CBD5E1", borderRadius: "8px", color: "#64748B", fontSize: "0.85rem" }}>
+                    <div style={{ padding: "16px", textAlign: "center", background: "var(--surface-elevated)", border: "1.5px dashed var(--border-subtle)", borderRadius: "8px", color: "var(--text-tertiary)", fontSize: "0.85rem" }}>
                       No prescribed medications added yet. Enter a medicine above or select a patient to screen pharmacogenomic interactions.
                     </div>
                   ) : (
@@ -2081,7 +2084,7 @@ export default function DrugToGeneReport() {
                         <div key={idx} className="d2g-intake-med-row">
                           <div className="d2g-intake-med-left">
                             <Pill size={15} color={med.status === "RED" ? "#dc2626" : "#475569"} />
-                            <span style={{ fontWeight: 700, fontSize: "0.9rem", color: "#0f172a" }}>{med.name}</span>
+                            <span style={{ fontWeight: 700, fontSize: "0.9rem", color: "var(--text-primary)" }}>{med.name}</span>
                             <span style={{ fontSize: "0.8rem", color: med.status === "RED" ? "#991b1b" : "#64748b", fontWeight: med.status === "RED" ? 700 : 400 }}>
                               Associated Gene: {med.gene}
                             </span>
@@ -2117,12 +2120,12 @@ export default function DrugToGeneReport() {
                     })
                   )}
 
-                  <div style={{ marginTop: "12px", fontSize: "0.78rem", color: "#64748b", fontStyle: "italic" }}>
+                  <div style={{ marginTop: "12px", fontSize: "0.78rem", color: "var(--text-tertiary)", fontStyle: "italic" }}>
                     Clinical Note: A drug without an established PGx association is not necessarily free of genetic influence; standard prescribing and clinical monitoring still apply.
                   </div>
 
                   {isScreeningLive && (
-                    <div style={{ marginTop: "12px", display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "0.82rem", color: "#047857", fontWeight: 700 }}>
+                    <div style={{ marginTop: "12px", display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "0.82rem", color: "var(--badge-success-fg, #047857)", fontWeight: 700 }}>
                       <Loader2 size={15} className="pgx-spin" />
                       <span>Screening medications against live PostgreSQL PGx knowledge base…</span>
                     </div>
@@ -2195,7 +2198,7 @@ export default function DrugToGeneReport() {
               </div>
 
               <div className="d2g-summary-pill-bar">
-                <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#64748b" }}>Actionable Flag:</span>
+                <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--text-tertiary)" }}>Actionable Flag:</span>
                 <span className="d2g-summary-pill">
                   <strong>Drug:</strong> {primaryDrugName || "Prescription Intake"}
                 </span>
@@ -2203,11 +2206,11 @@ export default function DrugToGeneReport() {
                   <strong>Target Gene:</strong> {associatedGene || "Standard Profile"}
                 </span>
                 {redFlaggedMeds.length > 0 ? (
-                  <span className="d2g-summary-pill" style={{ color: "#dc2626", fontWeight: 700 }}>
+                  <span className="d2g-summary-pill" style={{ color: "var(--badge-danger-fg, #dc2626)", fontWeight: 700 }}>
                     🔴 Genetic Assessment Required
                   </span>
                 ) : (
-                  <span className="d2g-summary-pill" style={{ color: "#16a34a", fontWeight: 700 }}>
+                  <span className="d2g-summary-pill" style={{ color: "var(--badge-success-fg, #16a34a)", fontWeight: 700 }}>
                     🟢 Standard Prescribing Pathway (No Actionable Variant Required)
                   </span>
                 )}
@@ -2230,7 +2233,7 @@ export default function DrugToGeneReport() {
                       type="text"
                       value={primaryDrugName}
                       readOnly
-                      style={{ background: "#f8fafc", fontWeight: 700 }}
+                      style={{ background: "var(--surface-elevated)", fontWeight: 700 }}
                     />
                   </div>
 
@@ -2240,7 +2243,7 @@ export default function DrugToGeneReport() {
                       type="text"
                       value={associatedGene}
                       readOnly
-                      style={{ background: "#f8fafc", fontWeight: 700, color: "#2f5496" }}
+                      style={{ background: "var(--surface-elevated)", fontWeight: 700, color: "var(--badge-caveat-fg, #2f5496)" }}
                     />
                   </div>
 
@@ -2263,7 +2266,7 @@ export default function DrugToGeneReport() {
                       placeholder="e.g. *2"
                     />
                     
-                    {alleleValidation.allowed.length > 0 && (
+                    {(alleleValidation?.allowed || []).length > 0 && (
                       <div className={`d2g-allele-validation ${alleleValidation.valid ? "valid" : "invalid"}`}>
                         {alleleValidation.valid ? (
                           <>
@@ -2313,24 +2316,24 @@ export default function DrugToGeneReport() {
                       type="text"
                       value={predictedActivity}
                       readOnly
-                      style={{ background: "#f8fafc", fontWeight: 700, color: "#0f172a" }}
+                      style={{ background: "var(--surface-elevated)", fontWeight: 700, color: "var(--text-primary)" }}
                     />
                   </div>
                 </div>
 
-                <div style={{ marginTop: "18px", padding: "14px 16px", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px" }}>
+                <div style={{ marginTop: "18px", padding: "14px 16px", background: "var(--surface-elevated)", border: "1px solid var(--border-subtle)", borderRadius: "12px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap", marginBottom: "8px" }}>
-                    <span style={{ fontSize: "0.76rem", fontWeight: 800, color: "#334155", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                    <span style={{ fontSize: "0.76rem", fontWeight: 800, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                       Metabolizer Activity Spectrum
                     </span>
-                    <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#047857" }}>
+                    <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "var(--badge-success-fg, #047857)" }}>
                       {metabolizerPhenotype} · {predictedActivity}
                     </span>
                   </div>
                   <ActivitySpectrumGauge phenotype={metabolizerPhenotype} />
                   {liveGuidelineResult?.matched_genes?.length > 1 && (
                     <div style={{ marginTop: "12px", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                      <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "#64748b" }}>Switch target gene:</span>
+                      <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "var(--text-tertiary)" }}>Switch target gene:</span>
                       {liveGuidelineResult.matched_genes.map((gSym) => (
                         <button
                           key={gSym}
@@ -2342,9 +2345,9 @@ export default function DrugToGeneReport() {
                             fontSize: "0.74rem",
                             fontWeight: 700,
                             fontFamily: "var(--font-mono)",
-                            border: associatedGene === gSym ? "1.5px solid #059669" : "1px solid #cbd5e1",
-                            background: associatedGene === gSym ? "#ecfdf5" : "#ffffff",
-                            color: associatedGene === gSym ? "#047857" : "#334155",
+                            border: associatedGene === gSym ? "1.5px solid var(--editorial-accent)" : "1px solid var(--border-subtle)",
+                            background: associatedGene === gSym ? "var(--editorial-accent-soft)" : "var(--surface-elevated)",
+                            color: associatedGene === gSym ? "var(--editorial-accent)" : "var(--text-primary)",
                             cursor: "pointer",
                           }}
                         >
@@ -2356,8 +2359,8 @@ export default function DrugToGeneReport() {
                 </div>
 
                 {hasPhenotypeOverride && (
-                  <div style={{ marginTop: "14px", background: "#fef3c7", padding: "12px 14px", borderRadius: "8px", border: "1px solid #fde68a" }}>
-                    <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "#92400e", display: "block", marginBottom: "4px" }}>
+                  <div style={{ marginTop: "14px", background: "var(--badge-warning-bg, #fef3c7)", padding: "12px 14px", borderRadius: "8px", border: "1px solid var(--badge-warning-border, #fde68a)" }}>
+                    <label style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--badge-warning-fg, #92400e)", display: "block", marginBottom: "4px" }}>
                       Clinical Override Reason (Logged in Audit Trail):
                     </label>
                     <input
@@ -2422,7 +2425,7 @@ export default function DrugToGeneReport() {
                   <ChevronLeft size={16} /> Back to Prescription
                 </button>
 
-                <div style={{ display: "flex", gap: "8px" }}>
+                <div className="d2g-step-actions-right">
                   <button
                     type="button"
                     className="d2g-btn d2g-btn-outline"
@@ -2456,7 +2459,7 @@ export default function DrugToGeneReport() {
               </div>
 
               <div className="d2g-summary-pill-bar">
-                <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#64748b" }}>Evaluated Profile:</span>
+                <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--text-tertiary)" }}>Evaluated Profile:</span>
                 <span className="d2g-summary-pill">
                   <strong>Drug:</strong> {primaryDrugName}
                 </span>
@@ -2489,7 +2492,7 @@ export default function DrugToGeneReport() {
                       </span>
                     )}
                     {decisionState?.evidence?.evidenceLevel && (
-                      <span style={{ fontSize: "0.7rem", fontWeight: 800, background: "#f1f5f9", color: "#334155", border: "1px solid #cbd5e1", padding: "2px 9px", borderRadius: "9999px" }}>
+                      <span style={{ fontSize: "0.7rem", fontWeight: 800, background: "var(--surface-interactive)", color: "var(--text-secondary)", border: "1px solid var(--border-subtle)", padding: "2px 9px", borderRadius: "9999px" }}>
                         {decisionState.evidence.guidelineSource} · {decisionState.evidence.evidenceLevel}
                       </span>
                     )}
@@ -2520,7 +2523,7 @@ export default function DrugToGeneReport() {
                   />
                 </div>
 
-                <div style={{ margin: "14px 0", padding: "12px 14px", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px" }}>
+                <div style={{ margin: "14px 0", padding: "12px 14px", background: "var(--surface-elevated)", border: "1px solid var(--border-subtle)", borderRadius: "10px" }}>
                   <ActivitySpectrumGauge phenotype={metabolizerPhenotype} />
                 </div>
 
@@ -2534,13 +2537,13 @@ export default function DrugToGeneReport() {
                 </div>
 
                 {decisionState?.monitoring && (
-                  <div style={{ marginTop: "12px", padding: "10px 14px", background: "#e8f0fe", border: "1px solid #aecbfa", borderRadius: "10px", fontSize: "0.86rem", color: "#174ea6" }}>
+                  <div style={{ marginTop: "12px", padding: "10px 14px", background: "var(--badge-caveat-bg, #e8f0fe)", border: "1px solid var(--badge-caveat-border, #aecbfa)", borderRadius: "10px", fontSize: "0.86rem", color: "var(--badge-caveat-fg, #174ea6)" }}>
                     <strong>Monitoring Plan: </strong>{decisionState.monitoring}
                   </div>
                 )}
 
                 {Array.isArray(decisionState?.alternatives) && decisionState.alternatives.length > 0 && (
-                  <div style={{ marginTop: "12px", padding: "10px 14px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "10px", fontSize: "0.85rem", color: "#064e3b" }}>
+                  <div style={{ marginTop: "12px", padding: "10px 14px", background: "var(--badge-success-bg, #ecfdf5)", border: "1px solid var(--badge-success-border, #bbf7d0)", borderRadius: "10px", fontSize: "0.85rem", color: "var(--badge-success-fg, #064e3b)" }}>
                     <strong>Alternative Considerations: </strong>
                     {decisionState.alternatives.map((a) => (typeof a === "string" ? a : a?.drug || a?.name || JSON.stringify(a))).join(", ")}
                   </div>
@@ -2576,11 +2579,11 @@ export default function DrugToGeneReport() {
                 justifyContent: "space-between",
                 marginBottom: "1.5rem",
                 paddingBottom: "1rem",
-                borderBottom: "1px solid #E2E8F0",
+                borderBottom: "1px solid var(--border-subtle)",
                 flexWrap: "wrap",
                 gap: "10px"
               }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#5638B7", fontWeight: 700 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--badge-caveat-fg, #5638B7)", fontWeight: 700 }}>
                   <Dna size={20} />
                   <span style={{ fontSize: "1.1rem" }}>Pharmacogenomic Drug–Gene Clinical Decision Support Report</span>
                 </div>
@@ -2641,7 +2644,7 @@ export default function DrugToGeneReport() {
               {caseStatus !== "Approved" && (
                 <div className="d2g-watermark-banner" style={{ marginBottom: "1.5rem" }}>
                   <div className="d2g-watermark-content">
-                    <AlertTriangle size={20} color="#b45309" />
+                    <AlertTriangle size={20} color="var(--badge-warning-fg, #b45309)" style={{ flexShrink: 0 }} />
                     <div>
                       <div className="d2g-watermark-title">Draft Clinical Decision Support Report — Pending Prescriber Sign-off</div>
                       <div className="d2g-watermark-sub">
@@ -2652,7 +2655,7 @@ export default function DrugToGeneReport() {
                   <button
                     type="button"
                     className="d2g-btn d2g-btn-primary"
-                    style={{ fontSize: "0.8rem", padding: "6px 12px", background: "#d97706" }}
+                    style={{ fontSize: "0.8rem", padding: "6px 12px", background: "#b45309", color: "#ffffff" }}
                     onClick={() => setShowSignoffModal(true)}
                   >
                     <Lock size={13} /> Prescriber Sign-off
@@ -2665,8 +2668,8 @@ export default function DrugToGeneReport() {
                 <div
                   className="pgx-reference-page-container"
                   style={{
-                    background: "#FFFFFF",
-                    border: "1.5px solid #CBD5E1",
+                    background: "var(--surface-card)",
+                    border: "1.5px solid var(--border-subtle)",
                     borderRadius: "10px",
                     overflow: "hidden",
                     boxShadow: "0 4px 14px rgba(0,0,0,0.04)",
@@ -2677,7 +2680,7 @@ export default function DrugToGeneReport() {
                     style={{
                       background: "linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%)",
                       padding: "0.85rem 1.25rem",
-                      borderBottom: "1.5px solid #CBD5E1",
+                      borderBottom: "1.5px solid var(--border-subtle)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
@@ -2699,15 +2702,15 @@ export default function DrugToGeneReport() {
                       >
                         PAGE 1 OF REPORT
                       </span>
-                      <strong style={{ fontSize: "0.95rem", color: "#0F172A" }}>
+                      <strong style={{ fontSize: "0.95rem", color: "var(--text-primary)" }}>
                         Pharmacogenomics Fundamentals &amp; Precision Prescribing Overview
                       </strong>
                     </div>
-                    <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#64748B" }}>
+                    <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-tertiary)" }}>
                       Foundational Basic Information
                     </span>
                   </div>
-                  <div style={{ padding: "1.25rem", textAlign: "center", background: "#F8FAFC" }}>
+                  <div style={{ padding: "1.25rem", textAlign: "center", background: "var(--surface-elevated)" }}>
                     {refPage1Url ? (
                       <img
                         src={refPage1Url}
@@ -2717,13 +2720,13 @@ export default function DrugToGeneReport() {
                           maxWidth: "850px",
                           height: "auto",
                           borderRadius: "6px",
-                          border: "1px solid #CBD5E1",
+                          border: "1px solid var(--border-subtle)",
                           boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
                           display: "inline-block",
                         }}
                       />
                     ) : (
-                      <div style={{ padding: "2rem", color: "#475569", fontSize: "0.9rem" }}>
+                      <div style={{ padding: "2rem", color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                         Pharmacogenomics Fundamentals &amp; Precision Prescribing Overview
                       </div>
                     )}
@@ -2733,8 +2736,8 @@ export default function DrugToGeneReport() {
                 <div
                   className="pgx-reference-page-container"
                   style={{
-                    background: "#FFFFFF",
-                    border: "1.5px solid #CBD5E1",
+                    background: "var(--surface-card)",
+                    border: "1.5px solid var(--border-subtle)",
                     borderRadius: "10px",
                     overflow: "hidden",
                     boxShadow: "0 4px 14px rgba(0,0,0,0.04)",
@@ -2745,7 +2748,7 @@ export default function DrugToGeneReport() {
                     style={{
                       background: "linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%)",
                       padding: "0.85rem 1.25rem",
-                      borderBottom: "1.5px solid #CBD5E1",
+                      borderBottom: "1.5px solid var(--border-subtle)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
@@ -2767,15 +2770,15 @@ export default function DrugToGeneReport() {
                       >
                         PAGE 2 OF REPORT
                       </span>
-                      <strong style={{ fontSize: "0.95rem", color: "#0F172A" }}>
+                      <strong style={{ fontSize: "0.95rem", color: "var(--text-primary)" }}>
                         Clinical Interpretation Guide &amp; Genotype-to-Phenotype Methodology
                       </strong>
                     </div>
-                    <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#64748B" }}>
+                    <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-tertiary)" }}>
                       Clinical Guidance Principles
                     </span>
                   </div>
-                  <div style={{ padding: "1.25rem", textAlign: "center", background: "#F8FAFC" }}>
+                  <div style={{ padding: "1.25rem", textAlign: "center", background: "var(--surface-elevated)" }}>
                     {refPage2Url ? (
                       <img
                         src={refPage2Url}
@@ -2785,13 +2788,13 @@ export default function DrugToGeneReport() {
                           maxWidth: "850px",
                           height: "auto",
                           borderRadius: "6px",
-                          border: "1px solid #CBD5E1",
+                          border: "1px solid var(--border-subtle)",
                           boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
                           display: "inline-block",
                         }}
                       />
                     ) : (
-                      <div style={{ padding: "2rem", color: "#475569", fontSize: "0.9rem" }}>
+                      <div style={{ padding: "2rem", color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                         Clinical Interpretation Guide &amp; Genotype-to-Phenotype Methodology
                       </div>
                     )}
@@ -2814,9 +2817,9 @@ export default function DrugToGeneReport() {
                 <span style={{
                   fontSize: "0.78rem",
                   fontWeight: 800,
-                  color: "#475569",
-                  background: "#F1F5F9",
-                  border: "1.5px solid #CBD5E1",
+                  color: "var(--text-secondary)",
+                  background: "var(--surface-interactive)",
+                  border: "1.5px solid var(--border-subtle)",
                   borderRadius: "9999px",
                   padding: "4px 14px",
                   textTransform: "uppercase",
@@ -2828,7 +2831,7 @@ export default function DrugToGeneReport() {
                 <div style={{ flex: 1, height: "1.5px", background: "linear-gradient(90deg, #CBD5E1, transparent)" }} />
               </div>
 
-              <article className="d2g-sheet" style={{ background: "#FFFFFF", border: "1.5px solid #CBD5E1", borderRadius: "10px", padding: "2.5rem 2.75rem", boxShadow: "0 4px 14px rgba(0,0,0,0.05)" }}>
+              <article className="d2g-sheet" style={{ background: "var(--surface-card)", border: "1.5px solid var(--border-subtle)", borderRadius: "10px", padding: "2.5rem 2.75rem", boxShadow: "0 4px 14px rgba(0,0,0,0.05)" }}>
                 
                 <div style={{
                   display: "flex",
@@ -2848,8 +2851,8 @@ export default function DrugToGeneReport() {
                       width: "56px",
                       height: "56px",
                       borderRadius: "8px",
-                      background: "#FFFFFF",
-                      border: "1.5px solid #E2E8F0",
+                      background: "var(--surface-card)",
+                      border: "1.5px solid var(--border-subtle)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -2874,18 +2877,18 @@ export default function DrugToGeneReport() {
                       }}>
                         {centerName || "Clinical Pharmacogenomics Decision Support"}
                       </div>
-                      <div style={{ fontSize: "0.88rem", fontWeight: 700, color: "#334155", marginTop: "2px" }}>
+                      <div style={{ fontSize: "0.88rem", fontWeight: 700, color: "var(--text-secondary)", marginTop: "2px" }}>
                         Clinical Pharmacogenomics Laboratory &bull; Molecular Diagnostics Division
                       </div>
-                      <div style={{ fontSize: "0.82rem", color: "#64748B", marginTop: "2px" }}>
-                        Reporting Attending Clinician: <strong style={{ color: "#0F172A" }}>{formatDoctorName(clinicianName)}</strong>
+                      <div style={{ fontSize: "0.82rem", color: "var(--text-tertiary)", marginTop: "2px" }}>
+                        Reporting Attending Clinician: <strong style={{ color: "var(--text-primary)" }}>{formatDoctorName(clinicianName)}</strong>
                       </div>
                     </div>
                   </div>
                   <div style={{ textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.35rem" }}>
                     <span style={{
                       display: "inline-block",
-                      background: "#FFFFFF",
+                      background: "var(--surface-card)",
                       color: "#14532D",
                       border: "1px solid #86EFAC",
                       padding: "4px 10px",
@@ -2897,7 +2900,7 @@ export default function DrugToGeneReport() {
                     }}>
                       Accredited Clinical PGx Lab
                     </span>
-                    <div style={{ fontSize: "0.8rem", color: "#64748B" }}>
+                    <div style={{ fontSize: "0.8rem", color: "var(--text-tertiary)" }}>
                       CPIC &bull; DPWG Level A Protocol
                     </div>
                   </div>
@@ -2917,13 +2920,13 @@ export default function DrugToGeneReport() {
                     <span style={{ fontSize: "1.95rem", fontWeight: 900, color: "#5638B7", letterSpacing: "-0.02em", display: "block" }}>
                       PHARMACOGENOMICS REPORT
                     </span>
-                    <div style={{ fontSize: "0.88rem", color: "#64748B", marginTop: "0.2rem", fontStyle: "italic" }}>
+                    <div style={{ fontSize: "0.88rem", color: "var(--text-tertiary)", marginTop: "0.2rem", fontStyle: "italic" }}>
                       Transforming Genetic Information into Personalised Medication Intelligence
                     </div>
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", background: "#F8FAFC", padding: "0.5rem 1rem", borderRadius: "8px", border: "1px solid #CBD5E1", flexShrink: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", background: "var(--surface-elevated)", padding: "0.5rem 1rem", borderRadius: "8px", border: "1px solid var(--border-subtle)", flexShrink: 0 }}>
                     <User size={18} color="#0F172A" />
-                    <span style={{ fontWeight: 700, fontSize: "0.95rem", color: "#0F172A" }}>
+                    <span style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--text-primary)" }}>
                       PATIENT: {patientDisplayName.toUpperCase()}
                     </span>
                   </div>
@@ -2932,7 +2935,7 @@ export default function DrugToGeneReport() {
                 <div style={{
                   marginBottom: "2.25rem",
                   paddingBottom: "1.75rem",
-                  borderBottom: "2px solid #CBD5E1"
+                  borderBottom: "2px solid var(--border-subtle)"
                 }}>
                   <h2 style={{
                     fontSize: "1.55rem",
@@ -2950,19 +2953,19 @@ export default function DrugToGeneReport() {
                         <h3 style={{
                           fontWeight: 900,
                           fontSize: "1.15rem",
-                          color: "#0F172A",
+                          color: "var(--text-primary)",
                           margin: "0 0 0.35rem 0",
                           letterSpacing: "-0.01em"
                         }}>
                           {sec.heading}
                         </h3>
                         {sec.body && (
-                          <p style={{ margin: "0.2rem 0", fontSize: "0.95rem", color: "#334155", lineHeight: 1.6 }}>
+                          <p style={{ margin: "0.2rem 0", fontSize: "0.95rem", color: "var(--text-secondary)", lineHeight: 1.6 }}>
                             {sec.body}
                           </p>
                         )}
                         {sec.paragraphs && sec.paragraphs.map((p, pIdx) => (
-                          <p key={pIdx} style={{ margin: "0.35rem 0", fontSize: "0.95rem", color: "#334155", lineHeight: 1.6 }}>
+                          <p key={pIdx} style={{ margin: "0.35rem 0", fontSize: "0.95rem", color: "var(--text-secondary)", lineHeight: 1.6 }}>
                             {p}
                           </p>
                         ))}
@@ -2986,9 +2989,9 @@ export default function DrugToGeneReport() {
                   <span style={{
                     fontSize: "0.78rem",
                     fontWeight: 800,
-                    color: "#475569",
-                    background: "#F1F5F9",
-                    border: "1.5px solid #CBD5E1",
+                    color: "var(--text-secondary)",
+                    background: "var(--surface-interactive)",
+                    border: "1.5px solid var(--border-subtle)",
                     borderRadius: "9999px",
                     padding: "4px 14px",
                     textTransform: "uppercase",
@@ -3005,19 +3008,19 @@ export default function DrugToGeneReport() {
                   style={{
                     pageBreakBefore: "always",
                     breakBefore: "page",
-                    border: "1.5px solid #CBD5E1",
+                    border: "1.5px solid var(--border-subtle)",
                     borderRadius: "8px",
                     overflow: "hidden",
                     marginBottom: "1.75rem"
                   }}
                 >
                   <div style={{
-                    background: "#F1F5F9",
+                    background: "var(--surface-interactive)",
                     padding: "1rem 1.35rem",
                     fontWeight: 900,
                     fontSize: "1.38rem",
-                    color: "#0F172A",
-                    borderBottom: "1.5px solid #CBD5E1",
+                    color: "var(--text-primary)",
+                    borderBottom: "1.5px solid var(--border-subtle)",
                     letterSpacing: "0.01em"
                   }}>
                     1. DEMOGRAPHIC INFORMATION &amp; CLINICAL PARAMETERS
@@ -3028,47 +3031,47 @@ export default function DrugToGeneReport() {
                     gap: "1px",
                     background: "#CBD5E1"
                   }}>
-                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
-                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B", letterSpacing: "0.03em" }}>PATIENT / CLINIC NAME</div>
-                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{patientDisplayName}</div>
+                    <div style={{ background: "var(--surface-elevated)", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--text-tertiary)", letterSpacing: "0.03em" }}>PATIENT / CLINIC NAME</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "var(--text-primary)", marginTop: "0.2rem" }}>{patientDisplayName}</div>
                     </div>
-                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
-                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B", letterSpacing: "0.03em" }}>AGE</div>
-                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{patientAge}</div>
+                    <div style={{ background: "var(--surface-elevated)", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--text-tertiary)", letterSpacing: "0.03em" }}>AGE</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "var(--text-primary)", marginTop: "0.2rem" }}>{patientAge}</div>
                     </div>
-                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
-                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B", letterSpacing: "0.03em" }}>GENDER</div>
-                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{patientGender}</div>
-                    </div>
-
-                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
-                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B", letterSpacing: "0.03em" }}>HEIGHT</div>
-                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>168 cm</div>
-                    </div>
-                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
-                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B", letterSpacing: "0.03em" }}>WEIGHT</div>
-                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>72 kg</div>
-                    </div>
-                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
-                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B", letterSpacing: "0.03em" }}>DATE OF BIRTH</div>
-                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{patientDob}</div>
+                    <div style={{ background: "var(--surface-elevated)", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--text-tertiary)", letterSpacing: "0.03em" }}>GENDER</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "var(--text-primary)", marginTop: "0.2rem" }}>{patientGender}</div>
                     </div>
 
-                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
-                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B", letterSpacing: "0.03em" }}>PRIMARY MEDICINE UNDER EVALUATION</div>
+                    <div style={{ background: "var(--surface-elevated)", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--text-tertiary)", letterSpacing: "0.03em" }}>HEIGHT</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "var(--text-primary)", marginTop: "0.2rem" }}>168 cm</div>
+                    </div>
+                    <div style={{ background: "var(--surface-elevated)", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--text-tertiary)", letterSpacing: "0.03em" }}>WEIGHT</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "var(--text-primary)", marginTop: "0.2rem" }}>72 kg</div>
+                    </div>
+                    <div style={{ background: "var(--surface-elevated)", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--text-tertiary)", letterSpacing: "0.03em" }}>DATE OF BIRTH</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "var(--text-primary)", marginTop: "0.2rem" }}>{patientDob}</div>
+                    </div>
+
+                    <div style={{ background: "var(--surface-elevated)", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--text-tertiary)", letterSpacing: "0.03em" }}>PRIMARY MEDICINE UNDER EVALUATION</div>
                       <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#2563EB", marginTop: "0.2rem" }}>
                         {primaryDrugName || "Prescription Intake"} ({associatedGene || "Standard Profile"})
                       </div>
                     </div>
-                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
-                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B", letterSpacing: "0.03em" }}>REPORT ID &amp; VERSION</div>
-                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>
+                    <div style={{ background: "var(--surface-elevated)", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--text-tertiary)", letterSpacing: "0.03em" }}>REPORT ID &amp; VERSION</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "var(--text-primary)", marginTop: "0.2rem" }}>
                         {reportId} ({caseStatus === "Approved" ? "v1.0 Signed" : "v1.0 Draft"})
                       </div>
                     </div>
-                    <div style={{ background: "#F8FAFC", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
-                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748B", letterSpacing: "0.03em" }}>REPORT DATE</div>
-                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A", marginTop: "0.2rem" }}>{reportDate}</div>
+                    <div style={{ background: "var(--surface-elevated)", padding: "0.75rem 1rem", minWidth: 0, wordBreak: "break-word" }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--text-tertiary)", letterSpacing: "0.03em" }}>REPORT DATE</div>
+                      <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "var(--text-primary)", marginTop: "0.2rem" }}>{reportDate}</div>
                     </div>
                   </div>
                 </div>
@@ -3080,8 +3083,8 @@ export default function DrugToGeneReport() {
                   marginBottom: "1.25rem"
                 }}>
                   <div style={{
-                    background: "#F8FAFC",
-                    border: "1.5px solid #CBD5E1",
+                    background: "var(--surface-elevated)",
+                    border: "1.5px solid var(--border-subtle)",
                     borderRadius: "8px",
                     padding: "1rem",
                     display: "flex",
@@ -3092,14 +3095,14 @@ export default function DrugToGeneReport() {
                     <span style={{ fontSize: "1.35rem", fontWeight: 900, color: "#2563EB", wordBreak: "break-word", lineHeight: 1.3 }}>
                       {primaryDrugName || "Prescription Intake"}
                     </span>
-                    <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.03em" }}>
+                    <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.03em" }}>
                       Evaluated Target Medication
                     </span>
                   </div>
 
                   <div style={{
-                    background: "#F8FAFC",
-                    border: "1.5px solid #CBD5E1",
+                    background: "var(--surface-elevated)",
+                    border: "1.5px solid var(--border-subtle)",
                     borderRadius: "8px",
                     padding: "1rem",
                     display: "flex",
@@ -3107,17 +3110,17 @@ export default function DrugToGeneReport() {
                     gap: "0.35rem",
                     minWidth: 0
                   }}>
-                    <span style={{ fontSize: "1.35rem", fontWeight: 900, color: "#0F172A", wordBreak: "break-word", lineHeight: 1.3 }}>
+                    <span style={{ fontSize: "1.35rem", fontWeight: 900, color: "var(--text-primary)", wordBreak: "break-word", lineHeight: 1.3 }}>
                       {associatedGene || "Standard"} {genotype || "*1/*1"}
                     </span>
-                    <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.03em" }}>
+                    <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.03em" }}>
                       Identified Diplotype
                     </span>
                   </div>
 
                   <div style={{
-                    background: "#F8FAFC",
-                    border: "1.5px solid #CBD5E1",
+                    background: "var(--surface-elevated)",
+                    border: "1.5px solid var(--border-subtle)",
                     borderRadius: "8px",
                     padding: "1rem",
                     display: "flex",
@@ -3125,10 +3128,10 @@ export default function DrugToGeneReport() {
                     gap: "0.35rem",
                     minWidth: 0
                   }}>
-                    <span style={{ fontSize: "1.35rem", fontWeight: 900, color: "#0F172A", wordBreak: "break-word", lineHeight: 1.3 }}>
+                    <span style={{ fontSize: "1.35rem", fontWeight: 900, color: "var(--text-primary)", wordBreak: "break-word", lineHeight: 1.3 }}>
                       {metabolizerPhenotype || "Normal Metabolizer"}
                     </span>
-                    <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.03em" }}>
+                    <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.03em" }}>
                       Metabolizer Phenotype
                     </span>
                   </div>
@@ -3153,8 +3156,8 @@ export default function DrugToGeneReport() {
                 </div>
 
                 <div style={{
-                  background: "#F8FAFC",
-                  border: "1.5px solid #CBD5E1",
+                  background: "var(--surface-elevated)",
+                  border: "1.5px solid var(--border-subtle)",
                   borderRadius: "8px",
                   padding: "0.75rem 1rem",
                   fontSize: "0.8rem",
@@ -3167,7 +3170,7 @@ export default function DrugToGeneReport() {
                   width: "100%",
                   boxSizing: "border-box"
                 }}>
-                  <span style={{ color: "#0F172A", fontWeight: 800, marginRight: "0.25rem", whiteSpace: "nowrap" }}>RECOMMENDATION KEY:</span>
+                  <span style={{ color: "var(--text-primary)", fontWeight: 800, marginRight: "0.25rem", whiteSpace: "nowrap" }}>RECOMMENDATION KEY:</span>
                   <span style={{
                     display: "inline-flex",
                     alignItems: "center",
@@ -3255,9 +3258,9 @@ export default function DrugToGeneReport() {
                   <span style={{
                     fontSize: "0.78rem",
                     fontWeight: 800,
-                    color: "#475569",
-                    background: "#F1F5F9",
-                    border: "1.5px solid #CBD5E1",
+                    color: "var(--text-secondary)",
+                    background: "var(--surface-interactive)",
+                    border: "1.5px solid var(--border-subtle)",
                     borderRadius: "9999px",
                     padding: "4px 14px",
                     textTransform: "uppercase",
@@ -3272,22 +3275,22 @@ export default function DrugToGeneReport() {
                 <h2 className="d2g-sec-heading" style={{ fontSize: "1.38rem", fontWeight: 900, color: "#064E3B", margin: "24px 0 10px 0", letterSpacing: "-0.01em" }}>
                   2. PRESCRIPTION SCREENING &amp; DRUG–GENE MATCHING
                 </h2>
-                <p className="d2g-sec-narrative" style={{ fontSize: "0.92rem", lineHeight: 1.6, color: "#334155" }}>
+                <p className="d2g-sec-narrative" style={{ fontSize: "0.92rem", lineHeight: 1.6, color: "var(--text-secondary)" }}>
                   The PGx engine screens prescribed medications against
                   established pharmacogenomic drug–gene associations to identify medicines requiring
                   genetic assessment.
                 </p>
                 {prescribedMeds.length === 0 ? (
-                  <div style={{ padding: "16px", textAlign: "center", background: "#F8FAFC", border: "1px dashed #CBD5E1", borderRadius: "6px", color: "#64748B", fontSize: "0.85rem", marginBottom: "24px" }}>
+                  <div style={{ padding: "16px", textAlign: "center", background: "var(--surface-elevated)", border: "1px dashed var(--border-subtle)", borderRadius: "6px", color: "var(--text-tertiary)", fontSize: "0.85rem", marginBottom: "24px" }}>
                     No prescribed medications recorded for this clinical profile.
                   </div>
                 ) : (
                   <table className="d2g-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", marginBottom: "24px", fontSize: "0.88rem" }}>
                     <thead>
                       <tr>
-                        <th style={{ width: "34%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Prescribed Medication</th>
-                        <th style={{ width: "36%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Associated Gene</th>
-                        <th style={{ width: "30%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>PGx Clinical Assessment</th>
+                        <th style={{ width: "34%", background: "var(--surface-interactive)", padding: "10px 14px", border: "1px solid var(--border-subtle)", textAlign: "left", fontWeight: 800 }}>Prescribed Medication</th>
+                        <th style={{ width: "36%", background: "var(--surface-interactive)", padding: "10px 14px", border: "1px solid var(--border-subtle)", textAlign: "left", fontWeight: 800 }}>Associated Gene</th>
+                        <th style={{ width: "30%", background: "var(--surface-interactive)", padding: "10px 14px", border: "1px solid var(--border-subtle)", textAlign: "left", fontWeight: 800 }}>PGx Clinical Assessment</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -3295,9 +3298,9 @@ export default function DrugToGeneReport() {
                         const details = med.recDetails || getRecommendationDetails(med.assessment || med.recommendationKey);
                         return (
                           <tr key={index}>
-                            <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>{med.name}</td>
-                            <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", color: "#334155", wordBreak: "break-word" }}>{med.gene}</td>
-                            <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>
+                            <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 700, wordBreak: "break-word" }}>{med.name}</td>
+                            <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", color: "var(--text-secondary)", wordBreak: "break-word" }}>{med.gene}</td>
+                            <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", wordBreak: "break-word" }}>
                               <span style={{
                                 display: "inline-flex",
                                 alignItems: "center",
@@ -3327,49 +3330,49 @@ export default function DrugToGeneReport() {
                 <table className="d2g-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", marginBottom: "24px", fontSize: "0.88rem" }}>
                   <thead>
                     <tr>
-                      <th style={{ width: "35%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Clinical Genomic Parameter</th>
-                      <th style={{ width: "65%", background: "#F1F5F9", padding: "10px 14px", border: "1px solid #CBD5E1", textAlign: "left", fontWeight: 800 }}>Laboratory Assessment Finding</th>
+                      <th style={{ width: "35%", background: "var(--surface-interactive)", padding: "10px 14px", border: "1px solid var(--border-subtle)", textAlign: "left", fontWeight: 800 }}>Clinical Genomic Parameter</th>
+                      <th style={{ width: "65%", background: "var(--surface-interactive)", padding: "10px 14px", border: "1px solid var(--border-subtle)", textAlign: "left", fontWeight: 800 }}>Laboratory Assessment Finding</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Evaluated Medication</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{effectiveProfile.drug}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 700, wordBreak: "break-word" }}>Evaluated Medication</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 800, wordBreak: "break-word" }}>{effectiveProfile.drug}</td>
                     </tr>
                     <tr>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Target Pharmacogene</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, color: "#2f5496", wordBreak: "break-word" }}>{effectiveProfile.gene}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 700, wordBreak: "break-word" }}>Target Pharmacogene</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 800, color: "#2f5496", wordBreak: "break-word" }}>{effectiveProfile.gene}</td>
                     </tr>
                     <tr>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Relevant Variant Marker</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>{effectiveProfile.variant}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 700, wordBreak: "break-word" }}>Relevant Variant Marker</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", wordBreak: "break-word" }}>{effectiveProfile.variant}</td>
                     </tr>
                     <tr>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Detected Star-Allele</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{effectiveProfile.allele}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 700, wordBreak: "break-word" }}>Detected Star-Allele</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 800, wordBreak: "break-word" }}>{effectiveProfile.allele}</td>
                     </tr>
                     <tr>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Genotype / Diplotype</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, color: "#0F172A", wordBreak: "break-word" }}>{effectiveProfile.genotype}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 700, wordBreak: "break-word" }}>Genotype / Diplotype</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 800, color: "var(--text-primary)", wordBreak: "break-word" }}>{effectiveProfile.genotype}</td>
                     </tr>
                     <tr>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Metabolizer Phenotype</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 800, wordBreak: "break-word" }}>{effectiveProfile.phenotype}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 700, wordBreak: "break-word" }}>Metabolizer Phenotype</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 800, wordBreak: "break-word" }}>{effectiveProfile.phenotype}</td>
                     </tr>
                     <tr>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Predicted Enzyme Activity</td>
-                      <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>{effectiveProfile.activity}</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 700, wordBreak: "break-word" }}>Predicted Enzyme Activity</td>
+                      <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", wordBreak: "break-word" }}>{effectiveProfile.activity}</td>
                     </tr>
                     {labName && (
                       <tr>
-                        <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Testing Laboratory &amp; Assay Method</td>
-                        <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>{labName} ({labMethod})</td>
+                        <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 700, wordBreak: "break-word" }}>Testing Laboratory &amp; Assay Method</td>
+                        <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", wordBreak: "break-word" }}>{labName} ({labMethod})</td>
                       </tr>
                     )}
                     {sampleId && (
                       <tr>
-                        <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", fontWeight: 700, wordBreak: "break-word" }}>Sample Accession ID &amp; Result Date</td>
-                        <td style={{ padding: "10px 14px", border: "1px solid #CBD5E1", wordBreak: "break-word" }}>{sampleId} (Result Date: {resultDate})</td>
+                        <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", fontWeight: 700, wordBreak: "break-word" }}>Sample Accession ID &amp; Result Date</td>
+                        <td style={{ padding: "10px 14px", border: "1px solid var(--border-subtle)", wordBreak: "break-word" }}>{sampleId} (Result Date: {resultDate})</td>
                       </tr>
                     )}
                   </tbody>
@@ -3391,7 +3394,7 @@ export default function DrugToGeneReport() {
                 }}>
                   {effectiveDecisionState?.statusAssessment || "🟢 PGx Assessment: GREEN – PROCEED"}
                 </div>
-                <p className="d2g-sec-narrative" style={{ fontSize: "0.95rem", lineHeight: 1.65, color: "#334155", margin: "14px 0" }}>
+                <p className="d2g-sec-narrative" style={{ fontSize: "0.95rem", lineHeight: 1.65, color: "var(--text-secondary)", margin: "14px 0" }}>
                   {effectiveDecisionState?.mechanismFinding || ""}
                 </p>
                 <div className={`d2g-callout ${calloutClass}`} style={{
@@ -3411,7 +3414,7 @@ export default function DrugToGeneReport() {
 
                 {caseStatus === "Approved" && signoffInfo && (
                   <div className="d2g-signoff-certificate" style={{
-                    background: "#F0FDF4",
+                    background: "var(--accent-soft)",
                     border: "1.5px solid #86EFAC",
                     borderRadius: "8px",
                     padding: "16px 20px",
@@ -3436,12 +3439,12 @@ export default function DrugToGeneReport() {
 
                 <div className="d2g-callout notice" style={{
                   borderLeft: "5px solid #2F5496",
-                  background: "#F1F5F9",
+                  background: "var(--surface-interactive)",
                   padding: "14px 18px",
                   borderRadius: "0 6px 6px 0",
                   fontSize: "0.82rem",
                   lineHeight: 1.55,
-                  color: "#334155",
+                  color: "var(--text-secondary)",
                   marginTop: "1.5rem"
                 }}>
                   <strong style={{ color: "#2F5496" }}>Important Notice:</strong>{" "}
@@ -3465,7 +3468,7 @@ export default function DrugToGeneReport() {
               <h3>Prescriber Sign-off &amp; Clinical Verification</h3>
             </div>
             <div className="d2g-modal-body">
-              <p style={{ fontSize: "0.86rem", color: "#64748b", margin: "0 0 16px 0" }}>
+              <p style={{ fontSize: "0.86rem", color: "var(--text-tertiary)", margin: "0 0 16px 0" }}>
                 By signing, you confirm that you have reviewed the genetic variants, drug-gene screening,
                 and recommendations for <strong>{primaryDrugName}</strong>. This action will lock the report and remove the Draft watermark.
               </p>

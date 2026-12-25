@@ -388,7 +388,7 @@ export default function PatientRegistration() {
           </p>
           {patientInfo && (
             <div style={{ marginTop: "0.75rem", display: "flex", gap: "0.6rem", flexWrap: "wrap", alignItems: "center", justifyContent: "center" }}>
-              <span style={{ fontSize: "0.82rem", color: "#475569" }}>
+              <span style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
                 Active patient: <strong>{patientInfo.patientName || patientInfo.name}</strong>
               </span>
               <button
@@ -398,7 +398,7 @@ export default function PatientRegistration() {
                   padding: "0.35rem 0.75rem",
                   borderRadius: "6px",
                   border: "1px solid #059669",
-                  background: "#ecfdf5",
+                  background: "var(--accent-soft)",
                   color: "#065f46",
                   fontSize: "0.8rem",
                   fontWeight: 700,
@@ -463,7 +463,7 @@ export default function PatientRegistration() {
                   }}
                   placeholder="e.g. José Núñez / आर्यन / 李明 / Cher"
                 />
-                <span id="reg-full-name-hint" style={{ fontSize: "0.75rem", color: "#475569", display: "block", marginTop: "3px" }}>
+                <span id="reg-full-name-hint" style={{ fontSize: "0.75rem", color: "var(--text-secondary)", display: "block", marginTop: "3px" }}>
                   Any Unicode script, diacritics, apostrophes, hyphens, suffixes, or single name (mononym) accepted.
                 </span>
                 {formErrors.name && (
@@ -498,7 +498,7 @@ export default function PatientRegistration() {
                   }}
                   placeholder="e.g. MRN-2026/001 or national ID"
                 />
-                <span id="reg-patient-mrn-hint" style={{ fontSize: "0.75rem", color: "#475569", display: "block", marginTop: "3px" }}>
+                <span id="reg-patient-mrn-hint" style={{ fontSize: "0.75rem", color: "var(--text-secondary)", display: "block", marginTop: "3px" }}>
                   Free-text identifier up to 64 characters.
                 </span>
                 {formErrors.patientId && (
@@ -552,7 +552,7 @@ export default function PatientRegistration() {
                     <option value="days">days</option>
                   </select>
                 </div>
-                <span id="reg-age-hint" style={{ fontSize: "0.75rem", color: "#475569", display: "block", marginTop: "3px" }}>
+                <span id="reg-age-hint" style={{ fontSize: "0.75rem", color: "var(--text-secondary)", display: "block", marginTop: "3px" }}>
                   0 years and neonatal days/weeks/months supported. Optional if Date of Birth is entered.
                 </span>
                 {formErrors.age && (
@@ -593,7 +593,7 @@ export default function PatientRegistration() {
                     validateField("dob", trimmed);
                   }}
                 />
-                <span id="reg-dob-hint" style={{ fontSize: "0.75rem", color: "#475569", display: "block", marginTop: "3px" }}>
+                <span id="reg-dob-hint" style={{ fontSize: "0.75rem", color: "var(--text-secondary)", display: "block", marginTop: "3px" }}>
                   {isPartialDobYear
                     ? "Partial birth year recorded (year only)."
                     : "Optional when age is given. Accepts full ISO date (YYYY-MM-DD) or birth year (YYYY)."}
@@ -620,7 +620,7 @@ export default function PatientRegistration() {
                   <option value="Other">Other</option>
                   <option value="Unknown">Unknown</option>
                 </select>
-                <span style={{ fontSize: "0.75rem", color: "#475569", display: "block", marginTop: "3px" }}>
+                <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)", display: "block", marginTop: "3px" }}>
                   Used for clinical dosing logic; never blocks registration.
                 </span>
               </div>
@@ -647,7 +647,7 @@ export default function PatientRegistration() {
                   <label htmlFor={heightUnit === "cm" ? "reg-height-cm" : "reg-height-ft"} style={{ marginBottom: 0 }}>
                     {t("height", "Height")}
                   </label>
-                  <div role="group" aria-label="Height unit" style={{ display: "inline-flex", border: "1px solid #cbd5e1", borderRadius: "6px", overflow: "hidden" }}>
+                  <div role="group" aria-label="Height unit" style={{ display: "inline-flex", border: "1px solid var(--border-subtle)", borderRadius: "6px", overflow: "hidden" }}>
                     <button
                       type="button"
                       onClick={() => handleToggleHeightUnit("cm")}
@@ -702,7 +702,7 @@ export default function PatientRegistration() {
                       }}
                       onBlur={(e) => validateField("height", e.target.value, { heightUnit: "cm", heightCmInput: e.target.value })}
                     />
-                    <span style={{ fontWeight: 700, color: "#0f172a", fontSize: "0.88rem", whiteSpace: "nowrap" }}>cm</span>
+                    <span style={{ fontWeight: 700, color: "var(--text-primary)", fontSize: "0.88rem", whiteSpace: "nowrap" }}>cm</span>
                   </div>
                 ) : (
                   <div>
@@ -722,7 +722,7 @@ export default function PatientRegistration() {
                           validateField("height", "", { heightUnit: "ft_in", heightFeet: val });
                         }}
                       />
-                      <span style={{ fontWeight: 700, color: "#0f172a", fontSize: "0.88rem" }}>ft</span>
+                      <span style={{ fontWeight: 700, color: "var(--text-primary)", fontSize: "0.88rem" }}>ft</span>
                       <input
                         id="reg-height-in"
                         type="text"
@@ -738,7 +738,7 @@ export default function PatientRegistration() {
                           validateField("height", "", { heightUnit: "ft_in", heightInches: val });
                         }}
                       />
-                      <span style={{ fontWeight: 700, color: "#0f172a", fontSize: "0.88rem" }}>in</span>
+                      <span style={{ fontWeight: 700, color: "var(--text-primary)", fontSize: "0.88rem" }}>in</span>
                     </div>
                     {liveHeightCm !== null && (
                       <span style={{ fontSize: "0.75rem", color: "#047857", display: "block", marginTop: "3px" }}>
@@ -761,7 +761,7 @@ export default function PatientRegistration() {
                   <label htmlFor="reg-weight-input" style={{ marginBottom: 0 }}>
                     {t("weight", "Weight")}
                   </label>
-                  <div role="group" aria-label="Weight unit" style={{ display: "inline-flex", border: "1px solid #cbd5e1", borderRadius: "6px", overflow: "hidden" }}>
+                  <div role="group" aria-label="Weight unit" style={{ display: "inline-flex", border: "1px solid var(--border-subtle)", borderRadius: "6px", overflow: "hidden" }}>
                     <button
                       type="button"
                       onClick={() => handleToggleWeightUnit("kg")}
@@ -815,7 +815,7 @@ export default function PatientRegistration() {
                     }}
                     onBlur={(e) => validateField("weight", e.target.value, { weightUnit, weightInput: e.target.value })}
                   />
-                  <span style={{ fontWeight: 700, color: "#0f172a", fontSize: "0.88rem", whiteSpace: "nowrap" }}>
+                  <span style={{ fontWeight: 700, color: "var(--text-primary)", fontSize: "0.88rem", whiteSpace: "nowrap" }}>
                     {weightUnit}
                   </span>
                 </div>
@@ -845,8 +845,8 @@ export default function PatientRegistration() {
             </div>
           </div>
 
-          <div style={{ marginTop: "1.15rem", padding: "0.85rem 1rem", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px" }}>
-            <label htmlFor="reg-pgx-consent" style={{ display: "flex", alignItems: "flex-start", gap: "0.55rem", cursor: "pointer", fontSize: "0.84rem", color: "#334155" }}>
+          <div style={{ marginTop: "1.15rem", padding: "0.85rem 1rem", background: "var(--surface-elevated)", border: "1px solid var(--border-subtle)", borderRadius: "8px" }}>
+            <label htmlFor="reg-pgx-consent" style={{ display: "flex", alignItems: "flex-start", gap: "0.55rem", cursor: "pointer", fontSize: "0.84rem", color: "var(--text-secondary)" }}>
               <input
                 id="reg-pgx-consent"
                 type="checkbox"

@@ -363,22 +363,22 @@ export default function UserAccessManagement() {
       />
 
       <div className="uam-defaults-card" style={{
-        background: "#ffffff",
-        border: "1px solid #cbd5e1",
+        background: "var(--surface-card)",
+        border: "1px solid var(--border-subtle)",
         borderRadius: "12px",
         padding: "20px 24px",
         boxShadow: "0 1px 3px rgba(0,0,0,0.04)"
       }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "16px", flexWrap: "wrap", marginBottom: "16px" }}>
           <div>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "#ecfdf5", color: "#047857", fontSize: "11px", fontWeight: 700, padding: "3px 8px", borderRadius: "4px", textTransform: "uppercase", marginBottom: "6px", border: "1px solid #a7f3d0" }}>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "var(--accent-soft)", color: "#047857", fontSize: "11px", fontWeight: 700, padding: "3px 8px", borderRadius: "4px", textTransform: "uppercase", marginBottom: "6px", border: "1px solid #a7f3d0" }}>
               <Globe size={12} />
               <span>Platform-Wide Default Modules Configuration</span>
             </div>
-            <h2 style={{ fontSize: "18px", fontWeight: 700, color: "#0f172a", margin: "0 0 6px" }}>
+            <h2 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 6px" }}>
               User Side Default Sections & Global Rollout
             </h2>
-            <p style={{ fontSize: "13px", color: "#475569", margin: 0, maxWidth: "800px", lineHeight: "1.5" }}>
+            <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: 0, maxWidth: "800px", lineHeight: "1.5" }}>
               Sections granted to any user upon registration or login. By default: <strong>Dashboard</strong>, <strong>Patient Demographics</strong>, <strong>Gene-to-Drug</strong>, and <strong>Compliance & Complaints</strong>. Select default sections below and click <strong>"Apply Default Sections to All Users Once"</strong> to update all user accounts simultaneously.
             </p>
           </div>
@@ -391,9 +391,9 @@ export default function UserAccessManagement() {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "6px",
-                background: "#f8fafc",
-                color: "#334155",
-                border: "1px solid #cbd5e1",
+                background: "var(--surface-elevated)",
+                color: "var(--text-secondary)",
+                border: "1px solid var(--border-subtle)",
                 padding: "8px 14px",
                 borderRadius: "6px",
                 fontSize: "12.5px",
@@ -431,7 +431,7 @@ export default function UserAccessManagement() {
 
         {defaultsSuccessMsg && (
           <div style={{
-            background: "#ecfdf5",
+            background: "var(--accent-soft)",
             border: "1px solid #a7f3d0",
             color: "#065f46",
             padding: "8px 14px",
@@ -449,10 +449,10 @@ export default function UserAccessManagement() {
         )}
 
         <div className="pgx-grid-auto-sm" style={{
-          background: "#f8fafc",
+          background: "var(--surface-elevated)",
           padding: "12px",
           borderRadius: "8px",
-          border: "1px solid #e2e8f0"
+          border: "1px solid var(--border-subtle)"
         }}>
           {ALL_PLATFORM_MODULES.map((mod) => {
             const isDef = systemDefaults.includes(mod.key);
@@ -679,9 +679,9 @@ export default function UserAccessManagement() {
                         borderRadius: "8px",
                         fontSize: "0.82rem",
                         fontWeight: 600,
-                        border: "1px solid #CBD5E1",
-                        background: "#fff",
-                        color: "#1e293b",
+                        border: "1px solid var(--border-subtle)",
+                        background: "var(--surface-card)",
+                        color: "var(--text-primary)",
                         cursor: "pointer",
                       }}
                       onClick={() => handleResetQuota(selectedUser.id)}

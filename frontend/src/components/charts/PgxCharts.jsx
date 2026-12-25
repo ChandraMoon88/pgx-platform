@@ -225,12 +225,12 @@ export function ActivitySpectrumGauge({ phenotype = "", activityScore = null, co
 }
 
 const ACTION_TONE_MAP = {
-  toxicity: { bg: "#fce8e6", border: "#f28b82", color: "#c5221f" },
-  "lack of efficacy": { bg: "#f3e8fd", border: "#d7aefb", color: "#7627bb" },
-  "decreased dose": { bg: "#fef7e0", border: "#fdd663", color: "#b06000" },
-  "reduced dose": { bg: "#fef7e0", border: "#fdd663", color: "#b06000" },
-  "increased dose": { bg: "#e8f0fe", border: "#aecbfa", color: "#1967d2" },
-  standard: { bg: "#e6f4ea", border: "#81c995", color: "#137333" },
+  toxicity: { bg: "var(--badge-danger-bg, #fce8e6)", border: "var(--badge-danger-border, #f28b82)", color: "var(--badge-danger-fg, #c5221f)" },
+  "lack of efficacy": { bg: "rgba(139, 92, 246, 0.16)", border: "rgba(167, 139, 250, 0.45)", color: "var(--badge-caveat-fg, #7627bb)" },
+  "decreased dose": { bg: "var(--badge-warning-bg, #fef7e0)", border: "var(--badge-warning-border, #fdd663)", color: "var(--badge-warning-fg, #b06000)" },
+  "reduced dose": { bg: "var(--badge-warning-bg, #fef7e0)", border: "var(--badge-warning-border, #fdd663)", color: "var(--badge-warning-fg, #b06000)" },
+  "increased dose": { bg: "var(--badge-caveat-bg, #e8f0fe)", border: "var(--badge-caveat-border, #aecbfa)", color: "var(--badge-caveat-fg, #1967d2)" },
+  standard: { bg: "var(--badge-success-bg, #e6f4ea)", border: "var(--badge-success-border, #81c995)", color: "var(--badge-success-fg, #137333)" },
 };
 
 function getActionTone(action) {
@@ -238,7 +238,7 @@ function getActionTone(action) {
   for (const [k, v] of Object.entries(ACTION_TONE_MAP)) {
     if (low.includes(k)) return v;
   }
-  return { bg: "#f1f5f9", border: "#cbd5e1", color: "#334155" };
+  return { bg: "var(--surface-interactive, #f1f5f9)", border: "var(--border-subtle, #cbd5e1)", color: "var(--text-primary, #334155)" };
 }
 
 /**
@@ -259,7 +259,7 @@ export function DrugGenePathwayDiagram({
           <div className="pgx-pathway-title">{title}</div>
           {subtitle && <div className="pgx-pathway-sub">{subtitle}</div>}
         </div>
-        <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#059669", background: "#ecfdf5", border: "1px solid #a7f3d0", padding: "3px 10px", borderRadius: "9999px" }}>
+        <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "var(--badge-success-fg, #047857)", background: "var(--badge-success-bg, #ecfdf5)", border: "1px solid var(--badge-success-border, #a7f3d0)", padding: "3px 10px", borderRadius: "9999px" }}>
           {rows.length} {rows.length === 1 ? "Pathway" : "Pathways"}
         </span>
       </div>
@@ -284,8 +284,8 @@ export function DrugGenePathwayDiagram({
               onClick={r.onClick}
               style={r.onClick ? { cursor: "pointer" } : undefined}
             >
-              <div className="pgx-pathway-node" style={{ borderColor: "#93c5fd", background: "#f0f7ff" }}>
-                <div className="pgx-pathway-node-tag" style={{ color: "#1d4ed8" }}>Drug</div>
+              <div className="pgx-pathway-node" style={{ borderColor: "var(--badge-caveat-border, #93c5fd)", background: "var(--badge-caveat-bg, #f0f7ff)" }}>
+                <div className="pgx-pathway-node-tag" style={{ color: "var(--badge-caveat-fg, #1d4ed8)" }}>Drug</div>
                 <div className="pgx-pathway-node-main">{r.drug}</div>
                 {r.drugSub && <div className="pgx-pathway-node-sub">{r.drugSub}</div>}
               </div>
@@ -294,8 +294,8 @@ export function DrugGenePathwayDiagram({
                 <ArrowRight size={16} />
               </div>
 
-              <div className="pgx-pathway-node" style={{ borderColor: "#86efac", background: "#f0fdf4" }}>
-                <div className="pgx-pathway-node-tag" style={{ color: "#047857" }}>Gene</div>
+              <div className="pgx-pathway-node" style={{ borderColor: "var(--badge-success-border, #86efac)", background: "var(--badge-success-bg, #f0fdf4)" }}>
+                <div className="pgx-pathway-node-tag" style={{ color: "var(--badge-success-fg, #047857)" }}>Gene</div>
                 <div className="pgx-pathway-node-main" style={{ fontFamily: "var(--font-mono)" }}>{r.gene}</div>
                 {r.geneSub && <div className="pgx-pathway-node-sub">{r.geneSub}</div>}
               </div>
@@ -304,8 +304,8 @@ export function DrugGenePathwayDiagram({
                 <ArrowRight size={16} />
               </div>
 
-              <div className="pgx-pathway-node" style={{ borderColor: "#cbd5e1", background: "#ffffff" }}>
-                <div className="pgx-pathway-node-tag" style={{ color: "#475569" }}>Phenotype</div>
+              <div className="pgx-pathway-node" style={{ borderColor: "var(--border-subtle, #cbd5e1)", background: "var(--surface-elevated, #ffffff)" }}>
+                <div className="pgx-pathway-node-tag" style={{ color: "var(--text-secondary, #475569)" }}>Phenotype</div>
                 <div className="pgx-pathway-node-main">{r.phenotype || "Pending"}</div>
                 {r.phenotypeSub && <div className="pgx-pathway-node-sub">{r.phenotypeSub}</div>}
               </div>
@@ -397,31 +397,73 @@ export function MetricSparkCard({ label, value, subtitle, icon, iconBg = "#ecfdf
  * steps: [{ id, label }]
  */
 export function WorkflowStepper({ steps = [], activeStep = 1, onStepClick = null }) {
+  const activeIdx = Math.max(0, steps.findIndex((s, i) => (s.id ?? i + 1) === activeStep));
+  const current = steps[activeIdx] || steps[0];
+  const progressPct = steps.length ? Math.round(((activeIdx + 1) / steps.length) * 100) : 0;
+
   return (
-    <nav className="pgx-stepper" aria-label="Workflow steps">
-      {steps.map((st, idx) => {
-        const stepNum = st.id ?? idx + 1;
-        const isActive = stepNum === activeStep;
-        const isDone = stepNum < activeStep;
-        return (
-          <React.Fragment key={stepNum}>
-            <button
-              type="button"
-              className={`pgx-step-item ${isActive ? "is-active" : ""} ${isDone ? "is-done" : ""}`}
-              onClick={() => onStepClick && onStepClick(stepNum)}
-              aria-current={isActive ? "step" : undefined}
-            >
-              <span className="pgx-step-circle">
-                {isDone ? <Check size={14} strokeWidth={3} /> : idx + 1}
-              </span>
-              <span className="pgx-step-title">{st.label}</span>
-            </button>
-            {idx < steps.length - 1 && (
-              <div className={`pgx-step-line ${isDone ? "is-done" : ""}`} aria-hidden="true" />
-            )}
-          </React.Fragment>
-        );
-      })}
+    <nav className="pgx-stepper-wrap" aria-label="Workflow steps">
+      {/* Compact Mobile Stepper (< 768px) — zero clipping or scrollbar */}
+      <div className="pgx-stepper-mobile">
+        <div className="pgx-stepper-mobile-top">
+          <div className="pgx-stepper-mobile-label">
+            <span className="pgx-stepper-mobile-count tabular-nums">
+              Step {activeIdx + 1} of {steps.length}
+            </span>
+            <span className="pgx-stepper-mobile-title">{current?.label}</span>
+          </div>
+          <div className="pgx-stepper-mobile-dots" role="tablist">
+            {steps.map((st, idx) => {
+              const stepNum = st.id ?? idx + 1;
+              const isActive = stepNum === activeStep;
+              const isDone = stepNum < activeStep;
+              return (
+                <button
+                  key={stepNum}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`Step ${idx + 1}: ${st.label}`}
+                  className={`pgx-step-dot ${isActive ? "is-active" : ""} ${isDone ? "is-done" : ""}`}
+                  onClick={() => onStepClick && onStepClick(stepNum)}
+                >
+                  {isDone ? <Check size={12} strokeWidth={3} /> : idx + 1}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="pgx-stepper-mobile-track" aria-hidden="true">
+          <div className="pgx-stepper-mobile-fill" style={{ width: `${progressPct}%` }} />
+        </div>
+      </div>
+
+      {/* Full Horizontal Desktop Stepper (>= 768px) */}
+      <div className="pgx-stepper">
+        {steps.map((st, idx) => {
+          const stepNum = st.id ?? idx + 1;
+          const isActive = stepNum === activeStep;
+          const isDone = stepNum < activeStep;
+          return (
+            <React.Fragment key={stepNum}>
+              <button
+                type="button"
+                className={`pgx-step-item ${isActive ? "is-active" : ""} ${isDone ? "is-done" : ""}`}
+                onClick={() => onStepClick && onStepClick(stepNum)}
+                aria-current={isActive ? "step" : undefined}
+              >
+                <span className="pgx-step-circle">
+                  {isDone ? <Check size={14} strokeWidth={3} /> : idx + 1}
+                </span>
+                <span className="pgx-step-title">{st.label}</span>
+              </button>
+              {idx < steps.length - 1 && (
+                <div className={`pgx-step-line ${isDone ? "is-done" : ""}`} aria-hidden="true" />
+              )}
+            </React.Fragment>
+          );
+        })}
+      </div>
     </nav>
   );
 }

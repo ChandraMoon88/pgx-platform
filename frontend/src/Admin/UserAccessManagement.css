@@ -14,8 +14,8 @@
 
 
 .uam-header-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-card, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
   border-radius: 12px;
   padding: 24px 28px;
   display: flex;
@@ -44,7 +44,7 @@
   width: 52px;
   height: 52px;
   border-radius: 10px;
-  background: #f0fdf4;
+  background: var(--accent-soft, #f0fdf4);
   border: 1.5px solid #bbf7d0;
   display: flex;
   align-items: center;
@@ -58,7 +58,7 @@
 
 .uam-header-badge {
   display: inline-block;
-  background: #ecfdf5;
+  background: var(--accent-soft, #ecfdf5);
   color: #047857;
   font-size: 11px;
   font-weight: 700;
@@ -74,7 +74,7 @@
   margin: 0 0 6px 0;
   font-size: clamp(1.15rem, 1.5vw + 0.7rem, 1.375rem);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
   letter-spacing: -0.3px;
   line-height: 1.25;
   overflow-wrap: break-word;
@@ -83,7 +83,7 @@
 .uam-subtitle {
   margin: 0;
   font-size: 13.5px;
-  color: #475569;
+  color: var(--text-secondary, #475569);
   line-height: 1.5;
   max-width: 820px;
 }
@@ -102,9 +102,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #ffffff;
-  color: #0f172a;
-  border: 1px solid #cbd5e1;
+  background: var(--surface-card, #ffffff);
+  color: var(--text-primary, #0f172a);
+  border: 1px solid var(--border-subtle, #cbd5e1);
   padding: 9px 16px;
   border-radius: 8px;
   font-size: 13px;
@@ -116,12 +116,12 @@
 .uam-refresh-btn:hover:not(:disabled) {
   border-color: #059669;
   color: #059669;
-  background: #f0fdf4;
+  background: var(--accent-soft, #f0fdf4);
 }
 
 
 .uam-toast-success {
-  background: #f0fdf4;
+  background: var(--accent-soft, #f0fdf4);
   border: 1.5px solid #86efac;
   color: #166534;
   padding: 12px 18px;
@@ -168,8 +168,8 @@
 
 
 .uam-user-list-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-card, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -179,7 +179,7 @@
 
 .uam-card-header {
   padding: 16px 18px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border-subtle, #f1f5f9);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -195,13 +195,13 @@
   margin: 0;
   font-size: 15px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
 }
 
 .uam-tag-count {
   font-size: 11px;
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--surface-interactive, #f1f5f9);
+  color: var(--text-secondary, #475569);
   padding: 2px 8px;
   border-radius: 12px;
   font-weight: 600;
@@ -209,11 +209,11 @@
 
 .uam-search-box {
   padding: 12px 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border-subtle, #f1f5f9);
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #fafafa;
+  background: var(--surface-elevated, #fafafa);
   position: relative;
 }
 
@@ -226,7 +226,7 @@
   background: transparent;
   width: 100%;
   font-size: 13px;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
   outline: none;
 }
 
@@ -253,18 +253,18 @@
 
 .uam-user-item {
   padding: 14px 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border-subtle, #f1f5f9);
   cursor: pointer;
   transition: all 0.15s ease;
-  background: #ffffff;
+  background: var(--surface-card, #ffffff);
 }
 
 .uam-user-item:hover {
-  background: #f8fafc;
+  background: var(--surface-elevated, #f8fafc);
 }
 
 .uam-user-item.selected {
-  background: #f0fdf4;
+  background: var(--accent-soft, #f0fdf4);
   border-left: 4px solid #059669;
   padding-left: 12px;
 }
@@ -280,7 +280,7 @@
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  background: #ecfdf5;
+  background: var(--accent-soft, #ecfdf5);
   border: 1px solid #bbf7d0;
   display: flex;
   align-items: center;
@@ -303,7 +303,7 @@
 .uam-user-name {
   font-size: 13.5px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -357,14 +357,14 @@
 .uam-data-table th,
 .uam-data-table td {
   padding: 0.75rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
   text-align: left;
   vertical-align: top;
 }
 
 .uam-data-table th {
-  color: #475569;
-  background: #f8fafc;
+  color: var(--text-secondary, #475569);
+  background: var(--surface-elevated, #f8fafc);
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -386,14 +386,14 @@
   gap: 0.85rem;
   padding: 1.5rem;
   border-radius: 14px;
-  background: #fff;
+  background: var(--surface-card, #ffffff);
   box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
 }
 
 .uam-modal label {
   display: grid;
   gap: 0.35rem;
-  color: #334155;
+  color: var(--text-secondary, #334155);
   font-size: 0.82rem;
   font-weight: 600;
 }
@@ -401,7 +401,7 @@
 .uam-modal input,
 .uam-modal select {
   padding: 0.6rem 0.7rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border-subtle, #cbd5e1);
   border-radius: 7px;
 }
 
@@ -414,7 +414,7 @@
 
 .uam-user-email {
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-tertiary, #64748b);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -425,7 +425,7 @@
   align-items: center;
   justify-content: space-between;
   font-size: 11px;
-  color: #64748b;
+  color: var(--text-tertiary, #64748b);
   padding-top: 4px;
 }
 
@@ -445,9 +445,9 @@
 
 .uam-patients-panel {
   margin: 0 24px 24px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border-subtle, #e2e8f0);
   border-radius: 10px;
-  background: #f8fafc;
+  background: var(--surface-elevated, #f8fafc);
   overflow: hidden;
 }
 
@@ -457,18 +457,18 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
 }
 
 .uam-patients-panel-header h3 {
   margin: 0;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
   font-size: 15px;
 }
 
 .uam-patients-panel-header p {
   margin: 4px 0 0;
-  color: #64748b;
+  color: var(--text-tertiary, #64748b);
   font-size: 12px;
 }
 
@@ -479,40 +479,40 @@
 .uam-patients-table {
   width: 100%;
   border-collapse: collapse;
-  background: #fff;
+  background: var(--surface-card, #ffffff);
   font-size: 12px;
 }
 
 .uam-patients-table th,
 .uam-patients-table td {
   padding: 10px 12px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border-subtle, #f1f5f9);
   text-align: left;
   vertical-align: top;
 }
 
 .uam-patients-table th {
-  color: #475569;
+  color: var(--text-secondary, #475569);
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  background: #f8fafc;
+  background: var(--surface-elevated, #f8fafc);
 }
 
 .uam-patients-table td {
-  color: #334155;
+  color: var(--text-secondary, #334155);
 }
 
 .uam-patients-empty {
   padding: 18px 16px;
-  color: #64748b;
+  color: var(--text-tertiary, #64748b);
   font-size: 13px;
 }
 
 
 .uam-permissions-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-card, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
   border-radius: 12px;
   padding: 24px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
@@ -525,7 +525,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border-subtle, #f1f5f9);
   padding-bottom: 18px;
 }
 
@@ -539,7 +539,7 @@
   width: 52px;
   height: 52px;
   border-radius: 10px;
-  background: #ecfdf5;
+  background: var(--accent-soft, #ecfdf5);
   border: 1.5px solid #a7f3d0;
   display: flex;
   align-items: center;
@@ -559,7 +559,7 @@
   margin: 0;
   font-size: 20px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
 }
 
 .uam-role-chip {
@@ -577,7 +577,7 @@
 }
 
 .uam-role-chip.standard {
-  background: #ecfdf5;
+  background: var(--accent-soft, #ecfdf5);
   color: #047857;
   border: 1px solid #a7f3d0;
 }
@@ -593,11 +593,11 @@
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
-  color: #475569;
-  background: #f8fafc;
+  color: var(--text-secondary, #475569);
+  background: var(--surface-elevated, #f8fafc);
   padding: 4px 10px;
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border-subtle, #e2e8f0);
 }
 
 .uam-save-btn {
@@ -626,7 +626,7 @@
 }
 
 .uam-admin-notice-box {
-  background: #f0fdf4;
+  background: var(--accent-soft, #f0fdf4);
   border: 1.5px solid #86efac;
   border-radius: 8px;
   padding: 14px 18px;
@@ -642,10 +642,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #f8fafc;
+  background: var(--surface-elevated, #f8fafc);
   padding: 12px 16px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border-subtle, #e2e8f0);
 }
 
 .uam-toolbar-left {
@@ -657,7 +657,7 @@
 .uam-toolbar-title {
   font-size: 13.5px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
 }
 
 .uam-quick-presets {
@@ -669,9 +669,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  color: #475569;
+  background: var(--surface-card, #ffffff);
+  border: 1px solid var(--border-subtle, #cbd5e1);
+  color: var(--text-secondary, #475569);
   padding: 6px 12px;
   border-radius: 6px;
   font-size: 12px;
@@ -686,7 +686,7 @@
 }
 
 .uam-preset-btn.primary {
-  background: #ecfdf5;
+  background: var(--accent-soft, #ecfdf5);
   border-color: #a7f3d0;
   color: #047857;
 }
@@ -703,8 +703,8 @@
 }
 
 .uam-module-card {
-  background: #ffffff;
-  border: 1.5px solid #e2e8f0;
+  background: var(--surface-card, #ffffff);
+  border: 1.5px solid var(--border-subtle, #e2e8f0);
   border-radius: 10px;
   padding: 14px 16px;
   cursor: pointer;
@@ -720,14 +720,14 @@
 }
 
 .uam-module-card.active {
-  background: #f0fdf4;
+  background: var(--accent-soft, #f0fdf4);
   border-color: #86efac;
 }
 
 .uam-module-card.locked-admin {
   cursor: default;
-  background: #fafafa;
-  border-color: #e2e8f0;
+  background: var(--surface-elevated, #fafafa);
+  border-color: var(--border-subtle, #e2e8f0);
 }
 
 .uam-mod-card-top {
@@ -758,7 +758,7 @@
 .uam-mod-name {
   font-size: 13.5px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
 }
 
 .uam-default-tag {
@@ -775,7 +775,7 @@
 .uam-mod-desc {
   margin: 0 0 12px 0;
   font-size: 12px;
-  color: #475569;
+  color: var(--text-secondary, #475569);
   line-height: 1.4;
 }
 
@@ -786,7 +786,7 @@
   font-size: 11px;
   color: #94a3b8;
   padding-top: 8px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--border-subtle, #f1f5f9);
 }
 
 .uam-mod-cat {
@@ -805,7 +805,7 @@
   justify-content: space-between;
   align-items: center;
   padding-top: 16px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--border-subtle, #f1f5f9);
 }
 
 .uam-status-summary {
@@ -813,27 +813,27 @@
   align-items: center;
   gap: 10px;
   font-size: 13.5px;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
 }
 
 .uam-status-pill {
   font-size: 11px;
   font-weight: 700;
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--surface-interactive, #f1f5f9);
+  color: var(--text-secondary, #475569);
   padding: 2px 8px;
   border-radius: 10px;
 }
 
 .uam-status-pill.full {
-  background: #ecfdf5;
+  background: var(--accent-soft, #ecfdf5);
   color: #047857;
 }
 
 .uam-no-selection {
   padding: 60px 20px;
   text-align: center;
-  color: #64748b;
+  color: var(--text-tertiary, #64748b);
 }
 
 .spin {

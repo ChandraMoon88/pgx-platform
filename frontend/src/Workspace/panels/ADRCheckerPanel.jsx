@@ -66,7 +66,7 @@ export default function ADRCheckerPanel() {
     if (sc >= 9) return { label: "Definite ADR Causality", color: "#dc2626", bg: "#fef2f2" };
     if (sc >= 5) return { label: "Probable ADR Causality", color: "#ea580c", bg: "#fff7ed" };
     if (sc >= 1) return { label: "Possible ADR Causality", color: "#ca8a04", bg: "#fefce8" };
-    return { label: "Doubtful / Unlikely ADR", color: "#64748b", bg: "#f8fafc" };
+    return { label: "Doubtful / Unlikely ADR", color: "var(--text-tertiary)", bg: "#f8fafc" };
   };
 
   const category = getCausalityCategory(score);
@@ -128,10 +128,10 @@ export default function ADRCheckerPanel() {
             <AlertTriangle size={24} color="#dc2626" />
           </div>
           <div>
-            <h1 style={{ margin: 0, fontSize: "1.4rem", fontWeight: 800, color: "#0f172a" }}>
+            <h1 style={{ margin: 0, fontSize: "1.4rem", fontWeight: 800, color: "var(--text-primary)" }}>
               Adverse Drug Reaction (ADR) Causality Checker
             </h1>
-            <p style={{ margin: 0, fontSize: "0.875rem", color: "#64748b" }}>
+            <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--text-tertiary)" }}>
               Naranjo Algorithm & WHO-UMC Pharmacovigilance Assessment Tool
             </p>
           </div>
@@ -141,21 +141,21 @@ export default function ADRCheckerPanel() {
       <div className="pgx-grid-2" style={{ gap: "1.5rem" }}>
         <div
           style={{
-            background: "#ffffff",
+            background: "var(--surface-card)",
             borderRadius: "12px",
-            border: "1px solid #e2e8f0",
+            border: "1px solid var(--border-subtle)",
             padding: "1.5rem",
             boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
           }}
         >
-          <h2 style={{ fontSize: "1.05rem", fontWeight: 700, color: "#1e293b", marginBottom: "1.2rem", display: "flex", alignItems: "center", gap: "6px" }}>
+          <h2 style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--text-primary)", marginBottom: "1.2rem", display: "flex", alignItems: "center", gap: "6px" }}>
             <FileText size={18} color="#059669" />
             <span>1. Suspect Drug & Adverse Event Intake</span>
           </h2>
 
           <form onSubmit={handleEvaluate} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             <div>
-              <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
+              <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
                 Suspected Culprit Medication
               </label>
               {allMeds.length > 0 ? (
@@ -165,7 +165,7 @@ export default function ADRCheckerPanel() {
                   style={{
                     width: "100%",
                     padding: "0.6rem 0.8rem",
-                    border: "1px solid #cbd5e1",
+                    border: "1px solid var(--border-subtle)",
                     borderRadius: "8px",
                     fontSize: "0.9rem",
                   }}
@@ -183,7 +183,7 @@ export default function ADRCheckerPanel() {
                   style={{
                     width: "100%",
                     padding: "0.6rem 0.8rem",
-                    border: "1px solid #cbd5e1",
+                    border: "1px solid var(--border-subtle)",
                     borderRadius: "8px",
                     fontSize: "0.9rem",
                   }}
@@ -193,7 +193,7 @@ export default function ADRCheckerPanel() {
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
+              <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
                 Reported Reaction / Adverse Symptom
               </label>
               <input
@@ -204,7 +204,7 @@ export default function ADRCheckerPanel() {
                 style={{
                   width: "100%",
                   padding: "0.6rem 0.8rem",
-                  border: "1px solid #cbd5e1",
+                  border: "1px solid var(--border-subtle)",
                   borderRadius: "8px",
                   fontSize: "0.9rem",
                 }}
@@ -214,7 +214,7 @@ export default function ADRCheckerPanel() {
 
             <div className="pgx-grid-2" style={{ gap: "1rem" }}>
               <div>
-                <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
+                <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
                   Clinical Severity
                 </label>
                 <select
@@ -223,7 +223,7 @@ export default function ADRCheckerPanel() {
                   style={{
                     width: "100%",
                     padding: "0.6rem 0.8rem",
-                    border: "1px solid #cbd5e1",
+                    border: "1px solid var(--border-subtle)",
                     borderRadius: "8px",
                     fontSize: "0.9rem",
                   }}
@@ -236,7 +236,7 @@ export default function ADRCheckerPanel() {
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
+                <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
                   Clinical Outcome
                 </label>
                 <select
@@ -245,7 +245,7 @@ export default function ADRCheckerPanel() {
                   style={{
                     width: "100%",
                     padding: "0.6rem 0.8rem",
-                    border: "1px solid #cbd5e1",
+                    border: "1px solid var(--border-subtle)",
                     borderRadius: "8px",
                     fontSize: "0.9rem",
                   }}
@@ -259,7 +259,7 @@ export default function ADRCheckerPanel() {
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "#334155", marginBottom: "0.35rem" }}>
+              <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
                 Potential Alternative Etiologies
               </label>
               <textarea
@@ -270,7 +270,7 @@ export default function ADRCheckerPanel() {
                 style={{
                   width: "100%",
                   padding: "0.6rem 0.8rem",
-                  border: "1px solid #cbd5e1",
+                  border: "1px solid var(--border-subtle)",
                   borderRadius: "8px",
                   fontSize: "0.85rem",
                   resize: "vertical",
@@ -304,14 +304,14 @@ export default function ADRCheckerPanel() {
 
         <div
           style={{
-            background: "#ffffff",
+            background: "var(--surface-card)",
             borderRadius: "12px",
-            border: "1px solid #e2e8f0",
+            border: "1px solid var(--border-subtle)",
             padding: "1.5rem",
             boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
           }}
         >
-          <h2 style={{ fontSize: "1.05rem", fontWeight: 700, color: "#1e293b", marginBottom: "1rem", display: "flex", alignItems: "center", gap: "6px" }}>
+          <h2 style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--text-primary)", marginBottom: "1rem", display: "flex", alignItems: "center", gap: "6px" }}>
             <HelpCircle size={18} color="#059669" />
             <span>2. Naranjo ADR Probability Questionnaire</span>
           </h2>
@@ -321,13 +321,13 @@ export default function ADRCheckerPanel() {
               <div
                 key={q.id}
                 style={{
-                  border: "1px solid #e2e8f0",
+                  border: "1px solid var(--border-subtle)",
                   borderRadius: "8px",
                   padding: "0.65rem 0.85rem",
                   fontSize: "0.85rem",
                 }}
               >
-                <div style={{ fontWeight: 600, color: "#1e293b", marginBottom: "0.4rem" }}>
+                <div style={{ fontWeight: 600, color: "var(--text-primary)", marginBottom: "0.4rem" }}>
                   {q.id}. {q.text}
                 </div>
                 <div style={{ display: "flex", gap: "1rem" }}>
@@ -365,10 +365,10 @@ export default function ADRCheckerPanel() {
               <div style={{ fontSize: "0.8rem", fontWeight: 700, color: category.color, textTransform: "uppercase" }}>
                 Pharmacovigilance Causality Assessment
               </div>
-              <h3 style={{ margin: "0.2rem 0", fontSize: "1.35rem", fontWeight: 800, color: "#0f172a" }}>
+              <h3 style={{ margin: "0.2rem 0", fontSize: "1.35rem", fontWeight: 800, color: "var(--text-primary)" }}>
                 {category.label} (Score: {score})
               </h3>
-              <p style={{ margin: 0, fontSize: "0.875rem", color: "#475569" }}>
+              <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--text-secondary)" }}>
                 Drug: <strong>{suspectDrug}</strong> · Reaction: <strong>{reactionSymptom}</strong>
               </p>
             </div>
@@ -377,8 +377,8 @@ export default function ADRCheckerPanel() {
               <button
                 onClick={() => handleExportPV("MedWatch")}
                 style={{
-                  background: "#ffffff",
-                  border: "1px solid #cbd5e1",
+                  background: "var(--surface-card)",
+                  border: "1px solid var(--border-subtle)",
                   borderRadius: "8px",
                   padding: "0.55rem 0.85rem",
                   fontSize: "0.82rem",

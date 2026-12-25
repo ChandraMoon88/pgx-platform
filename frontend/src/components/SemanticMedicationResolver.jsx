@@ -158,15 +158,15 @@ export default function SemanticMedicationResolver({
       style={{
         padding: "16px",
         borderRadius: "10px",
-        border: "1px solid #cbd5e1",
-        backgroundColor: "#f8fafc",
+        border: "1px solid var(--border-subtle)",
+        backgroundColor: "var(--surface-elevated)",
         marginBottom: "16px",
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", gap: "8px", flexWrap: "wrap" }}>
         <strong>Semantic Medication Normalization &amp; Clinician Review</strong>
         {resolutionMeta && (
-          <span style={{ fontSize: "0.75rem", color: "#475569" }}>
+          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
             {resolutionMeta.provider} · {resolutionMeta.model_id} · {resolutionMeta.prompt_version}
           </span>
         )}
@@ -183,7 +183,7 @@ export default function SemanticMedicationResolver({
             flex: "1 1 280px",
             padding: "8px 10px",
             borderRadius: "8px",
-            border: "1px solid #cbd5e1",
+            border: "1px solid var(--border-subtle)",
             fontFamily: "inherit",
             fontSize: "0.9rem",
           }}
@@ -241,7 +241,7 @@ export default function SemanticMedicationResolver({
                         {isAmbig ? "Ambiguous — selection required (not screened)" : "Unresolved — not screened"}
                       </span>
                     )}
-                    <span style={{ marginLeft: "8px", fontSize: "0.75rem", color: "#64748b" }}>[{item.source}]</span>
+                    <span style={{ marginLeft: "8px", fontSize: "0.75rem", color: "var(--text-tertiary)" }}>[{item.source}]</span>
                   </div>
 
                   <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
@@ -269,7 +269,7 @@ export default function SemanticMedicationResolver({
                         padding: "5px 10px",
                         borderRadius: "6px",
                         border: "1px solid #fca5a5",
-                        backgroundColor: "#ffffff",
+                        backgroundColor: "var(--surface-card)",
                         color: "#b91c1c",
                         cursor: "pointer",
                       }}
@@ -280,7 +280,7 @@ export default function SemanticMedicationResolver({
                 </div>
 
                 {item.is_combination && Array.isArray(item.components) && item.components.length > 0 && (
-                  <div style={{ marginTop: "4px", fontSize: "0.8rem", color: "#334155" }}>
+                  <div style={{ marginTop: "4px", fontSize: "0.8rem", color: "var(--text-secondary)" }}>
                     Combination components: {item.components.map((c) => `${c.name} (${c.id})`).join(", ")}
                   </div>
                 )}
@@ -297,7 +297,7 @@ export default function SemanticMedicationResolver({
                           padding: "3px 8px",
                           borderRadius: "999px",
                           border: "1px solid #d97706",
-                          backgroundColor: "#ffffff",
+                          backgroundColor: "var(--surface-card)",
                           color: "#92400e",
                           fontSize: "0.78rem",
                           fontWeight: 600,
@@ -314,7 +314,7 @@ export default function SemanticMedicationResolver({
           })}
 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "6px", flexWrap: "wrap", gap: "8px" }}>
-            <span style={{ fontSize: "0.8rem", color: "#475569" }}>
+            <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
               {hasUnconfirmed
                 ? "Confirm every resolved medication or remove unresolved/ambiguous rows before running analysis."
                 : `${confirmedItems.length} confirmed medication(s) ready.`}

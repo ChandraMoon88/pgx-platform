@@ -52,7 +52,7 @@ export default function Home() {
           <div className="hero-search-wrapper">
             <form onSubmit={handleSearch} className="cims-search-form">
               <div style={{ position: "relative", flex: 1, display: "flex", alignItems: "center" }}>
-                <Search size={18} style={{ position: "absolute", insetInlineStart: "16px", color: "#64748b", pointerEvents: "none" }} />
+                <Search size={18} style={{ position: "absolute", insetInlineStart: "16px", color: "var(--text-tertiary)", pointerEvents: "none" }} />
                 <input
                   type="text"
                   className="cims-search-input"
@@ -115,8 +115,8 @@ export default function Home() {
                 onClick={() => navigate(card.to)}
                 style={{
                   textAlign: "left",
-                  background: "#ffffff",
-                  border: "1px solid #e2e8f0",
+                  background: "var(--surface-card)",
+                  border: "1px solid var(--border-subtle)",
                   borderRadius: "16px",
                   padding: "20px",
                   cursor: "pointer",
@@ -130,8 +130,8 @@ export default function Home() {
                 <div style={{ width: "42px", height: "42px", borderRadius: "12px", background: card.bg, color: card.color, display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <Icon size={21} />
                 </div>
-                <div style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 800, color: "#0f172a" }}>{card.title}</div>
-                <div style={{ fontSize: "0.82rem", color: "#475569", lineHeight: 1.5, flex: 1 }}>{card.desc}</div>
+                <div style={{ fontFamily: "var(--font-display)", fontSize: "1rem", fontWeight: 800, color: "var(--text-primary)" }}>{card.title}</div>
+                <div style={{ fontSize: "0.82rem", color: "var(--text-secondary)", lineHeight: 1.5, flex: 1 }}>{card.desc}</div>
                 <div style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "0.8rem", fontWeight: 700, color: "var(--editorial-accent)" }}>
                   <span>Open module</span>
                   <ArrowRight size={14} />
@@ -142,9 +142,9 @@ export default function Home() {
         </div>
 
         <div style={{
-          background: "#ffffff",
+          background: "var(--surface-card)",
           borderRadius: "12px",
-          border: "1.5px solid #cbd5e1",
+          border: "1.5px solid var(--border-subtle)",
           boxShadow: "0 2px 8px rgba(0, 0, 0, 0.04)",
           padding: "20px 24px",
           display: "flex",
@@ -157,17 +157,17 @@ export default function Home() {
             <>
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
-                  <span style={{ background: "#f0fdf4", color: "#059669", border: "1px solid #bbf7d0", borderRadius: "9999px", padding: "2px 10px", fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase" }}>
+                  <span style={{ background: "var(--accent-soft)", color: "#059669", border: "1px solid #bbf7d0", borderRadius: "9999px", padding: "2px 10px", fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase" }}>
                     Precision Pharmacotherapy Platform
                   </span>
-                  <span style={{ background: "#f8fafc", color: "#475569", border: "1px solid #e2e8f0", borderRadius: "9999px", padding: "2px 10px", fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase" }}>
+                  <span style={{ background: "var(--surface-elevated)", color: "var(--text-secondary)", border: "1px solid var(--border-subtle)", borderRadius: "9999px", padding: "2px 10px", fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase" }}>
                     Authentication Required
                   </span>
                 </div>
-                <h3 style={{ margin: "2px 0 4px", fontSize: "1.15rem", fontWeight: 700, color: "#0f172a" }}>
+                <h3 style={{ margin: "2px 0 4px", fontSize: "1.15rem", fontWeight: 700, color: "var(--text-primary)" }}>
                   Sign In to Access Clinical Modules
                 </h3>
-                <p style={{ margin: 0, fontSize: "0.85rem", color: "#475569" }}>
+                <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--text-secondary)" }}>
                   Clinical decision support, prescription screening, and pharmacogenomic monographs require clinician authentication.
                 </p>
               </div>
@@ -192,7 +192,7 @@ export default function Home() {
                 <button
                   onClick={() => navigate("/signup")}
                   style={{
-                    background: "#ffffff",
+                    background: "var(--surface-card)",
                     color: "#059669",
                     border: "1.5px solid #059669",
                     borderRadius: "8px",
@@ -210,17 +210,17 @@ export default function Home() {
             <>
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
-                  <span style={{ background: "#f0fdf4", color: "#059669", border: "1px solid #bbf7d0", borderRadius: "9999px", padding: "2px 10px", fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase" }}>
+                  <span style={{ background: "var(--accent-soft)", color: "#059669", border: "1px solid #bbf7d0", borderRadius: "9999px", padding: "2px 10px", fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase" }}>
                     Precision Pharmacotherapy Suite
                   </span>
-                  <span style={{ background: "#f0fdf4", color: "#047857", border: "1px solid #bbf7d0", borderRadius: "9999px", padding: "2px 10px", fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase" }}>
+                  <span style={{ background: "var(--accent-soft)", color: "#047857", border: "1px solid #bbf7d0", borderRadius: "9999px", padding: "2px 10px", fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase" }}>
                     Class A Boxed Warnings
                   </span>
                 </div>
-                <h3 style={{ margin: "2px 0 4px", fontSize: "1.15rem", fontWeight: 700, color: "#0f172a" }}>
+                <h3 style={{ margin: "2px 0 4px", fontSize: "1.15rem", fontWeight: 700, color: "var(--text-primary)" }}>
                   Clinical Decision Support &amp; Medication Safety Platform
                 </h3>
-                <p style={{ margin: 0, fontSize: "0.85rem", color: "#475569" }}>
+                <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--text-secondary)" }}>
                   Hospital census triage, multi-drug phenoconversion modeling, prescriber sign-off, and 21 CFR Part 11 audit records.
                 </p>
               </div>
@@ -249,17 +249,17 @@ export default function Home() {
             <>
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
-                  <span style={{ background: "#f0fdf4", color: "#059669", border: "1px solid #bbf7d0", borderRadius: "9999px", padding: "2px 10px", fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase" }}>
+                  <span style={{ background: "var(--accent-soft)", color: "#059669", border: "1px solid #bbf7d0", borderRadius: "9999px", padding: "2px 10px", fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase" }}>
                     Pharmacogenomics
                   </span>
-                  <span style={{ background: "#f8fafc", color: "#475569", border: "1px solid #e2e8f0", borderRadius: "9999px", padding: "2px 10px", fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase" }}>
+                  <span style={{ background: "var(--surface-elevated)", color: "var(--text-secondary)", border: "1px solid var(--border-subtle)", borderRadius: "9999px", padding: "2px 10px", fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase" }}>
                     Active Module
                   </span>
                 </div>
-                <h3 style={{ margin: "2px 0 4px", fontSize: "1.15rem", fontWeight: 700, color: "#0f172a" }}>
+                <h3 style={{ margin: "2px 0 4px", fontSize: "1.15rem", fontWeight: 700, color: "var(--text-primary)" }}>
                   Gene-to-Drug PGx Profile Analyzer
                 </h3>
-                <p style={{ margin: 0, fontSize: "0.85rem", color: "#475569" }}>
+                <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--text-secondary)" }}>
                   Evaluate whole-genome and microarray star-alleles against CPIC Level A &amp; DPWG precision medicine guidelines.
                 </p>
               </div>
@@ -285,7 +285,7 @@ export default function Home() {
                   <button
                     onClick={() => navigate("/workspace?tab=meds")}
                     style={{
-                      background: "#ffffff",
+                      background: "var(--surface-card)",
                       color: "#059669",
                       border: "1.5px solid #059669",
                       borderRadius: "8px",
@@ -302,7 +302,7 @@ export default function Home() {
                   <button
                     onClick={() => navigate("/drug-to-gene-report")}
                     style={{
-                      background: "#ffffff",
+                      background: "var(--surface-card)",
                       color: "#059669",
                       border: "1.5px solid #059669",
                       borderRadius: "8px",

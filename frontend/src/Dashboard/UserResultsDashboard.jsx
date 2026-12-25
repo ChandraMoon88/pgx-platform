@@ -116,7 +116,7 @@ export default function UserResultsDashboard() {
             width: "58px",
             height: "58px",
             borderRadius: "50%",
-            background: "#FFFFFF",
+            background: "var(--surface-card)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -170,7 +170,7 @@ export default function UserResultsDashboard() {
 
         <MetricSparkCard
           label="PGx Report Quota"
-          value={<span>{analysisCount} <span style={{ fontSize: "1.05rem", color: "#64748b", fontWeight: 700 }}>/ {isAdmin ? "∞" : analysisLimit}</span></span>}
+          value={<span>{analysisCount} <span style={{ fontSize: "1.05rem", color: "var(--text-tertiary)", fontWeight: 700 }}>/ {isAdmin ? "∞" : analysisLimit}</span></span>}
           subtitle={isAdmin ? "Unlimited admin analyses" : `${Math.max(0, analysisLimit - analysisCount)} remaining in plan`}
           icon={<FileText size={20} />}
           iconBg="#e8f0fe"
@@ -204,11 +204,11 @@ export default function UserResultsDashboard() {
 
       {platformStats?.top_genes?.length > 0 && (
         <div className="pgx-grid-2" style={{ marginBottom: "1.75rem" }}>
-          <div style={{ background: "#FFFFFF", border: "1px solid #E2E8F0", borderRadius: "16px", padding: "1.35rem 1.5rem", boxShadow: "0 1px 3px rgba(15,23,42,0.04)" }}>
+          <div style={{ background: "var(--surface-card)", border: "1px solid var(--border-subtle)", borderRadius: "16px", padding: "1.35rem 1.5rem", boxShadow: "0 1px 3px rgba(15,23,42,0.04)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", gap: "8px", flexWrap: "wrap" }}>
               <div>
-                <h2 style={{ fontSize: "1rem", fontWeight: 800, color: "#0F172A", margin: 0 }}>Top Pharmacogenes Coverage</h2>
-                <p style={{ fontSize: "0.78rem", color: "#64748B", margin: "2px 0 0" }}>Click any gene to explore impacted medications</p>
+                <h2 style={{ fontSize: "1rem", fontWeight: 800, color: "var(--text-primary)", margin: 0 }}>Top Pharmacogenes Coverage</h2>
+                <p style={{ fontSize: "0.78rem", color: "var(--text-tertiary)", margin: "2px 0 0" }}>Click any gene to explore impacted medications</p>
               </div>
               <Link to="/pgx-monographs" style={{ fontSize: "0.78rem", fontWeight: 700, color: "#1967d2", textDecoration: "none" }}>
                 Open Explorer →
@@ -227,10 +227,10 @@ export default function UserResultsDashboard() {
             />
           </div>
 
-          <div style={{ background: "#FFFFFF", border: "1px solid #E2E8F0", borderRadius: "16px", padding: "1.35rem 1.5rem", boxShadow: "0 1px 3px rgba(15,23,42,0.04)", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "1rem" }}>
+          <div style={{ background: "var(--surface-card)", border: "1px solid var(--border-subtle)", borderRadius: "16px", padding: "1.35rem 1.5rem", boxShadow: "0 1px 3px rgba(15,23,42,0.04)", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "1rem" }}>
             <div>
-              <h2 style={{ fontSize: "1rem", fontWeight: 800, color: "#0F172A", margin: 0 }}>Knowledge Base Readiness</h2>
-              <p style={{ fontSize: "0.78rem", color: "#64748B", margin: "2px 0 0" }}>Live PostgreSQL release status &amp; quick clinical launchers</p>
+              <h2 style={{ fontSize: "1rem", fontWeight: 800, color: "var(--text-primary)", margin: 0 }}>Knowledge Base Readiness</h2>
+              <p style={{ fontSize: "0.78rem", color: "var(--text-tertiary)", margin: "2px 0 0" }}>Live PostgreSQL release status &amp; quick clinical launchers</p>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "1.5rem", flexWrap: "wrap" }}>
               <CoverageRing
@@ -242,7 +242,7 @@ export default function UserResultsDashboard() {
                 subtitle={`of ${platformStats.counts.total_rules.toLocaleString()} total entries`}
               />
               <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", flex: 1, minWidth: "160px" }}>
-                <Link to="/pgx-report" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0.55rem 0.85rem", borderRadius: "10px", background: "#ecfdf5", color: "#047857", fontWeight: 700, fontSize: "0.82rem", textDecoration: "none", border: "1px solid #bbf7d0" }}>
+                <Link to="/pgx-report" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0.55rem 0.85rem", borderRadius: "10px", background: "var(--accent-soft)", color: "#047857", fontWeight: 700, fontSize: "0.82rem", textDecoration: "none", border: "1px solid #bbf7d0" }}>
                   <span>Gene-to-Drug Analyzer</span>
                   <ChevronRight size={15} />
                 </Link>
@@ -250,7 +250,7 @@ export default function UserResultsDashboard() {
                   <span>Drug-to-Gene CDS Report</span>
                   <ChevronRight size={15} />
                 </Link>
-                <Link to="/translational-research" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0.55rem 0.85rem", borderRadius: "10px", background: "#f8fafc", color: "#334155", fontWeight: 700, fontSize: "0.82rem", textDecoration: "none", border: "1px solid #e2e8f0" }}>
+                <Link to="/translational-research" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0.55rem 0.85rem", borderRadius: "10px", background: "var(--surface-elevated)", color: "var(--text-secondary)", fontWeight: 700, fontSize: "0.82rem", textDecoration: "none", border: "1px solid var(--border-subtle)" }}>
                   <span>Drug Discovery Suite</span>
                   <ChevronRight size={15} />
                 </Link>
@@ -261,15 +261,15 @@ export default function UserResultsDashboard() {
       )}
 
       <div style={{
-        background: "#FFFFFF",
+        background: "var(--surface-card)",
         borderRadius: "12px",
-        border: "1px solid #E2E8F0",
+        border: "1px solid var(--border-subtle)",
         boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
         overflow: "hidden"
       }}>
         <div style={{
           padding: "1.35rem 1.65rem",
-          borderBottom: "1px solid #E2E8F0",
+          borderBottom: "1px solid var(--border-subtle)",
           display: "flex",
           flexWrap: "wrap",
           alignItems: "center",
@@ -277,10 +277,10 @@ export default function UserResultsDashboard() {
           gap: "1rem"
         }}>
           <div>
-            <h2 style={{ fontSize: "1.25rem", fontWeight: 900, color: "#0F172A", margin: 0, letterSpacing: "-0.01em" }}>
+            <h2 style={{ fontSize: "1.25rem", fontWeight: 900, color: "var(--text-primary)", margin: 0, letterSpacing: "-0.01em" }}>
               Your Patient Roster ({patients.length})
             </h2>
-            <p style={{ margin: "0.25rem 0 0", fontSize: "0.85rem", color: "#64748B" }}>
+            <p style={{ margin: "0.25rem 0 0", fontSize: "0.85rem", color: "var(--text-tertiary)" }}>
               Patients registered under your clinical practice for pharmacogenomic evaluation
             </p>
           </div>
@@ -297,7 +297,7 @@ export default function UserResultsDashboard() {
                   width: "100%",
                   padding: "0.5rem 0.75rem 0.5rem 2.1rem",
                   fontSize: "0.85rem",
-                  border: "1px solid #CBD5E1",
+                  border: "1px solid var(--border-subtle)",
                   borderRadius: "6px",
                   outline: "none"
                 }}
@@ -313,8 +313,8 @@ export default function UserResultsDashboard() {
                 justifyContent: "center",
                 padding: "0.5rem 0.75rem",
                 borderRadius: "6px",
-                border: "1px solid #CBD5E1",
-                background: "#FFFFFF",
+                border: "1px solid var(--border-subtle)",
+                background: "var(--surface-card)",
                 cursor: "pointer"
               }}
             >
@@ -324,7 +324,7 @@ export default function UserResultsDashboard() {
         </div>
 
         {loading ? (
-          <div style={{ padding: "3rem 1rem", textAlign: "center", color: "#64748B", fontSize: "0.95rem" }}>
+          <div style={{ padding: "3rem 1rem", textAlign: "center", color: "var(--text-tertiary)", fontSize: "0.95rem" }}>
             Loading your clinical patients...
           </div>
         ) : filteredPatients.length === 0 ? (
@@ -333,7 +333,7 @@ export default function UserResultsDashboard() {
               width: "60px",
               height: "60px",
               borderRadius: "50%",
-              background: "#F0FDF4",
+              background: "var(--accent-soft)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -341,10 +341,10 @@ export default function UserResultsDashboard() {
             }}>
               <Users size={28} color="#059669" />
             </div>
-            <h3 style={{ fontSize: "1.2rem", fontWeight: 900, color: "#0F172A", margin: "0 0 0.35rem" }}>
+            <h3 style={{ fontSize: "1.2rem", fontWeight: 900, color: "var(--text-primary)", margin: "0 0 0.35rem" }}>
               {patients.length === 0 ? "No patients registered yet" : "No matching patients found"}
             </h3>
-            <p style={{ fontSize: "0.88rem", color: "#64748B", maxWidth: "480px", margin: "0 auto 1.75rem", lineHeight: 1.5 }}>
+            <p style={{ fontSize: "0.88rem", color: "var(--text-tertiary)", maxWidth: "480px", margin: "0 auto 1.75rem", lineHeight: 1.5 }}>
               {patients.length === 0
                 ? "Start by adding your first patient profile or analyzing a whole-genome/microarray data file to generate precision medicine guidance."
                 : "No patient records matched your search keyword. Clear the search box to view all patients."}
@@ -432,9 +432,9 @@ export default function UserResultsDashboard() {
                       display: "inline-flex",
                       alignItems: "center",
                       gap: "0.4rem",
-                      background: "#FFFFFF",
-                      color: "#0F172A",
-                      border: "1.5px solid #CBD5E1",
+                      background: "var(--surface-card)",
+                      color: "var(--text-primary)",
+                      border: "1.5px solid var(--border-subtle)",
                       padding: "0.65rem 1.25rem",
                       borderRadius: "6px",
                       fontWeight: 700,
@@ -453,12 +453,12 @@ export default function UserResultsDashboard() {
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem" }}>
               <thead>
-                <tr style={{ background: "#F8FAFC", borderBottom: "1px solid #E2E8F0" }}>
-                  <th style={{ padding: "0.85rem 1.35rem", textAlign: "left", color: "#334155", fontWeight: 800, fontSize: "0.8rem", letterSpacing: "0.02em" }}>PATIENT NAME</th>
-                  <th style={{ padding: "0.85rem 1rem", textAlign: "left", color: "#334155", fontWeight: 800, fontSize: "0.8rem", letterSpacing: "0.02em" }}>AGE / GENDER</th>
-                  <th style={{ padding: "0.85rem 1rem", textAlign: "left", color: "#334155", fontWeight: 800, fontSize: "0.8rem", letterSpacing: "0.02em" }}>CURRENT MEDICATIONS</th>
-                  <th style={{ padding: "0.85rem 1rem", textAlign: "left", color: "#334155", fontWeight: 800, fontSize: "0.8rem", letterSpacing: "0.02em" }}>STATUS</th>
-                  <th style={{ padding: "0.85rem 1.35rem", textAlign: "right", color: "#334155", fontWeight: 800, fontSize: "0.8rem", letterSpacing: "0.02em" }}>ACTIONS</th>
+                <tr style={{ background: "var(--surface-elevated)", borderBottom: "1px solid var(--border-subtle)" }}>
+                  <th style={{ padding: "0.85rem 1.35rem", textAlign: "left", color: "var(--text-secondary)", fontWeight: 800, fontSize: "0.8rem", letterSpacing: "0.02em" }}>PATIENT NAME</th>
+                  <th style={{ padding: "0.85rem 1rem", textAlign: "left", color: "var(--text-secondary)", fontWeight: 800, fontSize: "0.8rem", letterSpacing: "0.02em" }}>AGE / GENDER</th>
+                  <th style={{ padding: "0.85rem 1rem", textAlign: "left", color: "var(--text-secondary)", fontWeight: 800, fontSize: "0.8rem", letterSpacing: "0.02em" }}>CURRENT MEDICATIONS</th>
+                  <th style={{ padding: "0.85rem 1rem", textAlign: "left", color: "var(--text-secondary)", fontWeight: 800, fontSize: "0.8rem", letterSpacing: "0.02em" }}>STATUS</th>
+                  <th style={{ padding: "0.85rem 1.35rem", textAlign: "right", color: "var(--text-secondary)", fontWeight: 800, fontSize: "0.8rem", letterSpacing: "0.02em" }}>ACTIONS</th>
                 </tr>
               </thead>
               <tbody>
@@ -466,17 +466,17 @@ export default function UserResultsDashboard() {
                   <tr
                     key={patient.id || idx}
                     style={{
-                      borderBottom: "1px solid #F1F5F9",
-                      background: "#FFFFFF"
+                      borderBottom: "1px solid var(--border-subtle)",
+                      background: "var(--surface-card)"
                     }}
                   >
-                    <td style={{ padding: "0.85rem 1.35rem", fontWeight: 800, color: "#0F172A" }}>
+                    <td style={{ padding: "0.85rem 1.35rem", fontWeight: 800, color: "var(--text-primary)" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
                         <div style={{
                           width: "32px",
                           height: "32px",
                           borderRadius: "50%",
-                          background: "#ECFDF5",
+                          background: "var(--accent-soft)",
                           color: "#059669",
                           display: "flex",
                           alignItems: "center",
@@ -496,10 +496,10 @@ export default function UserResultsDashboard() {
                         </div>
                       </div>
                     </td>
-                    <td style={{ padding: "0.85rem 1rem", color: "#334155", fontWeight: 600 }}>
+                    <td style={{ padding: "0.85rem 1rem", color: "var(--text-secondary)", fontWeight: 600 }}>
                       {patient.age ? `${patient.age} yrs` : "—"} / {patient.gender || patient.sex || "—"}
                     </td>
-                    <td style={{ padding: "0.85rem 1rem", color: "#475569", fontSize: "0.84rem", maxWidth: "280px" }}>
+                    <td style={{ padding: "0.85rem 1rem", color: "var(--text-secondary)", fontSize: "0.84rem", maxWidth: "280px" }}>
                       {patient.currentMedications || patient.current_medications || "None documented"}
                     </td>
                     <td style={{ padding: "0.85rem 1rem" }}>
@@ -552,35 +552,35 @@ export default function UserResultsDashboard() {
 
       {savedReports.length > 0 && (
         <div style={{
-          background: "#FFFFFF",
+          background: "var(--surface-card)",
           borderRadius: "12px",
-          border: "1px solid #E2E8F0",
+          border: "1px solid var(--border-subtle)",
           boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
           overflow: "hidden",
           marginTop: "1.5rem"
         }}>
-          <div style={{ padding: "1.15rem 1.65rem", borderBottom: "1px solid #E2E8F0" }}>
-            <h2 style={{ fontSize: "1.15rem", fontWeight: 900, color: "#0F172A", margin: 0 }}>
+          <div style={{ padding: "1.15rem 1.65rem", borderBottom: "1px solid var(--border-subtle)" }}>
+            <h2 style={{ fontSize: "1.15rem", fontWeight: 900, color: "var(--text-primary)", margin: 0 }}>
               Saved Encrypted PGx Reports ({savedReports.length})
             </h2>
           </div>
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.86rem" }}>
               <thead>
-                <tr style={{ background: "#F8FAFC", borderBottom: "1px solid #E2E8F0" }}>
-                  <th style={{ padding: "0.7rem 1.25rem", textAlign: "left", color: "#334155", fontWeight: 800 }}>REPORT ID</th>
-                  <th style={{ padding: "0.7rem 1rem", textAlign: "left", color: "#334155", fontWeight: 800 }}>PATIENT</th>
-                  <th style={{ padding: "0.7rem 1rem", textAlign: "left", color: "#334155", fontWeight: 800 }}>SOURCE FILE</th>
-                  <th style={{ padding: "0.7rem 1rem", textAlign: "left", color: "#334155", fontWeight: 800 }}>STATUS</th>
-                  <th style={{ padding: "0.7rem 1.25rem", textAlign: "right", color: "#334155", fontWeight: 800 }}>ACTION</th>
+                <tr style={{ background: "var(--surface-elevated)", borderBottom: "1px solid var(--border-subtle)" }}>
+                  <th style={{ padding: "0.7rem 1.25rem", textAlign: "left", color: "var(--text-secondary)", fontWeight: 800 }}>REPORT ID</th>
+                  <th style={{ padding: "0.7rem 1rem", textAlign: "left", color: "var(--text-secondary)", fontWeight: 800 }}>PATIENT</th>
+                  <th style={{ padding: "0.7rem 1rem", textAlign: "left", color: "var(--text-secondary)", fontWeight: 800 }}>SOURCE FILE</th>
+                  <th style={{ padding: "0.7rem 1rem", textAlign: "left", color: "var(--text-secondary)", fontWeight: 800 }}>STATUS</th>
+                  <th style={{ padding: "0.7rem 1.25rem", textAlign: "right", color: "var(--text-secondary)", fontWeight: 800 }}>ACTION</th>
                 </tr>
               </thead>
               <tbody>
                 {savedReports.map((rep) => (
-                  <tr key={rep.id} style={{ borderBottom: "1px solid #F1F5F9" }}>
+                  <tr key={rep.id} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
                     <td style={{ padding: "0.75rem 1.25rem", fontWeight: 700, color: "#5638B7" }}>{rep.id}</td>
                     <td style={{ padding: "0.75rem 1rem", fontWeight: 700 }}>{rep.patient_name || rep.patient_id || "—"}</td>
-                    <td style={{ padding: "0.75rem 1rem", color: "#475569" }}>{rep.source_file_name || "—"}</td>
+                    <td style={{ padding: "0.75rem 1rem", color: "var(--text-secondary)" }}>{rep.source_file_name || "—"}</td>
                     <td style={{ padding: "0.75rem 1rem" }}>{rep.status} · {rep.version}</td>
                     <td style={{ padding: "0.75rem 1.25rem", textAlign: "right" }}>
                       <button

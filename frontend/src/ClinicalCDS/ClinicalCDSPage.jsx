@@ -1043,7 +1043,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               >
                 {activeCase.caseStatus}
               </span>
-              <span style={{ fontSize: "12px", color: "#64748b", fontWeight: 600 }}>
+              <span style={{ fontSize: "12px", color: "var(--text-tertiary)", fontWeight: 600 }}>
                 {activeCase.id} &bull; v{activeCase.version}
               </span>
             </h3>
@@ -1081,7 +1081,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
         </div>
       )}
       {loadingCases && (
-        <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#065f46", padding: "8px 14px", borderRadius: "8px", marginBottom: "14px", fontSize: "12.5px" }}>
+        <div style={{ background: "var(--accent-soft)", border: "1px solid #bbf7d0", color: "#065f46", padding: "8px 14px", borderRadius: "8px", marginBottom: "14px", fontSize: "12.5px" }}>
           Loading Clinical CDS cases and reference catalog from PostgreSQL...
         </div>
       )}
@@ -1563,7 +1563,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                   {(activeCase.medications || []).map((med, idx) => (
                     <tr key={idx}>
                       <td>
-                        <strong>{med.name}</strong> {med.brandName && <span style={{ color: "#64748b" }}>({med.brandName})</span>}
+                        <strong>{med.name}</strong> {med.brandName && <span style={{ color: "var(--text-tertiary)" }}>({med.brandName})</span>}
                       </td>
                       <td>{med.dose} &bull; {med.form || "Tablet"}</td>
                       <td>
@@ -1708,7 +1708,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               </div>
             </div>
 
-            <div className="cds-form-grid-3" style={{ background: "#f8fafc", padding: "14px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+            <div className="cds-form-grid-3" style={{ background: "var(--surface-elevated)", padding: "14px", borderRadius: "8px", border: "1px solid var(--border-subtle)" }}>
               <div className="cds-field-group">
                 <label className="cds-field-label">Accredited Testing Laboratory</label>
                 <input
@@ -1889,17 +1889,17 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             </div>
 
             <div className="cds-form-grid-3">
-              <div style={{ background: "#f8fafc", padding: "14px", borderRadius: "8px", border: "1px solid #cbd5e1" }}>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Genotypic Baseline</div>
+              <div style={{ background: "var(--surface-elevated)", padding: "14px", borderRadius: "8px", border: "1px solid var(--border-subtle)" }}>
+                <div style={{ fontSize: "11px", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase" }}>Genotypic Baseline</div>
                 <div style={{ fontSize: "16px", fontWeight: 800, color: "#064e3b", marginTop: "4px" }}>
                   {activeCase.phenotype?.gene} {activeCase.phenotype?.originalTerm}
                 </div>
-                <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
+                <div style={{ fontSize: "12px", color: "var(--text-tertiary)", marginTop: "2px" }}>
                   Diplotype: <strong>{activeCase.phenotype?.diplotype}</strong>
                 </div>
               </div>
 
-              <div style={{ background: "#ecfdf5", padding: "14px", borderRadius: "8px", border: "1px solid #a7f3d0" }}>
+              <div style={{ background: "var(--accent-soft)", padding: "14px", borderRadius: "8px", border: "1px solid #a7f3d0" }}>
                 <div style={{ fontSize: "11px", fontWeight: 700, color: "#047857", textTransform: "uppercase" }}>Active Functional Phenotype</div>
                 <div style={{ fontSize: "16px", fontWeight: 800, color: "#047857", marginTop: "4px" }}>
                   {activeCase.phenotype?.term}
@@ -1909,12 +1909,12 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                 </div>
               </div>
 
-              <div style={{ background: "#f8fafc", padding: "14px", borderRadius: "8px", border: "1px solid #cbd5e1" }}>
-                <div style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Phenoconversion Status</div>
-                <div style={{ fontSize: "14px", fontWeight: 700, color: "#0f172a", marginTop: "4px" }}>
+              <div style={{ background: "var(--surface-elevated)", padding: "14px", borderRadius: "8px", border: "1px solid var(--border-subtle)" }}>
+                <div style={{ fontSize: "11px", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase" }}>Phenoconversion Status</div>
+                <div style={{ fontSize: "14px", fontWeight: 700, color: "var(--text-primary)", marginTop: "4px" }}>
                   No Significant Inhibitor Collision
                 </div>
-                <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
+                <div style={{ fontSize: "12px", color: "var(--text-tertiary)", marginTop: "2px" }}>
                   In vivo metabolic status concordant with genotype
                 </div>
               </div>
@@ -1948,21 +1948,21 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              <div style={{ background: "#f8fafc", border: "1.5px solid #cbd5e1", borderRadius: "8px", padding: "14px" }}>
-                <div style={{ fontSize: "11px", fontWeight: 800, color: "#64748b", textTransform: "uppercase" }}>
+              <div style={{ background: "var(--surface-elevated)", border: "1.5px solid var(--border-subtle)", borderRadius: "8px", padding: "14px" }}>
+                <div style={{ fontSize: "11px", fontWeight: 800, color: "var(--text-tertiary)", textTransform: "uppercase" }}>
                   Layer 1: Genetic Finding
                 </div>
-                <div style={{ fontSize: "16px", fontWeight: 800, color: "#0f172a", marginTop: "2px" }}>
+                <div style={{ fontSize: "16px", fontWeight: 800, color: "var(--text-primary)", marginTop: "2px" }}>
                   {activeCase.phenotype?.gene} {activeCase.phenotype?.term} ({activeCase.phenotype?.diplotype})
                 </div>
               </div>
 
-              <div style={{ background: "#f0fdf4", border: "1.5px solid #a7f3d0", borderRadius: "8px", padding: "14px" }}>
+              <div style={{ background: "var(--accent-soft)", border: "1.5px solid #a7f3d0", borderRadius: "8px", padding: "14px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
                   <div style={{ fontSize: "11px", fontWeight: 800, color: "#047857", textTransform: "uppercase" }}>
                     Layer 2: Actionable Guideline Recommendation
                   </div>
-                  <span style={{ fontSize: "11px", fontWeight: 700, color: "#059669", background: "#ffffff", padding: "2px 8px", borderRadius: "6px", border: "1px solid #a7f3d0" }}>
+                  <span style={{ fontSize: "11px", fontWeight: 700, color: "#059669", background: "var(--surface-card)", padding: "2px 8px", borderRadius: "6px", border: "1px solid #a7f3d0" }}>
                     {activeCase.decision?.guideline?.source} &bull; {activeCase.decision?.guideline?.version} &bull; {activeCase.decision?.guideline?.strength}
                   </span>
                 </div>
@@ -1990,7 +1990,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                   padding: "14px"
                 }}
               >
-                <div style={{ fontSize: "11px", fontWeight: 800, color: "#64748b", textTransform: "uppercase", marginBottom: "2px" }}>
+                <div style={{ fontSize: "11px", fontWeight: 800, color: "var(--text-tertiary)", textTransform: "uppercase", marginBottom: "2px" }}>
                   Layer 3: Clinical Risk Stratification
                 </div>
                 <div
@@ -2011,19 +2011,19 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                   <AlertTriangle size={17} />
                   <span>{activeCase.decision?.riskTriage?.label}</span>
                 </div>
-                <div style={{ fontSize: "12.5px", color: "#334155", marginTop: "4px" }}>
+                <div style={{ fontSize: "12.5px", color: "var(--text-secondary)", marginTop: "4px" }}>
                   {activeCase.decision?.riskTriage?.rationale}
                 </div>
               </div>
 
-              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "8px", padding: "12px 14px", fontSize: "12.5px", color: "#475569" }}>
+              <div style={{ background: "var(--surface-elevated)", border: "1px solid var(--border-subtle)", borderRadius: "8px", padding: "12px 14px", fontSize: "12.5px", color: "var(--text-secondary)" }}>
                 <strong>Organ Modifiers ("Other Factors"):</strong> {(activeCase.decision?.otherFactors || []).join(" &bull; ")}
               </div>
             </div>
           </div>
 
-          <div className="pgx-flex-bar" style={{ background: "#ffffff", border: "1.5px solid #cbd5e1", borderRadius: "12px", padding: "16px 20px", marginTop: "24px" }}>
-            <div style={{ fontSize: "13px", color: "#64748b" }}>
+          <div className="pgx-flex-bar" style={{ background: "var(--surface-card)", border: "1.5px solid var(--border-subtle)", borderRadius: "12px", padding: "16px 20px", marginTop: "24px" }}>
+            <div style={{ fontSize: "13px", color: "var(--text-tertiary)" }}>
               Case ID: <strong>{activeCase.id}</strong> &bull; Locked Knowledge Base: <strong>{activeCase.kbVersion}</strong>
             </div>
 
@@ -2073,11 +2073,11 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
           <div className="pgx-grid-split" style={{ gap: "20px" }}>
             <div className="cds-card" style={{ padding: "16px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-                <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>
+                <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 800, color: "var(--text-primary)" }}>
                   Case Worklist ({filteredWorklist.length})
                 </h4>
                 <select
-                  style={{ fontSize: "12px", padding: "4px 8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                  style={{ fontSize: "12px", padding: "4px 8px", borderRadius: "6px", border: "1px solid var(--border-subtle)" }}
                   value={signoffFilterStatus}
                   onChange={(e) => setSignoffFilterStatus(e.target.value)}
                 >
@@ -2093,7 +2093,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                 <input
                   type="text"
                   placeholder="Search case, patient, drug..."
-                  style={{ width: "100%", padding: "7px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12.5px" }}
+                  style={{ width: "100%", padding: "7px 10px", borderRadius: "6px", border: "1px solid var(--border-subtle)", fontSize: "12.5px" }}
                   value={signoffSearch}
                   onChange={(e) => setSignoffSearch(e.target.value)}
                 />
@@ -2131,7 +2131,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                           {c.caseStatus}
                         </span>
                       </div>
-                      <div style={{ fontSize: "12px", color: "#64748b", marginTop: "3px" }}>
+                      <div style={{ fontSize: "12px", color: "var(--text-tertiary)", marginTop: "3px" }}>
                         {c.id} &bull; {c.specialty?.name}
                       </div>
                       <div style={{ fontSize: "12px", color: "#059669", fontWeight: 600, marginTop: "2px" }}>
@@ -2144,12 +2144,12 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             </div>
 
             <div className="cds-card">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px", borderBottom: "1.5px solid #e2e8f0", paddingBottom: "12px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px", borderBottom: "1.5px solid var(--border-subtle)", paddingBottom: "12px" }}>
                 <div>
-                  <h3 style={{ margin: "0 0 4px 0", fontSize: "18px", fontWeight: 800, color: "#0f172a" }}>
+                  <h3 style={{ margin: "0 0 4px 0", fontSize: "18px", fontWeight: 800, color: "var(--text-primary)" }}>
                     Clinical Case Verification: {activeCase.id}
                   </h3>
-                  <div style={{ fontSize: "12.5px", color: "#64748b" }}>
+                  <div style={{ fontSize: "12.5px", color: "var(--text-tertiary)" }}>
                     Patient: <strong>{activeCase.patient?.name}</strong> (MRN: {activeCase.patient?.mrn}) &bull; Version: <strong>v{activeCase.version}</strong> &bull; Status: <strong>{activeCase.caseStatus}</strong>
                   </div>
                 </div>
@@ -2191,32 +2191,32 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                 </div>
               )}
 
-              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px", marginBottom: "18px" }}>
-                <h4 style={{ margin: "0 0 10px 0", fontSize: "13.5px", fontWeight: 700, color: "#1e293b" }}>
+              <div style={{ background: "var(--surface-elevated)", border: "1px solid var(--border-subtle)", borderRadius: "10px", padding: "16px", marginBottom: "18px" }}>
+                <h4 style={{ margin: "0 0 10px 0", fontSize: "13.5px", fontWeight: 700, color: "var(--text-primary)" }}>
                   Clinical Case Summary
                 </h4>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "12px", fontSize: "12.5px" }}>
                   <div>
-                    <span style={{ color: "#64748b", display: "block" }}>Primary Indication:</span>
+                    <span style={{ color: "var(--text-tertiary)", display: "block" }}>Primary Indication:</span>
                     <strong>{activeCase.indication?.name}</strong> (ICD-10: {activeCase.indication?.icd10})
                   </div>
                   <div>
-                    <span style={{ color: "#64748b", display: "block" }}>Evaluated Medication:</span>
+                    <span style={{ color: "var(--text-tertiary)", display: "block" }}>Evaluated Medication:</span>
                     <strong>{activeCase.medications?.[0]?.name}</strong> ({activeCase.medications?.[0]?.dose})
                   </div>
                   <div>
-                    <span style={{ color: "#64748b", display: "block" }}>Validated Genotype:</span>
+                    <span style={{ color: "var(--text-tertiary)", display: "block" }}>Validated Genotype:</span>
                     <strong>{activeCase.phenotype?.gene} {activeCase.phenotype?.diplotype}</strong>
                   </div>
                   <div>
-                    <span style={{ color: "#64748b", display: "block" }}>Phenotype:</span>
+                    <span style={{ color: "var(--text-tertiary)", display: "block" }}>Phenotype:</span>
                     <strong style={{ color: "#064e3b" }}>{activeCase.phenotype?.term}</strong>
                   </div>
                 </div>
 
-                <div style={{ marginTop: "12px", borderTop: "1px solid #e2e8f0", paddingTop: "10px", fontSize: "12.5px" }}>
-                  <span style={{ color: "#64748b", display: "block", marginBottom: "2px" }}>Actionable CPIC Recommendation:</span>
-                  <div style={{ color: "#0f172a", lineHeight: 1.5 }}>
+                <div style={{ marginTop: "12px", borderTop: "1px solid var(--border-subtle)", paddingTop: "10px", fontSize: "12.5px" }}>
+                  <span style={{ color: "var(--text-tertiary)", display: "block", marginBottom: "2px" }}>Actionable CPIC Recommendation:</span>
+                  <div style={{ color: "var(--text-primary)", lineHeight: 1.5 }}>
                     {activeCase.decision?.guideline?.recommendation}
                   </div>
                 </div>
@@ -2229,7 +2229,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               )}
 
               {activeCase.caseStatus === "Approved" ? (
-                <div style={{ background: "#ecfdf5", border: "1.5px solid #a7f3d0", borderRadius: "10px", padding: "18px" }}>
+                <div style={{ background: "var(--accent-soft)", border: "1.5px solid #a7f3d0", borderRadius: "10px", padding: "18px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px", color: "#064e3b", fontWeight: 800, fontSize: "15px" }}>
                     <CheckCircle2 size={20} color="#059669" />
                     <span>Case Approved &amp; Digitally Signed</span>
@@ -2239,7 +2239,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                     <br />
                     Institution: {activeCase.signoff?.reviewer?.hospital} &bull; Timestamp: {activeCase.signoff?.reviewer?.signedAt}
                     <br />
-                    Integrity Hash: <code style={{ background: "#ffffff", padding: "1px 6px", borderRadius: "4px" }}>{activeCase.signoff?.reviewer?.signatureHash}</code>
+                    Integrity Hash: <code style={{ background: "var(--surface-card)", padding: "1px 6px", borderRadius: "4px" }}>{activeCase.signoff?.reviewer?.signatureHash}</code>
                   </div>
                   <div style={{ marginTop: "14px", display: "flex", gap: "10px" }}>
                     <button
@@ -2254,7 +2254,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               ) : (
                 <div className="cds-checklist-box">
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                    <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>
+                    <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 800, color: "var(--text-primary)" }}>
                       Clinical Review Checklist
                     </h4>
                     <button
@@ -2280,7 +2280,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                       <Check size={12} /> Check All
                     </button>
                   </div>
-                  <p style={{ margin: "0 0 14px 0", fontSize: "12.5px", color: "#64748b" }}>
+                  <p style={{ margin: "0 0 14px 0", fontSize: "12.5px", color: "var(--text-tertiary)" }}>
                     All clinical verification gates must be ticked before electronic sign-off unlocks.
                   </p>
 
@@ -2291,7 +2291,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                       checked={!!activeCase.signoff?.checklist?.medicationsConfirmed}
                       onChange={() => handleToggleChecklistItem("medicationsConfirmed")}
                     />
-                    <label htmlFor="chk1" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
+                    <label htmlFor="chk1" style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
                       Prescription items, dosage, and dosage forms confirmed against patient chart
                     </label>
                   </div>
@@ -2303,7 +2303,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                       checked={!!activeCase.signoff?.checklist?.genotypeConfirmed}
                       onChange={() => handleToggleChecklistItem("genotypeConfirmed")}
                     />
-                    <label htmlFor="chk2" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
+                    <label htmlFor="chk2" style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
                       Laboratory molecular genotype, star-alleles, and assay method verified
                     </label>
                   </div>
@@ -2315,7 +2315,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                       checked={!!activeCase.signoff?.checklist?.labsConfirmed}
                       onChange={() => handleToggleChecklistItem("labsConfirmed")}
                     />
-                    <label htmlFor="chk3" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
+                    <label htmlFor="chk3" style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
                       Non-genetic safety labs (renal function eGFR, hepatic ALT/AST, blood counts) verified
                     </label>
                   </div>
@@ -2327,7 +2327,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                       checked={!!activeCase.signoff?.checklist?.recommendationsReviewed}
                       onChange={() => handleToggleChecklistItem("recommendationsReviewed")}
                     />
-                    <label htmlFor="chk4" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
+                    <label htmlFor="chk4" style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
                       CPIC guideline recommendations and clinical risk triage verified
                     </label>
                   </div>
@@ -2339,7 +2339,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                       checked={!!activeCase.signoff?.checklist?.overridesReviewed}
                       onChange={() => handleToggleChecklistItem("overridesReviewed")}
                     />
-                    <label htmlFor="chk5" style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b" }}>
+                    <label htmlFor="chk5" style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
                       Clinical overrides and documented justifications reviewed (or none requested)
                     </label>
                   </div>
@@ -2378,7 +2378,7 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: "10px", marginBottom: "20px", borderBottom: "1.5px solid #e2e8f0", paddingBottom: "10px" }}>
+          <div style={{ display: "flex", gap: "10px", marginBottom: "20px", borderBottom: "1.5px solid var(--border-subtle)", paddingBottom: "10px" }}>
             <button
               type="button"
               className={`cds-btn ${reportSubTab === "clinical" ? "cds-btn-primary" : "cds-btn-secondary"}`}
@@ -2421,36 +2421,36 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
                 </div>
               </div>
 
-              <div style={{ background: "#f8fafc", border: "1.5px solid #cbd5e1", borderRadius: "10px", padding: "20px" }}>
+              <div style={{ background: "var(--surface-elevated)", border: "1.5px solid var(--border-subtle)", borderRadius: "10px", padding: "20px" }}>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px", marginBottom: "20px" }}>
                   <div>
-                    <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Patient Name</span>
-                    <div style={{ fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>{activeCase.patient?.name}</div>
+                    <span style={{ fontSize: "11px", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase" }}>Patient Name</span>
+                    <div style={{ fontSize: "14px", fontWeight: 800, color: "var(--text-primary)" }}>{activeCase.patient?.name}</div>
                   </div>
                   <div>
-                    <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>MRN</span>
-                    <div style={{ fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>{activeCase.patient?.mrn}</div>
+                    <span style={{ fontSize: "11px", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase" }}>MRN</span>
+                    <div style={{ fontSize: "14px", fontWeight: 800, color: "var(--text-primary)" }}>{activeCase.patient?.mrn}</div>
                   </div>
                   <div>
-                    <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Specialty / Indication</span>
-                    <div style={{ fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>{activeCase.specialty?.name} ({activeCase.indication?.icd10})</div>
+                    <span style={{ fontSize: "11px", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase" }}>Specialty / Indication</span>
+                    <div style={{ fontSize: "14px", fontWeight: 800, color: "var(--text-primary)" }}>{activeCase.specialty?.name} ({activeCase.indication?.icd10})</div>
                   </div>
                   <div>
-                    <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Report Status</span>
+                    <span style={{ fontSize: "11px", fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase" }}>Report Status</span>
                     <div style={{ fontSize: "14px", fontWeight: 800, color: "#059669" }}>{activeCase.caseStatus} (v{activeCase.version})</div>
                   </div>
                 </div>
 
-                <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px", padding: "16px", marginBottom: "16px" }}>
+                <div style={{ background: "var(--surface-card)", border: "1px solid var(--border-subtle)", borderRadius: "8px", padding: "16px", marginBottom: "16px" }}>
                   <h4 style={{ margin: "0 0 8px 0", fontSize: "14px", fontWeight: 800, color: "#064e3b" }}>
                     Molecular Findings &amp; Clinical Recommendation
                   </h4>
-                  <p style={{ margin: 0, fontSize: "13px", color: "#334155", lineHeight: 1.6 }}>
+                  <p style={{ margin: 0, fontSize: "13px", color: "var(--text-secondary)", lineHeight: 1.6 }}>
                     {activeCase.decision?.guideline?.recommendation}
                   </p>
                 </div>
 
-                <div style={{ fontSize: "11.5px", color: "#64748b", borderTop: "1px solid #e2e8f0", paddingTop: "12px" }}>
+                <div style={{ fontSize: "11.5px", color: "var(--text-tertiary)", borderTop: "1px solid var(--border-subtle)", paddingTop: "12px" }}>
                   Clinical lab methodology: {activeCase.labPanel?.metadata?.methodology || "Targeted NGS"}. CAP Accreditation: {activeCase.labPanel?.metadata?.accreditation || "CAP #892104"}.
                 </div>
               </div>
@@ -2480,12 +2480,12 @@ Integrity Hash: ${activeCase.signoff?.reviewer?.signatureHash || "Pending sign-o
               </div>
 
               {copyFeedback && (
-                <div style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", padding: "8px 12px", borderRadius: "6px", color: "#064e3b", fontSize: "12.5px", marginBottom: "12px" }}>
+                <div style={{ background: "var(--accent-soft)", border: "1px solid #a7f3d0", padding: "8px 12px", borderRadius: "6px", color: "#064e3b", fontSize: "12.5px", marginBottom: "12px" }}>
                   {copyFeedback}
                 </div>
               )}
 
-              <div style={{ background: "#f8fafc", border: "1.5px solid #cbd5e1", borderRadius: "10px", padding: "24px", fontFamily: "monospace", fontSize: "12.5px", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+              <div style={{ background: "var(--surface-elevated)", border: "1.5px solid var(--border-subtle)", borderRadius: "10px", padding: "24px", fontFamily: "monospace", fontSize: "12.5px", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
 {`CLINICIAN CONSULT NOTE
 ========================================================================
 Case Identifier : ${activeCase.id} (Version ${activeCase.version})
@@ -2533,9 +2533,9 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
                   </p>
                 </div>
                 <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                  <span style={{ fontSize: "12px", color: "#64748b" }}>Language:</span>
+                  <span style={{ fontSize: "12px", color: "var(--text-tertiary)" }}>Language:</span>
                   <select
-                    style={{ fontSize: "12px", padding: "5px 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                    style={{ fontSize: "12px", padding: "5px 10px", borderRadius: "6px", border: "1px solid var(--border-subtle)" }}
                     value={walletLang}
                     onChange={(e) => setWalletLang(e.target.value)}
                   >
@@ -2570,13 +2570,13 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
                 <div style={{ padding: "18px 20px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "14px" }}>
                     <div>
-                      <div style={{ fontSize: "11px", color: "#64748b", fontWeight: 700 }}>PATIENT NAME</div>
-                      <div style={{ fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>{activeCase.patient?.name}</div>
-                      <div style={{ fontSize: "12px", color: "#64748b" }}>
+                      <div style={{ fontSize: "11px", color: "var(--text-tertiary)", fontWeight: 700 }}>PATIENT NAME</div>
+                      <div style={{ fontSize: "16px", fontWeight: 800, color: "var(--text-primary)" }}>{activeCase.patient?.name}</div>
+                      <div style={{ fontSize: "12px", color: "var(--text-tertiary)" }}>
                         DOB: {activeCase.patient?.dob} &bull; Blood: O+ &bull; MRN: {activeCase.patient?.mrn}
                       </div>
                     </div>
-                    <div style={{ background: "#ffffff", padding: "6px", border: "1px solid #cbd5e1", borderRadius: "8px" }}>
+                    <div style={{ background: "var(--surface-card)", padding: "6px", border: "1px solid var(--border-subtle)", borderRadius: "8px" }}>
                       <QRCodeSVG
                         value={`https://pharmasafe.tectum.com/verify/${activeCase.id}?v=${activeCase.version}`}
                         size={64}
@@ -2596,7 +2596,7 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
                     </div>
                   </div>
 
-                  <div style={{ background: "#f0fdf4", border: "1px solid #a7f3d0", borderRadius: "8px", padding: "10px 12px", marginBottom: "14px" }}>
+                  <div style={{ background: "var(--accent-soft)", border: "1px solid #a7f3d0", borderRadius: "8px", padding: "10px 12px", marginBottom: "14px" }}>
                     <div style={{ fontSize: "11px", fontWeight: 800, color: "#065f46", textTransform: "uppercase" }}>
                       PRIMARY GENE DIPLOTYPE
                     </div>
@@ -2605,7 +2605,7 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
                     </div>
                   </div>
 
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "10.5px", color: "#94a3b8", borderTop: "1px solid #f1f5f9", paddingTop: "8px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "10.5px", color: "#94a3b8", borderTop: "1px solid var(--border-subtle)", paddingTop: "8px" }}>
                     <span>Case: {activeCase.id} (v{activeCase.version})</span>
                     <span>Knowledge Base: {activeCase.kbVersion}</span>
                   </div>
@@ -2623,7 +2623,7 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <Lock size={18} color="#059669" />
-                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "var(--text-primary)" }}>
                   Qualified Electronic Sign-Off &amp; Attestation
                 </h3>
               </div>
@@ -2636,57 +2636,57 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
               </button>
             </div>
 
-            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 16px 0", lineHeight: 1.5 }}>
+            <p style={{ fontSize: "13px", color: "var(--text-tertiary)", margin: "0 0 16px 0", lineHeight: 1.5 }}>
               By entering your clinical password, you certify that you have reviewed the patient's prescription intake, laboratory star-alleles, and CPIC guidance. Once signed, the case will be permanently locked and an immutable SHA-256 integrity stamp generated.
             </p>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "20px" }}>
               <div>
-                <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Clinician Full Name</label>
+                <label style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-secondary)" }}>Clinician Full Name</label>
                 <input
                   type="text"
                   disabled
                   value={user?.name || registration?.name || ""}
-                  style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", marginTop: "4px" }}
+                  style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid var(--border-subtle)", background: "var(--surface-elevated)", marginTop: "4px" }}
                 />
               </div>
               <div>
-                <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Professional Role</label>
+                <label style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-secondary)" }}>Professional Role</label>
                 <input
                   type="text"
                   value={signRole}
                   onChange={(e) => setSignRole(e.target.value)}
-                  style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                  style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid var(--border-subtle)", marginTop: "4px" }}
                 />
               </div>
               <div className="pgx-grid-2" style={{ gap: "12px" }}>
                 <div>
-                  <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Medical License No.</label>
+                  <label style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-secondary)" }}>Medical License No.</label>
                   <input
                     type="text"
                     value={signLicense}
                     onChange={(e) => setSignLicense(e.target.value)}
-                    style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                    style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid var(--border-subtle)", marginTop: "4px" }}
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Hospital / Diagnostic Center</label>
+                  <label style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-secondary)" }}>Hospital / Diagnostic Center</label>
                   <input
                     type="text"
                     value={signHospital}
                     onChange={(e) => setSignHospital(e.target.value)}
-                    style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                    style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid var(--border-subtle)", marginTop: "4px" }}
                   />
                 </div>
               </div>
               <div>
-                <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Clinician Re-Authentication Password *</label>
+                <label style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-secondary)" }}>Clinician Re-Authentication Password *</label>
                 <input
                   type="password"
                   placeholder="Enter your login password to sign"
                   value={signPassword}
                   onChange={(e) => setSignPassword(e.target.value)}
-                  style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                  style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid var(--border-subtle)", marginTop: "4px" }}
                 />
               </div>
             </div>
@@ -2735,16 +2735,16 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
       {showReturnModal && (
         <div className="cds-modal-overlay">
           <div className="cds-modal-box">
-            <h3 style={{ margin: "0 0 10px 0", fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+            <h3 style={{ margin: "0 0 10px 0", fontSize: "16px", fontWeight: 800, color: "var(--text-primary)" }}>
               Return Case for Correction
             </h3>
-            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 14px 0" }}>
+            <p style={{ fontSize: "13px", color: "var(--text-tertiary)", margin: "0 0 14px 0" }}>
               This will return the case to <strong>Draft</strong> status. Provide a detailed revision comment explaining what needs correction.
             </p>
             <textarea
               rows={4}
               placeholder="e.g., Please verify patient eGFR and confirm concomitant omeprazole dosage."
-              style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13px", marginBottom: "16px" }}
+              style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--border-subtle)", fontSize: "13px", marginBottom: "16px" }}
               value={returnComment}
               onChange={(e) => { setReturnComment(e.target.value); setModalError(""); }}
             />
@@ -2771,13 +2771,13 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
             <h3 style={{ margin: "0 0 10px 0", fontSize: "16px", fontWeight: 800, color: "#b91c1c" }}>
               Reject Clinical Case
             </h3>
-            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 14px 0" }}>
+            <p style={{ fontSize: "13px", color: "var(--text-tertiary)", margin: "0 0 14px 0" }}>
               This will mark the case as <strong>Rejected</strong> and remove it from the sign-off queue. Document the clinical rationale.
             </p>
             <textarea
               rows={4}
               placeholder="e.g., Laboratory specimen degraded; unusable qPCR amplification curves."
-              style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13px", marginBottom: "16px" }}
+              style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--border-subtle)", fontSize: "13px", marginBottom: "16px" }}
               value={rejectReason}
               onChange={(e) => { setRejectReason(e.target.value); setModalError(""); }}
             />
@@ -2804,16 +2804,16 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
       {showAmendModal && (
         <div className="cds-modal-overlay">
           <div className="cds-modal-box">
-            <h3 style={{ margin: "0 0 10px 0", fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+            <h3 style={{ margin: "0 0 10px 0", fontSize: "16px", fontWeight: 800, color: "var(--text-primary)" }}>
               Create Versioned Amendment
             </h3>
-            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 14px 0" }}>
+            <p style={{ fontSize: "13px", color: "var(--text-tertiary)", margin: "0 0 14px 0" }}>
               The original approved report remains permanently archived. A new version (e.g. v1.1) will be created with documented amendment justification.
             </p>
             <textarea
               rows={4}
               placeholder="e.g., Updated following change in patient concomitant medication from omeprazole to pantoprazole."
-              style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13px", marginBottom: "16px" }}
+              style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--border-subtle)", fontSize: "13px", marginBottom: "16px" }}
               value={amendReason}
               onChange={(e) => { setAmendReason(e.target.value); setModalError(""); }}
             />
@@ -2838,16 +2838,16 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
       {showOverrideModal && (
         <div className="cds-modal-overlay">
           <div className="cds-modal-box">
-            <h3 style={{ margin: "0 0 10px 0", fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+            <h3 style={{ margin: "0 0 10px 0", fontSize: "16px", fontWeight: 800, color: "var(--text-primary)" }}>
               Clinician Phenotype Override
             </h3>
-            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 14px 0" }}>
+            <p style={{ fontSize: "13px", color: "var(--text-tertiary)", margin: "0 0 14px 0" }}>
               Overriding the consensus CPIC phenotype translation requires a mandatory justification reason. The original value, your username, and timestamp will be permanently logged.
             </p>
             <div style={{ marginBottom: "12px" }}>
-              <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Target Phenotype</label>
+              <label style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-secondary)" }}>Target Phenotype</label>
               <select
-                style={{ width: "100%", padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                style={{ width: "100%", padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--border-subtle)", marginTop: "4px" }}
                 value={overrideTargetTerm}
                 onChange={(e) => setOverrideTargetTerm(e.target.value)}
               >
@@ -2862,11 +2862,11 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
               </select>
             </div>
             <div style={{ marginBottom: "16px" }}>
-              <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>Mandatory Clinical Justification *</label>
+              <label style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-secondary)" }}>Mandatory Clinical Justification *</label>
               <textarea
                 rows={3}
                 placeholder="e.g., Patient exhibits profound clinical non-responsiveness and documented recurrent stent thrombosis despite adherence."
-                style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", marginTop: "4px" }}
+                style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--border-subtle)", marginTop: "4px" }}
                 value={overrideReasonInput}
                 onChange={(e) => { setOverrideReasonInput(e.target.value); setModalError(""); }}
               />
@@ -2894,7 +2894,7 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
             <h3 style={{ margin: "0 0 10px 0", fontSize: "16px", fontWeight: 800, color: "#064e3b" }}>
               Confirm Extracted Prescription Medications
             </h3>
-            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 16px 0" }}>
+            <p style={{ fontSize: "13px", color: "var(--text-tertiary)", margin: "0 0 16px 0" }}>
               OCR recognized the following medication tokens. Confirm drug name, dose, and dosage form before adding to patient evaluation.
             </p>
 
@@ -2903,8 +2903,8 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
                 <div
                   key={idx}
                   style={{
-                    background: "#f8fafc",
-                    border: "1.5px solid #cbd5e1",
+                    background: "var(--surface-elevated)",
+                    border: "1.5px solid var(--border-subtle)",
                     borderRadius: "8px",
                     padding: "12px",
                     display: "flex",
@@ -2913,10 +2913,10 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: "14px", color: "#0f172a" }}>
+                    <div style={{ fontWeight: 800, fontSize: "14px", color: "var(--text-primary)" }}>
                       {med.name} ({med.brandName})
                     </div>
-                    <div style={{ fontSize: "12px", color: "#64748b" }}>
+                    <div style={{ fontSize: "12px", color: "var(--text-tertiary)" }}>
                       Dose: {med.dose} &bull; Form: {med.form} &bull; Freq: {med.frequency}
                     </div>
                     <div style={{ fontSize: "11px", color: "#059669", marginTop: "2px" }}>
@@ -2963,7 +2963,7 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <History size={18} color="#059669" />
-                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "var(--text-primary)" }}>
                   Regulatory Surveillance &amp; Audit Trail: {activeCase.id}
                 </h3>
               </div>
@@ -2976,7 +2976,7 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
               </button>
             </div>
 
-            <p style={{ fontSize: "12.5px", color: "#64748b", margin: "0 0 16px 0" }}>
+            <p style={{ fontSize: "12.5px", color: "var(--text-tertiary)", margin: "0 0 16px 0" }}>
               Immutable audit history adhering to 21 CFR Part 11 requirements. Every creation, amendment, clinical override, export, and sign-off is cryptographically timestamped.
             </p>
 
@@ -2992,10 +2992,10 @@ SHA-256 Hash    : ${activeCase.signoff?.reviewer?.signatureHash || "Pending Cert
               <tbody>
                 {(activeCase.auditTrail || []).map((ev, idx) => (
                   <tr key={idx}>
-                    <td style={{ fontSize: "11.5px", color: "#64748b" }}>{ev.timestamp}</td>
+                    <td style={{ fontSize: "11.5px", color: "var(--text-tertiary)" }}>{ev.timestamp}</td>
                     <td><strong>{ev.action}</strong></td>
                     <td>{ev.user}</td>
-                    <td style={{ fontSize: "11.5px", color: "#475569" }}>
+                    <td style={{ fontSize: "11.5px", color: "var(--text-secondary)" }}>
                       {ev.reason ? `Reason: ${ev.reason}` : ev.hash ? `Hash: ${ev.hash}` : ev.comment || "Logged"}
                     </td>
                   </tr>

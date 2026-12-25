@@ -1,16 +1,16 @@
 .find-drugs-page {
   width: 100%;
   min-height: 100vh;
-  background: #ffffff;
+  background: var(--surface-card, #ffffff);
   padding-bottom: 60px;
 }
 
 
 .find-drugs-hero {
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--surface-card, #ffffff);
+  color: var(--text-primary, #0f172a);
   padding: 36px 20px 24px;
-  border-bottom: 1px solid #cbd5e1;
+  border-bottom: 1px solid var(--border-subtle, #cbd5e1);
 }
 
 .find-drugs-hero-container {
@@ -27,14 +27,14 @@
   font-family: var(--font-display, "Segoe UI", sans-serif);
   font-size: clamp(24px, 3.2vw, 32px);
   font-weight: 800;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
   margin: 0;
 }
 
 
 .find-drugs-subtitle {
   font-size: 14.5px;
-  color: #64748b;
+  color: var(--text-tertiary, #64748b);
   max-width: 720px;
   margin: 0;
   line-height: 1.5;
@@ -72,8 +72,8 @@
   font-size: 15.5px;
   border: 1.5px solid #94a3b8;
   border-radius: 8px;
-  background: #ffffff;
-  color: #1e293b;
+  background: var(--surface-card, #ffffff);
+  color: var(--text-primary, #1e293b);
   outline: none;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   transition: all 0.2s ease;
@@ -126,8 +126,8 @@
   top: 56px;
   left: 0;
   right: 120px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-card, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
   border-radius: 6px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
   max-height: 280px;
@@ -141,13 +141,13 @@
   gap: 10px;
   padding: 12px 16px;
   cursor: pointer;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border-subtle, #f1f5f9);
   font-size: 14.5px;
-  color: #1e293b;
+  color: var(--text-primary, #1e293b);
 }
 
 .suggestion-item:hover {
-  background: #ecfdf5;
+  background: var(--accent-soft, #ecfdf5);
   color: #059669;
 }
 
@@ -157,13 +157,13 @@
 
 .suggestion-type {
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-tertiary, #64748b);
 }
 
 .no-suggestion {
   padding: 14px;
   text-align: center;
-  color: #64748b;
+  color: var(--text-tertiary, #64748b);
   font-size: 14px;
 }
 
@@ -188,7 +188,7 @@
   font-family: var(--font-display);
   font-size: 20px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
   border-left: 4px solid #059669;
   padding-left: 12px;
   margin: 0;
@@ -234,10 +234,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  background: var(--surface-card, #ffffff);
+  border: 1px solid var(--border-subtle, #cbd5e1);
   border-radius: 6px;
-  color: #1e293b;
+  color: var(--text-primary, #1e293b);
   font-family: var(--font-display);
   font-size: 14px;
   font-weight: 700;
@@ -263,8 +263,8 @@
 
 .dept-row-card {
   width: 100%;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-card, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
   border-radius: 8px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
   overflow: hidden;
@@ -282,12 +282,12 @@
   justify-content: space-between;
   padding: 16px 20px;
   cursor: pointer;
-  background: #ffffff;
+  background: var(--surface-card, #ffffff);
   transition: background 0.15s ease;
 }
 
 .dept-row-header:hover {
-  background: #f0fdf4;
+  background: var(--accent-soft, #f0fdf4);
 }
 
 .dept-row-left {
@@ -306,7 +306,7 @@
   font-family: var(--font-display);
   font-size: 15.5px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
 }
 
 .dept-row-actions {
@@ -316,15 +316,15 @@
 }
 
 .dept-toggle-icon {
-  color: #64748b;
+  color: var(--text-tertiary, #64748b);
   display: flex;
   align-items: center;
 }
 
 
 .dept-subclass-rows-container {
-  background: #ffffff;
-  border-top: 1px solid #e2e8f0;
+  background: var(--surface-card, #ffffff);
+  border-top: 1px solid var(--border-subtle, #e2e8f0);
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -335,10 +335,10 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 24px 12px 48px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border-subtle, #f1f5f9);
   cursor: pointer;
   font-size: 14px;
-  color: #334155;
+  color: var(--text-secondary, #334155);
   transition: background 0.15s ease, color 0.15s ease;
 }
 
@@ -347,13 +347,13 @@
 }
 
 .dept-subclass-row:hover {
-  background: #ecfdf5;
+  background: var(--accent-soft, #ecfdf5);
   color: #059669;
   font-weight: 600;
 }
 
 .dept-subclass-row.all-in-class {
-  background: #f0fdf4;
+  background: var(--accent-soft, #f0fdf4);
   font-weight: 700;
   color: #047857;
 }

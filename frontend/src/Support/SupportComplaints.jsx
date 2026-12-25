@@ -227,15 +227,15 @@ export default function SupportComplaints() {
       <div className={isAdmin ? "" : "pgx-grid-2"} style={isAdmin ? { display: "grid", gridTemplateColumns: "1fr", gap: "1.75rem" } : { gap: "1.75rem" }}>
         {!isAdmin && (
           <div style={{
-            background: "#FFFFFF",
-            border: "1.5px solid #CBD5E1",
+            background: "var(--surface-card)",
+            border: "1.5px solid var(--border-subtle)",
             borderRadius: "12px",
             padding: "1.75rem",
             boxShadow: "0 2px 6px rgba(0,0,0,0.03)"
           }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "1rem", paddingBottom: "0.75rem", borderBottom: "1px solid #E2E8F0" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "1rem", paddingBottom: "0.75rem", borderBottom: "1px solid var(--border-subtle)" }}>
               <Send size={18} color="#065F46" />
-              <h2 style={{ fontSize: "1.2rem", fontWeight: 900, color: "#0F172A", margin: 0 }}>
+              <h2 style={{ fontSize: "1.2rem", fontWeight: 900, color: "var(--text-primary)", margin: 0 }}>
                 Submit New Complaint / Inquiry
               </h2>
             </div>
@@ -257,7 +257,7 @@ export default function SupportComplaints() {
                 Privacy Notice: Do not enter patient names, MRNs, DOBs, or identifiable protected health information (PHI).
               </div>
               <div>
-                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#334155", marginBottom: "0.35rem" }}>
+                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
                   Query Category *
                 </label>
                 <select
@@ -267,11 +267,11 @@ export default function SupportComplaints() {
                     width: "100%",
                     padding: "0.65rem 0.85rem",
                     borderRadius: "6px",
-                    border: "1px solid #CBD5E1",
+                    border: "1px solid var(--border-subtle)",
                     fontSize: "0.88rem",
                     fontWeight: 600,
-                    background: "#F8FAFC",
-                    color: "#0F172A"
+                    background: "var(--surface-elevated)",
+                    color: "var(--text-primary)"
                   }}
                 >
                   <option value="Technical Issue / Bug Report">Technical Issue / Bug Report</option>
@@ -283,7 +283,7 @@ export default function SupportComplaints() {
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#334155", marginBottom: "0.35rem" }}>
+                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
                   Subject / Summary *
                 </label>
                 <input
@@ -295,7 +295,7 @@ export default function SupportComplaints() {
                     width: "100%",
                     padding: "0.65rem 0.85rem",
                     borderRadius: "6px",
-                    border: "1px solid #CBD5E1",
+                    border: "1px solid var(--border-subtle)",
                     fontSize: "0.88rem",
                     boxSizing: "border-box"
                   }}
@@ -304,7 +304,7 @@ export default function SupportComplaints() {
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#334155", marginBottom: "0.35rem" }}>
+                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
                   Priority Level
                 </label>
                 <select
@@ -314,9 +314,9 @@ export default function SupportComplaints() {
                     width: "100%",
                     padding: "0.65rem 0.85rem",
                     borderRadius: "6px",
-                    border: "1px solid #CBD5E1",
+                    border: "1px solid var(--border-subtle)",
                     fontSize: "0.88rem",
-                    background: "#F8FAFC"
+                    background: "var(--surface-elevated)"
                   }}
                 >
                   <option value="Standard">Standard Priority</option>
@@ -326,7 +326,7 @@ export default function SupportComplaints() {
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#334155", marginBottom: "0.35rem" }}>
+                <label style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
                   Detailed Message / Problem Description *
                 </label>
                 <textarea
@@ -338,7 +338,7 @@ export default function SupportComplaints() {
                     width: "100%",
                     padding: "0.65rem 0.85rem",
                     borderRadius: "6px",
-                    border: "1px solid #CBD5E1",
+                    border: "1px solid var(--border-subtle)",
                     fontSize: "0.88rem",
                     boxSizing: "border-box",
                     fontFamily: "inherit"
@@ -374,28 +374,28 @@ export default function SupportComplaints() {
         )}
 
         <div style={{
-          background: "#FFFFFF",
-          border: "1.5px solid #CBD5E1",
+          background: "var(--surface-card)",
+          border: "1.5px solid var(--border-subtle)",
           borderRadius: "12px",
           padding: "1.75rem",
           boxShadow: "0 2px 6px rgba(0,0,0,0.03)"
         }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem", paddingBottom: "0.75rem", borderBottom: "1px solid #E2E8F0" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem", paddingBottom: "0.75rem", borderBottom: "1px solid var(--border-subtle)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <Clock size={18} color="#065F46" />
-              <h2 style={{ fontSize: "1.2rem", fontWeight: 900, color: "#0F172A", margin: 0 }}>
+              <h2 style={{ fontSize: "1.2rem", fontWeight: 900, color: "var(--text-primary)", margin: 0 }}>
                 {isAdmin ? "All Clinician Inquiries & Complaints" : "Your Queries & Admin Responses"}
               </h2>
             </div>
-            <span style={{ fontSize: "0.8rem", fontWeight: 800, background: "#F1F5F9", color: "#475569", padding: "0.2rem 0.65rem", borderRadius: "9999px" }}>
+            <span style={{ fontSize: "0.8rem", fontWeight: 800, background: "var(--surface-interactive)", color: "var(--text-secondary)", padding: "0.2rem 0.65rem", borderRadius: "9999px" }}>
               {visibleTickets.length} Total
             </span>
           </div>
 
           {visibleTickets.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "3rem 1rem", color: "#64748B" }}>
+            <div style={{ textAlign: "center", padding: "3rem 1rem", color: "var(--text-tertiary)" }}>
               <LifeBuoy size={36} color="#CBD5E1" style={{ marginBottom: "0.75rem" }} />
-              <div style={{ fontWeight: 800, fontSize: "1rem", color: "#0F172A" }}>No complaints or queries filed yet</div>
+              <div style={{ fontWeight: 800, fontSize: "1rem", color: "var(--text-primary)" }}>No complaints or queries filed yet</div>
               <p style={{ fontSize: "0.85rem", margin: "0.25rem 0 0" }}>
                 Use the form on the left to message the administrator regarding any technical issues or module permissions.
               </p>
@@ -408,7 +408,7 @@ export default function SupportComplaints() {
                   <div
                     key={t.id}
                     style={{
-                      border: "1.5px solid #E2E8F0",
+                      border: "1.5px solid var(--border-subtle)",
                       borderRadius: "10px",
                       padding: "1.25rem",
                       background: isResolved ? "#FAFDFB" : "#FFFDF9"
@@ -416,10 +416,10 @@ export default function SupportComplaints() {
                   >
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem", flexWrap: "wrap", gap: "0.5rem" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                        <span style={{ fontSize: "0.75rem", fontWeight: 800, background: "#E2E8F0", color: "#334155", padding: "0.15rem 0.5rem", borderRadius: "4px" }}>
+                        <span style={{ fontSize: "0.75rem", fontWeight: 800, background: "#E2E8F0", color: "var(--text-secondary)", padding: "0.15rem 0.5rem", borderRadius: "4px" }}>
                           {t.id}
                         </span>
-                        <span style={{ fontSize: "0.75rem", fontWeight: 800, color: "#065F46", background: "#ECFDF5", border: "1px solid #A7F3D0", padding: "0.15rem 0.55rem", borderRadius: "4px" }}>
+                        <span style={{ fontSize: "0.75rem", fontWeight: 800, color: "#065F46", background: "var(--accent-soft)", border: "1px solid #A7F3D0", padding: "0.15rem 0.55rem", borderRadius: "4px" }}>
                           {t.category}
                         </span>
                         {t.priority === "High" && (
@@ -441,14 +441,14 @@ export default function SupportComplaints() {
                       </span>
                     </div>
 
-                    <h3 style={{ fontSize: "1.05rem", fontWeight: 900, color: "#0F172A", margin: "0.25rem 0 0.4rem" }}>
+                    <h3 style={{ fontSize: "1.05rem", fontWeight: 900, color: "var(--text-primary)", margin: "0.25rem 0 0.4rem" }}>
                       {t.subject}
                     </h3>
-                    <p style={{ fontSize: "0.88rem", color: "#334155", margin: "0 0 0.75rem", lineHeight: 1.5 }}>
+                    <p style={{ fontSize: "0.88rem", color: "var(--text-secondary)", margin: "0 0 0.75rem", lineHeight: 1.5 }}>
                       {t.message}
                     </p>
 
-                    <div style={{ fontSize: "0.78rem", color: "#64748B", display: "flex", gap: "1rem", marginBottom: "0.75rem" }}>
+                    <div style={{ fontSize: "0.78rem", color: "var(--text-tertiary)", display: "flex", gap: "1rem", marginBottom: "0.75rem" }}>
                       <span>Submitted by: <strong>{t.userName}</strong> ({t.userEmail})</span>
                       <span>·</span>
                       <span>{new Date(t.createdAt).toLocaleDateString()} at {new Date(t.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
@@ -456,7 +456,7 @@ export default function SupportComplaints() {
 
                     {t.adminReply && (
                       <div style={{
-                        background: "#F0FDF4",
+                        background: "var(--accent-soft)",
                         border: "1.5px solid #86EFAC",
                         borderRadius: "8px",
                         padding: "0.85rem 1rem",
@@ -478,8 +478,8 @@ export default function SupportComplaints() {
                     )}
 
                     {isAdmin && !isResolved && (
-                      <div style={{ marginTop: "1rem", paddingTop: "0.85rem", borderTop: "1px dashed #CBD5E1" }}>
-                        <div style={{ fontSize: "0.82rem", fontWeight: 800, color: "#0F172A", marginBottom: "0.4rem" }}>
+                      <div style={{ marginTop: "1rem", paddingTop: "0.85rem", borderTop: "1px dashed var(--border-subtle)" }}>
+                        <div style={{ fontSize: "0.82rem", fontWeight: 800, color: "var(--text-primary)", marginBottom: "0.4rem" }}>
                           Admin Actions &amp; Reply:
                         </div>
                         <div style={{ display: "flex", gap: "0.5rem" }}>
@@ -492,7 +492,7 @@ export default function SupportComplaints() {
                               flex: 1,
                               padding: "0.55rem 0.75rem",
                               borderRadius: "6px",
-                              border: "1px solid #CBD5E1",
+                              border: "1px solid var(--border-subtle)",
                               fontSize: "0.84rem"
                             }}
                           />

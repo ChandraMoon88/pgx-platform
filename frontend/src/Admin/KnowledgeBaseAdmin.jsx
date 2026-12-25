@@ -428,7 +428,7 @@ export default function KnowledgeBaseAdmin() {
         <div className="uam-user-list-card" style={{ padding: "1.5rem" }} data-testid="kba-reviewer-workbench">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.75rem", marginBottom: "1rem" }}>
             <div>
-              <h2 style={{ fontSize: "1.15rem", fontWeight: 700, color: "#0f172a", margin: 0 }}>
+              <h2 style={{ fontSize: "1.15rem", fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>
                 Single-Rule Pharmacologist Reviewer Workbench
               </h2>
               <p style={{ margin: "0.25rem 0 0", fontSize: "0.84rem", color: "#64748b" }}>
@@ -455,25 +455,25 @@ export default function KnowledgeBaseAdmin() {
             }}
             data-testid="workbench-progress-counters"
           >
-            <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", background: "#fef3c7", color: "#92400e", fontWeight: 700 }}>
+            <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", background: "var(--badge-warning-bg)", color: "var(--badge-warning-fg)", fontWeight: 700 }}>
               Pending: {ruleCounts.pending ?? ruleCounts.draft ?? 0}
             </span>
-            <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", background: "#d1fae5", color: "#065f46", fontWeight: 700 }}>
+            <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", background: "var(--accent-soft)", color: "var(--text-primary)", fontWeight: 700 }}>
               Approved: {ruleCounts.approved ?? 0}
             </span>
-            <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", background: "#fee2e2", color: "#991b1b", fontWeight: 700 }}>
+            <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", background: "var(--badge-danger-bg)", color: "var(--badge-danger-fg)", fontWeight: 700 }}>
               Rejected: {ruleCounts.rejected ?? 0}
             </span>
-            <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", background: "#e0f2fe", color: "#075985", fontWeight: 700 }}>
+            <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", background: "var(--badge-caveat-bg)", color: "var(--badge-caveat-fg)", fontWeight: 700 }}>
               Changes Requested: {ruleCounts.changes_requested ?? 0}
             </span>
-            <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", background: "#ede9fe", color: "#5b21b6", fontWeight: 700 }}>
+            <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", background: "rgba(139, 92, 246, 0.16)", color: "#c4b5fd", fontWeight: 700 }}>
               Needs Tier Review: {ruleCounts.needs_tier_review ?? 0}
             </span>
-            <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", background: "#fee2e2", color: "#7f1d1d", fontWeight: 700 }}>
+            <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", background: "var(--badge-danger-bg)", color: "var(--badge-danger-fg)", fontWeight: 700 }}>
               Conflicts: {ruleCounts.conflicts ?? 0}
             </span>
-            <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", background: "#f1f5f9", color: "#475569", fontWeight: 700 }}>
+            <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", background: "var(--surface-card)", color: "var(--text-secondary)", fontWeight: 700 }}>
               Superseded: {ruleCounts.superseded ?? 0}
             </span>
           </div>
@@ -509,7 +509,7 @@ export default function KnowledgeBaseAdmin() {
               value={ruleQuery}
               onChange={(e) => setRuleQuery(e.target.value)}
             />
-            <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.85rem", fontWeight: 600, color: "#334155" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.85rem", fontWeight: 600, color: "var(--text-secondary)" }}>
               <input
                 type="checkbox"
                 checked={ruleConflictOnly}
@@ -539,8 +539,8 @@ export default function KnowledgeBaseAdmin() {
                     key={r.id}
                     data-testid={`kba-rule-card-${r.id}`}
                     style={{
-                      border: `1.5px solid ${r.is_conflict ? "#fca5a5" : r.approval_status === "approved" ? "#bbf7d0" : "#fed7aa"}`,
-                      background: r.is_conflict ? "#fef2f2" : "#ffffff",
+                      border: `1.5px solid ${r.is_conflict ? "var(--badge-danger-border, #fca5a5)" : r.approval_status === "approved" ? "var(--badge-success-border, #bbf7d0)" : "var(--badge-warning-border, #fed7aa)"}`,
+                      background: r.is_conflict ? "var(--badge-danger-bg, #fef2f2)" : "var(--surface-card, #ffffff)",
                       borderRadius: "8px",
                       padding: "1rem 1.15rem",
                     }}
@@ -549,20 +549,20 @@ export default function KnowledgeBaseAdmin() {
                       <div style={{ flex: "1 1 540px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
                           <strong>#{r.id}</strong>
-                          <span style={{ fontWeight: 800, color: "#0f172a" }}>{r.drug_name}</span>
-                          <span style={{ fontWeight: 700, color: "#0369a1" }}>{r.gene_symbol}</span>
-                          <span style={{ fontSize: "0.8rem", color: "#475569" }}>({r.allele_or_phenotype})</span>
+                          <span style={{ fontWeight: 800, color: "var(--text-primary)" }}>{r.drug_name}</span>
+                          <span style={{ fontWeight: 700, color: "var(--badge-caveat-fg, #0369a1)" }}>{r.gene_symbol}</span>
+                          <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>({r.allele_or_phenotype})</span>
                           {r.recommendation_key && (
-                            <span style={{ fontSize: "0.72rem", fontWeight: 700, padding: "0.15rem 0.5rem", borderRadius: "999px", background: "#e2e8f0", color: "#0f172a" }}>
+                            <span style={{ fontSize: "0.72rem", fontWeight: 700, padding: "0.15rem 0.5rem", borderRadius: "999px", background: "var(--surface-interactive, #e2e8f0)", color: "var(--text-primary)" }}>
                               {r.recommendation_key}{r.severity ? ` · ${r.severity}` : ""}
                             </span>
                           )}
                           {requiresTier && (
-                            <span style={{ fontSize: "0.72rem", fontWeight: 700, padding: "0.15rem 0.5rem", borderRadius: "999px", background: "#ede9fe", color: "#5b21b6", border: "1px solid #c4b5fd" }}>
+                            <span style={{ fontSize: "0.72rem", fontWeight: 700, padding: "0.15rem 0.5rem", borderRadius: "999px", background: "var(--badge-caveat-bg, rgba(139, 92, 246, 0.16))", color: "var(--badge-caveat-fg, #6d28d9)", border: "1px solid var(--badge-caveat-border, #c4b5fd)" }}>
                               NEEDS TIER REVIEW
                             </span>
                           )}
-                          <span style={{ fontSize: "0.72rem", fontWeight: 700, padding: "0.15rem 0.5rem", borderRadius: "999px", background: r.approval_status === "approved" ? "#059669" : r.approval_status === "superseded" ? "#64748b" : "#d97706", color: "#fff" }}>
+                          <span style={{ fontSize: "0.72rem", fontWeight: 700, padding: "0.15rem 0.5rem", borderRadius: "999px", background: r.approval_status === "approved" ? "#047857" : r.approval_status === "superseded" ? "#475569" : "#b45309", color: "#fff" }}>
                             Rule approval: {(r.approval_status || "draft").toUpperCase()}
                           </span>
                           <span
@@ -572,9 +572,9 @@ export default function KnowledgeBaseAdmin() {
                               fontWeight: 700,
                               padding: "0.15rem 0.5rem",
                               borderRadius: "999px",
-                              background: r.reviewed_by && r.review_status && r.review_status !== "pending" ? "#e0f2fe" : "#f1f5f9",
-                              color: r.reviewed_by && r.review_status && r.review_status !== "pending" ? "#075985" : "#475569",
-                              border: "1px solid #cbd5e1",
+                              background: r.reviewed_by && r.review_status && r.review_status !== "pending" ? "var(--badge-caveat-bg, #e0f2fe)" : "var(--surface-interactive, #f1f5f9)",
+                              color: r.reviewed_by && r.review_status && r.review_status !== "pending" ? "var(--badge-caveat-fg, #075985)" : "var(--text-secondary, #475569)",
+                              border: "1px solid var(--border-subtle)",
                             }}
                           >
                             {r.reviewed_by && r.review_status && r.review_status !== "pending"
@@ -588,11 +588,11 @@ export default function KnowledgeBaseAdmin() {
                           )}
                         </div>
 
-                        <p style={{ margin: "0.45rem 0 0.25rem", fontSize: "0.84rem", color: "#0f172a", fontWeight: 600 }}>
+                        <p style={{ margin: "0.45rem 0 0.25rem", fontSize: "0.84rem", color: "var(--text-primary)", fontWeight: 600 }}>
                           {formatRuleText(r.action)}
                         </p>
 
-                        <div style={{ fontSize: "0.78rem", color: "#334155", display: "grid", gap: "0.25rem", marginTop: "0.35rem" }}>
+                        <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", display: "grid", gap: "0.25rem", marginTop: "0.35rem" }}>
                           <div>
                             <strong>Source:</strong> {r.source_authority || r.source || "N/A"}
                             {r.source_version ? ` (${r.source_version})` : ""}
@@ -616,7 +616,7 @@ export default function KnowledgeBaseAdmin() {
                             </div>
                           )}
                           {r.condition_spec?.phenotypes && formatRuleText(r.condition_spec.phenotypes) && (
-                            <div style={{ color: "#334155" }}>
+                            <div style={{ color: "var(--text-secondary)" }}>
                               <strong>Condition Phenotypes:</strong> {formatRuleText(r.condition_spec.phenotypes)}
                             </div>
                           )}
@@ -624,17 +624,17 @@ export default function KnowledgeBaseAdmin() {
                             <div><strong>Implications:</strong> {formatRuleText(r.implications)}</div>
                           )}
                           {r.source_passage && formatRuleText(r.source_passage) && (
-                            <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "6px", padding: "0.45rem 0.65rem", color: "#334155" }}>
+                            <div style={{ background: "var(--surface-card)", border: "1px solid var(--border-subtle)", borderRadius: "6px", padding: "0.45rem 0.65rem", color: "var(--text-secondary)" }}>
                               <strong>Source Passage:</strong> {formatRuleText(r.source_passage)}
                             </div>
                           )}
                           {r.review_notes && formatRuleText(r.review_notes) && (
-                            <div style={{ color: "#475569" }}>
+                            <div style={{ color: "var(--text-secondary)" }}>
                               <strong>Last Review Note ({r.reviewed_by || "Reviewer"}):</strong> {formatRuleText(r.review_notes)}
                             </div>
                           )}
                           {r.approved_by && (
-                            <div style={{ color: "#065f46" }}>
+                            <div style={{ color: "var(--text-primary)" }}>
                               <strong>Approved by:</strong> {r.approved_by} {r.approved_at ? `at ${r.approved_at}` : ""}
                             </div>
                           )}
@@ -644,7 +644,7 @@ export default function KnowledgeBaseAdmin() {
                       <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", width: "100%", maxWidth: "320px", minWidth: 0 }}>
                         {requiresTier && r.approval_status !== "approved" && (
                           <div>
-                            <label htmlFor={`tier-select-${r.id}`} style={{ display: "block", fontSize: "0.74rem", fontWeight: 700, color: "#5b21b6", marginBottom: "2px" }}>
+                            <label htmlFor={`tier-select-${r.id}`} style={{ display: "block", fontSize: "0.74rem", fontWeight: 700, color: "#c4b5fd", marginBottom: "2px" }}>
                               Assign Tier (Required to Approve)
                             </label>
                             <select
@@ -707,7 +707,7 @@ export default function KnowledgeBaseAdmin() {
                               <button
                                 type="button"
                                 className="uam-refresh-btn"
-                                style={{ padding: "0.35rem 0.7rem", fontSize: "0.78rem", color: "#64748b", borderColor: "#cbd5e1" }}
+                                style={{ padding: "0.35rem 0.7rem", fontSize: "0.78rem", color: "#64748b", borderColor: "var(--border-subtle)" }}
                                 onClick={() => handleRuleDecision(r, "supersede")}
                                 disabled={processingId !== null}
                               >
@@ -742,7 +742,7 @@ export default function KnowledgeBaseAdmin() {
                         }}
                       >
                         <div>
-                          <strong style={{ color: "#991b1b" }}>
+                          <strong style={{ color: "var(--badge-danger-fg)" }}>
                             Conflicting Rules ({(packet.conflicting_rules || []).length}):
                           </strong>
                           {(packet.conflicting_rules || []).length === 0 ? (
@@ -750,14 +750,14 @@ export default function KnowledgeBaseAdmin() {
                           ) : (
                             <div className="pgx-grid-auto-sm" style={{ marginTop: "0.4rem" }}>
                               {packet.conflicting_rules.map((c) => (
-                                <div key={c.id} style={{ background: "#fff", border: "1px solid #fecaca", borderRadius: "6px", padding: "0.55rem" }}>
+                                <div key={c.id} style={{ background: "var(--surface-card)", border: "1px solid #fecaca", borderRadius: "6px", padding: "0.55rem" }}>
                                   <div>
                                     <strong>Rule #{c.id}</strong> (Rule approval: {c.approval_status || "draft"} · {c.reviewed_by && c.review_status && c.review_status !== "pending" ? `Reviewer sign-off: ${c.review_status} (${c.reviewed_by})` : "Reviewer sign-off: not recorded"}) · {c.recommendation_key || "Untiered"}
                                   </div>
-                                  <div style={{ color: "#475569", marginTop: "2px" }}>
+                                  <div style={{ color: "var(--text-secondary)", marginTop: "2px" }}>
                                     Source: {c.source_authority || "N/A"} {c.source_version || ""} · CPIC {c.cpic_level || "N/A"}
                                   </div>
-                                  <div style={{ color: "#0f172a", marginTop: "3px" }}>{c.action}</div>
+                                  <div style={{ color: "var(--text-primary)", marginTop: "3px" }}>{c.action}</div>
                                 </div>
                               ))}
                             </div>
@@ -782,7 +782,7 @@ export default function KnowledgeBaseAdmin() {
                           {(packet.audit_entries || []).length === 0 && (packet.curation_audit || []).length === 0 ? (
                             <span style={{ marginLeft: "6px", color: "#64748b" }}>No audit events recorded yet for this rule.</span>
                           ) : (
-                            <ul style={{ margin: "0.25rem 0 0 1.2rem", padding: 0, color: "#334155" }}>
+                            <ul style={{ margin: "0.25rem 0 0 1.2rem", padding: 0, color: "var(--text-secondary)" }}>
                               {(packet.audit_entries || []).map((a) => (
                                 <li key={`a-${a.id}`}>
                                   <code>{a.action}</code> by {a.user_identity} ({a.timestamp}) — {a.details}
@@ -806,7 +806,7 @@ export default function KnowledgeBaseAdmin() {
         </div>
       ) : (
       <div className="uam-user-list-card" style={{ padding: "1.5rem" }}>
-        <h2 style={{ fontSize: "1.1rem", fontWeight: 700, color: "#0f172a", marginBottom: "0.75rem" }}>
+        <h2 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--text-primary)", marginBottom: "0.75rem" }}>
           Maker-Checker Release Governance Controls
         </h2>
         <div className="pgx-grid-auto-sm" style={{ marginBottom: "1.25rem" }}>
@@ -819,7 +819,7 @@ export default function KnowledgeBaseAdmin() {
           <input className="uam-search-input" placeholder="TOTP MFA Code (if enabled)" value={govForm.mfa_code} onChange={(e) => setGovForm((p) => ({ ...p, mfa_code: e.target.value }))} />
         </div>
 
-        <h2 style={{ fontSize: "1.1rem", fontWeight: 700, color: "#0f172a", marginBottom: "1rem" }}>
+        <h2 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--text-primary)", marginBottom: "1rem" }}>
           Clinical Guideline Release Pipeline
         </h2>
 

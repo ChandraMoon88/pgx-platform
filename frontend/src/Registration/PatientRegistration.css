@@ -1,14 +1,14 @@
 .registration-container {
   min-height: 85vh;
   padding: 40px 20px;
-  background: #ffffff;
+  background: var(--surface-card, #ffffff);
   display: flex;
   justify-content: center;
 }
 
 .registration-card {
-  background: #ffffff;
-  border: 1.5px solid #cbd5e1;
+  background: var(--surface-card, #ffffff);
+  border: 1.5px solid var(--border-subtle, #cbd5e1);
   border-radius: 16px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
   width: 100%;
@@ -23,7 +23,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #ecfdf5;
+  background: var(--accent-soft, #ecfdf5);
   color: #059669;
   padding: 6px 14px;
   border-radius: 999px;
@@ -38,13 +38,13 @@
   font-family: var(--font-display);
   font-size: 26px;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
   margin-bottom: 8px;
 }
 
 .reg-subtitle {
   font-size: 14.5px;
-  color: #64748b;
+  color: var(--text-tertiary, #64748b);
   line-height: 1.5;
 }
 
@@ -53,8 +53,8 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: #f8fafc;
-  border: 1.5px solid #cbd5e1;
+  background: var(--surface-elevated, #f8fafc);
+  border: 1.5px solid var(--border-subtle, #cbd5e1);
   border-radius: 10px;
   padding: 14px 18px;
 }
@@ -77,24 +77,24 @@
 }
 
 .quick-case-btn {
-  background: #ffffff;
-  border: 1.5px solid #cbd5e1;
+  background: var(--surface-card, #ffffff);
+  border: 1.5px solid var(--border-subtle, #cbd5e1);
   border-radius: 8px;
   padding: 8px 14px;
   font-size: 13px;
-  color: #334155;
+  color: var(--text-secondary, #334155);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .quick-case-btn:hover {
   border-color: #059669;
-  background: #ecfdf5;
+  background: var(--accent-soft, #ecfdf5);
   color: #047857;
 }
 
 .quick-case-btn.active {
-  background: #ecfdf5;
+  background: var(--accent-soft, #ecfdf5);
   border-color: #059669;
   color: #047857;
   box-shadow: 0 1px 3px rgba(5, 150, 105, 0.15);
@@ -123,7 +123,7 @@
 }
 
 .reg-alert.success {
-  background: #ecfdf5;
+  background: var(--accent-soft, #ecfdf5);
   border: 1px solid #a7f3d0;
   color: #047857;
 }
@@ -132,8 +132,8 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  background: #ffffff;
-  border: 1.5px solid #cbd5e1;
+  background: var(--surface-card, #ffffff);
+  border: 1.5px solid var(--border-subtle, #cbd5e1);
   border-radius: 12px;
   padding: 22px;
 }
@@ -145,9 +145,9 @@
   font-family: var(--font-display);
   font-size: 16px;
   font-weight: 800;
-  color: #1e293b;
+  color: var(--text-primary, #1e293b);
   margin-bottom: 4px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
   padding-bottom: 10px;
 }
 
@@ -168,7 +168,7 @@
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 700;
-  color: #334155;
+  color: var(--text-secondary, #334155);
   display: block;
   margin-bottom: 6px;
 }
@@ -177,11 +177,11 @@
   width: 100%;
   height: 46px;
   padding: 0 14px;
-  background: #ffffff;
+  background: var(--surface-card, #ffffff);
   border: 1.5px solid #94a3b8;
   border-radius: 8px;
   font-size: 14.5px;
-  color: #0f172a;
+  color: var(--text-primary, #0f172a);
   outline: none;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   transition: all 0.2s ease;
@@ -229,13 +229,13 @@
 .reg-submit-btn.secondary {
   flex: 1;
   min-width: 250px;
-  background: #ffffff;
+  background: var(--surface-card, #ffffff);
   color: #047857;
   border: 1.5px solid #059669;
 }
 
 .reg-submit-btn.secondary:hover {
-  background: #ecfdf5;
+  background: var(--accent-soft, #ecfdf5);
 }
 
 @media (max-width: 640px) {

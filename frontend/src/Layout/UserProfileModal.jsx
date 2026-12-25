@@ -224,7 +224,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
         aria-modal="true"
         aria-labelledby="user-profile-modal-title"
         style={{
-          background: "#FFFFFF",
+          background: "var(--surface-card)",
           borderRadius: "16px",
           boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
           maxWidth: "600px",
@@ -232,7 +232,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
           maxHeight: "92vh",
           overflowY: "auto",
           position: "relative",
-          border: "1px solid #E2E8F0",
+          border: "1px solid var(--border-subtle)",
         }}
       >
         <button
@@ -243,14 +243,14 @@ export default function UserProfileModal({ isOpen, onClose }) {
             top: "1.25rem",
             insetInlineEnd: "1.25rem",
             background: "rgba(255, 255, 255, 0.9)",
-            border: "1px solid #E2E8F0",
+            border: "1px solid var(--border-subtle)",
             borderRadius: "50%",
             width: "36px",
             height: "36px",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            color: "#334155",
+            color: "var(--text-secondary)",
             cursor: "pointer",
             zIndex: 10,
           }}
@@ -276,7 +276,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
               width: "68px",
               height: "68px",
               borderRadius: "50%",
-              background: "#FFFFFF",
+              background: "var(--surface-card)",
               border: "2.5px solid rgba(255,255,255,0.8)",
               boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
               display: "flex",
@@ -349,9 +349,9 @@ export default function UserProfileModal({ isOpen, onClose }) {
               role="status"
               aria-live="polite"
               style={{
-                background: "#ECFDF5",
-                border: "1px solid #A7F3D0",
-                color: "#065F46",
+                background: "var(--accent-soft)",
+                border: "1px solid var(--border-subtle)",
+                color: "var(--text-primary)",
                 padding: "0.75rem 1rem",
                 borderRadius: "8px",
                 fontSize: "0.88rem",
@@ -375,7 +375,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
               style={{
                 background: "#FEF2F2",
                 border: "1px solid #FECACA",
-                color: "#991B1B",
+                color: "var(--badge-danger-fg)",
                 padding: "0.75rem 1rem",
                 borderRadius: "8px",
                 fontSize: "0.88rem",
@@ -394,29 +394,29 @@ export default function UserProfileModal({ isOpen, onClose }) {
           {!isEditing ? (
             <div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem", marginBottom: "1.25rem" }}>
-                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.85rem 1rem", borderRadius: "10px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#475569", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
+                <div style={{ background: "var(--surface-card)", border: "1px solid var(--border-subtle)", padding: "0.85rem 1rem", borderRadius: "10px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--text-secondary)", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
                     <User size={14} color="#059669" aria-hidden="true" />
                     <span>Clinician Name</span>
                   </div>
-                  <div style={{ fontSize: "0.98rem", fontWeight: 800, color: "#0F172A" }}>
+                  <div style={{ fontSize: "0.98rem", fontWeight: 800, color: "var(--text-primary)" }}>
                     {user.name || "Attending Clinician"}
                   </div>
                 </div>
 
-                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.85rem 1rem", borderRadius: "10px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#475569", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
+                <div style={{ background: "var(--surface-card)", border: "1px solid var(--border-subtle)", padding: "0.85rem 1rem", borderRadius: "10px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--text-secondary)", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
                     <Mail size={14} color="#059669" aria-hidden="true" />
                     <span>Email Address</span>
                   </div>
-                  <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "#0F172A", wordBreak: "break-all" }}>
+                  <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--text-primary)", wordBreak: "break-all" }}>
                     {user.email}
                   </div>
                 </div>
 
-                <div style={{ gridColumn: "1 / -1", background: "#F0FDF4", border: "1px solid #BBF7D0", padding: "1rem 1.15rem", borderRadius: "10px" }}>
+                <div style={{ gridColumn: "1 / -1", background: "var(--accent-soft)", border: "1px solid var(--border-subtle)", padding: "1rem 1.15rem", borderRadius: "10px" }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.4rem", gap: "8px", flexWrap: "wrap" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#065F46", fontSize: "0.8rem", fontWeight: 800, textTransform: "uppercase" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--text-primary)", fontSize: "0.8rem", fontWeight: 800, textTransform: "uppercase" }}>
                       <Building2 size={16} color="#059669" aria-hidden="true" />
                       <span>Diagnostic Center / Hospital (Report Branding)</span>
                     </div>
@@ -424,7 +424,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
                       Report Title
                     </span>
                   </div>
-                  <div style={{ fontSize: "1.15rem", fontWeight: 900, color: "#064E3B", textTransform: "uppercase" }}>
+                  <div style={{ fontSize: "1.15rem", fontWeight: 900, color: "var(--text-primary)", textTransform: "uppercase" }}>
                     {user.clinical_center || "Standard Platform Branding"}
                   </div>
                   <p style={{ margin: "0.35rem 0 0", fontSize: "0.8rem", color: "#166534", lineHeight: 1.4 }}>
@@ -434,33 +434,33 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   </p>
                 </div>
 
-                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.85rem 1rem", borderRadius: "10px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#475569", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
+                <div style={{ background: "var(--surface-card)", border: "1px solid var(--border-subtle)", padding: "0.85rem 1rem", borderRadius: "10px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--text-secondary)", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
                     <Phone size={14} color="#059669" aria-hidden="true" />
                     <span>Contact Phone</span>
                   </div>
-                  <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F172A" }}>
+                  <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "var(--text-primary)" }}>
                     {user.mobile || "Not specified"}
                   </div>
                 </div>
 
-                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.85rem 1rem", borderRadius: "10px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#475569", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
+                <div style={{ background: "var(--surface-card)", border: "1px solid var(--border-subtle)", padding: "0.85rem 1rem", borderRadius: "10px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--text-secondary)", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
                     <FileText size={14} color="#059669" aria-hidden="true" />
                     <span>PGx Analysis Quota</span>
                   </div>
-                  <div style={{ fontSize: "0.92rem", fontWeight: 800, color: "#0F172A" }}>
+                  <div style={{ fontSize: "0.92rem", fontWeight: 800, color: "var(--text-primary)" }}>
                     {user.analysis_count || 0} / {user.analysis_limit || 5} Reports used
                   </div>
                 </div>
 
                 {user.address && (
-                  <div style={{ gridColumn: "1 / -1", background: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.85rem 1rem", borderRadius: "10px" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "#475569", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
+                  <div style={{ gridColumn: "1 / -1", background: "var(--surface-card)", border: "1px solid var(--border-subtle)", padding: "0.85rem 1rem", borderRadius: "10px" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--text-secondary)", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.3rem" }}>
                       <MapPin size={14} color="#059669" aria-hidden="true" />
                       <span>Clinic / Practice Address</span>
                     </div>
-                    <div style={{ fontSize: "0.9rem", color: "#334155" }}>
+                    <div style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>
                       {user.address}
                     </div>
                   </div>
@@ -470,28 +470,28 @@ export default function UserProfileModal({ isOpen, onClose }) {
               <section
                 aria-labelledby="pref-section-heading"
                 style={{
-                  background: "#F8FAFC",
-                  border: "1px solid #CBD5E1",
+                  background: "var(--surface-card)",
+                  border: "1px solid var(--border-subtle)",
                   borderRadius: "12px",
                   padding: "1rem 1.15rem",
                   marginBottom: "1.25rem",
                 }}
               >
-                <div id="pref-section-heading" style={{ display: "flex", alignItems: "center", gap: "0.45rem", color: "#064E3B", fontSize: "0.85rem", fontWeight: 800, marginBottom: "0.85rem" }}>
+                <div id="pref-section-heading" style={{ display: "flex", alignItems: "center", gap: "0.45rem", color: "var(--text-primary)", fontSize: "0.85rem", fontWeight: 800, marginBottom: "0.85rem" }}>
                   <Globe size={16} color="#059669" aria-hidden="true" />
                   <span>{t("language_and_units", "Language, Display Units & Timezone", prefs.language)}</span>
                 </div>
 
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.85rem" }}>
                   <div>
-                    <label htmlFor="pref-language" style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "#334155", marginBottom: "0.3rem" }}>
+                    <label htmlFor="pref-language" style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "0.3rem" }}>
                       Language ({currentLangMeta.dir.toUpperCase()})
                     </label>
                     <select
                       id="pref-language"
                       value={prefs.language}
                       onChange={(e) => handleLanguageChange(e.target.value)}
-                      style={{ width: "100%", padding: "0.55rem 0.7rem", borderRadius: "8px", border: "1px solid #CBD5E1", background: "#FFFFFF", fontSize: "0.86rem" }}
+                      style={{ width: "100%", padding: "0.55rem 0.7rem", borderRadius: "8px", border: "1px solid var(--border-subtle)", background: "var(--surface-card)", fontSize: "0.86rem" }}
                     >
                       <option value="en">English (en)</option>
                       <option value="hi">हिन्दी — Hindi (hi)</option>
@@ -506,14 +506,14 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   </div>
 
                   <div>
-                    <label htmlFor="pref-body-units" style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "#334155", marginBottom: "0.3rem" }}>
+                    <label htmlFor="pref-body-units" style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "0.3rem" }}>
                       Height / Weight Units
                     </label>
                     <select
                       id="pref-body-units"
                       value={bodyUnitMode}
                       onChange={(e) => handleBodyUnitsChange(e.target.value)}
-                      style={{ width: "100%", padding: "0.55rem 0.7rem", borderRadius: "8px", border: "1px solid #CBD5E1", background: "#FFFFFF", fontSize: "0.86rem" }}
+                      style={{ width: "100%", padding: "0.55rem 0.7rem", borderRadius: "8px", border: "1px solid var(--border-subtle)", background: "var(--surface-card)", fontSize: "0.86rem" }}
                     >
                       <option value="si">SI (cm / kg)</option>
                       <option value="imperial">Imperial (ft-in / lb)</option>
@@ -521,14 +521,14 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   </div>
 
                   <div>
-                    <label htmlFor="pref-lab-units" style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "#334155", marginBottom: "0.3rem" }}>
+                    <label htmlFor="pref-lab-units" style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "0.3rem" }}>
                       Lab Units
                     </label>
                     <select
                       id="pref-lab-units"
                       value={prefs.labUnitSystem}
                       onChange={(e) => handleLabUnitsChange(e.target.value)}
-                      style={{ width: "100%", padding: "0.55rem 0.7rem", borderRadius: "8px", border: "1px solid #CBD5E1", background: "#FFFFFF", fontSize: "0.86rem" }}
+                      style={{ width: "100%", padding: "0.55rem 0.7rem", borderRadius: "8px", border: "1px solid var(--border-subtle)", background: "var(--surface-card)", fontSize: "0.86rem" }}
                     >
                       <option value="si">SI (mmol/L)</option>
                       <option value="conventional">Conventional (mg/dL)</option>
@@ -536,14 +536,14 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   </div>
 
                   <div>
-                    <label htmlFor="pref-timezone" style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "#334155", marginBottom: "0.3rem" }}>
+                    <label htmlFor="pref-timezone" style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "0.3rem" }}>
                       Timezone (IANA)
                     </label>
                     <select
                       id="pref-timezone"
                       value={prefs.timezone}
                       onChange={(e) => handleTimezoneChange(e.target.value)}
-                      style={{ width: "100%", padding: "0.55rem 0.7rem", borderRadius: "8px", border: "1px solid #CBD5E1", background: "#FFFFFF", fontSize: "0.86rem" }}
+                      style={{ width: "100%", padding: "0.55rem 0.7rem", borderRadius: "8px", border: "1px solid var(--border-subtle)", background: "var(--surface-card)", fontSize: "0.86rem" }}
                     >
                       {timezoneOptions.map((tz) => (
                         <option key={tz} value={tz}>
@@ -586,9 +586,9 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   style={{
                     padding: "0.65rem 1.25rem",
                     borderRadius: "8px",
-                    border: "1px solid #CBD5E1",
-                    background: "#FFFFFF",
-                    color: "#334155",
+                    border: "1px solid var(--border-subtle)",
+                    background: "var(--surface-card)",
+                    color: "var(--text-secondary)",
                     fontWeight: 700,
                     fontSize: "0.88rem",
                     cursor: "pointer",
@@ -623,7 +623,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
             <form onSubmit={handleSave} noValidate>
               <div style={{ display: "flex", flexDirection: "column", gap: "1.1rem", marginBottom: "1.75rem" }}>
                 <div>
-                  <label htmlFor="profile-edit-name" style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#334155", marginBottom: "0.35rem" }}>
+                  <label htmlFor="profile-edit-name" style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
                     Full Name *
                   </label>
                   <input
@@ -636,7 +636,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
                       width: "100%",
                       padding: "0.65rem 0.85rem",
                       borderRadius: "8px",
-                      border: "1.5px solid #CBD5E1",
+                      border: "1.5px solid var(--border-subtle)",
                       fontSize: "0.9rem",
                       boxSizing: "border-box",
                     }}
@@ -645,7 +645,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
                 </div>
 
                 <div>
-                  <label htmlFor="profile-edit-center" style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#065F46", marginBottom: "0.35rem" }}>
+                  <label htmlFor="profile-edit-center" style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "var(--text-primary)", marginBottom: "0.35rem" }}>
                     Diagnostic Center / Hospital Name (Report Title)
                   </label>
                   <input
@@ -661,7 +661,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
                       border: "1.5px solid #86EFAC",
                       fontSize: "0.9rem",
                       boxSizing: "border-box",
-                      background: "#F0FDF4",
+                      background: "var(--accent-soft)",
                     }}
                   />
                   <span style={{ fontSize: "0.76rem", color: "#166534", marginTop: "3px", display: "block" }}>
@@ -670,7 +670,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
                 </div>
 
                 <div>
-                  <label htmlFor="profile-edit-logo" style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#334155", marginBottom: "0.35rem" }}>
+                  <label htmlFor="profile-edit-logo" style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
                     Center / Practice Logo
                   </label>
                   <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
@@ -679,8 +679,8 @@ export default function UserProfileModal({ isOpen, onClose }) {
                         width: "54px",
                         height: "54px",
                         borderRadius: "8px",
-                        border: "1.5px solid #CBD5E1",
-                        background: "#F8FAFC",
+                        border: "1.5px solid var(--border-subtle)",
+                        background: "var(--surface-card)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -701,9 +701,9 @@ export default function UserProfileModal({ isOpen, onClose }) {
                         type="file"
                         accept="image/*"
                         onChange={handleLogoUpload}
-                        style={{ fontSize: "0.82rem", color: "#475569" }}
+                        style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}
                       />
-                      <div style={{ fontSize: "0.75rem", color: "#475569", marginTop: "3px" }}>
+                      <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)", marginTop: "3px" }}>
                         Upload PNG, JPG, or SVG under 2MB. Leave blank to use standard platform crest.
                       </div>
                     </div>
@@ -711,7 +711,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
                 </div>
 
                 <div>
-                  <label htmlFor="profile-edit-mobile" style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#334155", marginBottom: "0.35rem" }}>
+                  <label htmlFor="profile-edit-mobile" style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
                     Phone Number (Optional, E.164)
                   </label>
                   <input
@@ -724,7 +724,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
                       width: "100%",
                       padding: "0.65rem 0.85rem",
                       borderRadius: "8px",
-                      border: "1.5px solid #CBD5E1",
+                      border: "1.5px solid var(--border-subtle)",
                       fontSize: "0.9rem",
                       boxSizing: "border-box",
                     }}
@@ -732,7 +732,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
                 </div>
 
                 <div>
-                  <label htmlFor="profile-edit-address" style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "#334155", marginBottom: "0.35rem" }}>
+                  <label htmlFor="profile-edit-address" style={{ display: "block", fontSize: "0.82rem", fontWeight: 800, color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
                     Practice / Clinic Address (Optional)
                   </label>
                   <input
@@ -745,7 +745,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
                       width: "100%",
                       padding: "0.65rem 0.85rem",
                       borderRadius: "8px",
-                      border: "1.5px solid #CBD5E1",
+                      border: "1.5px solid var(--border-subtle)",
                       fontSize: "0.9rem",
                       boxSizing: "border-box",
                     }}
@@ -761,9 +761,9 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   style={{
                     padding: "0.65rem 1.25rem",
                     borderRadius: "8px",
-                    border: "1px solid #CBD5E1",
-                    background: "#FFFFFF",
-                    color: "#334155",
+                    border: "1px solid var(--border-subtle)",
+                    background: "var(--surface-card)",
+                    color: "var(--text-secondary)",
                     fontWeight: 700,
                     fontSize: "0.88rem",
                     cursor: "pointer",
