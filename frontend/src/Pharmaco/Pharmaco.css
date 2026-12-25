@@ -1199,3 +1199,196 @@
   .pgx-variant-row { grid-template-columns: 1fr; }
   .pgx-hero, .pgx-card { max-width: 100%; min-width: 0; }
 }
+
+/* Status Banners — Light default & Dark translucent amber/danger */
+.pgx-status-banner {
+  border-radius: 8px;
+  padding: 0.65rem 1rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.pgx-status-banner--amber {
+  background: #FEF3C7;
+  color: #78350F;
+  border: 1px solid #F59E0B;
+}
+
+.pgx-status-banner--danger {
+  background: #7F1D1D;
+  color: #FFFFFF;
+  border: 1.5px solid #991B1B;
+}
+
+[data-theme="dark"] .pgx-status-banner--amber {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #FDE68A;
+}
+
+[data-theme="dark"] .pgx-status-banner--amber code,
+[data-theme="dark"] .pgx-status-banner--amber span {
+  color: inherit;
+}
+
+/* Canonical Report CTA Row */
+.pgx-report-cta-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.pgx-download-pdf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: #0F766E;
+  color: #FFFFFF;
+  border: 1px solid #0F766E;
+  border-radius: 8px;
+  padding: 0.55rem 0.9rem;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.pgx-new-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: var(--surface-elevated, #FFFFFF);
+  color: var(--text-primary, #0F2438);
+  border: 1px solid var(--border-subtle, #CBD5E1);
+  border-radius: 8px;
+  padding: 0.55rem 0.9rem;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.pgx-new-upload-btn:hover {
+  background: var(--surface-interactive, #F1F5F9);
+}
+
+/* Gene Profile Mobile Cards */
+.pgx-gene-cards-mobile {
+  display: none;
+}
+
+.pgx-gene-mobile-card {
+  background: var(--surface-card, #FFFFFF);
+  border: 1px solid var(--border-subtle, #CBD5E1);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pgx-gene-mobile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pgx-gene-mobile-symbol {
+  font-family: var(--font-mono);
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text-primary, #0F172A);
+}
+
+.pgx-gene-mobile-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.pgx-gene-mobile-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pgx-gene-mobile-lbl {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-tertiary, #64748B);
+}
+
+.pgx-gene-mobile-val {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary, #0F172A);
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.pgx-gene-mobile-pheno {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-elevated, #F8FAFC);
+  border: 1px solid var(--border-subtle, #E2E8F0);
+  color: var(--text-primary, #0F172A);
+  font-size: 0.84rem;
+}
+
+.pgx-gene-mobile-details summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--editorial-accent, #059669);
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+.pgx-gene-mobile-details-body {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-elevated, #F8FAFC);
+  border: 1px solid var(--border-subtle, #E2E8F0);
+  color: var(--text-secondary, #475569);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .pgx-report-cta-row {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pgx-report-cta-row > button {
+    width: 100%;
+  }
+  .pgx-gene-table-desktop {
+    display: none;
+  }
+  .pgx-gene-cards-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 1rem;
+  }
+}

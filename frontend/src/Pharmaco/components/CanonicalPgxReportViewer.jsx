@@ -530,7 +530,7 @@ export default function CanonicalPgxReportViewer({
   }
 
   return (
-    <div data-testid="canonical-pgx-report-viewer" style={{ maxWidth: "1180px", margin: "0 auto", color: "#0F172A" }}>
+    <div data-testid="canonical-pgx-report-viewer" className="pgx-canonical-viewer" style={{ maxWidth: "1180px", margin: "0 auto", color: "var(--text-primary, #0F172A)" }}>
       {activeBanners.length > 0 && (
         <div
           role="region"
@@ -542,20 +542,9 @@ export default function CanonicalPgxReportViewer({
             <div
               key={i}
               role="alert"
-              style={{
-                background: b.includes("UNVALIDATED") ? "#7F1D1D" : "#FFFBEB",
-                color: b.includes("UNVALIDATED") ? "#FFFFFF" : "#78350F",
-                border: `1.5px solid ${b.includes("UNVALIDATED") ? "#991B1B" : "#D97706"}`,
-                borderRadius: "8px",
-                padding: "0.65rem 1rem",
-                fontWeight: 700,
-                fontSize: "0.85rem",
-                display: "flex",
-                alignItems: "center",
-                gap: "0.55rem",
-              }}
+              className={`pgx-status-banner ${b.includes("UNVALIDATED") ? "pgx-status-banner--danger" : "pgx-status-banner--amber"}`}
             >
-              <ShieldAlert size={17} aria-hidden="true" />
+              <ShieldAlert size={17} aria-hidden="true" style={{ flexShrink: 0 }} />
               <span>{b}</span>
             </div>
           ))}
@@ -600,24 +589,13 @@ export default function CanonicalPgxReportViewer({
                 <div>Report ID: <strong>{reportId || "Unsaved"}</strong></div>
                 <div>Status: <strong>{reportMeta?.status || "Draft"}</strong></div>
               </div>
-              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", justifyContent: "flex-end" }}>
+              <div className="pgx-report-cta-row">
                 {typeof onDownloadPdf === "function" && reportId ? (
                   <button
                     type="button"
+                    className="pgx-download-pdf-btn"
                     onClick={onDownloadPdf}
                     disabled={downloadingPdf}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.4rem",
-                      background: "#0F766E",
-                      color: "#FFFFFF",
-                      border: "none",
-                      borderRadius: "4px",
-                      padding: "0.5rem 0.85rem",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
                   >
                     <Download size={16} aria-hidden="true" />
                     <span>{downloadingPdf ? "Rendering PDF..." : "Download Authoritative PDF"}</span>
@@ -626,16 +604,8 @@ export default function CanonicalPgxReportViewer({
                 {typeof onStartOver === "function" ? (
                   <button
                     type="button"
+                    className="pgx-new-upload-btn"
                     onClick={onStartOver}
-                    style={{
-                      background: "#FFFFFF",
-                      color: "#0F2438",
-                      border: "1px solid #CBD5E1",
-                      borderRadius: "4px",
-                      padding: "0.5rem 0.85rem",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
                   >
                     New Upload
                   </button>
@@ -690,14 +660,8 @@ export default function CanonicalPgxReportViewer({
         <div
           role="alert"
           data-testid="no-approved-rules-panel"
-          style={{
-            background: "#FFFBEB",
-            border: "1.5px solid #D97706",
-            borderRadius: "10px",
-            padding: "0.95rem 1.15rem",
-            marginBottom: "1rem",
-            color: "#78350F",
-          }}
+          className="pgx-status-banner pgx-status-banner--amber"
+          style={{ display: "block", marginBottom: "1rem", padding: "0.95rem 1.15rem" }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap", fontWeight: 900, fontSize: "0.95rem" }}>
             <span style={{ fontFamily: "monospace", fontSize: "0.75rem", background: "#FEF3C7", border: "1px solid #FCD34D", padding: "1px 6px", borderRadius: "4px" }}>
@@ -721,15 +685,8 @@ export default function CanonicalPgxReportViewer({
         <div
           role="status"
           data-testid="clinpgx-excluded-reason"
-          style={{
-            background: "#FFFBEB",
-            border: "1px solid #F59E0B",
-            borderRadius: "8px",
-            padding: "0.65rem 0.9rem",
-            marginBottom: "1rem",
-            fontSize: "0.82rem",
-            color: "#78350F",
-          }}
+          className="pgx-status-banner pgx-status-banner--amber"
+          style={{ display: "block", marginBottom: "1rem" }}
         >
           <span style={{ fontFamily: "monospace", fontWeight: 800, marginRight: "6px" }}>
             [{reportPayload.clinpgx_reason_code || "CLINPGX_CONTENT_DISABLED"}]
@@ -1040,7 +997,7 @@ export default function CanonicalPgxReportViewer({
         title="Patient genotype and phenotype"
         subtitle="Genotype and phenotype by gene; missing variants are listed per gene"
       >
-        <div style={{ overflowX: "auto", marginBottom: "1rem" }}>
+        <div className="pgx-gene-table-desktop" style={{ overflowX: "auto", marginBottom: "1rem" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8rem" }}>
             <thead>
               <tr style={{ background: "#0F2438", color: "#FFFFFF" }}>
@@ -1120,6 +1077,89 @@ export default function CanonicalPgxReportViewer({
                 })}
             </tbody>
           </table>
+        </div>
+
+        <div className="pgx-gene-cards-mobile" aria-label="Gene profile mobile cards">
+          {geneResults
+            .filter((g) => geneFilter === "ALL" || g.gene_symbol === geneFilter)
+            .map((g) => {
+              const zone = getMetabolicZoneStyle(g);
+              const dg = displayGene(g);
+              const linked = geneToDrugsMap[g.gene_symbol] || [];
+              const phenoText =
+                g.gene_symbol === "CYP4F2"
+                  ? `Genotype only: ${(g.rsids || []).find((r) => r.alleles)?.alleles || g.display_diplotype || g.diplotype || ""}`
+                  : dg
+                    ? dg.phenotype
+                    : g.encoding_unverified
+                      ? `Provisional — ${g.provisional_phenotype || "encoding declared by user, not verified"}`
+                      : "More data needed";
+              const dedupedNotes = Array.from(
+                new Set(
+                  [
+                    ...(g.limitations || []),
+                    g.panel_scope_note || "Result limited to alleles assessed on this panel.",
+                  ]
+                    .map((s) => String(s || "").trim())
+                    .filter(Boolean)
+                    .map((s) => s.replace(/unassessed alleles\s*\(not assayable by snv\)/gi, "unassessed alleles (not assayable by SNV)"))
+                )
+              );
+              return (
+                <article key={g.gene_symbol} className="pgx-gene-mobile-card">
+                  <div className="pgx-gene-mobile-head">
+                    <strong className="pgx-gene-mobile-symbol">{g.gene_symbol}</strong>
+                    <span className="pgx-gene-mobile-badge" style={{ background: zone.bg, color: zone.color, border: `1px solid ${zone.border}` }}>
+                      {zone.label}
+                    </span>
+                  </div>
+                  <div className="pgx-gene-mobile-meta">
+                    <div>
+                      <span className="pgx-gene-mobile-lbl">Diplotype</span>
+                      <code className="pgx-gene-mobile-val">{dg ? dg.genotype : (g.provisional_diplotype || "More data needed")}</code>
+                    </div>
+                    <div>
+                      <span className="pgx-gene-mobile-lbl">SNVs Called</span>
+                      <span className="pgx-gene-mobile-val">{g.called_snps ?? 0} / {g.total_panel_snps ?? 0}</span>
+                    </div>
+                  </div>
+                  <div className="pgx-gene-mobile-pheno">
+                    <strong>{phenoText}</strong>
+                    {dg && g.gene_symbol !== "CYP4F2" && (
+                      <div style={{ marginTop: "6px" }}>
+                        <ActivitySpectrumGauge phenotype={dg.phenotype} activityScore={g.activity_score} compact />
+                      </div>
+                    )}
+                    {g.encoding_unverified && g.provisional_diplotype ? (
+                      <div className="pgx-status-banner pgx-status-banner--amber" style={{ marginTop: "6px", padding: "0.45rem 0.6rem", fontSize: "0.74rem" }}>
+                        <span><strong>Provisional:</strong> {g.provisional_diplotype} — dosing text suppressed until nucleotide encoding is verified.</span>
+                      </div>
+                    ) : null}
+                  </div>
+                  <details className="pgx-gene-mobile-details">
+                    <summary>View unassessed alleles &amp; technical notes</summary>
+                    <div className="pgx-gene-mobile-details-body">
+                      {(g.missing_loci || []).length > 0 && (
+                        <div><strong>Missing loci:</strong> {g.missing_loci.join(", ")}</div>
+                      )}
+                      {(g.indeterminate_loci || []).length > 0 && (
+                        <div><strong>No-call loci:</strong> {g.indeterminate_loci.join(", ")}</div>
+                      )}
+                      {Array.isArray(g.possible_diplotypes) && g.possible_diplotypes.length > 1 && (
+                        <div><strong>Candidates:</strong> {g.possible_diplotypes.join(", ")}</div>
+                      )}
+                      {dedupedNotes.map((n, ni) => (
+                        <div key={ni}>• {n}</div>
+                      ))}
+                      {g.reason_code && <div>{getSection102ReasonText(g.reason_code)}</div>}
+                      {linked.length > 0 && (
+                        <div><strong>Impacted medications:</strong> {linked.join(", ")}</div>
+                      )}
+                    </div>
+                  </details>
+                </article>
+              );
+            })}
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "0.85rem" }}>
@@ -1508,6 +1548,89 @@ export default function CanonicalPgxReportViewer({
               ))}
             </tbody>
           </table>
+        </div>
+
+        <div className="pgx-gene-cards-mobile" aria-label="Gene profile mobile cards">
+          {geneResults
+            .filter((g) => geneFilter === "ALL" || g.gene_symbol === geneFilter)
+            .map((g) => {
+              const zone = getMetabolicZoneStyle(g);
+              const dg = displayGene(g);
+              const linked = geneToDrugsMap[g.gene_symbol] || [];
+              const phenoText =
+                g.gene_symbol === "CYP4F2"
+                  ? `Genotype only: ${(g.rsids || []).find((r) => r.alleles)?.alleles || g.display_diplotype || g.diplotype || ""}`
+                  : dg
+                    ? dg.phenotype
+                    : g.encoding_unverified
+                      ? `Provisional — ${g.provisional_phenotype || "encoding declared by user, not verified"}`
+                      : "More data needed";
+              const dedupedNotes = Array.from(
+                new Set(
+                  [
+                    ...(g.limitations || []),
+                    g.panel_scope_note || "Result limited to alleles assessed on this panel.",
+                  ]
+                    .map((s) => String(s || "").trim())
+                    .filter(Boolean)
+                    .map((s) => s.replace(/unassessed alleles\s*\(not assayable by snv\)/gi, "unassessed alleles (not assayable by SNV)"))
+                )
+              );
+              return (
+                <article key={g.gene_symbol} className="pgx-gene-mobile-card">
+                  <div className="pgx-gene-mobile-head">
+                    <strong className="pgx-gene-mobile-symbol">{g.gene_symbol}</strong>
+                    <span className="pgx-gene-mobile-badge" style={{ background: zone.bg, color: zone.color, border: `1px solid ${zone.border}` }}>
+                      {zone.label}
+                    </span>
+                  </div>
+                  <div className="pgx-gene-mobile-meta">
+                    <div>
+                      <span className="pgx-gene-mobile-lbl">Diplotype</span>
+                      <code className="pgx-gene-mobile-val">{dg ? dg.genotype : (g.provisional_diplotype || "More data needed")}</code>
+                    </div>
+                    <div>
+                      <span className="pgx-gene-mobile-lbl">SNVs Called</span>
+                      <span className="pgx-gene-mobile-val">{g.called_snps ?? 0} / {g.total_panel_snps ?? 0}</span>
+                    </div>
+                  </div>
+                  <div className="pgx-gene-mobile-pheno">
+                    <strong>{phenoText}</strong>
+                    {dg && g.gene_symbol !== "CYP4F2" && (
+                      <div style={{ marginTop: "6px" }}>
+                        <ActivitySpectrumGauge phenotype={dg.phenotype} activityScore={g.activity_score} compact />
+                      </div>
+                    )}
+                    {g.encoding_unverified && g.provisional_diplotype ? (
+                      <div className="pgx-status-banner pgx-status-banner--amber" style={{ marginTop: "6px", padding: "0.45rem 0.6rem", fontSize: "0.74rem" }}>
+                        <span><strong>Provisional:</strong> {g.provisional_diplotype} — dosing text suppressed until nucleotide encoding is verified.</span>
+                      </div>
+                    ) : null}
+                  </div>
+                  <details className="pgx-gene-mobile-details">
+                    <summary>View unassessed alleles &amp; technical notes</summary>
+                    <div className="pgx-gene-mobile-details-body">
+                      {(g.missing_loci || []).length > 0 && (
+                        <div><strong>Missing loci:</strong> {g.missing_loci.join(", ")}</div>
+                      )}
+                      {(g.indeterminate_loci || []).length > 0 && (
+                        <div><strong>No-call loci:</strong> {g.indeterminate_loci.join(", ")}</div>
+                      )}
+                      {Array.isArray(g.possible_diplotypes) && g.possible_diplotypes.length > 1 && (
+                        <div><strong>Candidates:</strong> {g.possible_diplotypes.join(", ")}</div>
+                      )}
+                      {dedupedNotes.map((n, ni) => (
+                        <div key={ni}>• {n}</div>
+                      ))}
+                      {g.reason_code && <div>{getSection102ReasonText(g.reason_code)}</div>}
+                      {linked.length > 0 && (
+                        <div><strong>Impacted medications:</strong> {linked.join(", ")}</div>
+                      )}
+                    </div>
+                  </details>
+                </article>
+              );
+            })}
         </div>
 
         <div style={{ fontSize: "0.8rem", color: "#334155", display: "flex", flexDirection: "column", gap: "0.6rem" }}>

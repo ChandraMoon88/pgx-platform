@@ -462,13 +462,25 @@ class _PgxNumberedCanvas(canvas.Canvas):
             self.restoreState()
         self.saveState()
         self.setFillColor(_SLATE_MUTED)
-        self.setFont("PGxSans", 7.2)
+        self.setFont("PGxSans", 6.8)
+        _page_lbl = f"Page {self._pageNumber} of {total_pages}"
+        self.setFont("PGxSans-Bold", 7.2)
+        _right_w = self.stringWidth(_page_lbl, "PGxSans-Bold", 7.2)
+        self.drawRightString(page_w - 36, 10, _page_lbl)
+        _max_left_w = max(120.0, (page_w - 72) - _right_w - 18.0)
         _left = self._footer_left
         if self._pageNumber == total_pages and self._license_line:
             _left = f"{_left} | {self._license_line}"
-        self.drawString(36, 10, _left[:130])
-        self.setFont("PGxSans-Bold", 7.5)
-        self.drawRightString(page_w - 36, 10, f"Page {self._pageNumber} of {total_pages}")
+        _lf = 6.8
+        self.setFont("PGxSans", _lf)
+        while _lf > 5.4 and self.stringWidth(_left, "PGxSans", _lf) > _max_left_w:
+            _lf -= 0.3
+            self.setFont("PGxSans", _lf)
+        if self.stringWidth(_left, "PGxSans", _lf) > _max_left_w:
+            while len(_left) > 20 and self.stringWidth(_left + "...", "PGxSans", _lf) > _max_left_w:
+                _left = _left[:-2]
+            _left = _left.rstrip(" |/,") + "..."
+        self.drawString(36, 10, _left)
         self.restoreState()
 
 
@@ -616,18 +628,26 @@ def render_pgx_clinical_pdf(
             return str(raw_fallback)
         return "Not provided"
 
-    # Step 3: only demographics entered at intake (Name, MRN, Age, Sex);
-    # empty fields are omitted entirely — never a "Not provided" field.
+    # Full Patient & Clinical Metadata Block (integer age + clinician/facility/specimen/dates/meds)
     pt_pairs = []
-    for _lbl, _key, _fallback in (
-        ("Name", "name", patient.get("name") or report.get("patient_name")),
-        ("MRN", "mrn", patient.get("mrn") or report.get("patient_mrn")),
-        ("Age", "age_years", patient.get("age_years")),
-        ("Sex", "sex", patient.get("sex") or patient.get("biological_sex") or patient.get("gender")),
+    _raw_age = _pv("age_years", patient.get("age_years"))
+    if _raw_age != "Not provided":
+        _raw_age = re.sub(r"\b(\d+)\.0\b", r"\1", _raw_age)
+        if _raw_age.isdigit():
+            _raw_age = f"{_raw_age} years"
+    for _lbl, _val in (
+        ("Name", _pv("name", patient.get("name") or report.get("patient_name"))),
+        ("MRN", _pv("mrn", patient.get("mrn") or report.get("patient_mrn"))),
+        ("Age", _raw_age),
+        ("Sex", _pv("sex", patient.get("sex") or patient.get("biological_sex") or patient.get("gender"))),
+        ("Ordering Clinician", _pv("physician", patient.get("physician") or report.get("reporting_clinician"))),
+        ("Facility / Clinic", _pv("facility", patient.get("facility") or _lab_cfg.get("laboratory_name") or report.get("facility_name"))),
+        ("Specimen Type", _pv("specimen_type", patient.get("specimen_type"))),
+        ("Collection Date", _pv("collection_date", patient.get("collection_date"))),
+        ("Report Date", _pv("report_date", _report_date)),
+        ("Active Medications / Inhibitors", _pv("active_medications", patient.get("active_medications"))),
     ):
-        _val = _pv(_key, _fallback)
-        if _val != "Not provided":
-            pt_pairs.append((_lbl, _val))
+        pt_pairs.append((_lbl, _val))
     if pt_pairs:
         pt_rows: list[list[Any]] = []
         for idx in range(0, len(pt_pairs), 2):
@@ -962,31 +982,46 @@ def render_pgx_clinical_pdf(
     story.append(g_tbl)
     story.append(Spacer(1, 5))
 
-    # Phase 2 item 10: incomplete-call detail shown ONCE here (Section 4);
-    # drug rows in Section 5 reference it ("incomplete (see Section 4)").
+    # Concise 1-line summary per incomplete/not-covered gene (never dump hundreds of raw rsIDs or "(freq unknown)" lists)
+    _gene_assay_summary_map = {
+        "G6PD": "Not assayed on SNV panel; perform quantitative G6PD enzyme activity testing + biological sex for high-risk drugs.",
+        "HLA-B": "Direct HLA typing required; generic SNV array cannot reliably call HLA-B*15:02 / HLA-B*58:01 / HLA-B*57:01.",
+        "HLA-B*15:02": "Direct HLA typing required before prescribing carbamazepine, oxcarbazepine, phenytoin, or fosphenytoin.",
+        "HLA-B*57:01": "Direct HLA typing required before prescribing abacavir (proxy SNPs are insufficient).",
+        "HLA-B*58:01": "Direct HLA typing required before prescribing allopurinol.",
+        "HLA-A": "Direct HLA typing required; generic SNV array cannot reliably call HLA-A*31:01.",
+        "HLA-A*31:01": "Direct HLA typing required before prescribing carbamazepine.",
+        "UGT1A1": "Targeted UGT1A1*28/*37 TA-repeat assay required (not reliably detected by SNV array).",
+        "NAT2": "Targeted NAT2 acetylator panel required; monitor clinically for hepatotoxicity/neuropathy with isoniazid.",
+        "CFTR": "Not assayed on targeted PGx SNV panel; order dedicated CFTR sequencing if clinically indicated.",
+        "RYR1": "Not assayed on targeted PGx SNV panel; order dedicated malignant hyperthermia genetic panel if indicated.",
+    }
     _incomplete_lines: list[str] = []
-    for _g in gene_list:
-        if str(_g.get("state") or "") in ("called", "called_limited"):
-            continue
+    for _g in sorted(gene_list, key=lambda x: str(x.get("gene_symbol") or "").lower()):
         _gs = str(_g.get("gene_symbol") or "")
-        _bits: list[str] = []
-        if _g.get("missing_loci"):
-            _bits.append("missing: " + ", ".join(str(x) for x in _g["missing_loci"]))
-        if _g.get("indeterminate_loci"):
-            _bits.append("no-call: " + ", ".join(str(x) for x in _g["indeterminate_loci"]))
-        if _g.get("tier_unassessed_frequency_notes"):
-            _bits.append(
-                "unassessed alleles (not assayable by SNV): "
-                + ", ".join(str(x) for x in _g["tier_unassessed_frequency_notes"])
-            )
-        if "copy number" in " ".join(str(x) for x in (_g.get("limitations") or [])).lower():
-            _bits.append("copy number and deletions not assessed")
-        if str(_g.get("state") or "") == "not covered":
-            _bits.append("not covered by this panel/knowledge base")
-        if _bits:
-            _incomplete_lines.append(f"{_gs}: {'; '.join(_bits)}")
+        _gst = str(_g.get("state") or "")
+        _dip_l = str(_g.get("diplotype") or "").lower()
+        if _gst in ("called", "called_limited") and "indeterminate" not in _dip_l and "unphased" not in _dip_l:
+            continue
+        if _gs in _gene_assay_summary_map:
+            _incomplete_lines.append(f"{_gs} — {_gene_assay_summary_map[_gs]}")
+        elif "indeterminate" in _dip_l or "unphased" in _dip_l:
+            _incomplete_lines.append(f"{_gs} — Indeterminate (unphased) call on SNV panel; confirmatory phased genotyping/CNV testing recommended.")
+        elif _gst == "not covered":
+            _incomplete_lines.append(f"{_gs} — Not covered on this SNV panel; separate targeted assay required if clinically relevant.")
+        else:
+            _miss_n = len(_g.get("missing_loci") or [])
+            _nc_n = len(_g.get("indeterminate_loci") or [])
+            _detail_parts = []
+            if _miss_n:
+                _detail_parts.append(f"{_miss_n} missing loci")
+            if _nc_n:
+                _detail_parts.append(f"{_nc_n} no-call loci")
+            if "copy number" in " ".join(str(x) for x in (_g.get("limitations") or [])).lower():
+                _detail_parts.append("CNV/deletions not assessed")
+            _incomplete_lines.append(f"{_gs} — Incomplete call ({', '.join(_detail_parts) or 'insufficient coverage'}).")
     if _incomplete_lines:
-        story.append(P("Incomplete calls (detail shown once here; drug rows reference this section)", "h3"))
+        story.append(P("Incomplete & not-assayed genes (summary — raw variant dumps omitted)", "h3"))
         for _il in _incomplete_lines:
             story.append(P(f"• {_il}", "body"))
 
@@ -1003,156 +1038,160 @@ def render_pgx_clinical_pdf(
         _ranks = [_severity_rank_map.get(str(mr.get("severity") or ""), 5) for mr in (d.get("matched_rules") or [])]
         return min(_ranks) if _ranks else 5
 
-    # 5. SHARED 12-SPECIALTY MEDICATION DIRECTORY (matches web viewer 1:1)
-    story.append(P("5. Specialty-Wise Medication Directory (All 12 Clinical Specialties)", "h2"))
+    # 5. CONCISE SPECIALTY MEDICATION SUMMARY (actionable / standard / indeterminate / requires testing only)
+    # Drugs with "No guideline action on file" move to the compact multi-column Appendix (~1-2 pages).
+    _non_clinical_excluded = {
+        "cocaine", "heroin", "caffeine", "nicotine", "st. john's wort", "sibutramine", "cerivastatin",
+    }
+    _low_risk_g6pd_excluded = {"aspirin", "sulfasalazine", "doxorubicin"}
+    _rsid_list_re = re.compile(r"(?:rs\d{4,}(?:,\s*|\s+)){4,}rs\d{4,}")
+
+    def _clean_pdf_text(txt: str) -> str:
+        t = str(txt or "").replace("et al..", "et al.").replace("mecaptopurine", "mercaptopurine")
+        t = _rsid_list_re.sub("multiple uncalled SNV loci (see Section 4)", t)
+        return t
+
+    story.append(P("5. Actionable, Standard &amp; Confirmatory-Testing Medication Guide", "h2"))
     _shared_model = payload.get("shared_report_model") or {}
     _spec_tables = _shared_model.get("specialty_tables") or []
     if not _spec_tables:
-        # Backwards-compatibility for reports generated before shared_report_model existed
         try:
             from app.services.pgx_report_engine import build_shared_report_model
             _spec_tables = build_shared_report_model(payload).get("specialty_tables") or []
         except Exception:
             _spec_tables = []
 
+    _drug_by_name_l = {str(d.get("drug_name") or "").strip().lower(): d for d in drug_results}
+    _appendix_norule: list[str] = []
+    _seen_appendix: set[str] = set()
+    _sp_rows_all = [[P("Specialty", "th"), P("Medication &amp; Biomarker", "th"), P("Status / Tier", "th"), P("Directive &amp; Source", "th")]]
     for _st in _spec_tables:
         _sname = str(_st.get("specialty_name") or "General")
-        _rows_data = _st.get("rows") or []
-        story.append(
-            P(
-                f"Clinical Specialty: {_sname.upper()} ({_st.get('screened_count', len(_rows_data))} Medications Screened · "
-                f"{_st.get('with_decision_count', 0)} With Decision)",
-                "h3",
+        for _r in (_st.get("rows") or []):
+            _dn = str(_r.get("drug_name") or "").strip()
+            _dnl = _dn.lower()
+            if not _dn or _dnl in _non_clinical_excluded:
+                continue
+            _full_d = _drug_by_name_l.get(_dnl) or {}
+            _dec_lbl = str(_r.get("status_label") or _r.get("decision_label") or "").strip()
+            _raw_state = str(_full_d.get("state") or "")
+            _proposed = str(_full_d.get("proposed_action") or "").upper()
+            _is_no_action = (
+                (not _r.get("decision_label"))
+                and _raw_state in ("No dosing rule in this knowledge base", "Evidence only (no dosing rule)", "")
+                and _proposed not in ("NOT_TESTED_REQUIRES_ASSAY", "INDETERMINATE")
+                and "indeterminate" not in _dec_lbl.lower()
+                and "not tested" not in _dec_lbl.lower()
             )
-        )
-        _sp_rows = [[P("Medication &amp; Biomarker", "th"), P("Decision", "th"), P("Dose Directive / Status", "th"), P("Evidence &amp; Source", "th")]]
-        for _r in _rows_data:
-            _med_txt = f"<b>{_r.get('drug_name') or ''}</b>"
-            if _r.get("drug_class"):
-                _med_txt += f"\n{_r['drug_class']}"
+            if _dnl in _low_risk_g6pd_excluded and _proposed != "AVOID_HIGH_RISK" and _raw_state in ("Not tested/Reflex", "No dosing rule in this knowledge base"):
+                _is_no_action = True
+            if _is_no_action:
+                if _dnl not in _seen_appendix:
+                    _seen_appendix.add(_dnl)
+                    _appendix_norule.append(_dn)
+                continue
+            _med_txt = f"<b>{_dn}</b>"
             if _r.get("gene_summary"):
-                _med_txt += f"\n{_r['gene_summary']}"
-            _dec_lbl = _r.get("status_label") or _r.get("decision_label") or "No guideline action on file"
-            _dir_txt = _r.get("directive_text") or "—"
-            _src_txt = _r.get("source_label") or "—"
-            if _r.get("source_version"):
-                _src_txt += f"\n{_r['source_version']}"
-            _sp_rows.append([
+                _med_txt += f"\n{_clean_pdf_text(_r['gene_summary'])}"
+            _dir_clean = _clean_pdf_text(_r.get("directive_text") or "—")
+            if len(_dir_clean) > 280:
+                _dir_clean = _dir_clean[:277].rstrip() + "..."
+            _src_txt = _clean_pdf_text(_r.get("source_label") or "—")
+            _status_disp = _dec_lbl or _r.get("decision_label") or _raw_state
+            if _raw_state == "Indeterminate":
+                _status_disp = "Indeterminate — Cannot Determine Dosing"
+            elif _proposed == "NOT_TESTED_REQUIRES_ASSAY":
+                _status_disp = "Requires Separate Testing"
+            _sp_rows_all.append([
+                P(_sname, "cell"),
                 P(_med_txt, "cell"),
-                P(_dec_lbl, "cell_center"),
-                P(_dir_txt, "cell"),
-                P(_src_txt, "cell"),
+                P(_status_disp, "cell_center"),
+                P(f"{_dir_clean}\n<i>{_src_txt}</i>", "cell"),
             ])
-        if len(_sp_rows) == 1:
-            _sp_rows.append([P("No medications in this specialty.", "cell"), "", "", ""])
-        _sp_tbl = Table(
-            _sp_rows,
-            colWidths=[usable_w * 0.27, usable_w * 0.16, usable_w * 0.36, usable_w * 0.21],
-            repeatRows=1,
-        )
-        _sp_tbl.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), _INDIGO),
-            ("GRID", (0, 0), (-1, -1), 0.35, _SLATE_BORDER),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, _SLATE_BG]),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("TOPPADDING", (0, 0), (-1, -1), 2.5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
-        ]))
-        story.append(_sp_tbl)
-        story.append(Spacer(1, 5))
+    if len(_sp_rows_all) == 1:
+        _sp_rows_all.append([P("—", "cell"), P("No actionable, standard, or confirmatory-testing rows.", "cell"), "", ""])
+    _sp_tbl = Table(
+        _sp_rows_all,
+        colWidths=[usable_w * 0.14, usable_w * 0.24, usable_w * 0.18, usable_w * 0.44],
+        repeatRows=1,
+    )
+    _sp_tbl.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), _INDIGO),
+        ("GRID", (0, 0), (-1, -1), 0.35, _SLATE_BORDER),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, _SLATE_BG]),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 2.5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+    ]))
+    story.append(_sp_tbl)
+    story.append(Spacer(1, 5))
 
-    _gene_by_sym = {str(g.get("gene_symbol") or "").lower(): g for g in gene_list}
-    # 6. ADDITIONAL TESTING THAT WOULD COMPLETE MORE RESULTS (Step 2)
-    story.append(P("6. Additional testing that would complete more results", "h2"))
-    _gene_state2 = {str(g.get("gene_symbol") or "").lower(): str(g.get("state") or "") for g in gene_list}
-    _unlock: dict[str, list[str]] = {}
-    _assessed_norule: list[str] = []
-    _ver_drugs = [d for d in drug_results if d.get("withheld_pending_verification")]
-    if _ver_drugs:
-        story.append(P("Verification needed", "h3"))
-        for _d in _ver_drugs:
-            _req_genes_v = sorted({
-                g
-                for _mr in (_d.get("matched_rules") or [])
-                for g in ((_mr.get("required_genes") or [_mr.get("gene_symbol")]) if _mr else [])
-                if g
-            })
-            _gene_v = _req_genes_v[0] if _req_genes_v else ((_d.get("related_genes") or ["the required gene"])[0])
-            story.append(P(
-                f"{_d.get('drug_name') or _d.get('canonical_name')}: result depends on verifying how "
-                f"{_gene_v} {', '.join(str(x) for x in (_d.get('unverified_rsids') or []))} was encoded in the uploaded file.",
-                "body",
-            ))
-    for _d in drug_results:
-        if _d.get("tier") or _d.get("withheld_pending_verification"):
-            continue
-        _dname = str(_d.get("drug_name") or _d.get("canonical_name") or "")
-        _rel = [str(x) for x in (_d.get("related_genes") or [])]
-        _blocking = None
-        for _gs in _rel:
-            if _gene_state2.get(_gs.lower()) in ("indeterminate", "not tested"):
-                _blocking = _gs
-                break
-        if _blocking:
-            _unlock.setdefault(_blocking, []).append(_dname)
-        else:
-            _assessed_norule.append(_dname)
-    if _unlock:
-        for _gname in sorted(_unlock):
-            _gr = _gene_by_sym.get(_gname.lower()) or {}
-            _miss = [str(x) for x in (_gr.get("missing_loci") or [])]
-            _nocall = [str(x) for x in (_gr.get("indeterminate_loci") or [])]
-            if int(_gr.get("total_panel_snps") or 0) == 0:
-                _detail = "not on this panel"
-            elif _miss:
-                _detail = f"missing rsIDs {', '.join(_miss)}"
-                if _nocall:
-                    _detail += f"; no-call {', '.join(_nocall)}"
-            elif _nocall:
-                _detail = f"no-call {', '.join(_nocall)}"
-            else:
-                _detail = "incomplete"
-            _names = sorted(set(_unlock[_gname]))
-            story.append(P(f"{_gname} — incomplete (see Section 4): would unlock {len(_names)} medicine(s): {', '.join(_names)}", "body"))
-            if _gname == "HLA-B*57:01" and "Abacavir" in _names:
-                _proxy_row = _gene_by_sym.get("hla-b*57:01 proxy") or {}
-                _pol = "negative" if "negative" in str(_proxy_row.get("display_phenotype") or "").lower() else "positive" if "positive" in str(_proxy_row.get("display_phenotype") or "").lower() else "reported"
-                story.append(P(f"Abacavir: HLA-B*57:01 proxy marker was {_pol} but is not HLA typing; confirmatory HLA typing required.", "body"))
+    # 6. ADDITIONAL TESTING (auto-aggregated HLA, high-risk G6PD, UGT1A1, NAT2, indeterminate genes)
+    story.append(P("6. Additional testing required for complete clinical coverage", "h2"))
+    _assay_buckets = [
+        ("Direct HLA Typing (HLA-B*57:01, HLA-B*58:01, HLA-B*15:02, HLA-A*31:01)", ["abacavir", "allopurinol", "carbamazepine", "oxcarbazepine", "phenytoin", "fosphenytoin"], "Order direct high-resolution HLA allele typing (tag SNPs on generic arrays are insufficient to exclude hypersensitivity / SJS/TEN risk)."),
+        ("Quantitative G6PD Enzyme Activity (+ Biological Sex)", ["primaquine", "rasburicase", "tafenoquine"], "Perform quantitative G6PD enzyme activity assay and record biological sex before prescribing high-risk oxidative drugs. (Low-risk drugs such as aspirin <=1g/day, sulfasalazine, and doxorubicin are excluded from high-risk G6PD holds.)"),
+        ("Targeted UGT1A1*28/*37 Repeat Assay", ["atazanavir", "irinotecan"], "Order targeted UGT1A1*28/*37 TA-repeat assay (not reliably detected on SNV arrays)."),
+        ("NAT2 Acetylator Genotyping / Monitoring", ["isoniazid"], "Consider targeted NAT2 acetylator panel or heightened clinical monitoring for hepatotoxicity and peripheral neuropathy."),
+    ]
+    _add_rows = [[P("Required Clinical Assay", "th"), P("Medications Unlocked", "th"), P("Clinical Note", "th")]]
+    for _assay_name, _drug_keys, _note in _assay_buckets:
+        _matched_names = sorted({
+            str(_drug_by_name_l[k].get("drug_name") or k.title())
+            for k in _drug_keys
+            if k in _drug_by_name_l
+        })
+        if _matched_names:
+            _add_rows.append([P(_assay_name, "cell_bold"), P(", ".join(_matched_names), "cell"), P(_note, "cell")])
+    _indet_meds = sorted({
+        str(d.get("drug_name") or "")
+        for d in drug_results
+        if str(d.get("state") or "") == "Indeterminate"
+        and str(d.get("drug_name") or "").lower() not in _non_clinical_excluded
+        and str(d.get("drug_name") or "").lower() not in {k for _, ks, _ in _assay_buckets for k in ks}
+    })
+    if _indet_meds:
+        _add_rows.append([
+            P("Confirmatory Phased Genotyping / CNV Assay (e.g., CYP2D6 / SLCO1B1)", "cell_bold"),
+            P(", ".join(_indet_meds), "cell"),
+            P("Biomarker phenotype was Indeterminate (unphased); do not assume normal metabolizer status.", "cell"),
+        ])
+    _add_tbl = Table(_add_rows, colWidths=[usable_w * 0.28, usable_w * 0.30, usable_w * 0.42], repeatRows=1)
+    _add_tbl.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), _INDIGO),
+        ("GRID", (0, 0), (-1, -1), 0.35, _SLATE_BORDER),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, _SLATE_BG]),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+    ]))
+    story.append(_add_tbl)
     if any(g.get("encoding_unverified") for g in gene_list):
-        story.append(P("Encoding unverified: provide a nucleotide-letter companion file to verify encoding.", "body"))
-    if not _unlock and not _ver_drugs:
-        story.append(P("Every medicine received a decision.", "body"))
+        story.append(P("Note: Encoding unverified on uploaded file — supply a nucleotide-letter companion file to verify genotype orientation.", "small"))
     story.append(Spacer(1, 5))
 
-    # APPENDIX (compacted, Phase 2 item 10): counts only — the full medicine
-    # list lives once in Section 5; do not duplicate it here.
-    story.append(P("Appendix: Medicines without a decision from this file", "h2"))
-    story.append(P("No decision is made for these medicines from this file. More genotype data is needed or no approved guidance exists. This is not a statement that the medicine is safe. The full medicine list is in Section 5 above; counts by specialty follow.", "body"))
-    _spec_order: list[tuple[str, str]] = []
-    for _entry in (payload.get("specialty_directory") or []):
-        _sname = str(_entry.get("specialty_name") or "")
-        _sid = str(_entry.get("specialty_id") or _sname)
-        if _sname:
-            _spec_order.append((_sid, _sname))
-    _spec_stats: dict[str, dict[str, Any]] = {}
-    for _d in drug_results:
-        _sid2, _sname2 = _primary_specialty(_d)
-        _st = _spec_stats.setdefault(_sid2, {"name": _sname2, "screened": 0, "with_decision": 0, "without": []})
-        _st["screened"] += 1
-        if _d.get("tier"):
-            _st["with_decision"] += 1
-        else:
-            _st["without"].append(str(_d.get("drug_name") or _d.get("canonical_name") or ""))
-        if (_sid2, _sname2) not in _spec_order:
-            _spec_order.append((_sid2, _sname2))
-    _dir_order = {sid: i for i, (sid, _n) in enumerate(_spec_order)}
-    _spec_order.sort(key=lambda t: (_dir_order.get(t[0], 999), t[1].lower()))
-    for _sid3, _sname3 in _spec_order:
-        _st3 = _spec_stats.get(_sid3)
-        if not _st3 or not _st3["screened"]:
-            continue
-        story.append(P(f"{_sname3}: {_st3['screened']} screened, {_st3['with_decision']} with a decision ({len(set(_st3['without']))} without a decision — see Section 5)", "h3"))
-    story.append(Spacer(1, 5))
+    # COMPACT 3-COLUMN APPENDIX: No Actionable PGx Guideline (keeps PDF ~8-12 pages)
+    if _appendix_norule:
+        _appendix_sorted = sorted(set(_appendix_norule), key=lambda x: x.lower())
+        story.append(P(f"Appendix: Medications with no actionable PGx guideline on file ({len(_appendix_sorted)} medications)", "h2"))
+        story.append(P("Absence of an actionable PGx guideline here is NOT a statement that the medication is free of genetic risk; standard clinical prescribing and monitoring apply.", "small"))
+        _cols = 3
+        _app_rows = []
+        for i in range(0, len(_appendix_sorted), _cols):
+            chunk = _appendix_sorted[i:i + _cols]
+            while len(chunk) < _cols:
+                chunk.append("")
+            _app_rows.append([P(c, "small") for c in chunk])
+        _app_tbl = Table(_app_rows, colWidths=[usable_w / _cols] * _cols)
+        _app_tbl.setStyle(TableStyle([
+            ("GRID", (0, 0), (-1, -1), 0.25, _SLATE_BORDER),
+            ("ROWBACKGROUNDS", (0, 0), (-1, -1), [colors.white, _SLATE_BG]),
+            ("TOPPADDING", (0, 0), (-1, -1), 1.8),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 1.8),
+            ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ]))
+        story.append(_app_tbl)
+        story.append(Spacer(1, 5))
 
     # 6. BACK MATTER: METHODOLOGY, LIMITATIONS, CPIC DEFINITIONS, LICENSES & LAB SIGNATURE
     story.append(P("7. Methodology, limitations detail & laboratory sign-off", "h2"))
@@ -1218,56 +1257,55 @@ def render_pgx_clinical_pdf(
         lab_txt = "Signature pending pharmacologist review (Laboratory accreditation and medical director not configured; status remains Draft)."
     story.append(P(lab_txt, "body"))
 
-    # 7. FULLY FORMATTED REFERENCES (from reference_citations keyed by PMID)
+    # 8. GUIDELINE REFERENCES (structured authoritative citations from DB guideline_authorities; no bare stubs)
     story.append(P("8. Guideline references", "h2"))
-    # Step 4: cite only guidelines actually used for decisions in this report.
-    # The full PMID list lives in the viewer/audit view, not on clinical pages.
-    _used_guidelines: list[tuple[str, str, str]] = []
+    _auth_meta = {
+        "CPIC": ("Clinical Pharmacogenetics Implementation Consortium (CPIC)", "https://cpicpgx.org/guidelines/"),
+        "DPWG": ("Dutch Pharmacogenetics Working Group (DPWG) — Royal Dutch Pharmacists Association (KNMP)", "https://www.knmp.nl/dossiers/farmacogenetica"),
+        "FDA": ("U.S. Food and Drug Administration — Table of Pharmacogenetic Associations", "https://www.fda.gov/medical-devices/precision-medicine/table-pharmacogenetic-associations"),
+        "PHARMGKB": ("PharmGKB / ClinPGx Pharmacogenomics Knowledgebase", "https://www.pharmgkb.org/"),
+        "CLINPGX": ("ClinPGx / PharmGKB Pharmacogenomics Knowledgebase", "https://www.clinpgx.org/"),
+    }
+    for _ga in (payload.get("guideline_authorities") or []):
+        _code = str(_ga.get("authority_code") or "").strip().upper()
+        if _code and _ga.get("full_name") and _ga.get("reference_url"):
+            _auth_meta[_code] = (str(_ga["full_name"]), str(_ga["reference_url"]))
+
+    _used_authorities: set[str] = set()
     _used_urls: set[str] = set()
     for _d in drug_results:
         for _mr in (_d.get("matched_rules") or []):
+            _a = str(_mr.get("source_authority") or "").strip()
+            if _a:
+                _used_authorities.add(_a)
             _url = str(_mr.get("evidence_url") or _mr.get("cpic_guideline_url") or "").strip()
-            _key = (str(_mr.get("source_authority") or "Guideline"), str(_mr.get("source_version") or "").strip(), _url)
-            if _key not in _used_guidelines:
-                _used_guidelines.append(_key)
             if _url:
                 _used_urls.add(_url)
-    _refs_struct = payload.get("references_structured") or []
-    _pmids_by_url: dict[str, list[str]] = {}
-    _used_pmids: set[str] = set()
-    for _rf in _refs_struct:
-        _gurl = str(_rf.get("guideline_url") or _rf.get("url") or "")
-        if _gurl in _used_urls and _rf.get("pmid"):
-            _pmids_by_url.setdefault(_gurl, []).append(str(_rf["pmid"]))
-            _used_pmids.add(str(_rf["pmid"]))
-    if _used_guidelines:
-        # Phase 2 item 4: exactly one full citation per source (no citation
-        # repeated as both a guideline line and a formatted reference).
-        _fmt_by_pmid = {
-            str(rf.get("pmid") or ""): str(rf.get("formatted") or "")
-            for rf in (payload.get("references_formatted") or [])
-            if str(rf.get("pmid") or "")
-        }
-        _seen_sources: set[tuple[str, str, str]] = set()
-        for _auth, _ver, _url in sorted(set(_used_guidelines)):
-            _src_key = (str(_auth), str(_ver or ""), str(_url or ""))
-            if _src_key in _seen_sources:
-                continue
-            _seen_sources.add(_src_key)
-            _pmids = sorted(set(_pmids_by_url.get(_url, []))) if _url else []
-            _formatted = next((_fmt_by_pmid[p] for p in _pmids if _fmt_by_pmid.get(p)), "")
-            if _formatted:
-                story.append(P(_formatted, "small"))
-                continue
-            _year_m = re.search(r"\d{4}", _ver or "")
-            _line = f"{_auth} {_year_m.group(0)} guideline" if _year_m else f"{_auth} guideline"
-            if _url and _url.startswith(("http://", "https://")):
-                _line += f" — {_url}"
-            if _pmids:
-                _line += f" — PMID: {', '.join(_pmids)}"
-            story.append(P(_line, "small"))
-    else:
-        story.append(P("No guideline-based decisions in this report.", "body"))
+    _cited_lines: list[str] = []
+    _seen_norm: set[str] = set()
+    for _rf in (payload.get("references_formatted") or []):
+        _fmt = str(_rf.get("formatted") or "").replace("et al..", "et al.").replace("mecaptopurine", "mercaptopurine").strip()
+        if _fmt and (_rf.get("url") in _used_urls or not _used_urls):
+            _nk = _fmt.lower()[:80]
+            if _nk not in _seen_norm:
+                _seen_norm.add(_nk)
+                _cited_lines.append(_fmt)
+    for _a in sorted(_used_authorities):
+        _al = _a.upper()
+        for _k, (_full, _u) in _auth_meta.items():
+            if _k in _al:
+                _entry = f"{_full} — Available at: {_u}"
+                if _entry.lower()[:50] not in _seen_norm:
+                    _seen_norm.add(_entry.lower()[:50])
+                    _cited_lines.append(_entry)
+    if not _cited_lines:
+        for _full, _u in _auth_meta.values():
+            _entry = f"{_full} — Available at: {_u}"
+            if _entry.lower()[:50] not in _seen_norm:
+                _seen_norm.add(_entry.lower()[:50])
+                _cited_lines.append(_entry)
+    for _cl in _cited_lines[:18]:
+        story.append(P(f"• {_cl}", "small"))
 
     # 9. DECISION KEY (five keys only; full glossary lives in the viewer audit view)
     story.append(P("9. Decision key", "h2"))

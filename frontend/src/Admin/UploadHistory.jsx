@@ -67,9 +67,65 @@ export default function UploadHistory() {
       {error && <div className="uam-toast-error">{error}</div>}
       <div className="uam-user-list-card">
         {loading ? <p>Loading upload history…</p> : (
-          <div className="uam-users-scroll-list pgx-table-scroll"><table className="uam-data-table"><thead><tr>{columns.map(([, label]) => <th key={label}>{label}</th>)}</tr></thead><tbody>
-            {filtered.map((item) => <tr key={item.id}><td>{item.filename}</td><td>{item.file_type}</td><td>{item.detected_target || "Unclassified"}</td><td>{item.total_rows ?? 0}</td><td><span className={`uam-role-badge ${statusClass(item.status)}`}>{item.status}</span></td><td>{item.created_at ? new Date(item.created_at).toLocaleString() : "—"}</td></tr>)}
-          </tbody></table>{!filtered.length && <p>No uploads match the selected date.</p>}</div>
+          <>
+            <div className="uam-users-scroll-list pgx-table-scroll upload-history-desktop">
+              <table className="uam-data-table">
+                <thead><tr>{columns.map(([, label]) => <th key={label}>{label}</th>)}</tr></thead>
+                <tbody>
+                  {filtered.map((item) => (
+                    <tr key={item.id}>
+                      <td>{item.filename}</td>
+                      <td>{item.file_type}</td>
+                      <td>{item.detected_target || "Unclassified"}</td>
+                      <td>{item.total_rows ?? 0}</td>
+                      <td><span className={`uam-role-badge ${statusClass(item.status)}`}>{item.status}</span></td>
+                      <td>{item.created_at ? new Date(item.created_at).toLocaleString() : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!filtered.length && <p>No uploads match the selected date.</p>}
+            </div>
+
+            <div className="upload-history-mobile" aria-label="Upload history list">
+              {filtered.map((item) => (
+                <article key={item.id} className="upload-history-card">
+                  <div className="upload-history-card-head">
+                    <div className="upload-history-card-file">{item.filename}</div>
+                    <span className={`uam-role-badge ${statusClass(item.status)}`}>{item.status}</span>
+                  </div>
+                  <div className="upload-history-card-grid">
+                    <div>
+                      <span className="upload-history-label">Type</span>
+                      <span className="upload-history-value">{item.file_type || "—"}</span>
+                    </div>
+                    <div>
+                      <span className="upload-history-label">Rows</span>
+                      <span className="upload-history-value">{item.total_rows ?? 0}</span>
+                    </div>
+                    <div className="upload-history-span-2">
+                      <span className="upload-history-label">Target</span>
+                      <span className="upload-history-value">{item.detected_target || "Unclassified"}</span>
+                    </div>
+                    <div className="upload-history-span-2">
+                      <span className="upload-history-label">Timestamp</span>
+                      <span className="upload-history-value">{item.created_at ? new Date(item.created_at).toLocaleString() : "—"}</span>
+                    </div>
+                  </div>
+                  <div className="upload-history-card-actions">
+                    <button
+                      type="button"
+                      className="uam-refresh-btn"
+                      onClick={() => exportCsv([item], `${item.filename || "upload"}-meta.csv`, columns)}
+                    >
+                      <Download size={14} strokeWidth={1.6} /> Export Entry
+                    </button>
+                  </div>
+                </article>
+              ))}
+              {!filtered.length && <p>No uploads match the selected date.</p>}
+            </div>
+          </>
         )}
       </div>
     </section>

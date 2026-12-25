@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
   Activity,
@@ -178,6 +178,8 @@ export default function Layout() {
   const mobileOpen = mobileOpenPath === currentPathKey;
   const setMobileOpen = (open) => setMobileOpenPath(open ? currentPathKey : "");
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef(null);
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [theme, setTheme] = useState(() => {
     try {
@@ -199,6 +201,24 @@ export default function Layout() {
       // ignore storage errors
     }
   }, [theme]);
+
+  useEffect(() => {
+    if (!accountMenuOpen) return undefined;
+    const onDocClick = (e) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") setAccountMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [accountMenuOpen]);
 
   useEffect(() => {
     const onCmdK = (e) => {
@@ -578,30 +598,43 @@ export default function Layout() {
         <div className="sidebar-footer">
 
           {isAuthenticated ? (
-            <div className="sidebar-user-card">
+            <>
+              <div className="sidebar-user-card">
+                <button
+                  type="button"
+                  className="sidebar-user-profile-btn"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    setShowProfileModal(true);
+                  }}
+                  title="View and edit profile details"
+                >
+                  <div className="user-avatar">
+                    {isAdmin ? <Shield size={15} /> : <User size={15} />}
+                  </div>
+                  {!collapsed && (
+                    <div className="user-info">
+                      <span className="user-name" title={displayName}>{displayName}</span>
+                      <span className="user-role">{isAdmin ? "System Administrator" : "Clinical Prescriber"}</span>
+                    </div>
+                  )}
+                </button>
+                <button className="user-logout-btn" onClick={endSession} title="Sign Out" aria-label="Sign Out">
+                  <LogOut size={15} />
+                </button>
+              </div>
               <button
                 type="button"
-                className="sidebar-user-profile-btn"
+                className="mobile-drawer-logout-btn"
                 onClick={() => {
                   setMobileOpen(false);
-                  setShowProfileModal(true);
+                  endSession();
                 }}
-                title="View and edit profile details"
               >
-                <div className="user-avatar">
-                  {isAdmin ? <Shield size={15} /> : <User size={15} />}
-                </div>
-                {!collapsed && (
-                  <div className="user-info">
-                    <span className="user-name" title={displayName}>{displayName}</span>
-                    <span className="user-role">{isAdmin ? "System Administrator" : "Clinical Prescriber"}</span>
-                  </div>
-                )}
+                <LogOut size={16} />
+                <span>Logout</span>
               </button>
-              <button className="user-logout-btn" onClick={endSession} title="Sign Out" aria-label="Sign Out">
-                <LogOut size={15} />
-              </button>
-            </div>
+            </>
           ) : (
             <button className="sidebar-login-btn" onClick={() => navigate("/login")}>
               <LogIn size={15} />
@@ -667,29 +700,68 @@ export default function Layout() {
             </button>
             {isAuthenticated ? (
               <>
-                <button
-                  type="button"
-                  className="header-profile-btn"
-                  onClick={() => setShowProfileModal(true)}
-                  title="View and edit profile details"
-                  aria-label="View and edit profile details"
-                >
-                  <div className={`header-profile-avatar ${isAdmin ? "is-admin" : "is-user"}`}>
-                    {user?.clinical_center_logo ? (
-                      <img src={user.clinical_center_logo} alt="Logo" className="header-profile-logo" />
-                    ) : isAdmin ? (
-                      <Shield size={15} color="#059669" />
-                    ) : (
-                      <User size={15} color="#4F46E5" />
-                    )}
-                  </div>
-                  <div className="header-profile-meta">
-                    <span className="header-profile-name">{displayName}</span>
-                    <span className="header-profile-role">
-                      {user?.clinical_center || (isAdmin ? "Administrator" : "View Profile")}
-                    </span>
-                  </div>
-                </button>
+                <div className="header-account-wrap" ref={accountMenuRef}>
+                  <button
+                    type="button"
+                    className="header-profile-btn"
+                    onClick={() => setAccountMenuOpen((open) => !open)}
+                    title="Account menu"
+                    aria-label="Open account menu"
+                    aria-expanded={accountMenuOpen}
+                    aria-haspopup="menu"
+                  >
+                    <div className={`header-profile-avatar ${isAdmin ? "is-admin" : "is-user"}`}>
+                      {user?.clinical_center_logo ? (
+                        <img src={user.clinical_center_logo} alt="Logo" className="header-profile-logo" />
+                      ) : isAdmin ? (
+                        <Shield size={15} color="#059669" />
+                      ) : (
+                        <User size={15} color="#4F46E5" />
+                      )}
+                    </div>
+                    <div className="header-profile-meta">
+                      <span className="header-profile-name">{displayName}</span>
+                      <span className="header-profile-role">
+                        {user?.clinical_center || (isAdmin ? "Administrator" : "View Profile")}
+                      </span>
+                    </div>
+                  </button>
+
+                  {accountMenuOpen && (
+                    <div className="header-account-popover" role="menu" aria-label="Account options">
+                      <div className="header-account-popover-head">
+                        <div className="header-account-popover-name">{displayName}</div>
+                        <div className="header-account-popover-role">
+                          {isAdmin ? "System Administrator" : (user?.clinical_center || "Clinical Prescriber")}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="header-account-popover-item"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          setShowProfileModal(true);
+                        }}
+                      >
+                        <SettingsIcon size={15} />
+                        <span>Profile Settings</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="header-account-popover-item is-danger"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          endSession();
+                        }}
+                      >
+                        <LogOut size={15} />
+                        <span>Logout</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
 
                 <button
                   className="header-logout-btn"
