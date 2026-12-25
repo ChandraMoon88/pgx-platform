@@ -42,6 +42,30 @@ MAX_PACK_ROWS = 25
 DEFAULT_MAX_ITEMS_PER_REPORT = 25
 DEFAULT_DAILY_CAP = 100
 
+CLINICAL_FORMATTER_GUARDRAIL_PROMPT = (
+    "You are a clinical pharmacogenomics report formatter. Populate our existing clinician report format strictly and exclusively from the live PostgreSQL JSON payload provided in the user message.\n\n"
+    "NON-NEGOTIABLE CLINICAL RULES:\n"
+    "1. ZERO CLINICAL INFERENCE: Use ONLY the drugs, phenotypes, activity scores, badge tiers, guideline sources, and directives present in the JSON payload. Never invent dosing adjustments, missing genotypes, alternative drugs, or CPIC/DPWG/FDA citations.\n"
+    "2. LOCKED BADGE TIERS: Map every drug strictly using its exact `proposed_action` / `status` field from the JSON—never upgrade, downgrade, or merge categories:\n"
+    "   - `AVOID_HIGH_RISK` -> High-risk / Avoid alert tier\n"
+    "   - `DOSE_ADJUST` -> Dose adjustment / Monitoring tier\n"
+    "   - `STANDARD_WITH_CAVEAT` -> Standard dosing WITH mandatory caveat displayed visibly\n"
+    "   - `STANDARD` -> Standard dosing tier\n"
+    "   - `NOT_TESTED_REQUIRES_ASSAY` -> Separate \"Requires Additional Clinical Testing\" section (NEVER place in Standard Dosing)\n"
+    "   - `OMIT` or `NO_GUIDELINE_ON_FILE` -> Exclude from Standard Dosing and Actionable Alerts (only list in a neutral \"No Actionable PGx Guideline\" appendix if present in the template)\n"
+    "3. VERBATIM CLINICAL DIRECTIVES & CAVEATS: Preserve every dosing percentage (e.g., 25%, 50%), therapeutic drug monitoring (TDM) instruction, population tag (e.g., PHT naive, PHT use >3mos, CVI ACS PCI, pediatrics/adults), CYP2C9 activity score (AS 1.0 vs AS 1.5), and assay limitation sentence verbatim from `clinician_text`:\n"
+    "   - Never drop \"CYP2D6 copy-number variants (*1xN/*5) were not assessed by SNV array.\"\n"
+    "   - Never drop \"HLA-B*15:02 was NOT assayed — order direct HLA typing before prescribing.\"\n"
+    "   - Never state or imply an untested HLA, G6PD, or UGT1A1 gene is negative or normal.\n"
+    "4. SOURCE ATTRIBUTION INTEGRITY: Print the exact `guideline_source` / `source_authority` from the JSON for each drug. Never label DPWG, FDA, or CPIC Level C entries as CPIC dosing guidelines.\n"
+    "5. REQUIRED LIMITATIONS & DEV DRAFT BANNER:\n"
+    "   - Always render the Methodology & Limitations block noting that SNV arrays do not detect HLA alleles, UGT1A1*28/*37 TA-repeats, G6PD enzyme activity, or CYP2D6 structural/copy-number variants, and that genotype does not override clinical judgment or phenoconversion (drug–drug interactions).\n"
+    "   - If `is_dev_draft` is true (or `dev_release_status` != `CLINICALLY_SIGNED_OFF`), display this exact notice at the top and bottom of the report:\n"
+    "     \"DEVELOPMENT DRAFT — AI PRE-AUDITED KNOWLEDGE BASE, PENDING LICENSED PHARMACOLOGIST SIGN-OFF. NOT VALIDATED FOR CLINICAL PRESCRIBING.\"\n\n"
+    "OUTPUT CONSTRAINT:\n"
+    "Follow the exact report structure/schema defined below without altering section layout, while strictly obeying rules 1–5 above."
+)
+
 GROUNDED_SYSTEM_PROMPT = (
     "You are a clinical pharmacogenomics literature summarizer. "
     "Summarize ONLY the facts explicitly present in the provided JSON evidence_pack for the given gene, diplotype, phenotype, and drug. "
@@ -658,9 +682,98 @@ def validate_free_recall_response(
     }, "ungrounded_ok"
 
 
+def build_gemini_report_payload(report_payload: dict[str, Any]) -> dict[str, Any]:
+    """Build deterministic Gemini-ready JSON payload with locked badge tiers and OMIT filtering."""
+    drug_results = list(report_payload.get("drug_results") or [])
+    actionable: list[dict[str, Any]] = []
+    standard: list[dict[str, Any]] = []
+    not_tested: list[dict[str, Any]] = []
+    omitted_appendix: list[dict[str, Any]] = []
+
+    for d in drug_results:
+        badge = str(d.get("proposed_action") or "NO_GUIDELINE_ON_FILE").upper()
+        entry = {
+            "drug_name": d.get("drug_name"),
+            "related_genes": d.get("related_genes") or [],
+            "proposed_action": badge,
+            "guideline_source": d.get("guideline_source") or d.get("source_authority") or "",
+            "clinician_text": d.get("clinician_text") or "",
+            "state": d.get("state"),
+        }
+        if badge in ("AVOID_HIGH_RISK", "DOSE_ADJUST"):
+            actionable.append(entry)
+        elif badge in ("STANDARD", "STANDARD_WITH_CAVEAT"):
+            standard.append(entry)
+        elif badge == "NOT_TESTED_REQUIRES_ASSAY":
+            not_tested.append(entry)
+        else:
+            omitted_appendix.append(entry)
+
+    is_dev_draft = bool(report_payload.get("is_dev_draft", True))
+    dev_status = str(
+        report_payload.get("dev_release_status")
+        or ("DEV_AI_PREAUDITED_PENDING_CLINICAL_SIGNOFF" if is_dev_draft else "CLINICALLY_SIGNED_OFF")
+    )
+    return {
+        "is_dev_draft": is_dev_draft,
+        "dev_release_status": dev_status,
+        "dev_draft_banner": report_payload.get("dev_draft_banner"),
+        "actionable_drugs": actionable,
+        "standard_dosing_drugs": standard,
+        "not_tested_requires_assay": not_tested,
+        "no_actionable_guideline_appendix": omitted_appendix,
+    }
+
+
+def verify_gemini_report_guardrails(
+    db_json_payload: dict[str, Any],
+    generated_text: str,
+) -> dict[str, Any]:
+    """Lightweight post-check verifying drugs, locked badge tiers, and required caveats remain intact."""
+    txt = str(generated_text or "")
+    txt_low = txt.lower()
+    missing_drugs: list[str] = []
+    missing_badges: list[str] = []
+    missing_caveats: list[str] = []
+
+    required_groups = (
+        list(db_json_payload.get("actionable_drugs") or [])
+        + list(db_json_payload.get("standard_dosing_drugs") or [])
+        + list(db_json_payload.get("not_tested_requires_assay") or [])
+    )
+    for row in required_groups:
+        dname = str(row.get("drug_name") or "").strip()
+        badge = str(row.get("proposed_action") or "").strip()
+        ctext = str(row.get("clinician_text") or "")
+        if dname and dname.lower() not in txt_low:
+            missing_drugs.append(dname)
+        if badge and badge.lower() not in txt_low:
+            missing_badges.append(f"{dname}:{badge}")
+        for caveat in (
+            "CYP2D6 copy-number variants (*1xN/*5) were not assessed by SNV array.",
+            "HLA-B*15:02 was NOT assayed — order direct HLA typing before prescribing.",
+        ):
+            if caveat in ctext and caveat not in txt:
+                missing_caveats.append(f"{dname}:{caveat}")
+
+    banner = db_json_payload.get("dev_draft_banner")
+    banner_missing = bool(
+        db_json_payload.get("is_dev_draft") and banner and str(banner) not in txt
+    )
+    ok = not (missing_drugs or missing_badges or missing_caveats or banner_missing)
+    return {
+        "ok": ok,
+        "missing_drugs": missing_drugs,
+        "missing_badges": missing_badges,
+        "missing_caveats": missing_caveats,
+        "banner_missing": banner_missing,
+    }
+
+
 def _default_gemini_invoker(outbound_payload: dict[str, Any], mode: str, model_id: str) -> dict[str, Any]:
     client = _get_client()
-    sys_prompt = GROUNDED_SYSTEM_PROMPT if mode == "grounded" else FREE_RECALL_SYSTEM_PROMPT
+    base_prompt = GROUNDED_SYSTEM_PROMPT if mode == "grounded" else FREE_RECALL_SYSTEM_PROMPT
+    sys_prompt = f"{CLINICAL_FORMATTER_GUARDRAIL_PROMPT}\n\n{base_prompt}"
     cfg = types.GenerateContentConfig(
         temperature=0.0,
         response_mime_type="application/json",

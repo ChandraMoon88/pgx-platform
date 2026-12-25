@@ -217,6 +217,11 @@ class PgxRuleEntry:
     reviewed_by: Optional[str] = None
     decision_ready: bool = True
     source_release_id: Optional[int] = None
+    dev_release_status: Optional[str] = None
+    proposed_action: Optional[str] = None
+    ai_report_display_mode: Optional[str] = None
+    clinician_text: Optional[str] = None
+    reviewer_signoff: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -289,6 +294,7 @@ class Phase2ReferenceCatalog:
     definitions_complete_by_gene: dict[str, bool] = field(default_factory=dict)
     validated_by_name: Optional[str] = None
     validated_by_user_id: Optional[int] = None
+    assay_requirements_by_drug: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 def _norm_token(value: Optional[str]) -> str:
@@ -643,6 +649,19 @@ def load_phase2_reference_catalog_sync(
         "SELECT 1 FROM information_schema.columns WHERE table_name='master_pgx_rules' AND column_name='indication' LIMIT 1"
     )).first())
     _ind_expr = "r.indication AS indication" if _has_indication_col else "NULL::text AS indication"
+    _has_026_cols = bool(conn.execute(text(
+        "SELECT 1 FROM information_schema.columns WHERE table_name='master_pgx_rules' AND column_name='dev_release_status' LIMIT 1"
+    )).first())
+    _dev_cols = (
+        "r.dev_release_status, r.proposed_action, r.ai_report_display_mode, r.clinician_text, r.reviewer_signoff, "
+        if _has_026_cols
+        else "NULL::text AS dev_release_status, NULL::text AS proposed_action, NULL::text AS ai_report_display_mode, NULL::text AS clinician_text, NULL::text AS reviewer_signoff, "
+    )
+    _mode_filter = (
+        "AND COALESCE(r.ai_report_display_mode, '') NOT IN ('PENDING_RETIREMENT', 'DO_NOT_DISPLAY_AS_STANDARD')"
+        if _has_026_cols
+        else ""
+    )
     rule_rows = conn.execute(
         text(
             f"""
@@ -654,6 +673,7 @@ def load_phase2_reference_catalog_sync(
                    r.action, r.rationale, r.approval_status, r.source, r.release_id AS source_release_id,
                    {extra_cols}
                    {extra_044_cols}
+                   {_dev_cols}
                    NULL::text AS _pad
             FROM master_pgx_rules r
             LEFT JOIN LATERAL (
@@ -668,6 +688,7 @@ def load_phase2_reference_catalog_sync(
                     OR (:preview AND r.approval_status = 'draft')
                   )
               AND COALESCE(r.approval_status, 'draft') <> 'superseded'
+              {_mode_filter}
             ORDER BY r.id
             """
         ),
@@ -789,6 +810,11 @@ def load_phase2_reference_catalog_sync(
             reviewed_by=(str(rr["reviewed_by"]).strip() or None) if rr.get("reviewed_by") else None,
             decision_ready=decision_ready,
             source_release_id=int(rr["source_release_id"]) if rr.get("source_release_id") is not None else None,
+            dev_release_status=(str(rr["dev_release_status"]).strip() or None) if rr.get("dev_release_status") else None,
+            proposed_action=(str(rr["proposed_action"]).strip() or None) if rr.get("proposed_action") else None,
+            ai_report_display_mode=(str(rr["ai_report_display_mode"]).strip() or None) if rr.get("ai_report_display_mode") else None,
+            clinician_text=(str(rr["clinician_text"]).strip() or None) if rr.get("clinician_text") else None,
+            reviewer_signoff=(str(rr["reviewer_signoff"]).strip() or None) if rr.get("reviewer_signoff") else None,
         )
 
         if needs_tier:
@@ -1256,6 +1282,16 @@ def load_phase2_reference_catalog_sync(
     except Exception:
         _definitions_complete = {}
 
+    _assay_reqs_by_drug: dict[str, dict[str, Any]] = {}
+    if bool(conn.execute(text(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='pgx_assay_requirements' LIMIT 1"
+    )).first()):
+        for ar in conn.execute(text(
+            "SELECT drug_name, required_genes, assay_category, status_badge, clinician_text, guideline_source, is_high_risk "
+            "FROM pgx_assay_requirements WHERE is_active = TRUE ORDER BY id"
+        )).mappings().all():
+            _assay_reqs_by_drug[str(ar["drug_name"]).strip().lower()] = dict(ar)
+
     cat = Phase2ReferenceCatalog(
         release_id=rid,
         release_code=str(rel["release_code"]),
@@ -1314,6 +1350,7 @@ def load_phase2_reference_catalog_sync(
         definitions_complete_by_gene=_definitions_complete,
         validated_by_name=(str(rel["validated_by_name"]) if rel.get("validated_by_name") else None),
         validated_by_user_id=(int(rel["validated_by_user_id"]) if rel.get("validated_by_user_id") is not None else None),
+        assay_requirements_by_drug=_assay_reqs_by_drug,
     )
 
     if use_cache:
@@ -4505,6 +4542,81 @@ def evaluate_sample_pgx(
         "lab_signature_config": catalog.lab_signature_config,
         "audit": audit_json,
     }
+    # Deterministic dev-governance enrichment: locked badge tiers, explicit NOT_TESTED_REQUIRES_ASSAY
+    # statuses, verbatim caveats, and top-level is_dev_draft banner (never NULL/empty).
+    _DEV_DRAFT_BANNER = (
+        "DEVELOPMENT DRAFT — AI PRE-AUDITED KNOWLEDGE BASE, PENDING LICENSED "
+        "PHARMACOLOGIST SIGN-OFF. NOT VALIDATED FOR CLINICAL PRESCRIBING."
+    )
+    _rule_by_id = {r.rule_id: r for r in catalog.active_rules}
+    _any_dev_unsigned = False
+    _assay_reqs = getattr(catalog, "assay_requirements_by_drug", None) or {}
+    _requires_assay_drugs: list[dict[str, Any]] = []
+    _omitted_drugs: list[dict[str, Any]] = []
+
+    for _d in drug_evaluations:
+        _dn_low = str(_d.get("drug_name") or "").strip().lower()
+        _req_meta = _assay_reqs.get(_dn_low)
+        _mrules = _d.get("matched_rules") or []
+        _top_mr = _mrules[0] if _mrules else None
+        _top_rule_obj = _rule_by_id.get(int(_top_mr["rule_id"])) if (_top_mr and _top_mr.get("rule_id") is not None) else None
+
+        if _top_rule_obj is not None:
+            if _top_rule_obj.dev_release_status == "DEV_AI_PREAUDITED_PENDING_CLINICAL_SIGNOFF" or not _top_rule_obj.reviewer_signoff:
+                _any_dev_unsigned = True
+            _badge = _top_rule_obj.proposed_action
+            if not _badge:
+                _rk = str(_top_rule_obj.recommendation_key or "").upper()
+                _badge = (
+                    "AVOID_HIGH_RISK" if _rk == "TOXICITY"
+                    else "DOSE_ADJUST" if _rk in ("REDUCE", "INCREASE", "LACK OF EFFICACY")
+                    else "STANDARD" if _rk == "STANDARD"
+                    else "OMIT"
+                )
+            _d["proposed_action"] = _badge
+            _d["dev_release_status"] = _top_rule_obj.dev_release_status or "DEV_AI_PREAUDITED_PENDING_CLINICAL_SIGNOFF"
+            if _top_rule_obj.clinician_text:
+                _d["clinician_text"] = _top_rule_obj.clinician_text
+            if _top_rule_obj.source_authority:
+                _d["guideline_source"] = _top_rule_obj.source_authority
+            # Phenytoin / Fosphenytoin: always preserve explicit HLA-B*15:02 NOT assayed warning if HLA-B missing
+            if _dn_low in ("phenytoin", "fosphenytoin"):
+                _hla_ge = gene_eval_by_lower.get("hla-b") or {}
+                if _hla_ge.get("state") != "called":
+                    _hla_warn = "HLA-B*15:02 was NOT assayed — order direct HLA typing before prescribing."
+                    if _hla_warn not in str(_d.get("clinician_text") or ""):
+                        _d["clinician_text"] = (str(_d.get("clinician_text") or "") + " " + _hla_warn).strip()
+                    if _badge == "STANDARD":
+                        _d["proposed_action"] = "STANDARD_WITH_CAVEAT"
+                    _d["assay_requirement"] = _req_meta
+        elif _req_meta is not None:
+            _d["proposed_action"] = "NOT_TESTED_REQUIRES_ASSAY"
+            _d["clinician_text"] = _req_meta["clinician_text"]
+            _d["guideline_source"] = _req_meta["guideline_source"]
+            _d["assay_requirement"] = _req_meta
+            _requires_assay_drugs.append(_d)
+        elif str(_d.get("state") or "") in ("No dosing rule in this knowledge base", "Evidence only (no dosing rule)"):
+            _d["proposed_action"] = "NO_GUIDELINE_ON_FILE"
+            _omitted_drugs.append(_d)
+        else:
+            _d["proposed_action"] = "OMIT"
+            _omitted_drugs.append(_d)
+
+        # Do NOT flag Aspirin <=1g/day, Doxorubicin, or Sulfasalazine as high-risk G6PD;
+        # exclude Metformin/SLC22A1 from actionable clinical cards.
+        if _dn_low in ("aspirin", "doxorubicin", "sulfasalazine"):
+            _d["high_risk_g6pd_flag"] = False
+        if _dn_low == "metformin" and str(_d.get("related_genes") or "") == "['SLC22A1']":
+            _d["proposed_action"] = "OMIT"
+
+    result_payload["is_dev_draft"] = bool(_any_dev_unsigned)
+    result_payload["dev_release_status"] = (
+        "DEV_AI_PREAUDITED_PENDING_CLINICAL_SIGNOFF" if _any_dev_unsigned else "CLINICALLY_SIGNED_OFF"
+    )
+    result_payload["dev_draft_banner"] = _DEV_DRAFT_BANNER if _any_dev_unsigned else None
+    result_payload["requires_additional_testing_drugs"] = _requires_assay_drugs
+    result_payload["omitted_or_no_guideline_drugs"] = _omitted_drugs
+
     # Shared canonical report tables consumed identically by BOTH the web viewer
     # and pgx_pdf_report.py so Section 4 and the 12 specialty-wise tables never drift.
     result_payload["shared_report_model"] = build_shared_report_model(result_payload)
