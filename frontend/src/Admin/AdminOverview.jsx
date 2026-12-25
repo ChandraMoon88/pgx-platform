@@ -337,11 +337,21 @@ export default function AdminOverview() {
                   Product Link Coverage
                 </div>
                 <div style={{ fontSize: "0.86rem", fontWeight: 700, color: "#0f172a", lineHeight: 1.5 }}>
-                  <div>DRUG: {byType.DRUG?.coverage_pct ?? 0}% ({(byType.DRUG?.linked ?? 0).toLocaleString()} / {(byType.DRUG?.total ?? 0).toLocaleString()})</div>
-                  <div>OTC: {byType.OTC?.coverage_pct ?? 0}% ({(byType.OTC?.linked ?? 0).toLocaleString()} / {(byType.OTC?.total ?? 0).toLocaleString()})</div>
+                  <div>
+                    DRUG: {byType.DRUG?.total_pgx_pct ?? byType.DRUG?.coverage_pct ?? 0}% ({(byType.DRUG?.total_pgx_mapped ?? byType.DRUG?.linked ?? 0).toLocaleString()} / {(byType.DRUG?.total ?? 0).toLocaleString()})
+                  </div>
+                  <div>
+                    OTC: {byType.OTC?.total_pgx_pct ?? byType.OTC?.coverage_pct ?? 0}% ({(byType.OTC?.total_pgx_mapped ?? byType.OTC?.linked ?? 0).toLocaleString()} / {(byType.OTC?.total ?? 0).toLocaleString()})
+                  </div>
                 </div>
-                <div style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "0.2rem" }}>
-                  Canonical drugs: {links.canonical_drugs_count ?? 0} · Drug components: {links.drug_components_count ?? 0}
+                <div style={{ fontSize: "0.73rem", color: "#475569", marginTop: "0.2rem" }}>
+                  Single-ingredient: {(byType.DRUG?.linked ?? 0).toLocaleString()} DRUG · {(byType.OTC?.linked ?? 0).toLocaleString()} OTC
+                </div>
+                <div style={{ fontSize: "0.73rem", color: "#64748b", marginTop: "0.15rem" }}>
+                  Multi-ingredient combos: {(links.combo_products_linked ?? 0).toLocaleString()} ({(links.product_components_count ?? 0).toLocaleString()} component links)
+                </div>
+                <div style={{ fontSize: "0.73rem", color: "#64748b", marginTop: "0.15rem" }}>
+                  Canonical PGx drugs: {links.canonical_drugs_count ?? 0} · Drug components: {links.drug_components_count ?? 0}
                 </div>
               </div>
 
@@ -350,9 +360,10 @@ export default function AdminOverview() {
                   Module Data Availability
                 </div>
                 <div style={{ fontSize: "0.8rem", color: "#334155", lineHeight: 1.55 }}>
-                  <div>Interactions: <strong>{modCounts.master_drug_interactions ?? 0}</strong></div>
+                  <div>Interactions: <strong>{modCounts.master_drug_interactions ?? 0}</strong> (licensed DDI optional)</div>
                   <div>PGx Monographs: <strong>{modCounts.pgx_drug_monographs ?? 0}</strong></div>
                   <div>Diagnostic Ref Ranges: <strong>{modCounts.master_diagnostic_reference_ranges ?? 0}</strong> / {modCounts.master_diagnostic_tests ?? 0} tests</div>
+                  <div style={{ fontSize: "0.72rem", color: "#64748b" }}>All numeric baseline tests covered; remaining are qualitative/genetic/imaging</div>
                 </div>
               </div>
             </div>

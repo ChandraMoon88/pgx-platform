@@ -1738,6 +1738,8 @@ async def admin_health(
                     (SELECT COUNT(*) FROM drug_components) AS drug_components_count,
                     (SELECT COUNT(*) FROM canonical_drugs) AS canonical_drugs_count,
                     (SELECT COUNT(*) FROM drug_aliases) AS drug_aliases_count,
+                    (SELECT COUNT(*) FROM product_components) AS product_components_count,
+                    (SELECT COUNT(DISTINCT product_id) FROM product_components) AS combo_products_linked,
                     (SELECT COUNT(*) FROM master_drug_interactions) AS master_drug_interactions,
                     (SELECT COUNT(*) FROM pgx_drug_monographs) AS pgx_drug_monographs,
                     (SELECT COUNT(*) FROM master_diagnostic_tests) AS master_diagnostic_tests,
@@ -1748,6 +1750,27 @@ async def admin_health(
             )
         )
     ).mappings().first() or {}
+
+    combo_rows = (
+        await session.execute(
+            text(
+                """
+                SELECT COALESCE(p.product_type, 'UNKNOWN') AS product_type,
+                       COUNT(DISTINCT pc.product_id) AS combo_linked
+                FROM product_components pc
+                JOIN products p ON p.id = pc.product_id
+                WHERE p.canonical_drug_id IS NULL
+                GROUP BY COALESCE(p.product_type, 'UNKNOWN')
+                """
+            )
+        )
+    ).mappings().all()
+    combo_by_type = {str(r["product_type"]): int(r["combo_linked"] or 0) for r in combo_rows}
+    for pt, entry in by_product_type.items():
+        c_linked = combo_by_type.get(pt, 0)
+        entry["combo_linked"] = c_linked
+        entry["total_pgx_mapped"] = entry["linked"] + c_linked
+        entry["total_pgx_pct"] = round(((entry["linked"] + c_linked) / entry["total"]) * 100.0, 2) if entry["total"] > 0 else 0.0
 
     data_health = {
         "release": (
@@ -1782,6 +1805,8 @@ async def admin_health(
         "product_links": {
             "by_product_type": by_product_type,
             "drug_components_count": int(mod_stats.get("drug_components_count") or 0),
+            "product_components_count": int(mod_stats.get("product_components_count") or 0),
+            "combo_products_linked": int(mod_stats.get("combo_products_linked") or 0),
             "canonical_drugs_count": int(mod_stats.get("canonical_drugs_count") or 0),
             "drug_aliases_count": int(mod_stats.get("drug_aliases_count") or 0),
         },
