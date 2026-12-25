@@ -337,7 +337,7 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
             ),
             {"oid": target_org_id, "oname": org_display_name},
         )
-        is_active = False
+        is_active = True
 
     await set_session_org_id(session, target_org_id)
     org_settings = await _load_org_settings(session, target_org_id)
@@ -398,11 +398,7 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
     response_body = {
         "success": True,
         "pending_approval": not is_active,
-        "message": (
-            "Invited user registered and activated."
-            if is_active
-            else "Registration submitted. An administrator must approve and activate your account before sign-in."
-        ),
+        "message": "Account registered and activated.",
         "user": {
             "id": user_dict["id"],
             "name": user_dict["name"],
